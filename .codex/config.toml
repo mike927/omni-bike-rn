@@ -1,0 +1,4 @@
+[mcp_servers.claude-advisor]
+command = "npx"
+args = ["--yes", "@mike927/claude-advisor-mcp@latest"]
+tool_timeout_sec = 150
