@@ -13,10 +13,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useAppPreferencesStore } from '../../../store/appPreferencesStore';
 import { useSavedGearStore } from '../../../store/savedGearStore';
-import { noir } from '../../../ui/theme';
-import { OnboardingPrimaryButton } from '../components/OnboardingPrimaryButton';
+import { ActionButton } from '../../../ui/components/ActionButton';
+import { noir, noirLayout } from '../../../ui/theme';
 import { OnboardingProgressBar } from '../components/OnboardingProgressBar';
-import { OnboardingSecondaryButton } from '../components/OnboardingSecondaryButton';
 import { Page1BikeIllustration } from '../illustrations/Page1BikeIllustration';
 import { Page2HrIllustration } from '../illustrations/Page2HrIllustration';
 import { Page3StartIllustration } from '../illustrations/Page3StartIllustration';
@@ -167,9 +166,15 @@ export function OnboardingScreen() {
       </Animated.ScrollView>
 
       <View style={[styles.bottomActions, { paddingBottom: BOTTOM_PADDING }]}>
-        <OnboardingPrimaryButton label={currentPage.primaryLabel} onPress={handlePrimaryAction} />
+        <ActionButton scheme="noir" label={currentPage.primaryLabel} onPress={handlePrimaryAction} fullWidth />
         {currentPage.secondaryLabel ? (
-          <OnboardingSecondaryButton label={currentPage.secondaryLabel} onPress={handleSecondaryAction} />
+          <ActionButton
+            scheme="noir"
+            variant="ghost"
+            label={currentPage.secondaryLabel}
+            onPress={handleSecondaryAction}
+            fullWidth
+          />
         ) : (
           <View style={styles.secondarySlotSpacer} />
         )}
@@ -279,6 +284,6 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   secondarySlotSpacer: {
-    height: 56,
+    height: noirLayout.actionHeight,
   },
 });

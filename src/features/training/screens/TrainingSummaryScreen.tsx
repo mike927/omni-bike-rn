@@ -1,7 +1,7 @@
-import { Ionicons } from '@expo/vector-icons';
+import { GlassScreenHeader } from '../../../ui/components/GlassScreenHeader';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
@@ -24,8 +24,9 @@ import type {
   PersistedTrainingSample,
   PersistedTrainingSession,
 } from '../../../types/sessionPersistence';
+import { featureFlags } from '../../../config/featureFlags';
 import { ActionButton } from '../../../ui/components/ActionButton';
-import { noir } from '../../../ui/theme';
+import { noir, noirSurface } from '../../../ui/theme';
 import { EffortStatTile } from '../components/EffortStatTile';
 import { PowerTrend } from '../components/PowerTrend';
 import { RideCompleteHero } from '../components/RideCompleteHero';
@@ -290,24 +291,7 @@ export function TrainingSummaryScreen({ sessionId, source, returnTo }: Readonly<
   // Hidden right after finishing a ride (force an explicit Save / Discard); shown when
   // viewing an already-saved workout so the chevron returns to where it was opened from.
   const showBack = shouldShowSummaryHeaderBack(source);
-  const header = (
-    <View style={styles.header}>
-      {showBack ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Go back"
-          hitSlop={10}
-          onPress={() => router.replace(exitRoute)}
-          style={({ pressed }) => [styles.backBtn, pressed && styles.backBtnPressed]}>
-          <Ionicons name="chevron-back" size={22} color={noir.ink2} />
-        </Pressable>
-      ) : (
-        <View style={styles.headerSpacer} />
-      )}
-      <Text style={styles.headerTitle}>Summary</Text>
-      <View style={styles.headerSpacer} />
-    </View>
-  );
+  const header = <GlassScreenHeader title="Summary" onBack={showBack ? () => router.replace(exitRoute) : undefined} />;
 
   if (isLoading) {
     return (
@@ -340,8 +324,6 @@ export function TrainingSummaryScreen({ sessionId, source, returnTo }: Readonly<
   }
 
   const vm = deriveSummaryView({ session, samples });
-  const stravaNotice = uploadNotice(providerUpload, STRAVA_PROVIDER_LABEL);
-  const appleNotice = uploadNotice(appleHealthUpload, APPLE_HEALTH_PROVIDER_LABEL);
 
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={styles.safeArea}>
@@ -374,37 +356,15 @@ export function TrainingSummaryScreen({ sessionId, source, returnTo }: Readonly<
           </>
         ) : null}
 
-        <Text style={styles.sectionLabel}>Share This Ride</Text>
-        <View style={styles.shareRow}>
-          <View style={styles.shareBtn}>
-            <ActionButton
-              scheme="noir"
-              variant="secondary"
-              fullWidth
-              label={uploadButtonLabel(STRAVA_PROVIDER_LABEL, providerUpload, isUploading)}
-              disabled={isUploading || providerUpload?.uploadState === 'uploaded'}
-              onPress={() => {
-                void handleUploadToStrava();
-              }}
-            />
-          </View>
-          {appleHealthSupported ? (
-            <View style={styles.shareBtn}>
-              <ActionButton
-                scheme="noir"
-                variant="secondary"
-                fullWidth
-                label={uploadButtonLabel(APPLE_HEALTH_PROVIDER_LABEL, appleHealthUpload, isUploadingAppleHealth)}
-                disabled={isUploadingAppleHealth || appleHealthUpload?.uploadState === 'uploaded'}
-                onPress={() => {
-                  void handleUploadToAppleHealth();
-                }}
-              />
-            </View>
-          ) : null}
-        </View>
-        {stravaNotice ? <Text style={styles.failedCaption}>{stravaNotice}</Text> : null}
-        {appleHealthSupported && appleNotice ? <Text style={styles.failedCaption}>{appleNotice}</Text> : null}
+        <RideShareActions
+          stravaUpload={providerUpload}
+          isUploadingToStrava={isUploading}
+          onUploadToStrava={handleUploadToStrava}
+          appleHealthSupported={appleHealthSupported}
+          appleHealthUpload={appleHealthUpload}
+          isUploadingToAppleHealth={isUploadingAppleHealth}
+          onUploadToAppleHealth={handleUploadToAppleHealth}
+        />
         {vm.gearLabel ? <Text style={styles.gearCaption}>Recorded on {vm.gearLabel}</Text> : null}
       </ScrollView>
 
@@ -428,38 +388,82 @@ export function TrainingSummaryScreen({ sessionId, source, returnTo }: Readonly<
   );
 }
 
+interface RideShareActionsProps {
+  readonly stravaUpload: PersistedProviderUpload | null;
+  readonly isUploadingToStrava: boolean;
+  readonly onUploadToStrava: () => Promise<void>;
+  readonly appleHealthSupported: boolean;
+  readonly appleHealthUpload: PersistedProviderUpload | null;
+  readonly isUploadingToAppleHealth: boolean;
+  readonly onUploadToAppleHealth: () => Promise<void>;
+}
+
+function RideShareActions({
+  stravaUpload,
+  isUploadingToStrava,
+  onUploadToStrava,
+  appleHealthSupported,
+  appleHealthUpload,
+  isUploadingToAppleHealth,
+  onUploadToAppleHealth,
+}: RideShareActionsProps) {
+  const stravaEnabled = featureFlags.stravaIntegration;
+  const stravaNotice = stravaEnabled ? uploadNotice(stravaUpload, STRAVA_PROVIDER_LABEL) : null;
+  const appleNotice = uploadNotice(appleHealthUpload, APPLE_HEALTH_PROVIDER_LABEL);
+
+  return (
+    <>
+      <Text style={styles.sectionLabel}>Share This Ride</Text>
+      <View style={styles.shareRow}>
+        <View style={styles.shareBtn}>
+          <ActionButton
+            scheme="noir"
+            variant={stravaEnabled ? 'secondary' : 'ghost'}
+            fullWidth
+            label={
+              stravaEnabled
+                ? uploadButtonLabel(STRAVA_PROVIDER_LABEL, stravaUpload, isUploadingToStrava)
+                : STRAVA_PROVIDER_LABEL
+            }
+            disabled={!stravaEnabled || isUploadingToStrava || stravaUpload?.uploadState === 'uploaded'}
+            accessibilityHint={stravaEnabled ? undefined : 'Strava is currently unavailable.'}
+            onPress={onUploadToStrava}
+          />
+        </View>
+        {appleHealthSupported ? (
+          <View style={styles.shareBtn}>
+            <ActionButton
+              scheme="noir"
+              variant="secondary"
+              fullWidth
+              label={uploadButtonLabel(APPLE_HEALTH_PROVIDER_LABEL, appleHealthUpload, isUploadingToAppleHealth)}
+              disabled={isUploadingToAppleHealth || appleHealthUpload?.uploadState === 'uploaded'}
+              onPress={onUploadToAppleHealth}
+            />
+          </View>
+        ) : null}
+      </View>
+      {stravaNotice ? <Text style={styles.failedCaption}>{stravaNotice}</Text> : null}
+      {appleHealthSupported && appleNotice ? <Text style={styles.failedCaption}>{appleNotice}</Text> : null}
+    </>
+  );
+}
+
 const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: noir.bg },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingTop: 4,
-    paddingBottom: 8,
-  },
-  backBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: noir.card,
-    borderWidth: 1,
-    borderColor: noir.hairline,
-  },
-  backBtnPressed: { opacity: 0.6 },
-  headerSpacer: { width: 40, height: 40 },
-  headerTitle: { color: noir.ink, fontSize: 17, fontWeight: '800', letterSpacing: -0.2 },
   content: { paddingHorizontal: 22, paddingTop: 6, paddingBottom: 24 },
-  sectionLabel: { color: noir.ink, fontSize: 14, fontWeight: '700', marginTop: 18, marginBottom: 10, marginLeft: 4 },
+  sectionLabel: {
+    color: noir.ink,
+    fontSize: 14,
+    fontWeight: '700',
+    marginTop: 18,
+    marginBottom: 10,
+    marginLeft: 4,
+  },
   statGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 9 },
   statCell: { width: '48%', flexGrow: 1 },
   trendCard: {
-    backgroundColor: noir.card,
-    borderWidth: 1,
-    borderColor: noir.hairline,
-    borderRadius: 20,
+    ...noirSurface.panel,
     paddingHorizontal: 16,
     paddingVertical: 13,
     gap: 10,
@@ -471,10 +475,7 @@ const styles = StyleSheet.create({
   gearCaption: { color: noir.ink3, fontSize: 12.5, fontWeight: '500', marginTop: 10, marginLeft: 4 },
   placeholderWrap: { flex: 1, paddingHorizontal: 22, paddingTop: 6 },
   placeholderCard: {
-    backgroundColor: noir.card,
-    borderWidth: 1,
-    borderColor: noir.hairline,
-    borderRadius: 20,
+    ...noirSurface.panel,
     padding: 18,
     gap: 12,
   },

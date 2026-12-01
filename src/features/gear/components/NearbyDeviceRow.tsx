@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { GearType } from '../../../types/gear';
 import { StatusPill } from '../../../ui/components/StatusPill';
-import { noir } from '../../../ui/theme';
+import { noir, noirSurface } from '../../../ui/theme';
 import { BikeGlyph } from './BikeGlyph';
 import { HrGlyph } from './HrGlyph';
 
@@ -92,10 +92,7 @@ export function NearbyDeviceRow({
 
 const styles = StyleSheet.create({
   wrap: {
-    backgroundColor: noir.card,
-    borderWidth: 1,
-    borderColor: noir.hairline,
-    borderRadius: 20,
+    ...noirSurface.panel,
     padding: 14,
     gap: 10,
   },
@@ -106,8 +103,7 @@ const styles = StyleSheet.create({
   icon: {
     width: 42,
     height: 42,
-    borderRadius: 13,
-    backgroundColor: noir.iconBox,
+    ...noirSurface.icon,
     alignItems: 'center',
     justifyContent: 'center',
   },

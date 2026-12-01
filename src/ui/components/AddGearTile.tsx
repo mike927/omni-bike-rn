@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text } from 'react-native';
 
-import { noir, palette } from '../theme';
+import { noir, noirLayout, noirSurface, palette } from '../theme';
 
 export interface AddGearTileProps {
   /** CTA copy, e.g. "Set Up Smart Bike". */
@@ -12,7 +12,7 @@ export interface AddGearTileProps {
 }
 
 /**
- * Dashed, full-width "add" tile for an empty gear slot — a clear tap-to-add
+ * Full-width "add" tile for an empty gear slot — a clear tap-to-add
  * affordance, visually distinct from populated {@link GearTile} rows.
  */
 export function AddGearTile({ label, onPress, testID, scheme = 'light' }: AddGearTileProps) {
@@ -47,10 +47,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   tileNoir: {
-    borderColor: noir.hairline,
-    backgroundColor: 'rgba(46,61,255,0.04)',
+    ...noirSurface.outline,
+    minHeight: noirLayout.actionHeight,
+    borderStyle: 'solid',
   },
-  label: { color: palette.primary, fontSize: 15, fontWeight: '700' },
+  label: { flexShrink: 1, textAlign: 'center', color: palette.primary, fontSize: 15, fontWeight: '700' },
   labelNoir: { color: noir.indigoText },
   pressed: { opacity: 0.7 },
 });

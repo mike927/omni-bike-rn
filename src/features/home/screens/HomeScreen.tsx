@@ -20,12 +20,15 @@ import {
 } from '../../training/navigation/trainingSummaryRoute';
 import { useTrainingSession } from '../../training/hooks/useTrainingSession';
 import { useDeviceConnection } from '../../training/hooks/useDeviceConnection';
-import { noir } from '../../../ui/theme';
+import { ActionButton } from '../../../ui/components/ActionButton';
+import { useMainTabBottomPadding } from '../../../ui/navigation/tabBarLayout';
+import { noir, noirLayout } from '../../../ui/theme';
 import { deriveHeader, deriveRideHero } from './homeViewModel';
 
 const SETTINGS_ROUTE = '/(tabs)/settings';
 
 export function HomeScreen() {
+  const paddingBottom = useMainTabBottomPadding();
   const router = useRouter();
   const session = useTrainingSession();
   const { interruptedSession, resumeInterruptedSession, discardInterruptedSession } = useInterruptedSession();
@@ -98,7 +101,7 @@ export function HomeScreen() {
 
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={styles.safeArea}>
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[styles.content, { paddingBottom }]} showsVerticalScrollIndicator={false}>
         <HomeHeader greeting={header.greeting} subline={header.subline} />
 
         {interruptedSession ? (
@@ -121,13 +124,14 @@ export function HomeScreen() {
 
         <View style={styles.sectionLabel}>
           <Text style={styles.sectionTitle}>Your gear</Text>
-          <Text
-            style={styles.sectionLink}
-            accessibilityRole="button"
+          <ActionButton
+            scheme="noir"
+            variant="ghost"
+            size="sm"
+            label="Manage"
             accessibilityLabel="Manage connected gear"
-            onPress={() => router.push(SETTINGS_ROUTE)}>
-            Manage
-          </Text>
+            onPress={() => router.push(SETTINGS_ROUTE)}
+          />
         </View>
         <View style={styles.devices}>
           <DeviceCard
@@ -167,13 +171,14 @@ export function HomeScreen() {
         <View style={styles.sectionLabel}>
           <Text style={styles.sectionTitle}>Latest ride</Text>
           {latestWorkout ? (
-            <Text
-              style={styles.sectionLink}
-              accessibilityRole="button"
+            <ActionButton
+              scheme="noir"
+              variant="ghost"
+              size="sm"
+              label="History"
               accessibilityLabel="View workout history"
-              onPress={() => router.push('/(tabs)/history')}>
-              History
-            </Text>
+              onPress={() => router.push('/(tabs)/history')}
+            />
           ) : null}
         </View>
         <LatestRideCard
@@ -188,7 +193,11 @@ export function HomeScreen() {
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: noir.bg },
-  content: { paddingHorizontal: 22, paddingTop: 4, paddingBottom: 32, gap: 14 },
+  content: {
+    paddingHorizontal: noirLayout.screenGutter,
+    paddingTop: 4,
+    gap: 14,
+  },
   sectionLabel: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -197,6 +206,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
   },
   sectionTitle: { color: noir.ink, fontSize: 14, fontWeight: '700' },
-  sectionLink: { color: noir.indigoText, fontSize: 13, fontWeight: '600' },
   devices: { gap: 10 },
 });

@@ -88,10 +88,10 @@ describe('deriveTrainingView — metric formatting', () => {
   it('secondary metrics: speed, distance, cadence, calories', () => {
     const { secondary } = deriveTrainingView(live);
     expect(secondary.map((m) => [m.label, m.value, m.unit])).toEqual([
-      ['SPEED', '31.4', 'km/h'],
-      ['DIST', '12.6', 'km'],
-      ['CADENCE', '92', 'rpm'],
-      ['CAL', '318', 'kcal'],
+      ['Speed', '31.4', 'km/h'],
+      ['Cadence', '92', 'rpm'],
+      ['Distance', '12.6', 'km'],
+      ['Energy', '318', 'kcal'],
     ]);
   });
 });

@@ -4,7 +4,8 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { deviceStatusLabel, type DeviceStatus } from '../../../types/deviceStatus';
 import { StatusPill } from '../../../ui/components/StatusPill';
 import { SwipeableRow } from '../../../ui/components/SwipeableRow';
-import { noir } from '../../../ui/theme';
+import { ActionButton } from '../../../ui/components/ActionButton';
+import { noir, noirSurface } from '../../../ui/theme';
 import { gearSelectionLabel } from '../../../ui/gearSelectionLabel';
 
 // ---------------------------------------------------------------------------
@@ -67,7 +68,6 @@ export function SwipeableGearRow({
 
   return (
     <SwipeableRow
-      borderRadius={20}
       actions={[
         // Last entry sits at the swipe edge → indigo "Replace" peek (calm); the
         // destructive "Forget" is tucked deeper, requiring a fuller swipe.
@@ -92,14 +92,13 @@ export function SwipeableGearRow({
         )}
         <View style={styles.trailing}>
           {connect ? (
-            <Pressable
+            <ActionButton
+              scheme="noir"
+              size="sm"
+              label={connect.label}
               onPress={connect.onPress}
               disabled={connect.disabled}
-              accessibilityRole="button"
-              accessibilityLabel={connect.label}
-              style={[styles.chip, connect.disabled && styles.chipDisabled]}>
-              <Text style={styles.chipLabel}>{connect.label}</Text>
-            </Pressable>
+            />
           ) : (
             <StatusPill status={status} scheme="noir" accessibilityLabel={`${name}: ${deviceStatusLabel(status)}`} />
           )}
@@ -118,7 +117,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   innerSelected: {
-    backgroundColor: 'rgba(46,61,255,0.12)',
+    backgroundColor: noirSurface.selected.backgroundColor,
   },
   bodyPress: {
     flex: 1,
@@ -128,10 +127,9 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   iconBox: {
+    ...noirSurface.icon,
     width: 42,
     height: 42,
-    borderRadius: 13,
-    backgroundColor: noir.card3,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -145,12 +143,4 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
   },
-  chip: {
-    backgroundColor: noir.indigo,
-    borderRadius: 999,
-    paddingVertical: 8,
-    paddingHorizontal: 14,
-  },
-  chipDisabled: { opacity: 0.5 },
-  chipLabel: { color: '#fff', fontSize: 13, fontWeight: '700' },
 });

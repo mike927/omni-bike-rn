@@ -1,9 +1,18 @@
 import { render } from '@testing-library/react-native';
 
 import { ActionButton } from '../ActionButton';
-import { noir } from '../../theme';
+import { noir, noirGlass } from '../../theme';
 
 const flatten = (s: unknown) => (Array.isArray(s) ? Object.assign({}, ...s.flat(Infinity).filter(Boolean)) : s);
+
+it('uses the Start Ride pill for a main action on a Calm Noir screen', async () => {
+  const { getByRole } = await render(<ActionButton label="Start Ride" onPress={() => {}} scheme="noir" />);
+  expect(getByRole('button', { name: 'Start Ride' })).toHaveStyle({
+    borderRadius: 999,
+    minHeight: 56,
+    backgroundColor: noirGlass.primary.fallback,
+  });
+});
 
 it('renders a noir secondary button with the AA-compliant indigoText label', async () => {
   const { getByText } = await render(

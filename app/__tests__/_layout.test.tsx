@@ -42,6 +42,8 @@ jest.mock('expo-router', () => {
       return <mockReactNative.Text>{`Redirect:${href}`}</mockReactNative.Text>;
     },
     Stack: MockStack,
+    DarkTheme: { colors: {} },
+    ThemeProvider: ({ children }: { children: ReactNode }) => children,
     useSegments: () => mockUseSegments(),
   };
 });

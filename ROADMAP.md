@@ -16,6 +16,13 @@ Versions, verification evidence and remaining upstream diagnostics: [tech stack]
 
 Active development roadmap. Update states as work progresses.
 
+## Calm Noir navigation and training
+
+- [x] Apply the shared dark navigation theme and Liquid Glass controls across the phone app.
+- [x] Apply the Ready to Ride design to shared buttons, panels, borders, and form controls throughout the phone app.
+- [x] Keep Home, History, and Settings in a fixed floating bar with directional transitions and Reduce Motion support.
+- [~] Move the live power trend into the Training dashboard. Verify the chart and its controls during a ride on a physical iPhone.
+
 ## Dependency security remediation — November 2026
 
 - [~] Upgrade to the supported Expo SDK 58 matrix and remove high/critical dependency findings. [Review and remaining blockers](docs/audits/2026-11-03-dependencies.md).
@@ -130,11 +137,13 @@ Lightweight, modern onboarding shown only on first launch. 2-3 swipeable intro s
 - [x] Swipeable onboarding screen with 2-3 pages (connect bike → optional HR → start training) — addressed in Screen Logic Revision
 - [x] Modern, visually polished design (animations, illustrations, smooth transitions)
 - [x] Skip and Done actions — addressed in Screen Logic Revision
+- [ ] Confirm successful Smart Bike pairing in onboarding. Pairing returns the user to “See your ride in real time” without a visible confirmation. Show the paired bike’s name and make the next step clear.
 
 ## Phase 6 — Integrations & External Provider Sync
 
 - [x] External training provider contract / adapter architecture for finished session uploads
 - [x] First provider integration: Strava OAuth + finished session upload
+- [x] Gate Strava UI actions behind a build-time feature flag. Strava is currently disabled.
 - [x] Upload flow for completed workouts with states: `ready to upload`, `uploading`, `uploaded`, `failed`
 - [x] Retry flow for failed uploads
 - [x] Provider connection management (connect, disconnect, sync status)
@@ -192,6 +201,7 @@ Three-part initiative to align our calorie numbers with Apple Fitness and Strava
 
 - [x] User Profile screen in Settings (sex, date of birth, weight, height)
 - [x] On-demand sync from Apple Health via explicit button (replaces planned auto-fill on connect; overwrites all returned fields, leaves omitted fields untouched)
+- [x] Keep profile sync buttons stable during a request, show progress, and block repeat taps while a sync is pending.
 - [x] On-demand sync from Strava via explicit button (weight + sex only; same omit-preserves semantics)
 - [x] Per-field source indicator ("Apple Health" / "Strava" / "Manual")
 - [x] Local persistence; manual edits stay until the user taps Clear or triggers a sync (sync is now explicit, so provider always wins on user request)
@@ -203,6 +213,7 @@ Three-part initiative to align our calorie numbers with Apple Fitness and Strava
 ## Phase 10 — UX & Visual Design Polish
 
 - [ ] Visual design pass across training, history, and sync screens
+- [x] Separate the gear swipe actions from the device card and from each other with rounded buttons and spacing.
 - [ ] Refine dashboard information hierarchy, spacing, and responsiveness
 - [ ] Polish empty, loading, error, paused, and finished states
 - [ ] Add motion, typography, theming, and interaction polish

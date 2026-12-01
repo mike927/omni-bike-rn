@@ -1,4 +1,4 @@
-import { render, fireEvent, waitFor } from '@testing-library/react-native';
+import { act, render, fireEvent, waitFor } from '@testing-library/react-native';
 
 import { UserProfileScreen } from '../UserProfileScreen';
 import { loadProfileFromAppleHealth } from '../../../../services/health/appleHealthAdapter';
@@ -8,8 +8,20 @@ import { useStravaConnectionStore } from '../../../../store/stravaConnectionStor
 import { useUserProfileStore } from '../../../../store/userProfileStore';
 import { EMPTY_USER_PROFILE } from '../../../../types/userProfile';
 
+const mockFeatureFlags = { stravaIntegration: true };
+jest.mock('../../../../config/featureFlags', () => ({
+  get featureFlags() {
+    return mockFeatureFlags;
+  },
+}));
+
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ back: jest.fn(), replace: jest.fn(), push: jest.fn(), canGoBack: jest.fn() }),
+  useRouter: () => ({
+    back: jest.fn(),
+    replace: jest.fn(),
+    push: jest.fn(),
+    canGoBack: jest.fn(),
+  }),
 }));
 
 jest.mock('react-native-safe-area-context', () => {
@@ -44,9 +56,17 @@ const mockLoadStrava = loadProfileFromStrava as jest.Mock;
 
 beforeEach(() => {
   jest.clearAllMocks();
-  useUserProfileStore.setState({ profile: { ...EMPTY_USER_PROFILE, sources: {} }, hydrated: true });
+  mockFeatureFlags.stravaIntegration = true;
+  useUserProfileStore.setState({
+    profile: { ...EMPTY_USER_PROFILE, sources: {} },
+    hydrated: true,
+  });
   useAppleHealthConnectionStore.setState({ connected: false, hydrated: true });
-  useStravaConnectionStore.setState({ connected: false, athlete: null, hydrated: true });
+  useStravaConnectionStore.setState({
+    connected: false,
+    athlete: null,
+    hydrated: true,
+  });
   mockLoadAppleHealth.mockReset();
   mockLoadStrava.mockReset();
 });
@@ -315,7 +335,12 @@ describe('UserProfileScreen', () => {
       },
       hydrated: true,
     });
-    mockLoadAppleHealth.mockResolvedValue({ sex: 'male', dateOfBirth: '1985-01-01', weightKg: 80, heightCm: 180 });
+    mockLoadAppleHealth.mockResolvedValue({
+      sex: 'male',
+      dateOfBirth: '1985-01-01',
+      weightKg: 80,
+      heightCm: 180,
+    });
     const { getByText } = await render(<UserProfileScreen />);
     await fireEvent.press(getByText('Sync from Apple Health'));
     await waitFor(() => {
@@ -330,8 +355,85 @@ describe('UserProfileScreen', () => {
     expect(getByText('Updated 4 fields from Apple Health.')).toBeTruthy();
   });
 
+  it('keeps the Apple Health button stable and accepts only one sync while it is pending', async () => {
+    useAppleHealthConnectionStore.setState({ connected: true, hydrated: true });
+    let finishSync = () => {};
+    mockLoadAppleHealth.mockReturnValue(
+      new Promise((resolve) => {
+        finishSync = () => resolve({ weightKg: 76 });
+      }),
+    );
+    const { getByRole, getByText } = await render(<UserProfileScreen />);
+    const appleHealth = getByRole('button', { name: 'Sync from Apple Health' });
+
+    await fireEvent.press(appleHealth);
+    const busyButton = getByRole('button', {
+      name: 'Sync from Apple Health',
+      busy: true,
+    });
+    expect(busyButton).toBeDisabled();
+    expect(getByText('Syncing from Apple Health…')).toBeVisible();
+    await fireEvent.press(busyButton);
+    expect(mockLoadAppleHealth).toHaveBeenCalledTimes(1);
+
+    await act(() => finishSync());
+    expect(getByText('Updated 1 field from Apple Health.')).toBeVisible();
+    expect(getByRole('button', { name: 'Sync from Apple Health' })).toBeEnabled();
+  });
+
+  it('marks only Strava busy and blocks Apple Health while Strava syncs', async () => {
+    useStravaConnectionStore.setState({
+      connected: true,
+      athlete: null,
+      hydrated: true,
+    });
+    useAppleHealthConnectionStore.setState({ connected: true, hydrated: true });
+    let finishSync = () => {};
+    mockLoadStrava.mockReturnValue(
+      new Promise((resolve) => {
+        finishSync = () => resolve({});
+      }),
+    );
+    const { getByRole } = await render(<UserProfileScreen />);
+
+    await fireEvent.press(getByRole('button', { name: 'Sync from Strava' }));
+    expect(getByRole('button', { name: 'Sync from Strava', busy: true })).toBeDisabled();
+    const appleHealth = getByRole('button', {
+      name: 'Sync from Apple Health',
+      busy: false,
+    });
+    expect(appleHealth).toBeDisabled();
+    await fireEvent.press(appleHealth);
+    expect(mockLoadAppleHealth).not.toHaveBeenCalled();
+
+    await act(() => finishSync());
+    expect(getByRole('button', { name: 'Sync from Apple Health' })).toBeEnabled();
+  });
+
+  it('disables Strava profile sync even when a connection is already saved', async () => {
+    mockFeatureFlags.stravaIntegration = false;
+    useStravaConnectionStore.setState({
+      connected: true,
+      athlete: null,
+      hydrated: true,
+    });
+    const { getByRole, getByText } = await render(<UserProfileScreen />);
+    const strava = getByRole('button', { name: 'Sync from Strava' });
+
+    expect(strava).toBeDisabled();
+    expect(
+      getByText('Connect Apple Health in Settings to sync your profile, or fill in the fields below manually.'),
+    ).toBeVisible();
+    await fireEvent.press(strava);
+    expect(mockLoadStrava).not.toHaveBeenCalled();
+  });
+
   it('syncs from Strava on tap (only sex + weight, leaving DOB and height untouched)', async () => {
-    useStravaConnectionStore.setState({ connected: true, athlete: null, hydrated: true });
+    useStravaConnectionStore.setState({
+      connected: true,
+      athlete: null,
+      hydrated: true,
+    });
     useUserProfileStore.setState({
       profile: {
         sex: null,

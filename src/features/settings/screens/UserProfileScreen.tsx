@@ -1,11 +1,12 @@
-import { Ionicons } from '@expo/vector-icons';
+import { GlassScreenHeader } from '../../../ui/components/GlassScreenHeader';
 import { useRouter } from 'expo-router';
-import { useMemo, useState, useEffect } from 'react';
+import { useMemo, useState, useEffect, useRef } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { featureFlags } from '../../../config/featureFlags';
 import { ActionButton } from '../../../ui/components/ActionButton';
-import { noir } from '../../../ui/theme';
+import { noir, noirLayout, noirSurface } from '../../../ui/theme';
 import { loadProfileFromAppleHealth } from '../../../services/health/appleHealthAdapter';
 import { loadProfileFromStrava } from '../../../services/strava/stravaProfileService';
 import { useAppleHealthConnectionStore } from '../../../store/appleHealthConnectionStore';
@@ -67,13 +68,14 @@ function FieldRow({ label, source, children, canClear, onClear }: FieldRowProps)
       </View>
       {children}
       {canClear ? (
-        <Pressable
-          accessibilityRole="button"
+        <ActionButton
+          scheme="noir"
+          variant="danger"
+          size="sm"
+          label="Clear"
           accessibilityLabel={`Clear ${label}`}
           onPress={onClear}
-          style={({ pressed }) => [styles.clearButton, pressed ? styles.clearButtonPressed : null]}>
-          <Text style={styles.clearButtonText}>Clear</Text>
-        </Pressable>
+        />
       ) : null}
     </View>
   );
@@ -239,24 +241,46 @@ function DateField({ label, value, onCommit }: DateFieldProps) {
   );
 }
 
+const PROFILE_SYNC_LOADERS = {
+  'apple-health': loadProfileFromAppleHealth,
+  strava: loadProfileFromStrava,
+};
+type SyncSource = keyof typeof PROFILE_SYNC_LOADERS;
+
 type SyncStatus =
   | { kind: 'idle' }
-  | { kind: 'syncing'; source: 'apple-health' | 'strava' }
-  | { kind: 'success'; source: 'apple-health' | 'strava'; fieldCount: number }
-  | { kind: 'error'; source: 'apple-health' | 'strava'; message: string };
+  | { kind: 'syncing'; source: SyncSource }
+  | { kind: 'success'; source: SyncSource; fieldCount: number }
+  | { kind: 'error'; source: SyncSource; message: string };
 
-/**
- * True when no sync provider is connected. Apple Health only counts where it is
- * supported (iOS) — on Android the connection store has no real backing, so its
- * value must not gate the "no provider connected" empty-state hint.
- */
-function hasNoProviderConnected(
-  appleHealthSupported: boolean,
-  appleHealthConnected: boolean,
-  stravaConnected: boolean,
-): boolean {
-  const appleHealthActive = appleHealthSupported && appleHealthConnected;
-  return !appleHealthActive && !stravaConnected;
+function ProviderSyncFeedback({
+  status,
+  reserveSpace,
+}: {
+  readonly status: SyncStatus;
+  readonly reserveSpace: boolean;
+}) {
+  if (status.kind === 'idle') return reserveSpace ? <View style={styles.syncFeedbackSpace} /> : null;
+
+  const label = SOURCE_LABELS[status.source];
+  if (status.kind === 'syncing') {
+    return <Text accessibilityLiveRegion="polite" style={styles.helperText}>{`Syncing from ${label}…`}</Text>;
+  }
+  if (status.kind === 'error') {
+    return (
+      <Text
+        accessibilityLiveRegion="polite"
+        style={styles.syncErrorText}>{`${label} sync failed: ${status.message}`}</Text>
+    );
+  }
+
+  return (
+    <Text accessibilityLiveRegion="polite" style={styles.syncSuccessText}>
+      {status.fieldCount > 0
+        ? `Updated ${status.fieldCount} field${status.fieldCount === 1 ? '' : 's'} from ${label}.`
+        : `${label} returned no profile data.`}
+    </Text>
+  );
 }
 
 export function UserProfileScreen() {
@@ -269,52 +293,52 @@ export function UserProfileScreen() {
 
   const [syncStatus, setSyncStatus] = useState<SyncStatus>({ kind: 'idle' });
   const appleHealthSupported = isAppleHealthSupported();
+  const stravaEnabled = featureFlags.stravaIntegration;
+  const syncInFlight = useRef(false);
+  const syncingSource = syncStatus.kind === 'syncing' ? syncStatus.source : null;
+  const canSyncAppleHealth = appleHealthSupported && appleHealthConnected;
+  const canSyncStrava = stravaEnabled && stravaConnected;
+  const canSyncProfile = canSyncAppleHealth || canSyncStrava;
+  const availableProviders = [
+    appleHealthSupported && SOURCE_LABELS['apple-health'],
+    stravaEnabled && SOURCE_LABELS.strava,
+  ]
+    .filter(Boolean)
+    .join(' or ');
+  const setupHelp = availableProviders
+    ? `Connect ${availableProviders} in Settings to sync your profile, or fill in the fields below manually.`
+    : 'Fill in the fields below manually.';
 
   const isEmpty = useMemo(
     () =>
       profile.sex === null && profile.dateOfBirth === null && profile.weightKg === null && profile.heightCm === null,
     [profile.sex, profile.dateOfBirth, profile.weightKg, profile.heightCm],
   );
-  const noProviderConnected = hasNoProviderConnected(appleHealthSupported, appleHealthConnected, stravaConnected);
+  const handleSync = async (source: SyncSource) => {
+    const canSync = source === 'apple-health' ? canSyncAppleHealth : canSyncStrava;
+    if (!canSync || syncInFlight.current) return;
 
-  const handleSyncFromAppleHealth = async () => {
-    setSyncStatus({ kind: 'syncing', source: 'apple-health' });
+    syncInFlight.current = true;
+    setSyncStatus({ kind: 'syncing', source });
     try {
-      const partial = await loadProfileFromAppleHealth();
-      await applyProviderSync('apple-health', partial);
-      setSyncStatus({ kind: 'success', source: 'apple-health', fieldCount: Object.keys(partial).length });
+      const partial = await PROFILE_SYNC_LOADERS[source]();
+      await applyProviderSync(source, partial);
+      setSyncStatus({
+        kind: 'success',
+        source,
+        fieldCount: Object.keys(partial).length,
+      });
     } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : 'Apple Health sync failed.';
-      setSyncStatus({ kind: 'error', source: 'apple-health', message });
-    }
-  };
-
-  const handleSyncFromStrava = async () => {
-    setSyncStatus({ kind: 'syncing', source: 'strava' });
-    try {
-      const partial = await loadProfileFromStrava();
-      await applyProviderSync('strava', partial);
-      setSyncStatus({ kind: 'success', source: 'strava', fieldCount: Object.keys(partial).length });
-    } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : 'Strava sync failed.';
-      setSyncStatus({ kind: 'error', source: 'strava', message });
+      const message = error instanceof Error ? error.message : `${SOURCE_LABELS[source]} sync failed.`;
+      setSyncStatus({ kind: 'error', source, message });
+    } finally {
+      syncInFlight.current = false;
     }
   };
 
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={styles.safeArea}>
-      <View style={styles.header}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Go back"
-          hitSlop={10}
-          onPress={() => router.back()}
-          style={({ pressed }) => [styles.backBtn, pressed && styles.backBtnPressed]}>
-          <Ionicons name="chevron-back" size={22} color={noir.ink2} />
-        </Pressable>
-        <Text style={styles.headerTitle}>User Profile</Text>
-        <View style={styles.headerSpacer} />
-      </View>
+      <GlassScreenHeader title="User Profile" onBack={() => router.back()} />
 
       <KeyboardAvoidingView
         style={styles.flex}
@@ -331,54 +355,36 @@ export function UserProfileScreen() {
 
           <Text style={styles.sectionLabel}>Sync from a provider</Text>
           <View style={styles.card}>
-            {noProviderConnected ? (
-              <Text style={styles.helperText}>
-                {appleHealthSupported
-                  ? 'Connect Apple Health or Strava in Settings to sync your profile, or fill in the fields below manually.'
-                  : 'Connect Strava in Settings to sync your profile, or fill in the fields below manually.'}
-              </Text>
-            ) : (
+            {canSyncProfile ? (
               <Text style={styles.helperText}>
                 Tap a provider to overwrite your profile fields with the latest values. Fields the provider doesn&apos;t
                 return are left untouched.
               </Text>
+            ) : (
+              <Text style={styles.helperText}>{setupHelp}</Text>
             )}
             <View style={styles.syncButtonRow}>
               {appleHealthSupported ? (
                 <ActionButton
-                  label={
-                    syncStatus.kind === 'syncing' && syncStatus.source === 'apple-health'
-                      ? 'Syncing…'
-                      : 'Sync from Apple Health'
-                  }
+                  label="Sync from Apple Health"
                   scheme="noir"
                   variant="secondary"
-                  disabled={!appleHealthConnected || syncStatus.kind === 'syncing'}
-                  onPress={handleSyncFromAppleHealth}
+                  disabled={!canSyncAppleHealth || syncingSource === 'strava'}
+                  busy={syncingSource === 'apple-health'}
+                  onPress={() => handleSync('apple-health')}
                 />
               ) : null}
               <ActionButton
-                label={
-                  syncStatus.kind === 'syncing' && syncStatus.source === 'strava' ? 'Syncing…' : 'Sync from Strava'
-                }
+                label="Sync from Strava"
                 scheme="noir"
-                variant="secondary"
-                disabled={!stravaConnected || syncStatus.kind === 'syncing'}
-                onPress={handleSyncFromStrava}
+                variant={stravaEnabled ? 'secondary' : 'ghost'}
+                disabled={!canSyncStrava || syncingSource === 'apple-health'}
+                busy={syncingSource === 'strava'}
+                accessibilityHint={stravaEnabled ? undefined : 'Strava is currently unavailable.'}
+                onPress={() => handleSync('strava')}
               />
             </View>
-            {syncStatus.kind === 'success' ? (
-              <Text style={styles.syncSuccessText}>
-                {syncStatus.fieldCount > 0
-                  ? `Updated ${syncStatus.fieldCount} field${syncStatus.fieldCount === 1 ? '' : 's'} from ${SOURCE_LABELS[syncStatus.source]}.`
-                  : `${SOURCE_LABELS[syncStatus.source]} returned no profile data.`}
-              </Text>
-            ) : null}
-            {syncStatus.kind === 'error' ? (
-              <Text style={styles.syncErrorText}>
-                {SOURCE_LABELS[syncStatus.source]} sync failed: {syncStatus.message}
-              </Text>
-            ) : null}
+            <ProviderSyncFeedback status={syncStatus} reserveSpace={canSyncProfile} />
           </View>
 
           <Text style={styles.sectionLabel}>Personal</Text>
@@ -472,35 +478,24 @@ export function UserProfileScreen() {
 const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: noir.bg },
   flex: { flex: 1 },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingTop: 4,
-    paddingBottom: 8,
-  },
-  backBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: noir.card,
-    borderWidth: 1,
-    borderColor: noir.hairline,
-  },
-  backBtnPressed: { opacity: 0.6 },
-  headerSpacer: { width: 40, height: 40 },
-  headerTitle: { color: noir.ink, fontSize: 17, fontWeight: '800', letterSpacing: -0.2 },
   content: { paddingHorizontal: 22, paddingTop: 6, paddingBottom: 32 },
-  intro: { color: noir.ink2, fontSize: 13.5, lineHeight: 20, marginBottom: 16, marginHorizontal: 2 },
-  sectionLabel: { color: noir.ink, fontSize: 14, fontWeight: '700', marginTop: 18, marginBottom: 10, marginLeft: 4 },
+  intro: {
+    color: noir.ink2,
+    fontSize: 13.5,
+    lineHeight: 20,
+    marginBottom: 16,
+    marginHorizontal: 2,
+  },
+  sectionLabel: {
+    color: noir.ink,
+    fontSize: 14,
+    fontWeight: '700',
+    marginTop: 18,
+    marginBottom: 10,
+    marginLeft: 4,
+  },
   card: {
-    backgroundColor: noir.card,
-    borderWidth: 1,
-    borderColor: noir.hairline,
-    borderRadius: 20,
+    ...noirSurface.panel,
     paddingHorizontal: 16,
     paddingVertical: 16,
     gap: 14,
@@ -534,12 +529,9 @@ const styles = StyleSheet.create({
   inputRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderWidth: 1,
-    borderColor: noir.hairline,
-    borderRadius: 12,
+    ...noirSurface.outline,
     paddingHorizontal: 12,
     paddingVertical: 10,
-    backgroundColor: noir.card3,
   },
   inputRowError: {
     borderColor: noir.danger,
@@ -565,23 +557,22 @@ const styles = StyleSheet.create({
   },
   segmentedControl: {
     flexDirection: 'row',
-    borderRadius: 12,
-    backgroundColor: noir.card3,
+    ...noirSurface.outline,
+    borderRadius: noirLayout.pillRadius,
     padding: 4,
     gap: 4,
   },
   segment: {
     flex: 1,
-    minHeight: 44,
+    minHeight: noirLayout.controlSize,
     paddingVertical: 10,
-    borderRadius: 10,
+    borderRadius: noirLayout.pillRadius,
     alignItems: 'center',
     justifyContent: 'center',
   },
   segmentSelected: {
-    backgroundColor: noir.indigo,
+    ...noirSurface.selected,
     borderWidth: 1,
-    borderColor: noir.indigo,
   },
   segmentPressed: {
     opacity: 0.7,
@@ -592,26 +583,11 @@ const styles = StyleSheet.create({
     color: noir.ink2,
   },
   segmentLabelSelected: {
-    color: '#fff',
+    color: noir.ink,
   },
   divider: {
     height: 1,
     backgroundColor: noir.hairline,
-  },
-  clearButton: {
-    alignSelf: 'flex-start',
-    minHeight: 44,
-    justifyContent: 'center',
-    paddingVertical: 4,
-    paddingHorizontal: 8,
-  },
-  clearButtonPressed: {
-    opacity: 0.6,
-  },
-  clearButtonText: {
-    color: noir.dangerSoft,
-    fontSize: 13,
-    fontWeight: '700',
   },
   helperText: {
     color: noir.ink2,
@@ -623,6 +599,7 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: 8,
   },
+  syncFeedbackSpace: { minHeight: 20 },
   syncSuccessText: {
     color: noir.mintSoft,
     fontSize: 13,

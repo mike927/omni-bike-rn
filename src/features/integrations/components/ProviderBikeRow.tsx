@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { BikeGlyph } from '../../gear/components/BikeGlyph';
-import { noir } from '../../../ui/theme';
+import { noir, noirSurface } from '../../../ui/theme';
 
 interface ProviderBikeRowProps {
   readonly name: string;
@@ -42,21 +42,17 @@ export function ProviderBikeRow({ name, meta, selected, isMatch, onPress }: Prov
 
 const styles = StyleSheet.create({
   row: {
+    ...noirSurface.panel,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
     minHeight: 56,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: noir.hairline,
-    backgroundColor: noir.card,
     paddingVertical: 12,
     paddingHorizontal: 14,
     overflow: 'hidden',
   },
   rowSelected: {
-    borderColor: noir.indigo,
-    backgroundColor: 'rgba(46,61,255,0.10)',
+    ...noirSurface.selected,
     paddingLeft: 18,
   },
   rowPressed: { opacity: 0.82 },
@@ -71,10 +67,9 @@ const styles = StyleSheet.create({
   iconBox: {
     width: 40,
     height: 40,
-    borderRadius: 12,
+    ...noirSurface.icon,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(86,99,255,0.10)',
   },
   iconBoxSelected: {
     backgroundColor: 'rgba(86,99,255,0.18)',

@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { StyleSheet, Text, View } from 'react-native';
 import { ActionButton } from '../../../ui/components/ActionButton';
-import { noir } from '../../../ui/theme';
+import { noir, noirSurface } from '../../../ui/theme';
 
 export interface ProfileCardProps {
   readonly summary: string;
@@ -32,10 +32,7 @@ export function ProfileCard({ summary, onEdit }: ProfileCardProps) {
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: noir.card,
-    borderWidth: 1,
-    borderColor: noir.hairline,
-    borderRadius: 20,
+    ...noirSurface.panel,
     paddingVertical: 14,
     paddingHorizontal: 16,
   },
@@ -45,10 +42,9 @@ const styles = StyleSheet.create({
     gap: 13,
   },
   iconBox: {
+    ...noirSurface.icon,
     width: 42,
     height: 42,
-    borderRadius: 13,
-    backgroundColor: noir.card3,
     alignItems: 'center',
     justifyContent: 'center',
   },

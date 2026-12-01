@@ -43,11 +43,17 @@ const mockValidateHr = bleDeviceValidator.validateHrDevice as jest.Mock;
 
 const bikeDevice = { id: 'bike-id', name: 'Zipro Rave' };
 const hrDevice = { id: 'hr-id', name: 'Garmin HRM' };
+const mockBikeAdapter = {
+  connect: jest.fn(),
+  disconnect: jest.fn(),
+  subscribeToMetrics: jest.fn(),
+  setControlState: jest.fn(),
+};
 
 beforeEach(() => {
   jest.clearAllMocks();
   jest.useFakeTimers();
-  useDeviceConnectionStore.setState({ latestBikeMetrics: null, latestBluetoothHr: null, latestAppleWatchHr: null });
+  useDeviceConnectionStore.getState().clearAll();
   useSavedGearStore.setState({
     savedBike: null,
     savedHrSource: null,
@@ -55,7 +61,9 @@ beforeEach(() => {
     bikeReconnectState: 'idle',
     hrReconnectState: 'idle',
   });
-  mockConnectBike.mockResolvedValue(undefined);
+  mockConnectBike.mockImplementation(async () => {
+    useDeviceConnectionStore.getState().setBikeAdapter(mockBikeAdapter);
+  });
   mockConnectHr.mockResolvedValue(undefined);
   mockDisconnectBike.mockResolvedValue(undefined);
   mockDisconnectHr.mockResolvedValue(undefined);
@@ -196,6 +204,28 @@ describe('signal timeout', () => {
 });
 
 describe('connection failures', () => {
+  it('reports a bike disconnect during verification immediately and leaves cleanup to the transport owner', async () => {
+    mockValidateBike.mockResolvedValue({ valid: true });
+    const { result } = await renderHook(() => useGearSetup('bike'));
+
+    await act(async () => {
+      await result.current.selectDevice(bikeDevice as never);
+    });
+    expect(result.current.step).toBe('awaiting_signal');
+
+    await act(() => {
+      useDeviceConnectionStore.getState().clearBikeConnection();
+    });
+
+    expect(result.current.step).toBe('error');
+    expect(result.current.validationError).toBe('connection_lost');
+    await act(() => {
+      jest.advanceTimersByTime(8000);
+    });
+    expect(result.current.validationError).toBe('connection_lost');
+    expect(mockDisconnectBike).not.toHaveBeenCalled();
+  });
+
   it('uses a generic connection_failed reason for HR connection errors', async () => {
     mockValidateHr.mockResolvedValue({ valid: true });
     mockConnectHr.mockRejectedValue(new Error('BLE timeout'));

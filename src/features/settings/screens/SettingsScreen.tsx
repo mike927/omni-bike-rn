@@ -14,7 +14,10 @@ import { useWatchHrControls } from '../../gear/hooks/useWatchHrControls';
 import { useUserProfileStore } from '../../../store/userProfileStore';
 import { ActionButton } from '../../../ui/components/ActionButton';
 import { AddGearTile } from '../../../ui/components/AddGearTile';
-import { noir } from '../../../ui/theme';
+import { featureFlags } from '../../../config/featureFlags';
+import { useMainTabBottomPadding } from '../../../ui/navigation/tabBarLayout';
+import { noir, noirLayout } from '../../../ui/theme';
+import type { SavedDevice } from '../../../types/gear';
 import type { UserProfile } from '../../../types/userProfile';
 import type { HrSource } from '../../../services/hr/hrSource';
 import { hrSourceName, hrSourceIdleReadiness } from '../../../services/hr/hrStatus';
@@ -48,6 +51,7 @@ function summarizeProfile(profile: UserProfile): string {
 // ---------------------------------------------------------------------------
 
 export function SettingsScreen() {
+  const paddingBottom = useMainTabBottomPadding();
   const router = useRouter();
   const userProfile = useUserProfileStore((s) => s.profile);
   const { bikeConnected, hrConnected, watchAvailability } = useDeviceConnection();
@@ -55,60 +59,12 @@ export function SettingsScreen() {
   const { effectivePrimary, setPrimary, availableSources } = useWatchHrControls();
   const { savedBike, savedHrSource, forgetBike, forgetHr } = useSavedGear();
   const {
-    isConnected: stravaConnected,
-    athleteName,
-    isLoading: stravaLoading,
-    connect,
-    disconnect,
-  } = useStravaConnection();
-  const {
     isConnected: appleHealthConnected,
     isLoading: appleHealthLoading,
     connect: connectAppleHealth,
     disconnect: disconnectAppleHealth,
   } = useAppleHealthConnection();
-  const {
-    currentLink,
-    status: providerBikeStatus,
-    needsReconnect: providerBikeNeedsReconnect,
-    errorMessage: providerBikeErrorMessage,
-    openProviderGearManagement,
-  } = useProviderBikeLinking('strava', savedBike);
   const appleHealthSupported = isAppleHealthSupported();
-
-  const handleStravaConnect = async () => {
-    const result = await connect();
-    if (!result.success) {
-      Alert.alert('Connection Failed', result.errorMessage ?? 'Could not connect to Strava.');
-      return;
-    }
-
-    if (savedBike) {
-      router.push('/provider-gear-link?provider=strava');
-    }
-  };
-
-  const handleStravaDisconnect = async () => {
-    Alert.alert('Disconnect Strava', 'Remove your Strava connection? Existing uploads will not be affected.', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Disconnect',
-        style: 'destructive',
-        onPress: () => {
-          void disconnect()
-            .then((result) => {
-              if (!result.success) {
-                Alert.alert('Disconnect Failed', result.errorMessage ?? 'Could not disconnect from Strava.');
-              }
-            })
-            .catch((error: unknown) => {
-              console.error('[SettingsScreen] Disconnect failed', error);
-              Alert.alert('Disconnect Failed', 'An unexpected error occurred.');
-            });
-        },
-      },
-    ]);
-  };
 
   const handleAppleHealthConnect = async () => {
     const result = await connectAppleHealth();
@@ -147,7 +103,11 @@ export function SettingsScreen() {
     return availableSources.map((source: HrSource) => {
       const isStrap = source === 'bluetooth';
       const name = hrSourceName(source, savedHrSource?.name ?? null);
-      const status = hrSourceIdleReadiness({ source, watchAvailability, hrConnected });
+      const status = hrSourceIdleReadiness({
+        source,
+        watchAvailability,
+        hrConnected,
+      });
       const selected = effectivePrimary === source;
 
       // The saved Bluetooth strap is the only removable HR source — swipe it for
@@ -198,7 +158,7 @@ export function SettingsScreen() {
 
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={styles.safeArea}>
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[styles.content, { paddingBottom }]} showsVerticalScrollIndicator={false}>
         <SettingsHeader title="Settings" subtitle="Manage your saved gear and active connections." />
 
         <SectionLabel title="My Gear" />
@@ -230,24 +190,28 @@ export function SettingsScreen() {
             onForget={() => void forgetBike()}
           />
         ) : (
-          <AddGearTile
-            scheme="noir"
-            label="Set Up Smart Bike"
-            onPress={() => router.push('/gear-setup?target=bike')}
-            testID="bike-setup-cta"
-          />
+          <View style={styles.gearAction}>
+            <AddGearTile
+              scheme="noir"
+              label="Set Up Smart Bike"
+              onPress={() => router.push('/gear-setup?target=bike')}
+              testID="bike-setup-cta"
+            />
+          </View>
         )}
 
         <Eyebrow>Heart Rate Source</Eyebrow>
         <View style={styles.gearList}>{renderHrSources()}</View>
         {savedHrSource === null ? (
-          <ActionButton
-            label="Add Bluetooth HR"
-            onPress={() => router.push('/gear-setup?target=hr')}
-            variant="secondary"
-            scheme="noir"
-            fullWidth
-          />
+          <View style={styles.gearAction}>
+            <ActionButton
+              label="Add Bluetooth HR"
+              onPress={() => router.push('/gear-setup?target=hr')}
+              variant="secondary"
+              scheme="noir"
+              fullWidth
+            />
+          </View>
         ) : null}
 
         <View style={styles.divider} />
@@ -257,20 +221,7 @@ export function SettingsScreen() {
 
         <SectionLabel title="Integrations" />
         <IntegrationsSection
-          stravaConnected={stravaConnected}
-          stravaLoading={stravaLoading}
-          athleteName={athleteName}
-          onStravaConnect={() => void handleStravaConnect()}
-          onStravaDisconnect={() => void handleStravaDisconnect()}
-          savedBikeName={savedBike?.name ?? null}
-          currentLink={
-            currentLink ? { providerGearName: currentLink.providerGearName, stale: currentLink.stale } : null
-          }
-          providerBikeStatus={providerBikeStatus}
-          providerBikeNeedsReconnect={providerBikeNeedsReconnect}
-          providerBikeErrorMessage={providerBikeErrorMessage}
-          onLinkBike={() => router.push('/provider-gear-link?provider=strava')}
-          onOpenProviderGear={() => void openProviderGearManagement()}
+          savedBike={savedBike}
           appleHealthConnected={appleHealthConnected}
           appleHealthLoading={appleHealthLoading}
           onAppleHealthConnect={() => void handleAppleHealthConnect()}
@@ -287,18 +238,7 @@ export function SettingsScreen() {
 // ---------------------------------------------------------------------------
 
 interface IntegrationsSectionProps {
-  readonly stravaConnected: boolean;
-  readonly stravaLoading: boolean;
-  readonly athleteName: string | null;
-  readonly onStravaConnect: () => void;
-  readonly onStravaDisconnect: () => void;
-  readonly savedBikeName: string | null;
-  readonly currentLink: { providerGearName: string; stale: boolean } | null;
-  readonly providerBikeStatus: string;
-  readonly providerBikeNeedsReconnect: boolean;
-  readonly providerBikeErrorMessage: string | null;
-  readonly onLinkBike: () => void;
-  readonly onOpenProviderGear: () => void;
+  readonly savedBike: SavedDevice | null;
   readonly appleHealthConnected: boolean;
   readonly appleHealthLoading: boolean;
   readonly onAppleHealthConnect: () => void;
@@ -307,50 +247,13 @@ interface IntegrationsSectionProps {
 }
 
 function IntegrationsSection({
-  stravaConnected,
-  stravaLoading,
-  athleteName,
-  onStravaConnect,
-  onStravaDisconnect,
-  savedBikeName,
-  currentLink,
-  providerBikeStatus,
-  providerBikeNeedsReconnect,
-  providerBikeErrorMessage,
-  onLinkBike,
-  onOpenProviderGear,
+  savedBike,
   appleHealthConnected,
   appleHealthLoading,
   onAppleHealthConnect,
   onAppleHealthDisconnect,
   appleHealthSupported,
 }: IntegrationsSectionProps) {
-  const stravaStatusLabel = stravaConnected
-    ? athleteName
-      ? `Connected as ${athleteName}`
-      : 'Connected'
-    : 'Not connected';
-
-  const stravaAction = stravaConnected ? (
-    <ActionButton
-      label="Disconnect"
-      variant="danger"
-      scheme="noir"
-      size="sm"
-      disabled={stravaLoading}
-      onPress={onStravaDisconnect}
-    />
-  ) : (
-    <ActionButton
-      label={stravaLoading ? 'Connecting...' : 'Connect Strava'}
-      variant="secondary"
-      scheme="noir"
-      size="sm"
-      disabled={stravaLoading}
-      onPress={onStravaConnect}
-    />
-  );
-
   const appleHealthAction = appleHealthConnected ? (
     <ActionButton
       label="Disconnect"
@@ -362,7 +265,8 @@ function IntegrationsSection({
     />
   ) : (
     <ActionButton
-      label={appleHealthLoading ? 'Connecting...' : 'Connect Apple Health'}
+      label={appleHealthLoading ? 'Connecting...' : 'Connect'}
+      accessibilityLabel={appleHealthLoading ? 'Connecting to Apple Health' : 'Connect Apple Health'}
       variant="secondary"
       scheme="noir"
       size="sm"
@@ -373,25 +277,7 @@ function IntegrationsSection({
 
   return (
     <>
-      <IntegrationRow
-        icon={<FontAwesome5 name="strava" size={20} color="#FC4C02" />}
-        name="Strava"
-        brandDotColor="#fc4c02"
-        connected={stravaConnected}
-        statusLabel={stravaStatusLabel}
-        action={stravaAction}>
-        {stravaConnected ? (
-          <LinkedBikeBlock
-            savedBikeName={savedBikeName}
-            currentLink={currentLink}
-            status={providerBikeStatus}
-            needsReconnect={providerBikeNeedsReconnect}
-            errorMessage={providerBikeErrorMessage}
-            onLink={onLinkBike}
-            onOpenProviderGear={onOpenProviderGear}
-          />
-        ) : null}
-      </IntegrationRow>
+      <StravaIntegration savedBike={savedBike} />
 
       {appleHealthSupported ? (
         <IntegrationRow
@@ -406,9 +292,126 @@ function IntegrationsSection({
   );
 }
 
+function StravaIntegration({ savedBike }: { readonly savedBike: SavedDevice | null }) {
+  const router = useRouter();
+  const {
+    isConnected: stravaConnected,
+    athleteName,
+    isLoading: stravaLoading,
+    connect,
+    disconnect,
+  } = useStravaConnection();
+  const stravaEnabled = featureFlags.stravaIntegration;
+
+  const handleStravaConnect = async () => {
+    if (!stravaEnabled) return;
+
+    const result = await connect();
+    if (!result.success) {
+      Alert.alert('Connection Failed', result.errorMessage ?? 'Could not connect to Strava.');
+      return;
+    }
+
+    if (savedBike) {
+      router.push('/provider-gear-link?provider=strava');
+    }
+  };
+
+  const handleStravaDisconnect = async () => {
+    Alert.alert('Disconnect Strava', 'Remove your Strava connection? Existing uploads will not be affected.', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Disconnect',
+        style: 'destructive',
+        onPress: () => {
+          void disconnect()
+            .then((result) => {
+              if (!result.success) {
+                Alert.alert('Disconnect Failed', result.errorMessage ?? 'Could not disconnect from Strava.');
+              }
+            })
+            .catch((error: unknown) => {
+              console.error('[SettingsScreen] Disconnect failed', error);
+              Alert.alert('Disconnect Failed', 'An unexpected error occurred.');
+            });
+        },
+      },
+    ]);
+  };
+
+  const stravaStatusLabel = stravaConnected
+    ? athleteName
+      ? `Connected as ${athleteName}`
+      : 'Connected'
+    : 'Not connected';
+
+  const stravaAction = stravaConnected ? (
+    <ActionButton
+      label="Disconnect"
+      accessibilityLabel="Disconnect Strava"
+      variant="danger"
+      scheme="noir"
+      size="sm"
+      disabled={stravaLoading}
+      onPress={handleStravaDisconnect}
+    />
+  ) : (
+    <ActionButton
+      label={stravaLoading ? 'Connecting...' : 'Connect'}
+      accessibilityLabel={stravaLoading ? 'Connecting to Strava' : 'Connect Strava'}
+      variant={stravaEnabled ? 'secondary' : 'ghost'}
+      scheme="noir"
+      size="sm"
+      disabled={!stravaEnabled || stravaLoading}
+      onPress={handleStravaConnect}
+    />
+  );
+
+  return (
+    <IntegrationRow
+      icon={<FontAwesome5 name="strava" size={20} color={stravaEnabled ? '#FC4C02' : noir.ink3} />}
+      name="Strava"
+      brandDotColor={stravaEnabled ? '#fc4c02' : undefined}
+      connected={stravaEnabled && stravaConnected}
+      statusLabel={stravaEnabled ? stravaStatusLabel : 'Unavailable'}
+      unavailable={!stravaEnabled}
+      action={stravaAction}>
+      {stravaEnabled && stravaConnected ? <StravaLinkedBike savedBike={savedBike} /> : null}
+    </IntegrationRow>
+  );
+}
+
+function StravaLinkedBike({ savedBike }: { readonly savedBike: SavedDevice | null }) {
+  const router = useRouter();
+  const {
+    currentLink,
+    status: providerBikeStatus,
+    needsReconnect: providerBikeNeedsReconnect,
+    errorMessage: providerBikeErrorMessage,
+    openProviderGearManagement,
+  } = useProviderBikeLinking('strava', savedBike);
+
+  return (
+    <LinkedBikeBlock
+      savedBikeName={savedBike?.name ?? null}
+      currentLink={currentLink}
+      status={providerBikeStatus}
+      needsReconnect={providerBikeNeedsReconnect}
+      errorMessage={providerBikeErrorMessage}
+      onLink={() => router.push('/provider-gear-link?provider=strava')}
+      onOpenProviderGear={() => void openProviderGearManagement()}
+    />
+  );
+}
+
 const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: noir.bg },
-  content: { paddingHorizontal: 22, paddingTop: 4, paddingBottom: 32, gap: 12 },
+  content: {
+    paddingHorizontal: noirLayout.screenGutter,
+    paddingTop: 4,
+    gap: 12,
+  },
   divider: { height: 1, backgroundColor: noir.hairline, marginVertical: 4 },
   gearList: { gap: 10 },
+  gearAction: { marginHorizontal: 16 },
 });

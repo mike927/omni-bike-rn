@@ -17,6 +17,7 @@ export type ValidationFailureReason =
   | 'missing_hr_service'
   | 'missing_hr_characteristic'
   | 'connection_failed'
+  | 'connection_lost'
   | 'no_live_signal';
 
 export interface GearValidationResult {

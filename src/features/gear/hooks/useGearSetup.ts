@@ -191,20 +191,17 @@ export function useGearSetup(target: GearType): UseGearSetupReturn {
   useEffect(() => {
     if (step !== 'awaiting_signal') return;
 
-    const currentBikeMetrics = useDeviceConnectionStore.getState().latestBikeMetrics;
-    const currentBluetoothHr = useDeviceConnectionStore.getState().latestBluetoothHr;
+    function checkForSignal(state: ReturnType<typeof useDeviceConnectionStore.getState>) {
+      if (!connectedDuringSetupRef.current || signalConfirmedRef.current) return;
 
-    const hasSignal = target === 'bike' ? currentBikeMetrics !== null : currentBluetoothHr !== null;
-    if (hasSignal) {
-      clearSignalTimeout();
-      signalConfirmedRef.current = true;
-      setSignalConfirmed(true);
-      setStep('ready');
-      return;
-    }
+      if (target === 'bike' && state.bikeAdapter === null) {
+        clearSignalTimeout();
+        connectedDuringSetupRef.current = false;
+        setValidationError('connection_lost');
+        setStep('error');
+        return;
+      }
 
-    return useDeviceConnectionStore.subscribe((state) => {
-      if (signalConfirmedRef.current) return;
       const signal = target === 'bike' ? state.latestBikeMetrics : state.latestBluetoothHr;
       if (signal !== null) {
         clearSignalTimeout();
@@ -212,7 +209,11 @@ export function useGearSetup(target: GearType): UseGearSetupReturn {
         setSignalConfirmed(true);
         setStep('ready');
       }
-    });
+    }
+
+    const unsubscribe = useDeviceConnectionStore.subscribe(checkForSignal);
+    checkForSignal(useDeviceConnectionStore.getState());
+    return unsubscribe;
   }, [step, target, clearSignalTimeout]);
 
   useEffect(() => {

@@ -1,4 +1,4 @@
-import { Redirect, Stack, useSegments } from 'expo-router';
+import { DarkTheme, Redirect, Stack, ThemeProvider, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -7,11 +7,24 @@ import { getSQLiteDatabase } from '../src/services/db/database';
 import { useAppInitialization } from '../src/bootstrap/useAppInitialization';
 import { ActionButton } from '../src/ui/components/ActionButton';
 import { AppScreen } from '../src/ui/layout/AppScreen';
-import { noir, palette } from '../src/ui/theme';
+import { noir } from '../src/ui/theme';
 // Expo Router renders the route module's `ErrorBoundary` export around the
 // whole app tree, so a screen-level render error shows a recoverable fallback
 // instead of white-screening the app.
 export { AppErrorBoundary as ErrorBoundary } from '../src/ui/components/AppErrorBoundary';
+
+const navigationTheme: typeof DarkTheme = {
+  ...DarkTheme,
+  colors: {
+    ...DarkTheme.colors,
+    primary: noir.indigoText,
+    background: noir.bg,
+    card: noir.bg,
+    text: noir.ink,
+    border: noir.hairline,
+    notification: noir.dangerSoft,
+  },
+};
 
 const ONBOARDING_ROUTE_SEGMENTS: ReadonlySet<string> = new Set(['onboarding', 'onboarding-gear-setup']);
 
@@ -81,39 +94,30 @@ export default function RootLayout() {
   }
 
   return (
-    <>
+    <ThemeProvider value={navigationTheme}>
       <StatusBar style="light" />
       <Stack
         screenOptions={{
-          headerStyle: {
-            backgroundColor: palette.text,
-          },
-          headerTintColor: palette.surface,
+          headerTintColor: noir.ink,
           headerShadowVisible: false,
           // Unified back control across all pushed screens: chevron only, no
           // route-name/group label (e.g. avoids a raw "(tabs)" back title).
           headerBackButtonDisplayMode: 'minimal',
           contentStyle: {
-            backgroundColor: palette.background,
+            backgroundColor: noir.bg,
           },
         }}>
         <Stack.Screen name="onboarding" options={{ headerShown: false }} />
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="training" options={{ headerShown: false, contentStyle: { backgroundColor: noir.bg } }} />
-        <Stack.Screen name="summary" options={{ headerShown: false, contentStyle: { backgroundColor: noir.bg } }} />
-        <Stack.Screen name="gear-setup" options={{ title: 'Select Device' }} />
-        <Stack.Screen name="onboarding-gear-setup" options={{ presentation: 'modal', title: 'Select Device' }} />
-        <Stack.Screen
-          name="provider-gear-link"
-          options={{ headerShown: false, contentStyle: { backgroundColor: noir.bg } }}
-        />
-        <Stack.Screen
-          name="user-profile"
-          options={{ headerShown: false, contentStyle: { backgroundColor: noir.bg } }}
-        />
+        <Stack.Screen name="training" options={{ headerShown: false }} />
+        <Stack.Screen name="summary" options={{ headerShown: false }} />
+        <Stack.Screen name="gear-setup" options={{ headerShown: false }} />
+        <Stack.Screen name="onboarding-gear-setup" options={{ presentation: 'modal', headerShown: false }} />
+        <Stack.Screen name="provider-gear-link" options={{ headerShown: false }} />
+        <Stack.Screen name="user-profile" options={{ headerShown: false }} />
         <Stack.Screen name="localhost/oauth/callback" options={{ headerShown: false }} />
       </Stack>
-    </>
+    </ThemeProvider>
   );
 }
 

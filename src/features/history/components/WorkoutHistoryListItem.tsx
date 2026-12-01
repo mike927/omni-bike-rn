@@ -26,7 +26,6 @@ export function WorkoutHistoryListItem({
 }: Readonly<WorkoutHistoryListItemProps>) {
   return (
     <SwipeableRow
-      borderRadius={16}
       showHandle={false}
       actions={[{ key: 'delete', label: 'Delete', icon: 'trash-outline', tone: 'danger', onPress: onDelete }]}>
       <Pressable

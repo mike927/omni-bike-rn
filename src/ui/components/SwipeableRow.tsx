@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useCallback, useEffect, useRef } from 'react';
 import { Animated, PanResponder, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { noir } from '../theme';
+import { noir, noirGlass, noirLayout, noirSurface } from '../theme';
 import type { SwipeAction } from './SwipeAction';
 import { clampSwipeTranslate, resolveSwipeRelease } from './swipeableRowGesture';
 
@@ -29,6 +29,7 @@ export interface SwipeableRowProps {
 
 const DEFAULT_ACTION_WIDTH = 78;
 const DEFAULT_PEEK = 8;
+const ACTION_INSET = 4;
 
 export function SwipeableRow({
   children,
@@ -36,11 +37,11 @@ export function SwipeableRow({
   actionWidth = DEFAULT_ACTION_WIDTH,
   peek = DEFAULT_PEEK,
   showHandle = true,
-  borderRadius = 20,
+  borderRadius = noirLayout.cardRadius,
   testID,
 }: SwipeableRowProps) {
-  const openWidth = actions.length * actionWidth;
-  const closedX = -peek;
+  const openWidth = actions.length * (actionWidth + 2 * ACTION_INSET);
+  const closedX = peek > 0 ? -Math.min(peek + ACTION_INSET, openWidth) : 0;
   const openX = -openWidth;
 
   // The PanResponder is created once, so its callbacks read live geometry + open
@@ -118,7 +119,7 @@ export function SwipeableRow({
               { width: actionWidth },
               action.tone === 'danger' ? styles.actionDanger : styles.actionNeutral,
             ]}>
-            <Ionicons name={action.icon} size={20} color="#fff" />
+            <Ionicons name={action.icon} size={20} color={action.tone === 'danger' ? noir.dangerSoft : noir.ink} />
             <Text style={styles.actionLabel}>{action.label}</Text>
           </Pressable>
         ))}
@@ -151,28 +152,33 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     flexDirection: 'row',
+    alignItems: 'center',
   },
   action: {
-    flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
+    minHeight: noirLayout.controlSize,
+    paddingVertical: 6,
+    marginHorizontal: ACTION_INSET,
+    borderRadius: noirLayout.iconRadius,
+    borderWidth: StyleSheet.hairlineWidth,
     gap: 5,
   },
   actionNeutral: {
-    backgroundColor: noir.indigo,
+    backgroundColor: noirGlass.neutral.fallback,
+    borderColor: noirGlass.neutral.border,
   },
   actionDanger: {
-    backgroundColor: noir.danger,
+    backgroundColor: noirGlass.danger.fallback,
+    borderColor: noirGlass.danger.border,
   },
   actionLabel: {
-    color: '#fff',
+    color: noir.ink,
     fontSize: 12,
     fontWeight: '700',
   },
   foreground: {
-    backgroundColor: noir.card,
-    borderWidth: 1,
-    borderColor: noir.hairline,
+    ...noirSurface.panel,
   },
   foregroundInner: {
     flexDirection: 'row',
