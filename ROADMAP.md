@@ -16,6 +16,13 @@ Versions, verification evidence and remaining upstream diagnostics: [tech stack]
 
 Active development roadmap. Update states as work progresses.
 
+## Calm Noir navigation and training
+
+- [x] Apply the shared dark navigation theme and Liquid Glass controls across the phone app.
+- [x] Apply the Ready to Ride design to shared buttons, panels, borders, and form controls throughout the phone app.
+- [x] Keep Home, History, and Settings in a fixed floating bar with directional transitions and Reduce Motion support.
+- [~] Move the live power trend into the Training dashboard. Verify the chart and its controls during a ride on a physical iPhone.
+
 ## Dependency security remediation — November 2026
 
 - [~] Upgrade to the supported Expo SDK 58 matrix and remove high/critical dependency findings. [Review and remaining blockers](docs/audits/2026-11-03-dependencies.md).

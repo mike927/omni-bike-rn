@@ -100,8 +100,11 @@ jest.mock('../../hooks/useWatchRemoteControl', () => ({
 }));
 
 function getUseWatchRemoteControlMock() {
-  return (jest.requireMock('../../hooks/useWatchRemoteControl') as { useWatchRemoteControl: jest.Mock })
-    .useWatchRemoteControl;
+  return (
+    jest.requireMock('../../hooks/useWatchRemoteControl') as {
+      useWatchRemoteControl: jest.Mock;
+    }
+  ).useWatchRemoteControl;
 }
 
 jest.mock('../../hooks/useDeviceConnection', () => ({
@@ -243,6 +246,16 @@ describe('TrainingDashboardScreen', () => {
     expect(mockReplace).toHaveBeenCalledWith('/');
   });
 
+  it('shows the readiness card before the first live measurements', async () => {
+    Object.assign(mockDeviceConnection, { bikeConnected: true });
+
+    const { getByText, getByRole, queryByText } = await render(<TrainingDashboardScreen />);
+
+    expect(getByText('Ready to ride?')).toBeTruthy();
+    expect(getByRole('button', { name: 'Start Ride' })).toBeEnabled();
+    expect(queryByText('Last 60 sec')).toBeNull();
+  });
+
   it('starts the workout once the bike is connected', async () => {
     Object.assign(mockDeviceConnection, { bikeConnected: true });
 
@@ -286,6 +299,21 @@ describe('TrainingDashboardScreen', () => {
     expect(queryByText('View Summary')).toBeNull();
   });
 
+  it('shows the current power and labels the live trend with its time window', async () => {
+    Object.assign(mockSession, {
+      phase: 'active',
+      elapsedSeconds: 42,
+      currentMetrics: { ...mockSession.currentMetrics, power: 184 },
+    });
+    Object.assign(mockDeviceConnection, { bikeConnected: true });
+
+    const { getByText } = await render(<TrainingDashboardScreen />);
+
+    expect(getByText('Power')).toBeTruthy();
+    expect(getByText('184')).toBeTruthy();
+    expect(getByText('Last 60 sec')).toBeTruthy();
+  });
+
   it('renders a Calories tile that tracks the session total', async () => {
     Object.assign(mockSession, {
       phase: 'active',
@@ -303,7 +331,7 @@ describe('TrainingDashboardScreen', () => {
 
     const { getByText } = await render(<TrainingDashboardScreen />);
 
-    expect(getByText('CAL')).toBeTruthy();
+    expect(getByText('Energy')).toBeTruthy();
     expect(getByText('123')).toBeTruthy();
   });
 

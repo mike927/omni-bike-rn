@@ -1,27 +1,61 @@
-import { Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { Tabs } from 'expo-router';
+import type { BottomTabNavigationOptions } from 'expo-router/js-tabs';
+import type { ComponentProps } from 'react';
+import { Easing } from 'react-native';
 
-import { noir } from '../../src/ui/theme';
+import { GlassTabBar } from '../../src/ui/navigation/GlassTabBar';
+import { useReduceMotion } from '../../src/ui/navigation/useReduceMotion';
+import { noir, noirGlass } from '../../src/ui/theme';
 
-// All tab screens (Home, History, Settings) are fully Calm Noir and render their own
-// in-content dark header (headerShown: false). The tab bar chrome is the shared Calm
-// Noir dark bar — no screen needs a light-header override anymore.
+const interpolateTabScene: NonNullable<BottomTabNavigationOptions['sceneStyleInterpolator']> = ({ current }) => {
+  const inputRange = [-1, 0, 1];
+  return {
+    sceneStyle: {
+      opacity: current.progress.interpolate({
+        inputRange,
+        outputRange: [0, 1, 0],
+        extrapolate: 'clamp',
+      }),
+      transform: [
+        {
+          translateX: current.progress.interpolate({
+            inputRange,
+            outputRange: [-28, 0, 28],
+            extrapolate: 'clamp',
+          }),
+        },
+      ],
+    },
+  };
+};
+
+type TabIconName = ComponentProps<typeof Ionicons>['name'];
+
+function tabIcon(active: TabIconName, inactive: TabIconName): NonNullable<BottomTabNavigationOptions['tabBarIcon']> {
+  return function TabIcon({ focused, size }) {
+    return (
+      <Ionicons name={focused ? active : inactive} size={size} color={focused ? noirGlass.selection.ink : noir.ink2} />
+    );
+  };
+}
 
 export default function TabLayout() {
+  const reduceMotion = useReduceMotion();
+
   return (
     <Tabs
+      tabBar={(props) => <GlassTabBar {...props} reduceMotion={reduceMotion} />}
       screenOptions={{
-        headerStyle: { backgroundColor: noir.bg },
-        headerTintColor: noir.ink,
-        headerShadowVisible: false,
-        tabBarActiveTintColor: noir.indigoText,
-        tabBarInactiveTintColor: noir.ink3,
-        tabBarStyle: {
-          height: 64,
-          paddingTop: 8,
-          paddingBottom: 8,
-          backgroundColor: noir.bg,
-          borderTopColor: noir.hairline,
+        headerShown: false,
+        animation: reduceMotion ? 'none' : 'shift',
+        sceneStyleInterpolator: interpolateTabScene,
+        transitionSpec: {
+          animation: 'timing',
+          config: {
+            duration: reduceMotion ? 0 : 250,
+            easing: Easing.bezier(0.22, 0.8, 0.24, 1),
+          },
         },
         sceneStyle: { backgroundColor: noir.bg },
       }}>
@@ -29,42 +63,21 @@ export default function TabLayout() {
         name="index"
         options={{
           title: 'Home',
-          headerShown: false,
-          tabBarIcon: ({ size, focused }) => (
-            <Ionicons
-              name={focused ? 'home' : 'home-outline'}
-              size={size}
-              color={focused ? noir.indigoText : noir.ink3}
-            />
-          ),
+          tabBarIcon: tabIcon('home', 'home-outline'),
         }}
       />
       <Tabs.Screen
         name="history"
         options={{
           title: 'History',
-          headerShown: false,
-          tabBarIcon: ({ size, focused }) => (
-            <Ionicons
-              name={focused ? 'time' : 'time-outline'}
-              size={size}
-              color={focused ? noir.indigoText : noir.ink3}
-            />
-          ),
+          tabBarIcon: tabIcon('time', 'time-outline'),
         }}
       />
       <Tabs.Screen
         name="settings"
         options={{
           title: 'Settings',
-          headerShown: false,
-          tabBarIcon: ({ size, focused }) => (
-            <Ionicons
-              name={focused ? 'settings' : 'settings-outline'}
-              size={size}
-              color={focused ? noir.indigoText : noir.ink3}
-            />
-          ),
+          tabBarIcon: tabIcon('settings', 'settings-outline'),
         }}
       />
     </Tabs>

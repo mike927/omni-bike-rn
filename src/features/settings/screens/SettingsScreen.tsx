@@ -14,7 +14,8 @@ import { useWatchHrControls } from '../../gear/hooks/useWatchHrControls';
 import { useUserProfileStore } from '../../../store/userProfileStore';
 import { ActionButton } from '../../../ui/components/ActionButton';
 import { AddGearTile } from '../../../ui/components/AddGearTile';
-import { noir } from '../../../ui/theme';
+import { useMainTabBottomPadding } from '../../../ui/navigation/tabBarLayout';
+import { noir, noirLayout } from '../../../ui/theme';
 import type { UserProfile } from '../../../types/userProfile';
 import type { HrSource } from '../../../services/hr/hrSource';
 import { hrSourceName, hrSourceIdleReadiness } from '../../../services/hr/hrStatus';
@@ -48,6 +49,7 @@ function summarizeProfile(profile: UserProfile): string {
 // ---------------------------------------------------------------------------
 
 export function SettingsScreen() {
+  const paddingBottom = useMainTabBottomPadding();
   const router = useRouter();
   const userProfile = useUserProfileStore((s) => s.profile);
   const { bikeConnected, hrConnected, watchAvailability } = useDeviceConnection();
@@ -198,7 +200,7 @@ export function SettingsScreen() {
 
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={styles.safeArea}>
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[styles.content, { paddingBottom }]} showsVerticalScrollIndicator={false}>
         <SettingsHeader title="Settings" subtitle="Manage your saved gear and active connections." />
 
         <SectionLabel title="My Gear" />
@@ -230,24 +232,28 @@ export function SettingsScreen() {
             onForget={() => void forgetBike()}
           />
         ) : (
-          <AddGearTile
-            scheme="noir"
-            label="Set Up Smart Bike"
-            onPress={() => router.push('/gear-setup?target=bike')}
-            testID="bike-setup-cta"
-          />
+          <View style={styles.gearAction}>
+            <AddGearTile
+              scheme="noir"
+              label="Set Up Smart Bike"
+              onPress={() => router.push('/gear-setup?target=bike')}
+              testID="bike-setup-cta"
+            />
+          </View>
         )}
 
         <Eyebrow>Heart Rate Source</Eyebrow>
         <View style={styles.gearList}>{renderHrSources()}</View>
         {savedHrSource === null ? (
-          <ActionButton
-            label="Add Bluetooth HR"
-            onPress={() => router.push('/gear-setup?target=hr')}
-            variant="secondary"
-            scheme="noir"
-            fullWidth
-          />
+          <View style={styles.gearAction}>
+            <ActionButton
+              label="Add Bluetooth HR"
+              onPress={() => router.push('/gear-setup?target=hr')}
+              variant="secondary"
+              scheme="noir"
+              fullWidth
+            />
+          </View>
         ) : null}
 
         <View style={styles.divider} />
@@ -342,7 +348,8 @@ function IntegrationsSection({
     />
   ) : (
     <ActionButton
-      label={stravaLoading ? 'Connecting...' : 'Connect Strava'}
+      label={stravaLoading ? 'Connecting...' : 'Connect'}
+      accessibilityLabel={stravaLoading ? 'Connecting to Strava' : 'Connect Strava'}
       variant="secondary"
       scheme="noir"
       size="sm"
@@ -362,7 +369,8 @@ function IntegrationsSection({
     />
   ) : (
     <ActionButton
-      label={appleHealthLoading ? 'Connecting...' : 'Connect Apple Health'}
+      label={appleHealthLoading ? 'Connecting...' : 'Connect'}
+      accessibilityLabel={appleHealthLoading ? 'Connecting to Apple Health' : 'Connect Apple Health'}
       variant="secondary"
       scheme="noir"
       size="sm"
@@ -408,7 +416,12 @@ function IntegrationsSection({
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: noir.bg },
-  content: { paddingHorizontal: 22, paddingTop: 4, paddingBottom: 32, gap: 12 },
+  content: {
+    paddingHorizontal: noirLayout.screenGutter,
+    paddingTop: 4,
+    gap: 12,
+  },
   divider: { height: 1, backgroundColor: noir.hairline, marginVertical: 4 },
   gearList: { gap: 10 },
+  gearAction: { marginHorizontal: 16 },
 });

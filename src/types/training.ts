@@ -4,6 +4,8 @@
 
 import type { KeytelInputs } from './userProfile';
 
+export const POWER_TREND_SECONDS = 60;
+
 export enum TrainingPhase {
   Idle = 'idle',
   Active = 'active',

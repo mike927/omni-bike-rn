@@ -29,7 +29,6 @@ const mockGearSetupState: UseGearSetupMockState = { ...DEFAULT_MOCK_STATE };
 
 jest.mock('expo-router', () => ({
   useRouter: () => ({ back: mockBack }),
-  Stack: { Screen: () => null },
 }));
 
 jest.mock('react-native-safe-area-context', () => {
@@ -53,6 +52,13 @@ describe('GearSetupScreen', () => {
     jest.clearAllMocks();
     Object.assign(mockGearSetupState, DEFAULT_MOCK_STATE);
     mockStartScan.mockResolvedValue('granted');
+  });
+
+  it('shows the shared setup header and a working back action', async () => {
+    const { getByRole } = await render(<GearSetupScreen target="bike" />);
+    expect(getByRole('header', { name: 'Select Smart Bike' })).toBeVisible();
+    await fireEvent.press(getByRole('button', { name: 'Go back' }));
+    expect(mockBack).toHaveBeenCalledTimes(1);
   });
 
   it('shows the Bluetooth permission alert when scanning is denied', async () => {

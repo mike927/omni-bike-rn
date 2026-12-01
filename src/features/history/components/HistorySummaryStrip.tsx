@@ -1,7 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import { formatCompactDuration } from '../../../ui/formatters';
-import { noir } from '../../../ui/theme';
+import { noir, noirSurface } from '../../../ui/theme';
 import type { HistorySummaryStripProps } from './HistorySummaryStrip.types';
 
 interface SummaryCell {
@@ -35,12 +35,9 @@ export function HistorySummaryStrip({ summary }: Readonly<HistorySummaryStripPro
 
 const styles = StyleSheet.create({
   strip: {
+    ...noirSurface.panel,
     flexDirection: 'row',
     alignItems: 'stretch',
-    backgroundColor: noir.card,
-    borderWidth: 1,
-    borderColor: noir.hairline,
-    borderRadius: 16,
     paddingVertical: 14,
     paddingHorizontal: 4,
   },

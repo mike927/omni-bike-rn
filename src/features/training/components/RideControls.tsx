@@ -22,6 +22,7 @@ export function RideControls({ controls, isFinishing, onStart, onPause, onResume
     return (
       <ActionButton
         label="Start Ride"
+        icon="play-outline"
         onPress={onStart}
         variant="primary"
         scheme="noir"
@@ -34,10 +35,11 @@ export function RideControls({ controls, isFinishing, onStart, onPause, onResume
 
   const primary =
     controls.kind === 'active' ? (
-      <ActionButton label="Pause" onPress={onPause} variant="primary" scheme="noir" fullWidth />
+      <ActionButton label="Pause" icon="pause-outline" onPress={onPause} variant="primary" scheme="noir" fullWidth />
     ) : (
       <ActionButton
         label="Resume"
+        icon="play-outline"
         onPress={onResume}
         variant="primary"
         scheme="noir"
@@ -49,9 +51,10 @@ export function RideControls({ controls, isFinishing, onStart, onPause, onResume
 
   return (
     <View style={styles.row}>
-      <View style={styles.half}>{primary}</View>
+      <View style={styles.primary}>{primary}</View>
       <View style={styles.half}>
         <ActionButton
+          icon="square-outline"
           label={isFinishing ? 'Finishing...' : 'Finish'}
           onPress={onFinish}
           variant="danger"
@@ -67,6 +70,7 @@ export function RideControls({ controls, isFinishing, onStart, onPause, onResume
 function noop() {}
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', gap: 11 },
+  row: { flexDirection: 'row', gap: 9 },
+  primary: { flex: 1.28 },
   half: { flex: 1 },
 });

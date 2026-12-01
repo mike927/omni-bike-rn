@@ -2,6 +2,7 @@ import { create } from 'zustand';
 
 import { advanceSession } from '../services/training/sessionAccumulator';
 import {
+  POWER_TREND_SECONDS,
   TrainingPhase,
   VALID_TRANSITIONS,
   type CalorieSourceMode,
@@ -26,6 +27,7 @@ export interface TrainingSessionStore {
   totalDistance: number; // meters
   totalCalories: number; // kcal
   currentMetrics: MetricSnapshot;
+  recentPowerWatts: readonly (number | null)[];
   initialDistance: number | null;
   bikeCaloriesOffset: number | null;
   lastBikeTotalEnergyKcal: number | null;
@@ -76,6 +78,7 @@ export const useTrainingSessionStore = create<TrainingSessionStore>((set, get) =
   lastWatchActiveKcal: null,
   lastCalorieSourceMode: 'none',
   currentMetrics: { ...INITIAL_METRICS, distance: null },
+  recentPowerWatts: [],
 
   // ── Transitions ────────────────────────────────────────
   start: () => set({ phase: transitionTo(get().phase, TrainingPhase.Active) }),
@@ -103,6 +106,7 @@ export const useTrainingSessionStore = create<TrainingSessionStore>((set, get) =
       lastWatchActiveKcal: null,
       lastCalorieSourceMode: 'none',
       currentMetrics: { ...INITIAL_METRICS, distance: null },
+      recentPowerWatts: [],
     }),
 
   restore: (input) =>
@@ -112,6 +116,7 @@ export const useTrainingSessionStore = create<TrainingSessionStore>((set, get) =
       totalDistance: input.totalDistance,
       totalCalories: input.totalCalories,
       currentMetrics: input.currentMetrics,
+      recentPowerWatts: [],
       initialDistance: null,
       bikeCaloriesOffset: null,
       lastBikeTotalEnergyKcal: null,
@@ -123,7 +128,13 @@ export const useTrainingSessionStore = create<TrainingSessionStore>((set, get) =
 
   // ── Tick (called by MetronomeEngine every 1 s) ─────────
   tick: (input) => {
-    if (get().phase !== TrainingPhase.Active) return;
-    set(advanceSession(get(), input));
+    const session = get();
+    if (session.phase !== TrainingPhase.Active) return;
+
+    const powerWatts = input.hasBikePower && Number.isFinite(input.metrics.power) ? input.metrics.power : null;
+    set({
+      ...advanceSession(session, input),
+      recentPowerWatts: [...session.recentPowerWatts.slice(1 - POWER_TREND_SECONDS), powerWatts],
+    });
   },
 }));

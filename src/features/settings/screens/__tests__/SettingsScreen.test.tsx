@@ -15,6 +15,10 @@ jest.mock('react-native-safe-area-context', () => {
 
 jest.mock('../../../../services/gear/gearStorage');
 
+jest.mock('../../../../services/health/isAppleHealthSupported', () => ({
+  isAppleHealthSupported: () => true,
+}));
+
 const mockPush = jest.fn();
 jest.mock('expo-router', () => ({
   useRouter: () => ({ push: mockPush }),
@@ -146,6 +150,15 @@ describe('SettingsScreen', () => {
     expect(getByText('My Gear')).toBeTruthy();
   });
 
+  it('shows Connect for both integrations with distinct accessible names', async () => {
+    const { getByRole } = await render(<SettingsScreen />);
+
+    expect(within(getByRole('button', { name: 'Connect Strava' })).getByText('Connect', { exact: true })).toBeVisible();
+    expect(
+      within(getByRole('button', { name: 'Connect Apple Health' })).getByText('Connect', { exact: true }),
+    ).toBeVisible();
+  });
+
   it('shows setup CTAs for unsaved gear', async () => {
     const { getByText } = await render(<SettingsScreen />);
     expect(getByText('Set Up Smart Bike')).toBeTruthy();
@@ -156,10 +169,10 @@ describe('SettingsScreen', () => {
     Object.assign(mockSavedGear, {
       savedBike: { id: 'uuid', name: 'Zipro Rave', type: 'bike' },
     });
-    const { getByText } = await render(<SettingsScreen />);
+    const { getByText, getByRole } = await render(<SettingsScreen />);
     expect(getByText('Zipro Rave')).toBeTruthy();
     // Swipe model: a disconnected saved row shows the inline Connect chip, not an "Unavailable" pill.
-    expect(getByText('Connect')).toBeTruthy();
+    expect(getByRole('button', { name: 'Connect' })).toBeTruthy();
   });
 
   it('shows saved bike name and Ready status when bike is connected', async () => {
@@ -207,10 +220,10 @@ describe('SettingsScreen', () => {
       savedHrSource: { id: 'hr-1', name: 'Polar H10', type: 'hr' },
     });
     Object.assign(mockWatchHr, { availableSources: ['bluetooth'] });
-    const { getByText } = await render(<SettingsScreen />);
+    const { getByText, getByRole } = await render(<SettingsScreen />);
     expect(getByText('Polar H10')).toBeTruthy();
     // Swipe model: a disconnected saved strap shows the inline Connect chip, not an "Unavailable" pill.
-    expect(getByText('Connect')).toBeTruthy();
+    expect(getByRole('button', { name: 'Connect' })).toBeTruthy();
   });
 
   it('shows saved HR source name in the HR source row with Ready readiness when hr is connected', async () => {
@@ -235,8 +248,8 @@ describe('SettingsScreen', () => {
         savedBike: { id: 'uuid', name: 'Zipro Rave', type: 'bike' },
       });
       Object.assign(mockConnection, { bikeConnected: false });
-      const { getByText } = await render(<SettingsScreen />);
-      expect(getByText('Connect')).toBeTruthy();
+      const { getByRole } = await render(<SettingsScreen />);
+      expect(getByRole('button', { name: 'Connect' })).toBeTruthy();
     });
 
     it('calls retryBike when the bike Connect chip is pressed', async () => {
@@ -247,8 +260,8 @@ describe('SettingsScreen', () => {
         bikeConnected: false,
         hrConnected: false,
       });
-      const { getByText } = await render(<SettingsScreen />);
-      await fireEvent.press(getByText('Connect'));
+      const { getByRole } = await render(<SettingsScreen />);
+      await fireEvent.press(getByRole('button', { name: 'Connect' }));
       expect(mockAutoReconnect.retryBike).toHaveBeenCalled();
     });
 
@@ -258,9 +271,9 @@ describe('SettingsScreen', () => {
       });
       Object.assign(mockConnection, { bikeConnected: false });
       Object.assign(mockAutoReconnect, { bikeReconnectState: 'connecting' });
-      const { getByText, queryByText } = await render(<SettingsScreen />);
+      const { getByText, queryByRole } = await render(<SettingsScreen />);
       expect(getByText('Connecting...')).toBeTruthy();
-      expect(queryByText('Connect')).toBeNull();
+      expect(queryByRole('button', { name: 'Connect' })).toBeNull();
       expect(mockAutoReconnect.retryBike).not.toHaveBeenCalled();
     });
 
@@ -275,9 +288,9 @@ describe('SettingsScreen', () => {
       });
       Object.assign(mockAutoReconnect, { hrReconnectState: 'connecting' });
       Object.assign(mockWatchHr, { availableSources: ['bluetooth'] });
-      const { getByText, queryByText } = await render(<SettingsScreen />);
+      const { getByText, queryByRole } = await render(<SettingsScreen />);
       expect(getByText('Connecting...')).toBeTruthy();
-      expect(queryByText('Connect')).toBeNull();
+      expect(queryByRole('button', { name: 'Connect' })).toBeNull();
       await fireEvent.press(getByText('Connecting...'));
       expect(mockAutoReconnect.retryHr).not.toHaveBeenCalled();
     });
@@ -291,8 +304,8 @@ describe('SettingsScreen', () => {
         bikeConnected: true,
         hrConnected: false,
       });
-      const { queryByText } = await render(<SettingsScreen />);
-      expect(queryByText('Connect')).toBeNull();
+      const { queryByRole } = await render(<SettingsScreen />);
+      expect(queryByRole('button', { name: 'Connect' })).toBeNull();
     });
 
     it('shows an inline Connect chip for the HR strap when saved and not connected', async () => {
@@ -301,8 +314,8 @@ describe('SettingsScreen', () => {
       });
       Object.assign(mockConnection, { hrConnected: false });
       Object.assign(mockWatchHr, { availableSources: ['bluetooth'] });
-      const { getAllByText } = await render(<SettingsScreen />);
-      expect(getAllByText('Connect').length).toBeGreaterThan(0);
+      const { getByRole } = await render(<SettingsScreen />);
+      expect(getByRole('button', { name: 'Connect' })).toBeVisible();
     });
 
     it('calls retryHr when the HR strap Connect chip is pressed', async () => {
@@ -315,8 +328,8 @@ describe('SettingsScreen', () => {
         hrConnected: false,
       });
       Object.assign(mockWatchHr, { availableSources: ['bluetooth'] });
-      const { getByText } = await render(<SettingsScreen />);
-      await fireEvent.press(getByText('Connect'));
+      const { getByRole } = await render(<SettingsScreen />);
+      await fireEvent.press(getByRole('button', { name: 'Connect' }));
       expect(mockAutoReconnect.retryHr).toHaveBeenCalled();
     });
 
@@ -330,8 +343,8 @@ describe('SettingsScreen', () => {
         hrConnected: true,
       });
       Object.assign(mockWatchHr, { availableSources: ['bluetooth'] });
-      const { queryByText } = await render(<SettingsScreen />);
-      expect(queryByText('Connect')).toBeNull();
+      const { queryByRole } = await render(<SettingsScreen />);
+      expect(queryByRole('button', { name: 'Connect' })).toBeNull();
     });
   });
 
@@ -490,9 +503,9 @@ describe('SettingsScreen', () => {
         hrConnected: false,
       });
       Object.assign(mockWatchHr, { availableSources: ['bluetooth'] });
-      const { getByText } = await render(<SettingsScreen />);
-      expect(getByText('Connect')).toBeTruthy();
-      await fireEvent.press(getByText('Connect'));
+      const { getByRole } = await render(<SettingsScreen />);
+      expect(getByRole('button', { name: 'Connect' })).toBeTruthy();
+      await fireEvent.press(getByRole('button', { name: 'Connect' }));
       expect(mockAutoReconnect.retryHr).toHaveBeenCalled();
     });
 

@@ -1,11 +1,11 @@
-import { Ionicons } from '@expo/vector-icons';
+import { GlassScreenHeader } from '../../../ui/components/GlassScreenHeader';
 import { useRouter } from 'expo-router';
 import { useMemo, useState, useEffect } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ActionButton } from '../../../ui/components/ActionButton';
-import { noir } from '../../../ui/theme';
+import { noir, noirLayout, noirSurface } from '../../../ui/theme';
 import { loadProfileFromAppleHealth } from '../../../services/health/appleHealthAdapter';
 import { loadProfileFromStrava } from '../../../services/strava/stravaProfileService';
 import { useAppleHealthConnectionStore } from '../../../store/appleHealthConnectionStore';
@@ -67,13 +67,14 @@ function FieldRow({ label, source, children, canClear, onClear }: FieldRowProps)
       </View>
       {children}
       {canClear ? (
-        <Pressable
-          accessibilityRole="button"
+        <ActionButton
+          scheme="noir"
+          variant="danger"
+          size="sm"
+          label="Clear"
           accessibilityLabel={`Clear ${label}`}
           onPress={onClear}
-          style={({ pressed }) => [styles.clearButton, pressed ? styles.clearButtonPressed : null]}>
-          <Text style={styles.clearButtonText}>Clear</Text>
-        </Pressable>
+        />
       ) : null}
     </View>
   );
@@ -303,18 +304,7 @@ export function UserProfileScreen() {
 
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={styles.safeArea}>
-      <View style={styles.header}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Go back"
-          hitSlop={10}
-          onPress={() => router.back()}
-          style={({ pressed }) => [styles.backBtn, pressed && styles.backBtnPressed]}>
-          <Ionicons name="chevron-back" size={22} color={noir.ink2} />
-        </Pressable>
-        <Text style={styles.headerTitle}>User Profile</Text>
-        <View style={styles.headerSpacer} />
-      </View>
+      <GlassScreenHeader title="User Profile" onBack={() => router.back()} />
 
       <KeyboardAvoidingView
         style={styles.flex}
@@ -472,35 +462,24 @@ export function UserProfileScreen() {
 const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: noir.bg },
   flex: { flex: 1 },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingTop: 4,
-    paddingBottom: 8,
-  },
-  backBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: noir.card,
-    borderWidth: 1,
-    borderColor: noir.hairline,
-  },
-  backBtnPressed: { opacity: 0.6 },
-  headerSpacer: { width: 40, height: 40 },
-  headerTitle: { color: noir.ink, fontSize: 17, fontWeight: '800', letterSpacing: -0.2 },
   content: { paddingHorizontal: 22, paddingTop: 6, paddingBottom: 32 },
-  intro: { color: noir.ink2, fontSize: 13.5, lineHeight: 20, marginBottom: 16, marginHorizontal: 2 },
-  sectionLabel: { color: noir.ink, fontSize: 14, fontWeight: '700', marginTop: 18, marginBottom: 10, marginLeft: 4 },
+  intro: {
+    color: noir.ink2,
+    fontSize: 13.5,
+    lineHeight: 20,
+    marginBottom: 16,
+    marginHorizontal: 2,
+  },
+  sectionLabel: {
+    color: noir.ink,
+    fontSize: 14,
+    fontWeight: '700',
+    marginTop: 18,
+    marginBottom: 10,
+    marginLeft: 4,
+  },
   card: {
-    backgroundColor: noir.card,
-    borderWidth: 1,
-    borderColor: noir.hairline,
-    borderRadius: 20,
+    ...noirSurface.panel,
     paddingHorizontal: 16,
     paddingVertical: 16,
     gap: 14,
@@ -534,12 +513,9 @@ const styles = StyleSheet.create({
   inputRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderWidth: 1,
-    borderColor: noir.hairline,
-    borderRadius: 12,
+    ...noirSurface.outline,
     paddingHorizontal: 12,
     paddingVertical: 10,
-    backgroundColor: noir.card3,
   },
   inputRowError: {
     borderColor: noir.danger,
@@ -565,23 +541,22 @@ const styles = StyleSheet.create({
   },
   segmentedControl: {
     flexDirection: 'row',
-    borderRadius: 12,
-    backgroundColor: noir.card3,
+    ...noirSurface.outline,
+    borderRadius: noirLayout.pillRadius,
     padding: 4,
     gap: 4,
   },
   segment: {
     flex: 1,
-    minHeight: 44,
+    minHeight: noirLayout.controlSize,
     paddingVertical: 10,
-    borderRadius: 10,
+    borderRadius: noirLayout.pillRadius,
     alignItems: 'center',
     justifyContent: 'center',
   },
   segmentSelected: {
-    backgroundColor: noir.indigo,
+    ...noirSurface.selected,
     borderWidth: 1,
-    borderColor: noir.indigo,
   },
   segmentPressed: {
     opacity: 0.7,
@@ -592,26 +567,11 @@ const styles = StyleSheet.create({
     color: noir.ink2,
   },
   segmentLabelSelected: {
-    color: '#fff',
+    color: noir.ink,
   },
   divider: {
     height: 1,
     backgroundColor: noir.hairline,
-  },
-  clearButton: {
-    alignSelf: 'flex-start',
-    minHeight: 44,
-    justifyContent: 'center',
-    paddingVertical: 4,
-    paddingHorizontal: 8,
-  },
-  clearButtonPressed: {
-    opacity: 0.6,
-  },
-  clearButtonText: {
-    color: noir.dangerSoft,
-    fontSize: 13,
-    fontWeight: '700',
   },
   helperText: {
     color: noir.ink2,

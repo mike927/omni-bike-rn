@@ -17,7 +17,15 @@ describe('trainingSessionStore', () => {
       watchCaloriesOffset: null,
       lastWatchActiveKcal: null,
       lastCalorieSourceMode: 'none',
-      currentMetrics: { speed: 0, cadence: 0, power: 0, heartRate: null, resistance: null, distance: null },
+      recentPowerWatts: [],
+      currentMetrics: {
+        speed: 0,
+        cadence: 0,
+        power: 0,
+        heartRate: null,
+        resistance: null,
+        distance: null,
+      },
     });
   });
 
@@ -42,6 +50,27 @@ describe('trainingSessionStore', () => {
     hasBikePower: false,
     keytelInputs: null,
     ...overrides,
+  });
+
+  it('keeps the most recent minute of live power, including gaps, across pauses', () => {
+    const store = useTrainingSessionStore.getState();
+    store.start();
+
+    for (let power = 0; power < 63; power++) {
+      store.tick(makeTickInput({ power }, { hasBikePower: true }));
+    }
+
+    store.tick(makeTickInput({ power: 0 }));
+    store.pause();
+    store.tick(makeTickInput({ power: 200 }, { hasBikePower: true }));
+
+    const recentPowerWatts = useTrainingSessionStore.getState().recentPowerWatts;
+    expect(recentPowerWatts).toHaveLength(60);
+    expect(recentPowerWatts[0]).toBe(4);
+    expect(recentPowerWatts.slice(-2)).toEqual([62, null]);
+
+    store.reset();
+    expect(useTrainingSessionStore.getState().recentPowerWatts).toEqual([]);
   });
 
   describe('state machine transitions', () => {

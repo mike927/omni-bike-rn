@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { noir } from '../../../ui/theme';
+import { noir, noirSurface } from '../../../ui/theme';
 import type { EffortAccent } from '../screens/summaryViewModel';
 
 export interface EffortStatTileProps {
@@ -41,10 +41,7 @@ export function EffortStatTile({ label, value, unit, peakLabel, accent }: Effort
 
 const styles = StyleSheet.create({
   tile: {
-    backgroundColor: noir.card,
-    borderWidth: 1,
-    borderColor: noir.hairline,
-    borderRadius: 20,
+    ...noirSurface.panel,
     paddingHorizontal: 14,
     paddingVertical: 13,
   },

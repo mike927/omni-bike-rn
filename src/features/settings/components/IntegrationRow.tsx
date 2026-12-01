@@ -1,5 +1,5 @@
 import { StyleSheet, View, Text } from 'react-native';
-import { noir } from '../../../ui/theme';
+import { noir, noirSurface } from '../../../ui/theme';
 
 export interface IntegrationRowProps {
   readonly icon: React.ReactNode;
@@ -27,9 +27,7 @@ export function IntegrationRow({
       <View style={styles.iconBox}>{icon}</View>
       <View style={styles.meta}>
         <View style={styles.nameRow}>
-          <Text style={styles.name} numberOfLines={1}>
-            {name}
-          </Text>
+          <Text style={styles.name}>{name}</Text>
           {brandDotColor ? <View style={[styles.brandDot, { backgroundColor: brandDotColor }]} /> : null}
         </View>
         <Text style={[styles.status, { color: connected ? noir.mintSoft : noir.ink3 }]}>{statusLabel}</Text>
@@ -55,10 +53,7 @@ export function IntegrationRow({
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: noir.card,
-    borderWidth: 1,
-    borderColor: noir.hairline,
-    borderRadius: 20,
+    ...noirSurface.panel,
     paddingVertical: 14,
     paddingHorizontal: 16,
   },
@@ -68,16 +63,15 @@ const styles = StyleSheet.create({
     gap: 13,
   },
   iconBox: {
+    ...noirSurface.icon,
     width: 42,
     height: 42,
-    borderRadius: 13,
-    backgroundColor: noir.card3,
     alignItems: 'center',
     justifyContent: 'center',
   },
   meta: { flex: 1, minWidth: 0 },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  name: { color: noir.ink, fontSize: 15, fontWeight: '700' },
+  name: { color: noir.ink, flexShrink: 1, fontSize: 15, fontWeight: '700' },
   brandDot: { width: 7, height: 7, borderRadius: 3.5 },
   status: { fontSize: 12.5, fontWeight: '600', marginTop: 2 },
   hairline: { height: 1, backgroundColor: noir.hairline, marginTop: 14 },

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { ScrollView, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { noir } from '../theme';
+import { noir, noirLayout, noirTypography } from '../theme';
 
 interface AppScreenProps {
   readonly title: string;
@@ -44,7 +44,7 @@ const styles = StyleSheet.create({
     backgroundColor: noir.bg,
   },
   content: {
-    paddingHorizontal: 20,
+    paddingHorizontal: noirLayout.screenGutter,
     paddingTop: 16,
     paddingBottom: 32,
     gap: 20,
@@ -52,16 +52,8 @@ const styles = StyleSheet.create({
   header: {
     gap: 6,
   },
-  title: {
-    color: noir.ink,
-    fontSize: 30,
-    fontWeight: '800',
-  },
-  subtitle: {
-    color: noir.ink2,
-    fontSize: 15,
-    lineHeight: 22,
-  },
+  title: noirTypography.title,
+  subtitle: noirTypography.subtitle,
   body: {
     gap: 16,
   },

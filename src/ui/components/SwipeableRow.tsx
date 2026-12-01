@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useCallback, useEffect, useRef } from 'react';
 import { Animated, PanResponder, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { noir } from '../theme';
+import { noir, noirGlass, noirLayout, noirSurface } from '../theme';
 import type { SwipeAction } from './SwipeAction';
 import { clampSwipeTranslate, resolveSwipeRelease } from './swipeableRowGesture';
 
@@ -36,7 +36,7 @@ export function SwipeableRow({
   actionWidth = DEFAULT_ACTION_WIDTH,
   peek = DEFAULT_PEEK,
   showHandle = true,
-  borderRadius = 20,
+  borderRadius = noirLayout.cardRadius,
   testID,
 }: SwipeableRowProps) {
   const openWidth = actions.length * actionWidth;
@@ -159,10 +159,10 @@ const styles = StyleSheet.create({
     gap: 5,
   },
   actionNeutral: {
-    backgroundColor: noir.indigo,
+    backgroundColor: noirGlass.neutral.fallback,
   },
   actionDanger: {
-    backgroundColor: noir.danger,
+    backgroundColor: noirGlass.danger.fallback,
   },
   actionLabel: {
     color: '#fff',
@@ -170,9 +170,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   foreground: {
-    backgroundColor: noir.card,
-    borderWidth: 1,
-    borderColor: noir.hairline,
+    ...noirSurface.panel,
   },
   foregroundInner: {
     flexDirection: 'row',

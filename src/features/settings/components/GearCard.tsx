@@ -3,7 +3,7 @@ import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 import { StatusPill } from '../../../ui/components/StatusPill';
 import { deviceStatusLabel, type DeviceStatus } from '../../../types/deviceStatus';
-import { noir } from '../../../ui/theme';
+import { noir, noirSurface } from '../../../ui/theme';
 import { gearSelectionLabel } from '../../../ui/gearSelectionLabel';
 
 // ---------------------------------------------------------------------------
@@ -134,13 +134,9 @@ export function GearCard({
               <StatusPill status={status} scheme="noir" accessibilityLabel={`${name}: ${deviceStatusLabel(status)}`} />
             </View>
           ) : null}
-          {/* Reserve the chevron column on every card so the status pills right-align
-              and the chevrons share one column, whether or not a card is expandable. */}
           {expandable ? (
             <GearCardChevron expanded={expanded} onToggle={onToggleExpand} testID={chevronTestId} name={name} />
-          ) : (
-            <View style={styles.chevronPlaceholder} />
-          )}
+          ) : null}
         </View>
       </View>
       {expanded && actions !== undefined ? <View style={styles.actions}>{actions}</View> : null}
@@ -150,17 +146,11 @@ export function GearCard({
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: noir.card,
-    borderWidth: 1,
-    borderColor: noir.hairline,
-    borderRadius: 20,
+    ...noirSurface.panel,
     overflow: 'hidden',
     flexDirection: 'column',
   },
-  cardSelected: {
-    borderColor: 'rgba(46,61,255,0.4)',
-    backgroundColor: 'rgba(46,61,255,0.14)',
-  },
+  cardSelected: noirSurface.selected,
   accentBar: {
     position: 'absolute',
     top: 0,
@@ -193,10 +183,9 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   iconBox: {
+    ...noirSurface.icon,
     width: 42,
     height: 42,
-    borderRadius: 13,
-    backgroundColor: noir.card3,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -211,10 +200,6 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  chevronPlaceholder: {
-    width: 22,
-    height: 22,
   },
   actions: {
     paddingHorizontal: 10,

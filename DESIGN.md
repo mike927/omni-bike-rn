@@ -41,7 +41,7 @@ Brand action colors. `secondary`, `success`, and `accent` deliberately alias to 
 
 ## Gradients
 
-Used for hero surfaces and signature CTAs. In React Native consume via `expo-linear-gradient`.
+Used for brand illustrations. In React Native consume via `expo-linear-gradient`.
 
 | Token | Stops | Angle |
 |---|---|---|
@@ -67,6 +67,14 @@ against `noir.bg` (`#0b0e13`) / `noir.card` (`#161b24`).
   ~3.3–4.3:1 as text on dark and fails AA). Icons/bars stay on `indigoSoft`.
 - `ink3` is the *dimmest legible text*. Anything that needs to be dimmer must be decorative
   (e.g. a status dot), never text.
+
+## Phone surfaces, navigation, and training
+
+Use `noirTypography` for page and navigation headings and `noirLayout` for screen gutters and control sizes. Use `noirSurface.panel` for opaque cards with an 18 pt radius and a thin border, `noirSurface.hero` for major panels with a 24 pt radius, and `noirSurface.icon` for icon tiles. Apply the shared outline, selected, warning, and danger surfaces where their roles match.
+
+`GlassBackground` uses iOS Liquid Glass where available and the opaque `noirGlass` colors elsewhere. Use it for the tab bar, back controls, and filled `ActionButton` variants. Use the same pill shape for outline actions. Standard actions are at least 56 pt high and compact actions are at least 44 pt high. The floating bar keeps Home, History, and Settings visible throughout those sections. Its selection slides for 310 ms while the tab content shifts and fades for 250 ms. Reduce Motion disables both transitions.
+
+Keep Training outside the tabs. Show the ready panel and device status before a connected ride starts. In an active ride, place elapsed time and heart rate above the full-width power chart, with speed, cadence, distance, and energy below. The chart shows the last 60 active seconds available in the current app session. A missing power reading leaves a gap. A valid 0 W reading stays on the baseline. Keep Pause, Resume, and Finish within reach above the safe area.
 
 ## Typography
 
@@ -237,8 +245,8 @@ label, the Training connection footer). Two distinct interactions, two distinct 
 - Rows with nothing to manage (**Apple Watch**) are the plain, selection-only **`GearCard`** — no swipe, no handle.
 - The **Smart Bike** row is **not selectable** (no accent bar) and has **no chevron/expand** — its only
   affordances are the inline Connect chip and the swipe management.
-- **Empty slots use `AddGearTile`** (`src/ui/components/AddGearTile.tsx`) — a **dashed**, full-width
-  tap-to-add tile (`Ionicons add` + label in `primary`), visually distinct from a populated tile.
+- **Empty slots use `AddGearTile`** (`src/ui/components/AddGearTile.tsx`) — a full-width outlined
+  tap-to-add tile with an indigo plus icon and label.
   The no-bike state is **＋ Set Up Smart Bike**. (The no-strap HR state still uses the plain
   full-width **Add Bluetooth HR** `ActionButton`.)
 
@@ -251,7 +259,7 @@ History (`src/features/history/`, mockup `design-mockups/app/screen-06-history.h
 - **Summary strip** (`HistorySummaryStrip`) — one `noir.card` strip split into three hairline-divided
   cells (`This Month` rides · `Distance` km · `Time`), aggregated over the **current calendar month**
   via the pure `deriveHistorySummary(sessions, now)`.
-- **History row** (`WorkoutHistoryListItem`) — `noir.card`, radius `md`, showing date
+- **History row** (`WorkoutHistoryListItem`) — `noirSurface.panel`, showing date
   (`Sat, May 30`) + a compact metrics line (`18.4 km · 1h 2m · 512 kcal`), provider icons, and a
   trailing chevron. Wrapped in **`SwipeableRow`** (`src/ui/components/SwipeableRow.tsx`): **tap** opens
   the ride summary; **swipe left** reveals **Delete** — the canonical delete interaction. A slim red
@@ -265,19 +273,10 @@ History (`src/features/history/`, mockup `design-mockups/app/screen-06-history.h
 
 ## Training dashboard
 
-The live ride screen (`src/features/training/`, mockup `design-mockups/app/screen-04-training-D-pairs.html`)
-is Calm Noir, **Direction D — "Featured Pairs"**. It is a pushed screen: `headerShown: false`, its own
-`SafeAreaView` over `noir.bg`, an in-screen back chevron + `Training` title, and a **pinned bottom
-control bar** (outside the scroll) hosting the phase-driven actions.
+Training is a pushed screen with a dark safe area, a shared glass back control, and a pinned bottom action bar.
 
-- **Timer header** (`RideTimerCard`) — a `noir.card` strip with an `Elapsed · {READY|ACTIVE|PAUSED}`
-  eyebrow and the big `mm:ss` (`formatDuration`). A small mint **recording dot** shows while a ride
-  is live (a recording indicator, *not* a device-status pill).
-- **Featured pair** (`FeatureMetricCard`) — two hero cards: **Power** (W) carrying a live
-  `PowerTrend` sparkline, and **Heart Rate** (mint `accent`, bpm, `--` when null) carrying the
-  resolved HR **source name** (identity only — status lives in the footer pill, never as text).
-- **Secondary metrics** (`SecondaryMetricsRow`) — four equal chips: Speed · Distance · Cadence ·
-  Calories (whole-number kcal). All from `currentMetrics` / session totals.
+- **Ready to Ride** uses the indigo hero and the device rows from `ConnectionFooter`. A disconnected bike shows the setup callout.
+- **Active and paused rides** show elapsed time and heart rate in `RideReadings`, a full-width `LivePowerChart`, and four cards for speed, cadence, distance, and energy in `SecondaryMetricsGrid`.
 - **Connection footer** (`ConnectionFooter`) — the canonical status surface: a Smart Bike row and a
   Heart Rate row, each `name` + right-pinned `StatusPill` (`scheme="noir"`).
 - **Controls** (`RideControls`) — phase-driven `ActionButton`s (`scheme="noir"`): `Start Ride`
@@ -291,8 +290,7 @@ control bar** (outside the scroll) hosting the phase-driven actions.
   two buttons are the only way out of the state. A `Discard Ride` whose row delete fails still drops
   the ride and returns Home, but raises an `Alert` saying the ride will be offered again if the app
   reopens within a day, or will otherwise show up in ride history, so the leftover is never a surprise.
-- **Power sparkline buffer** — a screen-local ring buffer (`usePowerTrend`, ~60 samples); a display
-  concern only, never written to the session store/engine.
+- **Live power window** uses the latest 60 active seconds of session power samples through `usePowerTrend`.
 - The phase → label/controls/callout mapping is a pure, unit-tested view-model
   (`deriveTrainingView`, mirroring `homeViewModel`).
 
@@ -305,13 +303,13 @@ The ride-finished screen (`src/features/training/screens/TrainingSummaryScreen.t
 `Discard` (danger) + `Save`/`Done` (primary). It surfaces per-second sample data the DB already
 stores rather than only the final instantaneous reading.
 
-- **Ride-complete hero** (`RideCompleteHero`) — a `noirGradient.cta` card with a ✓ badge,
+- **Ride-complete hero** (`RideCompleteHero`) — a `noirSurface.hero` card with a mint checkmark in an icon tile,
   `RIDE COMPLETE` eyebrow, the big **distance** headline, and a pill sub-row (date · moving time ·
   calories).
 - **Effort tiles** (`EffortStatTile`, 2×2) — **averages** for Power · HR · Speed · Cadence, each
   with a mint `Max …` **peak** sub-line. Power tile = indigo lightning, HR tile = mint heart.
 - **Power trend** — the whole ride's power, downsampled to ≤12 averaged buckets, drawn with the
-  same `PowerTrend` bars as the live screen (shown only when samples exist).
+  `PowerTrend` bars (shown only when samples exist).
 - **Share row** — compact combined `Strava` + `Apple Health` `ActionButton`s (`scheme="noir"`),
   preserving the upload state machine (ready → uploading → `✓` / `Retry`), plus a `Recorded on …`
   gear caption from the session's bike/HR snapshots.
@@ -370,7 +368,7 @@ in-screen back chevron + `Link Provider Bike` title, and a **pinned bottom actio
   (mirroring the Settings gear-selection pattern), and a mint **Possible match** pill marks computed
   matches. Meta strings come from the pure `providerBikeMetaLabel` view-model.
 - **States preserved** — bike-required, reconnect-required, loading, no-provider-gear, and error each
-  render as a noir card with the original copy; a dashed **Open Strava Gear** footer also covers the
+  render as a noir card with the original copy; an outlined **Open Strava Gear** action also covers the
   no-gear path.
 - **Actions** — `Link Bike` (disabled until a bike is selected), `Skip for Now`, and `Unlink`
   (danger, shown only when a link exists).

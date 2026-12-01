@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { StatusPill } from '../../../ui/components/StatusPill';
 import { deviceStatusLabel, type DeviceStatus } from '../../../types/deviceStatus';
-import { noir } from '../../../ui/theme';
+import { noir, noirSurface } from '../../../ui/theme';
 import { gearSelectionLabel } from '../../../ui/gearSelectionLabel';
 
 export interface DeviceCardProps {
@@ -36,28 +36,21 @@ export function DeviceCard({ icon, name, kind, status, muted = false, selected, 
 
 const styles = StyleSheet.create({
   card: {
+    ...noirSurface.panel,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 13,
-    backgroundColor: noir.card,
-    borderWidth: 1,
-    borderColor: noir.hairline,
-    borderRadius: 20,
     paddingVertical: 14,
     paddingHorizontal: 16,
   },
   iconBox: {
+    ...noirSurface.icon,
     width: 42,
     height: 42,
-    borderRadius: 13,
-    backgroundColor: noir.card3,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  cardSelected: {
-    borderColor: 'rgba(46, 61, 255, 0.4)',
-    backgroundColor: 'rgba(46, 61, 255, 0.14)',
-  },
+  cardSelected: noirSurface.selected,
   nameSelected: { color: noir.indigoText },
   iconBoxMuted: { backgroundColor: noir.iconBox },
   meta: { flex: 1, minWidth: 0 },

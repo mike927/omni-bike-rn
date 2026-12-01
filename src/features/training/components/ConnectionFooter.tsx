@@ -1,8 +1,9 @@
+import { Ionicons } from '@expo/vector-icons';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { StatusPill } from '../../../ui/components/StatusPill';
 import { deviceStatusLabel, type DeviceStatus } from '../../../types/deviceStatus';
-import { noir } from '../../../ui/theme';
+import { noir, noirSurface } from '../../../ui/theme';
 
 interface DeviceLine {
   readonly name: string;
@@ -12,11 +13,23 @@ interface DeviceLine {
 export interface ConnectionFooterProps {
   readonly bike: DeviceLine;
   readonly hr: DeviceLine;
+  readonly expanded?: boolean;
 }
 
-function Row({ eyebrow, device }: { readonly eyebrow: string; readonly device: DeviceLine }) {
+function Row({
+  eyebrow,
+  device,
+  icon,
+}: {
+  readonly eyebrow: string;
+  readonly device: DeviceLine;
+  readonly icon: 'bicycle-outline' | 'heart-outline';
+}) {
   return (
     <View style={styles.row}>
+      <View style={styles.iconBox}>
+        <Ionicons name={icon} size={17} color={noir.chartInk} />
+      </View>
       <View style={styles.meta}>
         <Text style={styles.eyebrow}>{eyebrow}</Text>
         <Text style={styles.name} numberOfLines={1}>
@@ -32,25 +45,46 @@ function Row({ eyebrow, device }: { readonly eyebrow: string; readonly device: D
   );
 }
 
-export function ConnectionFooter({ bike, hr }: ConnectionFooterProps) {
+export function ConnectionFooter({ bike, hr, expanded = false }: ConnectionFooterProps) {
+  if (!expanded && bike.status === 'ready' && hr.status === 'ready') {
+    return (
+      <View style={styles.readyDevices}>
+        <ReadyDevice name={bike.name} icon="bicycle-outline" />
+        <ReadyDevice name={hr.name} icon="heart-outline" />
+      </View>
+    );
+  }
+
   return (
     <View style={styles.card}>
-      <Row eyebrow="Smart Bike" device={bike} />
+      <Row eyebrow="Smart Bike" device={bike} icon="bicycle-outline" />
       <View style={styles.divider} />
-      <Row eyebrow="Heart Rate" device={hr} />
+      <Row eyebrow="Heart Rate" device={hr} icon="heart-outline" />
+    </View>
+  );
+}
+
+function ReadyDevice({ name, icon }: { readonly name: string; readonly icon: 'bicycle-outline' | 'heart-outline' }) {
+  return (
+    <View accessible accessibilityLabel={`${name}: ${deviceStatusLabel('ready')}`} style={styles.readyDevice}>
+      <Ionicons name={icon} size={15} color={noir.mintSoft} />
+      <Text style={styles.readyName} numberOfLines={1}>
+        {name}
+      </Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  readyDevices: { flexDirection: 'row', justifyContent: 'center', gap: 12, paddingVertical: 6 },
+  readyDevice: { flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 4, minWidth: 0 },
+  readyName: { flexShrink: 1, color: noir.mintSoft, fontSize: 12, fontWeight: '600' },
   card: {
-    backgroundColor: noir.card,
-    borderWidth: 1,
-    borderColor: noir.hairline,
-    borderRadius: 18,
+    ...noirSurface.panel,
     paddingHorizontal: 16,
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 13 },
+  iconBox: { ...noirSurface.icon, width: 34, height: 34, alignItems: 'center', justifyContent: 'center' },
   meta: { flex: 1, minWidth: 0 },
   eyebrow: {
     color: noir.ink3,

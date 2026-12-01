@@ -82,10 +82,30 @@ export function deriveTrainingView(input: TrainingViewInput): TrainingViewModel 
     power: { value: String(Math.round(input.power)), unit: 'W' },
     heart: { value: formatMetricValue(input.heartRate, ''), unit: 'bpm' },
     secondary: [
-      { key: 'speed', label: 'SPEED', value: input.speed.toFixed(1), unit: 'km/h' },
-      { key: 'distance', label: 'DIST', value: (input.totalDistanceMeters / 1000).toFixed(1), unit: 'km' },
-      { key: 'cadence', label: 'CADENCE', value: String(Math.round(input.cadence)), unit: 'rpm' },
-      { key: 'calories', label: 'CAL', value: String(Math.round(input.totalCalories)), unit: 'kcal' },
+      {
+        key: 'speed',
+        label: 'Speed',
+        value: input.speed.toFixed(1),
+        unit: 'km/h',
+      },
+      {
+        key: 'cadence',
+        label: 'Cadence',
+        value: String(Math.round(input.cadence)),
+        unit: 'rpm',
+      },
+      {
+        key: 'distance',
+        label: 'Distance',
+        value: (input.totalDistanceMeters / 1000).toFixed(1),
+        unit: 'km',
+      },
+      {
+        key: 'calories',
+        label: 'Energy',
+        value: String(Math.round(input.totalCalories)),
+        unit: 'kcal',
+      },
     ],
   };
 }

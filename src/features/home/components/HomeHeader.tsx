@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 
-import { noir } from '../../../ui/theme';
+import { noir, noirTypography } from '../../../ui/theme';
 
 export interface HomeHeaderProps {
   readonly greeting: string;
@@ -30,6 +30,11 @@ const styles = StyleSheet.create({
   header: { paddingHorizontal: 4, paddingTop: 10, paddingBottom: 4 },
   kicker: { color: noir.ink3, fontSize: 13, fontWeight: '600', marginBottom: 7 },
   app: { color: noir.indigoText, fontWeight: '700' },
-  greeting: { color: noir.ink, fontSize: 34, fontWeight: '800', letterSpacing: -0.8, lineHeight: 36 },
-  subline: { color: noir.ink2, fontSize: 14.5, lineHeight: 20, marginTop: 9, maxWidth: 320 },
+  greeting: {
+    ...noirTypography.title,
+    fontSize: 34,
+    letterSpacing: -0.8,
+    lineHeight: 37,
+  },
+  subline: { ...noirTypography.subtitle, marginTop: 9, maxWidth: 320 },
 });

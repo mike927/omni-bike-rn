@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useDeviceConnection } from '../hooks/useDeviceConnection';
@@ -19,13 +19,13 @@ import { useSessionPersistenceStore } from '../../../store/sessionPersistenceSto
 import { ConnectionFooter } from '../components/ConnectionFooter';
 import { DisconnectedCallout } from '../components/DisconnectedCallout';
 import { RideStorageNotice } from '../components/RideStorageNotice';
-import { FeatureMetricCard } from '../components/FeatureMetricCard';
-import { PowerTrend } from '../components/PowerTrend';
+import { LivePowerChart } from '../components/LivePowerChart';
 import { RideControls } from '../components/RideControls';
-import { RideTimerCard } from '../components/RideTimerCard';
-import { SecondaryMetricsRow } from '../components/SecondaryMetricsRow';
+import { RideReadings } from '../components/RideReadings';
+import { SecondaryMetricsGrid } from '../components/SecondaryMetricsGrid';
 import { deriveStorageNotice, deriveTrainingView } from './trainingViewModel';
-import { noir } from '../../../ui/theme';
+import { GlassScreenHeader } from '../../../ui/components/GlassScreenHeader';
+import { noir, noirLayout, noirSurface, noirTypography } from '../../../ui/theme';
 import { logWc } from '../../../services/watch/wcLog';
 
 const HOME_ROUTE = POST_FINISH_HOME_ROUTE;
@@ -97,7 +97,7 @@ export function TrainingDashboardScreen() {
     reconnect: bikeReconnectState,
   });
 
-  const powerSamples = usePowerTrend(session.currentMetrics.power, session.phase, session.elapsedSeconds);
+  const powerSamples = usePowerTrend();
 
   const vm = deriveTrainingView({
     phase: session.phase,
@@ -181,23 +181,40 @@ export function TrainingDashboardScreen() {
     }
   };
 
+  const isPreRide = vm.controls.kind === 'idle';
+
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={styles.safeArea}>
-      <View style={styles.header}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Go back"
-          hitSlop={10}
-          onPress={() => router.back()}
-          style={({ pressed }) => [styles.backBtn, pressed && styles.backBtnPressed]}>
-          <Ionicons name="chevron-back" size={22} color={noir.ink2} />
-        </Pressable>
-        <Text style={styles.headerTitle}>Training</Text>
-        <View style={styles.headerSpacer} />
-      </View>
+      <GlassScreenHeader
+        title="Training"
+        onBack={() => router.back()}
+        trailing={
+          !isPreRide && (
+            <Text
+              accessibilityLiveRegion="polite"
+              style={[
+                styles.phase,
+                vm.controls.kind === 'active' && styles.phaseActive,
+                vm.controls.kind === 'paused' && styles.phasePaused,
+              ]}>
+              {vm.phaseLabel}
+            </Text>
+          )
+        }
+      />
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <RideTimerCard phaseLabel={vm.phaseLabel} timerText={vm.timerText} live={vm.controls.kind === 'active'} />
+        {isPreRide && !vm.showCallout ? (
+          <View style={styles.readyPanel}>
+            <View style={styles.readyIcon}>
+              <Ionicons name="bicycle-outline" size={35} color={noir.chartInk} />
+            </View>
+            <Text accessibilityRole="header" style={styles.readyTitle}>
+              Ready to ride?
+            </Text>
+          </View>
+        ) : null}
+        {!isPreRide && <RideReadings elapsed={vm.timerText} heartRate={vm.heart} />}
 
         {/* Directly under the timer: a ride that is not being stored, or one that
             finished without being saved, is the first thing the user must see. */}
@@ -208,24 +225,6 @@ export function TrainingDashboardScreen() {
           onDiscard={handleDiscardUnsaved}
         />
 
-        <View style={styles.pairs}>
-          <FeatureMetricCard label="Power" value={vm.power.value} unit={vm.power.unit}>
-            <PowerTrend samples={powerSamples} />
-          </FeatureMetricCard>
-          <FeatureMetricCard label="Heart Rate" value={vm.heart.value} unit={vm.heart.unit} accent>
-            <Text style={styles.hrSource} numberOfLines={1}>
-              {hrSummary.name}
-            </Text>
-          </FeatureMetricCard>
-        </View>
-
-        <SecondaryMetricsRow items={vm.secondary} />
-
-        <ConnectionFooter
-          bike={{ name: savedBike?.name ?? 'No bike yet', status: bikeStatus }}
-          hr={{ name: hrSummary.name, status: hrSummary.status }}
-        />
-
         {vm.showCallout ? (
           <DisconnectedCallout
             body={vm.calloutBody}
@@ -233,6 +232,19 @@ export function TrainingDashboardScreen() {
             onHome={() => router.replace(HOME_ROUTE)}
           />
         ) : null}
+
+        {!isPreRide && (
+          <>
+            <LivePowerChart power={vm.power} samples={powerSamples} />
+            <SecondaryMetricsGrid metrics={vm.secondary} />
+          </>
+        )}
+
+        <ConnectionFooter
+          expanded={isPreRide}
+          bike={{ name: savedBike?.name ?? 'No bike yet', status: bikeStatus }}
+          hr={{ name: hrSummary.name, status: hrSummary.status }}
+        />
       </ScrollView>
 
       {/* An unsaved ride has exactly two next steps, and both live in the notice
@@ -255,36 +267,37 @@ export function TrainingDashboardScreen() {
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: noir.bg },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingTop: 4,
-    paddingBottom: 8,
-  },
-  backBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+  readyPanel: {
+    ...noirSurface.hero,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: noir.card,
-    borderWidth: 1,
-    borderColor: noir.hairline,
+    gap: 18,
+    paddingHorizontal: 16,
+    paddingVertical: 36,
   },
-  backBtnPressed: { opacity: 0.6 },
-  // Blank third navbar cell — balances the back button without painting a card/border.
-  headerSpacer: { width: 40, height: 40 },
-  headerTitle: { color: noir.ink, fontSize: 17, fontWeight: '800', letterSpacing: -0.2 },
-  content: { paddingHorizontal: 22, paddingTop: 6, paddingBottom: 24, gap: 12 },
-  pairs: { flexDirection: 'row', gap: 11 },
-  hrSource: { color: noir.mintSoft, fontSize: 12.5, fontWeight: '700', letterSpacing: 0.2 },
+  readyTitle: { ...noirTypography.title, textAlign: 'center' },
+  readyIcon: {
+    ...noirSurface.icon,
+    width: 76,
+    height: 76,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderColor: noir.chartBorder,
+    borderWidth: 1,
+    borderRadius: noirLayout.heroRadius,
+  },
+  phase: { color: noir.ink2, fontSize: 12, fontWeight: '700' },
+  phaseActive: { color: noir.mintSoft },
+  phasePaused: { color: noir.amberSoft },
+  content: {
+    paddingHorizontal: noirLayout.screenGutter,
+    paddingTop: 6,
+    paddingBottom: 18,
+    gap: 12,
+  },
   controlsBar: {
-    paddingHorizontal: 22,
-    paddingTop: 12,
+    paddingHorizontal: noirLayout.screenGutter,
+    paddingTop: 8,
     backgroundColor: noir.bg,
-    borderTopWidth: 1,
-    borderTopColor: noir.hairline,
   },
 });

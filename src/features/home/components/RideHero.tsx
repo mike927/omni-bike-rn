@@ -1,8 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { noir, noirGradient } from '../../../ui/theme';
+import { GlassBackground } from '../../../ui/components/GlassBackground';
+import { noir, noirLayout, noirSurface } from '../../../ui/theme';
 
 export interface RideHeroProps {
   readonly kicker: string;
@@ -19,14 +19,15 @@ export function RideHero({ kicker, title, subline, variant, disabled = false, on
   const body = (
     <View style={styles.row}>
       <View style={styles.textCol}>
-        <Text style={[styles.kicker, isSetup && styles.kickerSetup]}>{kicker.toUpperCase()}</Text>
-        <Text style={[styles.title, isSetup && styles.titleSetup]}>{title}</Text>
-        <Text style={[styles.subline, isSetup && styles.sublineSetup]} numberOfLines={1}>
+        <Text style={styles.kicker}>{kicker.toUpperCase()}</Text>
+        <Text style={styles.title}>{title}</Text>
+        <Text style={styles.subline} numberOfLines={1}>
           {subline}
         </Text>
       </View>
-      <View style={[styles.goCircle, isSetup && styles.goCircleSetup]}>
-        <Ionicons name={isSetup ? 'add' : 'chevron-forward'} size={22} color={isSetup ? noir.indigoSoft : '#ffffff'} />
+      <View style={styles.goCircle}>
+        <GlassBackground tone={isSetup ? 'neutral' : 'primary'} />
+        <Ionicons name={isSetup ? 'add' : 'chevron-forward'} size={22} color={noir.ink} />
       </View>
     </View>
   );
@@ -40,48 +41,26 @@ export function RideHero({ kicker, title, subline, variant, disabled = false, on
       onPress={onPress}
       testID={testID}
       style={({ pressed }) => [styles.pressable, disabled && styles.disabled, pressed && !disabled && styles.pressed]}>
-      {isSetup ? (
-        <View style={styles.setupCard}>{body}</View>
-      ) : (
-        <LinearGradient colors={noirGradient.cta} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.gradient}>
-          {body}
-        </LinearGradient>
-      )}
+      <View style={[styles.hero, isSetup && styles.setupCard]}>{body}</View>
     </Pressable>
   );
 }
 
-const RADIUS = 26;
-
 const styles = StyleSheet.create({
-  pressable: { borderRadius: RADIUS },
+  pressable: { borderRadius: noirLayout.heroRadius },
   pressed: { transform: [{ scale: 0.985 }] },
   disabled: { opacity: 0.55 },
-  gradient: { borderRadius: RADIUS, paddingVertical: 22, paddingHorizontal: 24 },
-  setupCard: {
-    borderRadius: RADIUS,
-    paddingVertical: 22,
-    paddingHorizontal: 24,
-    backgroundColor: noir.card,
-    borderWidth: 1,
-    borderColor: '#2a323f',
-    borderStyle: 'dashed',
-  },
+  hero: { ...noirSurface.hero, paddingVertical: 22, paddingHorizontal: 24 },
+  setupCard: { ...noirSurface.outline, borderRadius: noirLayout.heroRadius },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   textCol: { flex: 1, minWidth: 0 },
-  kicker: { color: 'rgba(255,255,255,0.78)', fontSize: 13, fontWeight: '600', letterSpacing: 0.4 },
-  kickerSetup: { color: noir.indigoText },
-  title: { color: '#ffffff', fontSize: 25, fontWeight: '800', letterSpacing: -0.5, marginTop: 4 },
-  titleSetup: { color: noir.ink },
-  subline: { color: 'rgba(255,255,255,0.82)', fontSize: 13.5, marginTop: 5 },
-  sublineSetup: { color: noir.ink2 },
+  kicker: { color: noir.indigoText, fontSize: 13, fontWeight: '600', letterSpacing: 0.4 },
+  title: { color: noir.ink, fontSize: 25, fontWeight: '800', letterSpacing: -0.5, marginTop: 4 },
+  subline: { color: noir.ink2, fontSize: 13.5, marginTop: 5 },
   goCircle: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: 'rgba(255,255,255,0.16)',
+    width: noirLayout.actionHeight,
+    height: noirLayout.actionHeight,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  goCircleSetup: { backgroundColor: 'rgba(86,99,255,0.14)' },
 });

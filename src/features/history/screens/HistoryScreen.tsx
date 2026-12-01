@@ -1,6 +1,5 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { Alert, FlatList, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, FlatList, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { WorkoutHistoryListItem } from '../components/WorkoutHistoryListItem';
@@ -11,7 +10,9 @@ import {
   buildTrainingSummaryRoute,
   SAVED_SESSION_TRAINING_SUMMARY_SOURCE,
 } from '../../training/navigation/trainingSummaryRoute';
-import { noir } from '../../../ui/theme';
+import { ActionButton } from '../../../ui/components/ActionButton';
+import { useMainTabBottomPadding } from '../../../ui/navigation/tabBarLayout';
+import { noir, noirLayout, noirTypography, noirSurface } from '../../../ui/theme';
 
 const HISTORY_ROUTE = '/history';
 const HOME_ROUTE = '/';
@@ -26,6 +27,7 @@ function ScreenHead() {
 }
 
 export function HistoryScreen() {
+  const paddingBottom = useMainTabBottomPadding();
   const router = useRouter();
   const { items, isLoading, loadError, deleteWorkout, refresh } = useWorkoutHistory();
 
@@ -56,42 +58,48 @@ export function HistoryScreen() {
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={styles.safeArea}>
       {isLoading ? (
-        <ScrollView contentContainerStyle={styles.stateContent} showsVerticalScrollIndicator={false}>
+        <ScrollView
+          contentContainerStyle={[styles.stateContent, { paddingBottom }]}
+          showsVerticalScrollIndicator={false}>
           <ScreenHead />
           <View style={styles.stateCard}>
             <Text style={styles.stateBody}>Loading your saved sessions.</Text>
           </View>
         </ScrollView>
       ) : loadError && items.length === 0 ? (
-        <ScrollView contentContainerStyle={styles.stateContent} showsVerticalScrollIndicator={false}>
+        <ScrollView
+          contentContainerStyle={[styles.stateContent, { paddingBottom }]}
+          showsVerticalScrollIndicator={false}>
           <ScreenHead />
           <View style={styles.stateCard}>
             <Text style={styles.stateTitle}>Could Not Load Workouts</Text>
             <Text style={styles.stateBody}>Something went wrong reading your saved sessions.</Text>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Retry"
+            <ActionButton
+              scheme="noir"
+              variant="secondary"
+              fullWidth
+              label="Retry"
+              icon="refresh-outline"
               onPress={refresh}
-              style={({ pressed }) => [styles.cta, pressed && styles.ctaPressed]}>
-              <Text style={styles.ctaLabel}>Retry</Text>
-              <Ionicons name="refresh" size={16} color={noir.indigoSoft} />
-            </Pressable>
+            />
           </View>
         </ScrollView>
       ) : items.length === 0 ? (
-        <ScrollView contentContainerStyle={styles.stateContent} showsVerticalScrollIndicator={false}>
+        <ScrollView
+          contentContainerStyle={[styles.stateContent, { paddingBottom }]}
+          showsVerticalScrollIndicator={false}>
           <ScreenHead />
           <View style={styles.stateCard}>
             <Text style={styles.stateTitle}>No Workouts Yet</Text>
             <Text style={styles.stateBody}>Your completed cycling sessions will appear here.</Text>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Start Training"
+            <ActionButton
+              scheme="noir"
+              variant="primary"
+              fullWidth
+              label="Start Training"
+              icon="play-outline"
               onPress={() => router.replace(HOME_ROUTE)}
-              style={({ pressed }) => [styles.cta, pressed && styles.ctaPressed]}>
-              <Text style={styles.ctaLabel}>Start Training</Text>
-              <Ionicons name="chevron-forward" size={16} color={noir.indigoSoft} />
-            </Pressable>
+            />
           </View>
         </ScrollView>
       ) : (
@@ -116,7 +124,7 @@ export function HistoryScreen() {
             />
           )}
           ItemSeparatorComponent={() => <View style={styles.separator} />}
-          contentContainerStyle={styles.listContent}
+          contentContainerStyle={[styles.listContent, { paddingBottom }]}
           showsVerticalScrollIndicator={false}
         />
       )}
@@ -130,34 +138,21 @@ const styles = StyleSheet.create({
     backgroundColor: noir.bg,
   },
   listContent: {
-    paddingHorizontal: 22,
+    paddingHorizontal: noirLayout.screenGutter,
     paddingTop: 8,
-    paddingBottom: 32,
   },
   stateContent: {
     flexGrow: 1,
-    paddingHorizontal: 22,
+    paddingHorizontal: noirLayout.screenGutter,
     paddingTop: 8,
-    paddingBottom: 32,
   },
   head: {
     paddingHorizontal: 4,
     paddingTop: 8,
     paddingBottom: 16,
   },
-  title: {
-    color: noir.ink,
-    fontSize: 30,
-    fontWeight: '800',
-    letterSpacing: -0.6,
-  },
-  subline: {
-    color: noir.ink2,
-    fontSize: 14.5,
-    lineHeight: 20,
-    marginTop: 9,
-    maxWidth: 320,
-  },
+  title: noirTypography.title,
+  subline: { ...noirTypography.subtitle, marginTop: 9, maxWidth: 320 },
   sectionLabel: {
     marginTop: 16,
     marginBottom: 12,
@@ -172,10 +167,7 @@ const styles = StyleSheet.create({
     height: 10,
   },
   stateCard: {
-    backgroundColor: noir.card,
-    borderWidth: 1,
-    borderColor: noir.hairline,
-    borderRadius: 20,
+    ...noirSurface.panel,
     padding: 18,
     gap: 12,
   },
@@ -188,25 +180,5 @@ const styles = StyleSheet.create({
     color: noir.ink2,
     fontSize: 14,
     lineHeight: 20,
-  },
-  cta: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    marginTop: 4,
-    borderWidth: 1,
-    borderColor: noir.hairline,
-    backgroundColor: noir.cardAlt,
-    borderRadius: 14,
-    paddingVertical: 12,
-  },
-  ctaPressed: {
-    backgroundColor: noir.cardPress,
-  },
-  ctaLabel: {
-    color: noir.indigoText,
-    fontSize: 14,
-    fontWeight: '700',
   },
 });

@@ -1,7 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import { ActionButton } from '../../../ui/components/ActionButton';
-import { noir } from '../../../ui/theme';
+import { noir, noirSurface } from '../../../ui/theme';
 import type { StorageNotice } from '../screens/trainingViewModel';
 
 export interface RideStorageNoticeProps {
@@ -26,7 +26,7 @@ export function RideStorageNotice({ notice, busy, onRetrySave, onDiscard }: Ride
   const isUnsaved = notice.kind === 'unsaved';
 
   return (
-    <View style={[styles.notice, isUnsaved ? styles.noticeDanger : styles.noticeWarning]}>
+    <View style={[styles.notice, isUnsaved ? noirSurface.danger : noirSurface.warning]}>
       <Text style={styles.title}>{notice.title}</Text>
       <Text style={styles.body}>{notice.body}</Text>
       {isUnsaved ? (
@@ -45,7 +45,7 @@ export function RideStorageNotice({ notice, busy, onRetrySave, onDiscard }: Ride
             <ActionButton
               label="Discard Ride"
               onPress={onDiscard}
-              variant="ghost"
+              variant="danger"
               scheme="noir"
               disabled={busy}
               fullWidth
@@ -60,17 +60,7 @@ export function RideStorageNotice({ notice, busy, onRetrySave, onDiscard }: Ride
 const styles = StyleSheet.create({
   notice: {
     gap: 10,
-    borderRadius: 18,
-    borderWidth: 1,
     padding: 16,
-  },
-  noticeWarning: {
-    borderColor: 'rgba(245,165,36,0.22)',
-    backgroundColor: 'rgba(245,165,36,0.08)',
-  },
-  noticeDanger: {
-    borderColor: 'rgba(239,75,92,0.26)',
-    backgroundColor: 'rgba(239,75,92,0.09)',
   },
   title: { color: noir.ink, fontSize: 15, fontWeight: '700' },
   body: { color: noir.ink2, fontSize: 13.5, lineHeight: 20 },

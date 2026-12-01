@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 
-import { noir, noirPillTones } from '../../../ui/theme';
+import { noir, noirPillTones, noirSurface } from '../../../ui/theme';
 import type { AccuracyTone, ProfileViewModel } from '../screens/userProfileViewModel';
 
 interface AccuracyToneColors {
@@ -54,10 +54,7 @@ export function AthleteHeroCard({ vm }: Readonly<{ vm: ProfileViewModel }>) {
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: noir.card,
-    borderWidth: 1,
-    borderColor: noir.hairline,
-    borderRadius: 26,
+    ...noirSurface.panel,
     paddingHorizontal: 18,
     paddingVertical: 18,
     gap: 16,

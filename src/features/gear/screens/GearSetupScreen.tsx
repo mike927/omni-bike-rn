@@ -1,11 +1,13 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Stack, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { Alert, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useGearSetup } from '../hooks/useGearSetup';
 import { NearbyDeviceRow, type NearbyDeviceRowState } from '../components/NearbyDeviceRow';
-import { noir } from '../../../ui/theme';
+import { ActionButton } from '../../../ui/components/ActionButton';
+import { GlassScreenHeader } from '../../../ui/components/GlassScreenHeader';
+import { noir, noirLayout, noirSurface } from '../../../ui/theme';
 import type { GearType, ValidationFailureReason } from '../../../types/gear';
 
 const INCOMPATIBILITY_MESSAGES: Record<ValidationFailureReason, string> = {
@@ -169,14 +171,8 @@ export function GearSetupScreen({ target }: Readonly<GearSetupScreenProps>) {
       : 'Tap a Bluetooth HR monitor or a watch in broadcast mode. It connects and verifies a live signal, then saves automatically.';
 
   return (
-    <SafeAreaView edges={['left', 'right', 'bottom']} style={styles.safeArea}>
-      <Stack.Screen
-        options={{
-          title,
-          headerStyle: { backgroundColor: noir.bg },
-          headerTintColor: noir.ink,
-        }}
-      />
+    <SafeAreaView edges={['top', 'left', 'right', 'bottom']} style={styles.safeArea}>
+      <GlassScreenHeader title={title} onBack={() => router.back()} />
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <Text style={styles.subtitle}>{subtitle}</Text>
@@ -184,13 +180,14 @@ export function GearSetupScreen({ target }: Readonly<GearSetupScreenProps>) {
 
         <View style={styles.listHead}>
           <Text style={styles.sectionLabel}>Nearby Devices</Text>
-          <Pressable
-            accessibilityRole="button"
+          <ActionButton
+            scheme="noir"
+            variant="secondary"
+            size="sm"
+            label={isScanning ? 'Stop' : 'Rescan'}
             accessibilityLabel={isScanning ? 'Stop scanning' : 'Rescan for devices'}
-            onPress={isScanning ? stopScan : () => void runScan()}
-            hitSlop={{ top: 14, bottom: 14, left: 14, right: 14 }}>
-            <Text style={styles.scanToggle}>{isScanning ? 'Stop' : 'Rescan'}</Text>
-          </Pressable>
+            onPress={isScanning ? stopScan : runScan}
+          />
         </View>
 
         {devices.length === 0 ? (
@@ -232,7 +229,7 @@ export function GearSetupScreen({ target }: Readonly<GearSetupScreenProps>) {
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: noir.bg },
-  content: { paddingHorizontal: 22, paddingTop: 8, paddingBottom: 24, gap: 10 },
+  content: { paddingHorizontal: noirLayout.screenGutter, paddingTop: 8, paddingBottom: 24, gap: 10 },
   subtitle: { color: noir.ink2, fontSize: 14.5, lineHeight: 20, marginTop: 6 },
   listHead: {
     flexDirection: 'row',
@@ -242,12 +239,8 @@ const styles = StyleSheet.create({
     marginBottom: 2,
   },
   sectionLabel: { color: noir.ink, fontSize: 14, fontWeight: '700' },
-  scanToggle: { color: noir.indigoText, fontSize: 13, fontWeight: '700' },
   emptyRow: {
-    backgroundColor: noir.card,
-    borderWidth: 1,
-    borderColor: noir.hairline,
-    borderRadius: 20,
+    ...noirSurface.panel,
     padding: 16,
     alignItems: 'center',
   },

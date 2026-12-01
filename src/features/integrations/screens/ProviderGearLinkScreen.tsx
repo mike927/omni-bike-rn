@@ -1,12 +1,13 @@
+import { GlassScreenHeader } from '../../../ui/components/GlassScreenHeader';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useProviderBikeLinking } from '../hooks/useProviderBikeLinking';
 import { useSavedGear } from '../../gear/hooks/useSavedGear';
 import { ActionButton } from '../../../ui/components/ActionButton';
-import { noir } from '../../../ui/theme';
+import { noir, noirSurface } from '../../../ui/theme';
 import { AvailableProviderBikeList } from '../components/AvailableProviderBikeList';
 
 const SETTINGS_ROUTE = '/(tabs)/settings';
@@ -70,20 +71,7 @@ export function ProviderGearLinkScreen({ providerId }: Readonly<ProviderGearLink
     router.replace(SETTINGS_ROUTE);
   };
 
-  const header = (
-    <View style={styles.header}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Go back"
-        hitSlop={10}
-        onPress={() => router.back()}
-        style={({ pressed }) => [styles.backBtn, pressed && styles.backBtnPressed]}>
-        <Ionicons name="chevron-back" size={22} color={noir.ink2} />
-      </Pressable>
-      <Text style={styles.headerTitle}>Link Provider Bike</Text>
-      <View style={styles.headerSpacer} />
-    </View>
-  );
+  const header = <GlassScreenHeader title="Link Provider Bike" onBack={() => router.back()} />;
 
   if (!savedBike) {
     return (
@@ -223,13 +211,14 @@ export function ProviderGearLinkScreen({ providerId }: Readonly<ProviderGearLink
         ) : null}
 
         {needsReconnect ? null : (
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => void openProviderGearManagement()}
-            style={({ pressed }) => [styles.openGearFooter, pressed && styles.openGearFooterPressed]}>
-            <Ionicons name="open-outline" size={15} color={noir.ink2} />
-            <Text style={styles.openGearLabel}>Don&apos;t see your bike? Open Strava Gear</Text>
-          </Pressable>
+          <ActionButton
+            scheme="noir"
+            variant="ghost"
+            icon="open-outline"
+            fullWidth
+            label="Don't see your bike? Open Strava Gear"
+            onPress={openProviderGearManagement}
+          />
         )}
       </ScrollView>
 
@@ -262,12 +251,16 @@ export function ProviderGearLinkScreen({ providerId }: Readonly<ProviderGearLink
               />
             </View>
           </View>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => router.replace(SETTINGS_ROUTE)}
-            style={({ pressed }) => [styles.skipBtn, pressed && styles.skipBtnPressed]}>
-            <Text style={styles.skipLabel}>Skip for Now</Text>
-          </Pressable>
+          <View style={styles.skip}>
+            <ActionButton
+              scheme="noir"
+              variant="ghost"
+              size="sm"
+              fullWidth
+              label="Skip for Now"
+              onPress={() => router.replace(SETTINGS_ROUTE)}
+            />
+          </View>
         </View>
       )}
     </SafeAreaView>
@@ -276,29 +269,14 @@ export function ProviderGearLinkScreen({ providerId }: Readonly<ProviderGearLink
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: noir.bg },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingTop: 4,
-    paddingBottom: 8,
-  },
-  backBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: noir.card,
-    borderWidth: 1,
-    borderColor: noir.hairline,
-  },
-  backBtnPressed: { opacity: 0.6 },
-  headerSpacer: { width: 40, height: 40 },
-  headerTitle: { color: noir.ink, fontSize: 17, fontWeight: '800', letterSpacing: -0.2 },
   content: { paddingHorizontal: 22, paddingTop: 6, paddingBottom: 24 },
-  intro: { color: noir.ink2, fontSize: 14, lineHeight: 21, marginBottom: 16, marginLeft: 4 },
+  intro: {
+    color: noir.ink2,
+    fontSize: 14,
+    lineHeight: 21,
+    marginBottom: 16,
+    marginLeft: 4,
+  },
   garageHeader: { gap: 9, marginBottom: 16, marginLeft: 4 },
   providerChip: {
     flexDirection: 'row',
@@ -315,10 +293,7 @@ const styles = StyleSheet.create({
   contextLine: { color: noir.ink3, fontSize: 13, fontWeight: '500' },
   contextLineEmphasis: { color: noir.ink, fontWeight: '700' },
   card: {
-    backgroundColor: noir.card,
-    borderWidth: 1,
-    borderColor: noir.hairline,
-    borderRadius: 20,
+    ...noirSurface.panel,
     padding: 18,
     gap: 12,
     marginBottom: 14,
@@ -328,21 +303,6 @@ const styles = StyleSheet.create({
   bodyText: { color: noir.ink2, fontSize: 14, lineHeight: 22 },
   cardActionRow: { flexDirection: 'row', gap: 10 },
   cardActionBtn: { flex: 1 },
-  openGearFooter: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    marginTop: 4,
-    paddingVertical: 14,
-    paddingHorizontal: 16,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderStyle: 'dashed',
-    borderColor: noir.hairline,
-  },
-  openGearFooterPressed: { opacity: 0.6 },
-  openGearLabel: { color: noir.ink2, fontSize: 13, fontWeight: '600' },
   actionBar: {
     paddingHorizontal: 22,
     paddingTop: 12,
@@ -352,12 +312,5 @@ const styles = StyleSheet.create({
   },
   actionRow: { flexDirection: 'row', gap: 10 },
   actionBtn: { flex: 1 },
-  skipBtn: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: 44,
-    marginTop: 4,
-  },
-  skipBtnPressed: { opacity: 0.6 },
-  skipLabel: { color: noir.ink2, fontSize: 14, fontWeight: '700' },
+  skip: { marginTop: 8 },
 });
