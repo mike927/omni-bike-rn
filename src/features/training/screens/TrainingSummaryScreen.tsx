@@ -24,6 +24,7 @@ import type {
   PersistedTrainingSample,
   PersistedTrainingSession,
 } from '../../../types/sessionPersistence';
+import { featureFlags } from '../../../config/featureFlags';
 import { ActionButton } from '../../../ui/components/ActionButton';
 import { noir, noirSurface } from '../../../ui/theme';
 import { EffortStatTile } from '../components/EffortStatTile';
@@ -323,8 +324,6 @@ export function TrainingSummaryScreen({ sessionId, source, returnTo }: Readonly<
   }
 
   const vm = deriveSummaryView({ session, samples });
-  const stravaNotice = uploadNotice(providerUpload, STRAVA_PROVIDER_LABEL);
-  const appleNotice = uploadNotice(appleHealthUpload, APPLE_HEALTH_PROVIDER_LABEL);
 
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={styles.safeArea}>
@@ -357,37 +356,15 @@ export function TrainingSummaryScreen({ sessionId, source, returnTo }: Readonly<
           </>
         ) : null}
 
-        <Text style={styles.sectionLabel}>Share This Ride</Text>
-        <View style={styles.shareRow}>
-          <View style={styles.shareBtn}>
-            <ActionButton
-              scheme="noir"
-              variant="secondary"
-              fullWidth
-              label={uploadButtonLabel(STRAVA_PROVIDER_LABEL, providerUpload, isUploading)}
-              disabled={isUploading || providerUpload?.uploadState === 'uploaded'}
-              onPress={() => {
-                void handleUploadToStrava();
-              }}
-            />
-          </View>
-          {appleHealthSupported ? (
-            <View style={styles.shareBtn}>
-              <ActionButton
-                scheme="noir"
-                variant="secondary"
-                fullWidth
-                label={uploadButtonLabel(APPLE_HEALTH_PROVIDER_LABEL, appleHealthUpload, isUploadingAppleHealth)}
-                disabled={isUploadingAppleHealth || appleHealthUpload?.uploadState === 'uploaded'}
-                onPress={() => {
-                  void handleUploadToAppleHealth();
-                }}
-              />
-            </View>
-          ) : null}
-        </View>
-        {stravaNotice ? <Text style={styles.failedCaption}>{stravaNotice}</Text> : null}
-        {appleHealthSupported && appleNotice ? <Text style={styles.failedCaption}>{appleNotice}</Text> : null}
+        <RideShareActions
+          stravaUpload={providerUpload}
+          isUploadingToStrava={isUploading}
+          onUploadToStrava={handleUploadToStrava}
+          appleHealthSupported={appleHealthSupported}
+          appleHealthUpload={appleHealthUpload}
+          isUploadingToAppleHealth={isUploadingAppleHealth}
+          onUploadToAppleHealth={handleUploadToAppleHealth}
+        />
         {vm.gearLabel ? <Text style={styles.gearCaption}>Recorded on {vm.gearLabel}</Text> : null}
       </ScrollView>
 
@@ -408,6 +385,67 @@ export function TrainingSummaryScreen({ sessionId, source, returnTo }: Readonly<
         </View>
       </View>
     </SafeAreaView>
+  );
+}
+
+interface RideShareActionsProps {
+  readonly stravaUpload: PersistedProviderUpload | null;
+  readonly isUploadingToStrava: boolean;
+  readonly onUploadToStrava: () => Promise<void>;
+  readonly appleHealthSupported: boolean;
+  readonly appleHealthUpload: PersistedProviderUpload | null;
+  readonly isUploadingToAppleHealth: boolean;
+  readonly onUploadToAppleHealth: () => Promise<void>;
+}
+
+function RideShareActions({
+  stravaUpload,
+  isUploadingToStrava,
+  onUploadToStrava,
+  appleHealthSupported,
+  appleHealthUpload,
+  isUploadingToAppleHealth,
+  onUploadToAppleHealth,
+}: RideShareActionsProps) {
+  const stravaEnabled = featureFlags.stravaIntegration;
+  const stravaNotice = stravaEnabled ? uploadNotice(stravaUpload, STRAVA_PROVIDER_LABEL) : null;
+  const appleNotice = uploadNotice(appleHealthUpload, APPLE_HEALTH_PROVIDER_LABEL);
+
+  return (
+    <>
+      <Text style={styles.sectionLabel}>Share This Ride</Text>
+      <View style={styles.shareRow}>
+        <View style={styles.shareBtn}>
+          <ActionButton
+            scheme="noir"
+            variant={stravaEnabled ? 'secondary' : 'ghost'}
+            fullWidth
+            label={
+              stravaEnabled
+                ? uploadButtonLabel(STRAVA_PROVIDER_LABEL, stravaUpload, isUploadingToStrava)
+                : STRAVA_PROVIDER_LABEL
+            }
+            disabled={!stravaEnabled || isUploadingToStrava || stravaUpload?.uploadState === 'uploaded'}
+            accessibilityHint={stravaEnabled ? undefined : 'Strava is currently unavailable.'}
+            onPress={onUploadToStrava}
+          />
+        </View>
+        {appleHealthSupported ? (
+          <View style={styles.shareBtn}>
+            <ActionButton
+              scheme="noir"
+              variant="secondary"
+              fullWidth
+              label={uploadButtonLabel(APPLE_HEALTH_PROVIDER_LABEL, appleHealthUpload, isUploadingToAppleHealth)}
+              disabled={isUploadingToAppleHealth || appleHealthUpload?.uploadState === 'uploaded'}
+              onPress={onUploadToAppleHealth}
+            />
+          </View>
+        ) : null}
+      </View>
+      {stravaNotice ? <Text style={styles.failedCaption}>{stravaNotice}</Text> : null}
+      {appleHealthSupported && appleNotice ? <Text style={styles.failedCaption}>{appleNotice}</Text> : null}
+    </>
   );
 }
 

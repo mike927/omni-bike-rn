@@ -26,7 +26,7 @@ it('exposes each action as a reachable button that fires its handler', async () 
   expect(onForget).toHaveBeenCalledTimes(1);
 });
 
-it('renders one button per action', async () => {
+it('renders each swipe action as a separate rounded button', async () => {
   const { getByLabelText } = await render(
     <SwipeableRow
       actions={[
@@ -36,8 +36,8 @@ it('renders one button per action', async () => {
       <Text>Rave</Text>
     </SwipeableRow>,
   );
-  expect(getByLabelText('Replace')).toBeTruthy();
-  expect(getByLabelText('Forget')).toBeTruthy();
+  expect(getByLabelText('Replace')).toHaveStyle({ marginHorizontal: 4, borderRadius: 10 });
+  expect(getByLabelText('Forget')).toHaveStyle({ marginHorizontal: 4, borderRadius: 10 });
 });
 
 it('tracks a changing actions prop (geometry stays in sync while mounted)', async () => {

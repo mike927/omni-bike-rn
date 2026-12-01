@@ -1,4 +1,5 @@
-import { render, fireEvent, within } from '@testing-library/react-native';
+import { render, fireEvent, within, act } from '@testing-library/react-native';
+import { Alert } from 'react-native';
 
 import { SettingsScreen } from '../SettingsScreen';
 import { useSavedGearStore } from '../../../../store/savedGearStore';
@@ -12,6 +13,13 @@ jest.mock('react-native-safe-area-context', () => {
     useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
   };
 });
+
+const mockFeatureFlags = { stravaIntegration: false };
+jest.mock('../../../../config/featureFlags', () => ({
+  get featureFlags() {
+    return mockFeatureFlags;
+  },
+}));
 
 jest.mock('../../../../services/gear/gearStorage');
 
@@ -102,6 +110,7 @@ jest.mock('../../../gear/hooks/useAutoReconnect', () => ({
 describe('SettingsScreen', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockFeatureFlags.stravaIntegration = false;
     Object.assign(mockConnection, {
       bikeConnected: false,
       hrConnected: false,
@@ -157,6 +166,50 @@ describe('SettingsScreen', () => {
     expect(
       within(getByRole('button', { name: 'Connect Apple Health' })).getByText('Connect', { exact: true }),
     ).toBeVisible();
+  });
+
+  it('keeps Strava visible and unavailable while Apple Health can still be connected', async () => {
+    const { getByRole, getByText } = await render(<SettingsScreen />);
+    const strava = getByRole('button', { name: 'Connect Strava' });
+
+    expect(strava).toBeDisabled();
+    expect(getByText('Unavailable')).toBeVisible();
+    expect(getByRole('button', { name: 'Connect Apple Health' })).toBeEnabled();
+
+    await fireEvent.press(strava);
+    expect(mockStravaConnection.connect).not.toHaveBeenCalled();
+  });
+
+  it('lets a previously connected athlete disconnect while Strava is unavailable', async () => {
+    mockStravaConnection.isConnected = true;
+    mockStravaConnection.disconnect.mockResolvedValue({ success: true });
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    try {
+      const { getByRole, getByText, queryByRole } = await render(<SettingsScreen />);
+
+      expect(getByText('Unavailable')).toBeVisible();
+      expect(queryByRole('button', { name: 'Connect Strava' })).toBeNull();
+      await fireEvent.press(getByRole('button', { name: 'Disconnect Strava' }));
+      const confirm = alert.mock.calls.at(-1)?.[2]?.find((button) => button.text === 'Disconnect');
+      expect(confirm).toBeDefined();
+      await act(() => confirm?.onPress?.());
+      expect(mockStravaConnection.disconnect).toHaveBeenCalledTimes(1);
+    } finally {
+      alert.mockRestore();
+    }
+  });
+
+  it('restores Strava connection and bike linking when the flag is enabled', async () => {
+    mockFeatureFlags.stravaIntegration = true;
+    mockStravaConnection.connect.mockResolvedValue({ success: true });
+    mockSavedGear.savedBike = { id: 'bike-1', name: 'Rave', type: 'bike' };
+    const { getByRole } = await render(<SettingsScreen />);
+    const strava = getByRole('button', { name: 'Connect Strava' });
+
+    expect(strava).toBeEnabled();
+    await fireEvent.press(strava);
+    expect(mockStravaConnection.connect).toHaveBeenCalledTimes(1);
+    expect(mockPush).toHaveBeenCalledWith('/provider-gear-link?provider=strava');
   });
 
   it('shows setup CTAs for unsaved gear', async () => {

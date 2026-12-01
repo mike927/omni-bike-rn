@@ -16,6 +16,13 @@ const mockUploadSessionToProvider = jest.fn();
 const mockResendInterruptedUpload = jest.fn();
 const mockAcknowledgeInterruptedUpload = jest.fn();
 
+const mockFeatureFlags = { stravaIntegration: true };
+jest.mock('../../../../config/featureFlags', () => ({
+  get featureFlags() {
+    return mockFeatureFlags;
+  },
+}));
+
 jest.mock('expo-router', () => ({
   useRouter: () => ({ push: jest.fn(), replace: mockReplace, back: jest.fn(), canGoBack: jest.fn() }),
 }));
@@ -77,6 +84,7 @@ describe('TrainingSummaryScreen', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    mockFeatureFlags.stravaIntegration = true;
     mockGetSessionById.mockReturnValue(session);
     mockGetSamplesBySessionId.mockReturnValue([]);
     mockGetProviderUpload.mockReturnValue(null);
@@ -192,6 +200,19 @@ describe('TrainingSummaryScreen', () => {
     await waitFor(() => {
       expect(mockReplace).toHaveBeenCalledWith('/');
     });
+  });
+
+  it('disables Strava uploads while leaving Apple Health available', async () => {
+    mockFeatureFlags.stravaIntegration = false;
+    const { getByRole } = await render(
+      <TrainingSummaryScreen sessionId="session-1" source={POST_FINISH_TRAINING_SUMMARY_SOURCE} returnTo="/" />,
+    );
+    const strava = getByRole('button', { name: 'Strava' });
+
+    expect(strava).toBeDisabled();
+    expect(getByRole('button', { name: 'Apple Health' })).toBeEnabled();
+    await fireEvent.press(strava);
+    expect(mockUploadSessionToProvider).not.toHaveBeenCalled();
   });
 
   it('uploads a workout to Strava from the summary screen', async () => {

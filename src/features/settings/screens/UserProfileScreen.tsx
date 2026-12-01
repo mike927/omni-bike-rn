@@ -1,9 +1,10 @@
 import { GlassScreenHeader } from '../../../ui/components/GlassScreenHeader';
 import { useRouter } from 'expo-router';
-import { useMemo, useState, useEffect } from 'react';
+import { useMemo, useState, useEffect, useRef } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { featureFlags } from '../../../config/featureFlags';
 import { ActionButton } from '../../../ui/components/ActionButton';
 import { noir, noirLayout, noirSurface } from '../../../ui/theme';
 import { loadProfileFromAppleHealth } from '../../../services/health/appleHealthAdapter';
@@ -240,24 +241,46 @@ function DateField({ label, value, onCommit }: DateFieldProps) {
   );
 }
 
+const PROFILE_SYNC_LOADERS = {
+  'apple-health': loadProfileFromAppleHealth,
+  strava: loadProfileFromStrava,
+};
+type SyncSource = keyof typeof PROFILE_SYNC_LOADERS;
+
 type SyncStatus =
   | { kind: 'idle' }
-  | { kind: 'syncing'; source: 'apple-health' | 'strava' }
-  | { kind: 'success'; source: 'apple-health' | 'strava'; fieldCount: number }
-  | { kind: 'error'; source: 'apple-health' | 'strava'; message: string };
+  | { kind: 'syncing'; source: SyncSource }
+  | { kind: 'success'; source: SyncSource; fieldCount: number }
+  | { kind: 'error'; source: SyncSource; message: string };
 
-/**
- * True when no sync provider is connected. Apple Health only counts where it is
- * supported (iOS) — on Android the connection store has no real backing, so its
- * value must not gate the "no provider connected" empty-state hint.
- */
-function hasNoProviderConnected(
-  appleHealthSupported: boolean,
-  appleHealthConnected: boolean,
-  stravaConnected: boolean,
-): boolean {
-  const appleHealthActive = appleHealthSupported && appleHealthConnected;
-  return !appleHealthActive && !stravaConnected;
+function ProviderSyncFeedback({
+  status,
+  reserveSpace,
+}: {
+  readonly status: SyncStatus;
+  readonly reserveSpace: boolean;
+}) {
+  if (status.kind === 'idle') return reserveSpace ? <View style={styles.syncFeedbackSpace} /> : null;
+
+  const label = SOURCE_LABELS[status.source];
+  if (status.kind === 'syncing') {
+    return <Text accessibilityLiveRegion="polite" style={styles.helperText}>{`Syncing from ${label}…`}</Text>;
+  }
+  if (status.kind === 'error') {
+    return (
+      <Text
+        accessibilityLiveRegion="polite"
+        style={styles.syncErrorText}>{`${label} sync failed: ${status.message}`}</Text>
+    );
+  }
+
+  return (
+    <Text accessibilityLiveRegion="polite" style={styles.syncSuccessText}>
+      {status.fieldCount > 0
+        ? `Updated ${status.fieldCount} field${status.fieldCount === 1 ? '' : 's'} from ${label}.`
+        : `${label} returned no profile data.`}
+    </Text>
+  );
 }
 
 export function UserProfileScreen() {
@@ -270,35 +293,46 @@ export function UserProfileScreen() {
 
   const [syncStatus, setSyncStatus] = useState<SyncStatus>({ kind: 'idle' });
   const appleHealthSupported = isAppleHealthSupported();
+  const stravaEnabled = featureFlags.stravaIntegration;
+  const syncInFlight = useRef(false);
+  const syncingSource = syncStatus.kind === 'syncing' ? syncStatus.source : null;
+  const canSyncAppleHealth = appleHealthSupported && appleHealthConnected;
+  const canSyncStrava = stravaEnabled && stravaConnected;
+  const canSyncProfile = canSyncAppleHealth || canSyncStrava;
+  const availableProviders = [
+    appleHealthSupported && SOURCE_LABELS['apple-health'],
+    stravaEnabled && SOURCE_LABELS.strava,
+  ]
+    .filter(Boolean)
+    .join(' or ');
+  const setupHelp = availableProviders
+    ? `Connect ${availableProviders} in Settings to sync your profile, or fill in the fields below manually.`
+    : 'Fill in the fields below manually.';
 
   const isEmpty = useMemo(
     () =>
       profile.sex === null && profile.dateOfBirth === null && profile.weightKg === null && profile.heightCm === null,
     [profile.sex, profile.dateOfBirth, profile.weightKg, profile.heightCm],
   );
-  const noProviderConnected = hasNoProviderConnected(appleHealthSupported, appleHealthConnected, stravaConnected);
+  const handleSync = async (source: SyncSource) => {
+    const canSync = source === 'apple-health' ? canSyncAppleHealth : canSyncStrava;
+    if (!canSync || syncInFlight.current) return;
 
-  const handleSyncFromAppleHealth = async () => {
-    setSyncStatus({ kind: 'syncing', source: 'apple-health' });
+    syncInFlight.current = true;
+    setSyncStatus({ kind: 'syncing', source });
     try {
-      const partial = await loadProfileFromAppleHealth();
-      await applyProviderSync('apple-health', partial);
-      setSyncStatus({ kind: 'success', source: 'apple-health', fieldCount: Object.keys(partial).length });
+      const partial = await PROFILE_SYNC_LOADERS[source]();
+      await applyProviderSync(source, partial);
+      setSyncStatus({
+        kind: 'success',
+        source,
+        fieldCount: Object.keys(partial).length,
+      });
     } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : 'Apple Health sync failed.';
-      setSyncStatus({ kind: 'error', source: 'apple-health', message });
-    }
-  };
-
-  const handleSyncFromStrava = async () => {
-    setSyncStatus({ kind: 'syncing', source: 'strava' });
-    try {
-      const partial = await loadProfileFromStrava();
-      await applyProviderSync('strava', partial);
-      setSyncStatus({ kind: 'success', source: 'strava', fieldCount: Object.keys(partial).length });
-    } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : 'Strava sync failed.';
-      setSyncStatus({ kind: 'error', source: 'strava', message });
+      const message = error instanceof Error ? error.message : `${SOURCE_LABELS[source]} sync failed.`;
+      setSyncStatus({ kind: 'error', source, message });
+    } finally {
+      syncInFlight.current = false;
     }
   };
 
@@ -321,54 +355,36 @@ export function UserProfileScreen() {
 
           <Text style={styles.sectionLabel}>Sync from a provider</Text>
           <View style={styles.card}>
-            {noProviderConnected ? (
-              <Text style={styles.helperText}>
-                {appleHealthSupported
-                  ? 'Connect Apple Health or Strava in Settings to sync your profile, or fill in the fields below manually.'
-                  : 'Connect Strava in Settings to sync your profile, or fill in the fields below manually.'}
-              </Text>
-            ) : (
+            {canSyncProfile ? (
               <Text style={styles.helperText}>
                 Tap a provider to overwrite your profile fields with the latest values. Fields the provider doesn&apos;t
                 return are left untouched.
               </Text>
+            ) : (
+              <Text style={styles.helperText}>{setupHelp}</Text>
             )}
             <View style={styles.syncButtonRow}>
               {appleHealthSupported ? (
                 <ActionButton
-                  label={
-                    syncStatus.kind === 'syncing' && syncStatus.source === 'apple-health'
-                      ? 'Syncing…'
-                      : 'Sync from Apple Health'
-                  }
+                  label="Sync from Apple Health"
                   scheme="noir"
                   variant="secondary"
-                  disabled={!appleHealthConnected || syncStatus.kind === 'syncing'}
-                  onPress={handleSyncFromAppleHealth}
+                  disabled={!canSyncAppleHealth || syncingSource === 'strava'}
+                  busy={syncingSource === 'apple-health'}
+                  onPress={() => handleSync('apple-health')}
                 />
               ) : null}
               <ActionButton
-                label={
-                  syncStatus.kind === 'syncing' && syncStatus.source === 'strava' ? 'Syncing…' : 'Sync from Strava'
-                }
+                label="Sync from Strava"
                 scheme="noir"
-                variant="secondary"
-                disabled={!stravaConnected || syncStatus.kind === 'syncing'}
-                onPress={handleSyncFromStrava}
+                variant={stravaEnabled ? 'secondary' : 'ghost'}
+                disabled={!canSyncStrava || syncingSource === 'apple-health'}
+                busy={syncingSource === 'strava'}
+                accessibilityHint={stravaEnabled ? undefined : 'Strava is currently unavailable.'}
+                onPress={() => handleSync('strava')}
               />
             </View>
-            {syncStatus.kind === 'success' ? (
-              <Text style={styles.syncSuccessText}>
-                {syncStatus.fieldCount > 0
-                  ? `Updated ${syncStatus.fieldCount} field${syncStatus.fieldCount === 1 ? '' : 's'} from ${SOURCE_LABELS[syncStatus.source]}.`
-                  : `${SOURCE_LABELS[syncStatus.source]} returned no profile data.`}
-              </Text>
-            ) : null}
-            {syncStatus.kind === 'error' ? (
-              <Text style={styles.syncErrorText}>
-                {SOURCE_LABELS[syncStatus.source]} sync failed: {syncStatus.message}
-              </Text>
-            ) : null}
+            <ProviderSyncFeedback status={syncStatus} reserveSpace={canSyncProfile} />
           </View>
 
           <Text style={styles.sectionLabel}>Personal</Text>
@@ -583,6 +599,7 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: 8,
   },
+  syncFeedbackSpace: { minHeight: 20 },
   syncSuccessText: {
     color: noir.mintSoft,
     fontSize: 13,

@@ -14,6 +14,7 @@ interface ActionButtonProps {
   onPress: () => void | Promise<void>;
   variant?: ActionButtonVariant;
   disabled?: boolean;
+  busy?: boolean;
   fullWidth?: boolean;
   scheme?: ActionButtonScheme;
   size?: ActionButtonSize;
@@ -74,6 +75,7 @@ export function ActionButton({
   onPress,
   variant = 'primary',
   disabled = false,
+  busy = false,
   fullWidth = false,
   scheme = 'light',
   size = 'md',
@@ -86,14 +88,15 @@ export function ActionButton({
   const labelColor = isNoir ? NOIR_LABEL_COLORS[variant] : lightVariant.label.color;
   const glassTone = variant === 'secondary' ? 'neutral' : variant;
   const usesGlass = isNoir && glassTone !== 'ghost';
+  const blocksPress = disabled || busy;
 
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
-      accessibilityState={{ disabled }}
+      accessibilityState={{ disabled: blocksPress, busy }}
       accessibilityHint={accessibilityHint}
-      disabled={disabled}
+      disabled={blocksPress}
       onPress={() => {
         void onPress();
       }}
@@ -106,7 +109,7 @@ export function ActionButton({
         fullWidth ? styles.fullWidth : styles.autoWidth,
         size === 'sm' ? styles.buttonSm : null,
         disabled ? styles.disabled : null,
-        pressed && !disabled ? styles.pressed : null,
+        pressed && !blocksPress ? styles.pressed : null,
       ]}>
       {usesGlass && <GlassBackground tone={glassTone} />}
       {icon !== undefined && <Ionicons name={icon} size={17} color={labelColor} accessible={false} />}

@@ -20,6 +20,7 @@ const INCOMPATIBILITY_MESSAGES: Record<ValidationFailureReason, string> = {
   missing_hr_characteristic: 'This device has the HR service but is missing the HR Measurement characteristic.',
   connection_failed:
     'Could not complete the Bluetooth connection. Make sure the device is awake and in sensor mode, then try again.',
+  connection_lost: 'The bike disconnected before sending data. Keep it awake and close to your phone, then try again.',
   no_live_signal:
     'Device connected but no data arrived within 8 seconds. Make sure it is awake and actively sending data, then try again.',
 };

@@ -1,9 +1,13 @@
-import { useLocalSearchParams } from 'expo-router';
+import { Redirect, useLocalSearchParams } from 'expo-router';
 
+import { featureFlags } from '../src/config/featureFlags';
 import { ProviderGearLinkScreen } from '../src/features/integrations/screens/ProviderGearLinkScreen';
 
 export default function ProviderGearLinkRoute() {
-  const { provider } = useLocalSearchParams<{ provider?: string }>();
+  const { provider = 'strava' } = useLocalSearchParams<{ provider?: string }>();
 
-  return <ProviderGearLinkScreen providerId={provider ?? 'strava'} />;
+  if (provider === 'strava' && !featureFlags.stravaIntegration) {
+    return <Redirect href="/(tabs)/settings" />;
+  }
+  return <ProviderGearLinkScreen providerId={provider} />;
 }
