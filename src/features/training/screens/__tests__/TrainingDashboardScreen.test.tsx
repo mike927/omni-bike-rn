@@ -587,11 +587,12 @@ describe('TrainingDashboardScreen', () => {
       watchAvailability: 'connected',
     });
     Object.assign(mockDeviceConnectionStoreState, { activeHrSource: 'watch' });
+    mockSavedGear.savedBike = { id: 'bike-1', name: 'Studio', type: 'bike' };
 
     const { getByLabelText } = await render(<TrainingDashboardScreen />);
 
-    // Status is rendered as a StatusPill in the connection footer (never as "Name · Status" text).
-    expect(getByLabelText('Apple Watch: Ready')).toBeTruthy();
+    expect(getByLabelText('Smart Bike, Studio, Ready')).toBeVisible();
+    expect(getByLabelText('Heart Rate, Apple Watch, Ready')).toBeVisible();
   });
 
   it('shows "Apple Watch · No signal" when watch is locked but sample is stale', async () => {

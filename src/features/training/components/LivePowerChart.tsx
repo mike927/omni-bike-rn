@@ -23,6 +23,7 @@ export function LivePowerChart({ power, samples }: LivePowerChartProps) {
   const plotRight = PLOT_WIDTH - PLOT_INSET;
   const plotStep = (plotRight - PLOT_INSET) / POWER_TREND_SECONDS;
   const paths: { line: string; area: string }[] = [];
+  const markers: { x: number; y: number }[] = [];
   let segment: { x: number; y: number }[] = [];
 
   function closeSegment() {
@@ -30,11 +31,15 @@ export function LivePowerChart({ power, samples }: LivePowerChartProps) {
     const last = segment.at(-1);
     if (!first || !last) return;
 
-    const line = segment.map(({ x, y }, index) => `${index === 0 ? 'M' : 'L'}${x} ${y}`).join(' ');
-    paths.push({
-      line,
-      area: `${line} L${last.x} ${plotBottom} H${first.x} Z`,
-    });
+    if (first === last) {
+      markers.push(first);
+    } else {
+      const line = segment.map(({ x, y }, index) => `${index === 0 ? 'M' : 'L'}${x} ${y}`).join(' ');
+      paths.push({
+        line,
+        area: `${line} L${last.x} ${plotBottom} H${first.x} Z`,
+      });
+    }
     segment = [];
   }
 
@@ -49,6 +54,7 @@ export function LivePowerChart({ power, samples }: LivePowerChartProps) {
     segment.push({ x, y });
   }
   const latest = segment.at(-1);
+  if (latest && segment.length > 1) markers.push(latest);
   closeSegment();
   const currentPower = samples.at(-1) === null ? '--' : power.value;
   const line = paths.map((path) => path.line).join(' ');
@@ -94,7 +100,9 @@ export function LivePowerChart({ power, samples }: LivePowerChartProps) {
             {Boolean(line) && (
               <Path d={line} fill="none" stroke={noir.chartInk} strokeWidth={2} strokeLinejoin="round" />
             )}
-            {latest && <Circle cx={latest.x} cy={latest.y} r={3} fill={noir.chartInk} />}
+            {markers.map((point) => (
+              <Circle key={point.x} cx={point.x} cy={point.y} r={point === latest ? 3 : 2.5} fill={noir.chartInk} />
+            ))}
           </Svg>
           <View style={styles.timeAxis}>
             <Text style={styles.caption}>{`−${POWER_TREND_SECONDS} s`}</Text>

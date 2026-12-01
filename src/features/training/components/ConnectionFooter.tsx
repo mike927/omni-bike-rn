@@ -49,8 +49,8 @@ export function ConnectionFooter({ bike, hr, expanded = false }: ConnectionFoote
   if (!expanded && bike.status === 'ready' && hr.status === 'ready') {
     return (
       <View style={styles.readyDevices}>
-        <ReadyDevice name={bike.name} icon="bicycle-outline" />
-        <ReadyDevice name={hr.name} icon="heart-outline" />
+        <ReadyDevice label="Smart Bike" name={bike.name} icon="bicycle-outline" />
+        <ReadyDevice label="Heart Rate" name={hr.name} icon="heart-outline" />
       </View>
     );
   }
@@ -64,9 +64,17 @@ export function ConnectionFooter({ bike, hr, expanded = false }: ConnectionFoote
   );
 }
 
-function ReadyDevice({ name, icon }: { readonly name: string; readonly icon: 'bicycle-outline' | 'heart-outline' }) {
+function ReadyDevice({
+  label,
+  name,
+  icon,
+}: {
+  readonly label: string;
+  readonly name: string;
+  readonly icon: 'bicycle-outline' | 'heart-outline';
+}) {
   return (
-    <View accessible accessibilityLabel={`${name}: ${deviceStatusLabel('ready')}`} style={styles.readyDevice}>
+    <View accessible accessibilityLabel={`${label}, ${name}, ${deviceStatusLabel('ready')}`} style={styles.readyDevice}>
       <Ionicons name={icon} size={15} color={noir.mintSoft} />
       <Text style={styles.readyName} numberOfLines={1}>
         {name}
