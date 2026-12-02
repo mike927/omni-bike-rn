@@ -32,14 +32,15 @@ function runReleaseScript(
     stalePods?: boolean;
     missingSqliteSources?: boolean;
     missingEmbeddedWatch?: boolean;
+    lockWatchAfterBuild?: boolean;
+    buildLockHeld?: boolean;
     rebuildAfterPods?: boolean;
-    useDefaultPhoneDestination?: boolean;
     availableSchemes?: string[];
     signingIdentities?: number;
     deviceProblem?: 'locked' | 'unpaired' | 'developer-mode' | 'offline' | 'simulator';
     checkOnly?: boolean;
     buildOnly?: boolean;
-    installAfterBuild?: 'current' | 'stale';
+    installAfterBuild?: 'current' | 'stale' | 'tampered' | 'partial';
     readinessFailures?: number;
   } = {},
 ): {
@@ -58,6 +59,7 @@ function runReleaseScript(
   const fixtureRoot = path.join(testRoot, 'project');
   const fakeBin = path.join(testRoot, 'bin');
   const derivedDataPath = path.join(testRoot, 'derived-data');
+  if (options.buildLockHeld) mkdirSync(path.join(derivedDataPath, '.omni-release-build.lock'), { recursive: true });
   const invocationLog = path.join(testRoot, 'invocations.jsonl');
   const xcodebuildAttemptLog = path.join(testRoot, 'xcodebuild-attempts.txt');
   const receiptDirectory = path.join(fixtureRoot, 'logs', 'releases');
@@ -122,7 +124,11 @@ if (command === 'xcrun' && args.includes('info')) {
     process.exit(2);
   }
   const device = args[args.indexOf('--device') + 1];
-  const problem = device === 'TEST-WATCH' ? process.env.OMNI_RELEASE_TEST_DEVICE_PROBLEM : '';
+  const watchLockedDuringBuild = process.env.OMNI_RELEASE_TEST_LOCK_WATCH_AFTER_BUILD === '1' &&
+    fs.existsSync(process.env.OMNI_RELEASE_TEST_XCODEBUILD_ATTEMPT_LOG);
+  const problem = device === 'TEST-WATCH'
+    ? (watchLockedDuringBuild ? 'locked' : process.env.OMNI_RELEASE_TEST_DEVICE_PROBLEM)
+    : '';
   if (problem === 'offline') { process.stderr.write('Connection could not be established'); process.exit(1); }
   const deviceInfo = args.includes('lockState')
     ? {passcodeRequired: problem === 'locked', unlockedSinceBoot: true}
@@ -154,7 +160,8 @@ if (command === 'xcodebuild') {
     fs.mkdirSync(path.join(app, 'Watch', 'OmniBikeWatch Watch App.app'), { recursive: true });
   }
 }
-if (command === 'xcrun') {
+if (command === 'xcrun' &&
+    (process.env.OMNI_RELEASE_TEST_FAIL_WATCH_ONLY !== '1' || args.includes('TEST-WATCH'))) {
   const attemptLog = process.env.OMNI_RELEASE_TEST_XCRUN_ATTEMPT_LOG;
   const attempt = fs.existsSync(attemptLog) ? Number(fs.readFileSync(attemptLog, 'utf8')) + 1 : 1;
   fs.writeFileSync(attemptLog, String(attempt));
@@ -185,8 +192,9 @@ if (command === 'xcrun') {
           OMNI_IOS_DERIVED_DATA_PATH: derivedDataPath,
           OMNI_IOS_DEVICE: 'TEST-IPHONE',
           OMNI_IOS_DEVICE_RETRY_DELAY_MS: '0',
-          OMNI_IOS_XCODE_DESTINATION: options.useDefaultPhoneDestination ? undefined : 'platform=iOS,id=IPHONE-UDID',
+          OMNI_IOS_XCODE_DESTINATION: 'platform=iOS,id=IPHONE-UDID',
           OMNI_RELEASE_TEST_LOG: invocationLog,
+          OMNI_RELEASE_TEST_LOCK_WATCH_AFTER_BUILD: options.lockWatchAfterBuild ? '1' : '0',
           OMNI_RELEASE_TEST_MISSING_EMBEDDED_WATCH: options.missingEmbeddedWatch ? '1' : '0',
           OMNI_RELEASE_TEST_SCHEMES: JSON.stringify(
             options.availableSchemes ?? ['omnibikern', 'OmniBikeWatch Watch App'],
@@ -201,6 +209,7 @@ if (command === 'xcrun') {
           OMNI_RELEASE_TEST_XCRUN_ATTEMPT_LOG: xcrunAttemptLog,
           OMNI_RELEASE_TEST_XCRUN_ERROR: options.xcrunError ?? '',
           OMNI_RELEASE_TEST_XCRUN_FAILURES: String(options.xcrunFailures ?? 0),
+          OMNI_RELEASE_TEST_FAIL_WATCH_ONLY: options.installAfterBuild === 'partial' ? '1' : '0',
           OMNI_WATCH_DEVICE: 'TEST-WATCH',
           OMNI_WATCH_XCODE_DESTINATION: options.useDefaultWatchDestination
             ? undefined
@@ -214,13 +223,20 @@ if (command === 'xcrun') {
       beforeReceipts.add(name);
       return path.join(receiptDirectory, name);
     };
+    const prepareResume = (buildReceipt: string) => {
+      if (options.installAfterBuild === 'stale') {
+        writeFileSync(path.join(fixtureRoot, 'source-changed.ts'), 'export {};');
+      }
+      if (options.installAfterBuild === 'tampered') {
+        const { artifacts } = JSON.parse(readFileSync(buildReceipt, 'utf8'));
+        writeFileSync(path.join(artifacts.phone, 'unexpected'), 'modified');
+      }
+    };
     let result = run(scriptArgs);
     if (options.installAfterBuild) {
       const buildReceipt = rememberReceipt();
       rmSync(invocationLog, { force: true });
-      if (options.installAfterBuild === 'stale') {
-        writeFileSync(path.join(fixtureRoot, 'source-changed.ts'), 'export {};');
-      }
+      prepareResume(buildReceipt);
       result = run([path.join(fixtureRoot, 'scripts/ios-release.mjs'), mode, '--install-from', buildReceipt]);
     }
 
@@ -334,8 +350,6 @@ describe('iOS standalone release scripts', () => {
   test('build-only saves both artifacts while devices are locked', () => {
     const result = runReleaseScript('both', {
       buildOnly: true,
-      useDefaultPhoneDestination: true,
-      useDefaultWatchDestination: true,
       deviceProblem: 'locked',
     });
 
@@ -374,11 +388,52 @@ describe('iOS standalone release scripts', () => {
     expect(result.invocations).toEqual([]);
   });
 
+  test('rejects a modified saved artifact even when the source matches', () => {
+    const result = runReleaseScript('phone', { buildOnly: true, installAfterBuild: 'tampered' });
+
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain('saved Release artifact has changed');
+    expect(result.invocations).toEqual([]);
+  });
+
+  test('resumes a failed paired install without reinstalling the successful iPhone update', () => {
+    const result = runReleaseScript('both', {
+      installAfterBuild: 'partial',
+      xcrunFailures: 1,
+      xcrunError: 'Watch transport unavailable',
+    });
+
+    expect(result.status).toBe(0);
+    expect(result.receipt).toMatchObject({
+      result: 'installed',
+      launches: { phone: 'not-tested', watch: 'not-tested' },
+    });
+    expect(result.invocations).toEqual([
+      installInvocation('TEST-WATCH', '/Release-iphoneos/omnibikern\\.app/Watch/OmniBikeWatch Watch App\\.app$'),
+    ]);
+  });
+
   test('a locked Watch stops the combined release before either app is built', () => {
     const result = runReleaseScript('both', { deviceProblem: 'locked' });
 
     expect(result.status).not.toBe(0);
     expect(result.stderr).toContain('Unlock the Watch');
+    expect(result.invocations).toEqual([]);
+  });
+
+  test('keeps the existing iPhone app when the Watch locks during compilation', () => {
+    const result = runReleaseScript('both', { lockWatchAfterBuild: true });
+
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain('Unlock the Watch');
+    expect(result.invocations.filter(({ command }) => command === 'xcrun')).toEqual([]);
+  });
+
+  test('refuses to modify DerivedData while another Release build owns it', () => {
+    const result = runReleaseScript('phone', { buildOnly: true, buildLockHeld: true });
+
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain('another Release build');
     expect(result.invocations).toEqual([]);
   });
 

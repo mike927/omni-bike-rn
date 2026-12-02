@@ -118,15 +118,16 @@ function inspectBuiltPair() {
     process.env.OMNI_IOS_DERIVED_DATA_PATH ?? path.join(projectRoot, 'ios/build/release-derived-data'),
     'Build/Products',
   );
-  const phone = receipt?.artifacts?.phone ?? path.join(products, 'Release-iphoneos/omnibikern.app');
+  const artifacts = receipt?.artifacts;
+  const phone = artifacts ? artifacts.phone : path.join(products, 'Release-iphoneos/omnibikern.app');
   const locations = {
     phone,
-    watch: receipt?.artifacts?.watch ?? path.join(products, 'Release-watchos/OmniBikeWatch Watch App.app'),
-    embeddedWatch: embeddedWatchPath(phone),
+    watch: artifacts ? artifacts.watch : path.join(products, 'Release-watchos/OmniBikeWatch Watch App.app'),
+    embeddedWatch: phone ? embeddedWatchPath(phone) : null,
   };
   const bundles = {};
   for (const [target, location] of Object.entries(locations)) {
-    if (!existsSync(location)) continue;
+    if (!location || !existsSync(location)) continue;
     const metadata = { path: location };
     bundles[target] = metadata;
     try {

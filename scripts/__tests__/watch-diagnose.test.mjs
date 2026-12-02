@@ -21,6 +21,7 @@ test('companion association depends on bundle identities and signing teams rathe
   };
   const bundles = { phone: { bundleId: 'app.omnibike', team: 'TEAM' }, watch, embeddedWatch: { ...watch } };
   assert.equal(compareCompanionBundles(bundles).matched, true);
+  assert.equal(compareCompanionBundles({ phone: bundles.phone, embeddedWatch: watch }).matched, true);
   assert.equal(compareCompanionBundles({ ...bundles, watch: { ...watch, team: 'OTHER' } }).matched, false);
 });
 

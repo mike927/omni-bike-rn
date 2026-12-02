@@ -6,17 +6,20 @@ export function embeddedWatchPath(phoneApp) {
 }
 
 export function compareCompanionBundles(bundles) {
-  const complete = ['phone', 'watch', 'embeddedWatch'].every((target) => bundles[target]);
-  const matched = complete
-    ? bundles.phone.bundleId === WATCH_BUNDLE_IDS.phone &&
-      bundles.watch.bundleId === WATCH_BUNDLE_IDS.watch &&
-      bundles.embeddedWatch.bundleId === WATCH_BUNDLE_IDS.watch &&
-      bundles.watch.companionBundleId === WATCH_BUNDLE_IDS.phone &&
-      bundles.embeddedWatch.companionBundleId === WATCH_BUNDLE_IDS.phone &&
-      Boolean(bundles.phone.team) &&
-      bundles.phone.team === bundles.watch.team &&
-      bundles.phone.team === bundles.embeddedWatch.team
-    : null;
+  const { phone, watch, embeddedWatch } = bundles;
+  const matched =
+    phone && embeddedWatch
+      ? phone.bundleId === WATCH_BUNDLE_IDS.phone &&
+        Boolean(phone.team) &&
+        [embeddedWatch, watch]
+          .filter(Boolean)
+          .every(
+            (companion) =>
+              companion.bundleId === WATCH_BUNDLE_IDS.watch &&
+              companion.companionBundleId === WATCH_BUNDLE_IDS.phone &&
+              companion.team === phone.team,
+          )
+      : null;
   const identicalWatchProducts =
     bundles.watch?.codeHash && bundles.embeddedWatch?.codeHash
       ? bundles.watch.codeHash === bundles.embeddedWatch.codeHash

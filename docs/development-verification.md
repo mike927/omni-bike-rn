@@ -23,14 +23,16 @@ Run `npm run ios:release` to update the iPhone and Apple Watch together. The iPh
 
 Use `ios:release:phone` or `ios:release:watch` for deliberate single-device updates. A phone-only run updates the phone and leaves the Watch installation to iOS. Use the combined command when checking Watch connectivity after a new Release.
 
-To build while a device is locked or away, use the same command with `-- --build-only`. The build-only defaults are the generic physical iOS and watchOS destinations. Once the device is unlocked, use the same target with `-- --install-from` and the printed build receipt path. The installer checks the source fingerprint and uses the artifact saved alongside that receipt. It writes a new receipt for the installation.
+To build while a device is locked or away, use the same command with `-- --build-only`. Build-only uses generic physical iOS and watchOS destinations. Device-specific Xcode destination overrides apply to build-and-install runs. Once the device is unlocked, use the same target with `-- --install-from` and the printed build receipt path. The installer checks the source fingerprint and the saved artifact's SHA-256 digest. The artifact includes the environment values used at build time. Rebuild after changing local build configuration.
 
 ```sh
 npm run ios:release:phone -- --build-only
 npm run ios:release:phone -- --install-from logs/releases/BUILD_RECEIPT.json
 ```
 
-A combined run that finishes building saves the pair for later installation. Keep the build receipt and its artifact directory together. Run `npm run ios:release:check` to check build and device prerequisites without building or installing, or pass `-- --check` to a single-device command.
+Immediately before updating either device, the combined run checks every pending device again. If one device updates and the other fails, resume with `--install-from` and the failure receipt printed by that run. It preserves a completed installation when the selected device is the same. Open both apps after the pair is complete to capture fresh startup evidence.
+
+Keep the build receipt and its artifact directory together until installation and verification are complete. Remove old artifact directories once you no longer need to reinstall those builds. Run `npm run ios:release:check` to check build and device prerequisites without building or installing, or pass `-- --check` to a single-device command.
 
 | Prerequisite | Automatic check / action |
 | --- | --- |
@@ -48,7 +50,7 @@ Preflight prints the current stage and device query. A transient device-query ti
 
 For a Watch-only build, the shared Watch scheme uses `generic/platform=watchOS`, which compiles for physical Watch hardware without waiting for a device tunnel. Installation still requires the paired Watch to be unlocked and reachable. `OMNI_WATCH_XCODE_DESTINATION` can override the build destination; `OMNI_WATCH_DEVICE` selects the installation device independently.
 
-When native inputs, regenerated SQLite files, or Xcode and Node versions change, the build clears the release directory's Clang module cache and runs Xcode clean. A clean refreshes compiled products. The checked-in project and snapshots under `logs/releases/` stay intact.
+When native inputs, regenerated SQLite files, or Xcode and Node versions change, the build clears the release directory's Clang module cache and runs Xcode clean. A clean refreshes compiled products. The release script allows one build per DerivedData directory through artifact capture. After a force-stop, confirm the build has exited before removing the empty lock directory reported by the script.
 
 Each run writes a receipt under `logs/releases/` with the source commit and hashes, tool versions, artifacts, and stage outcomes. `builtAt` records compilation, `result: installed` records device installation, and startup evidence is added after launch. Local `.env` and certificate files are excluded from source hashing. An input change during a build stops installation.
 
