@@ -1,4 +1,9 @@
+import path from 'node:path';
 import { WATCH_BUNDLE_IDS } from './watch-log.mjs';
+
+export function embeddedWatchPath(phoneApp) {
+  return path.join(phoneApp, 'Watch', 'OmniBikeWatch Watch App.app');
+}
 
 export function compareCompanionBundles(bundles) {
   const complete = ['phone', 'watch', 'embeddedWatch'].every((target) => bundles[target]);

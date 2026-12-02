@@ -58,20 +58,21 @@ export function validateEvidence(root, receipt) {
   const current = captureSource(root).digest === receipt.source.digest;
   const targets = receipt.mode === 'both' ? ['phone', 'watch'] : [receipt.mode];
   const evidence = Object.fromEntries(targets.map((target) => [target, validateLaunchEvidence(root, receipt, target)]));
+  const installed = current && receipt.result === 'installed';
+  const launchVerified =
+    installed && targets.every((target) => receipt.launches?.[target] === 'verified' && evidence[target].valid);
+  const companionVerified =
+    installed &&
+    evidence.phone?.valid === true &&
+    evidence.phone.companion?.available === true &&
+    evidence.phone.companion?.paired === true &&
+    evidence.phone.companion?.installed === true &&
+    evidence.phone.companion?.activationState === 2;
   return {
     current,
-    launchVerified:
-      current &&
-      receipt.result === 'installed' &&
-      targets.every((target) => receipt.launches?.[target] === 'verified' && evidence[target].valid),
-    companionVerified:
-      current &&
-      receipt.result === 'installed' &&
-      evidence.phone?.valid === true &&
-      evidence.phone.companion?.available === true &&
-      evidence.phone.companion?.paired === true &&
-      evidence.phone.companion?.installed === true &&
-      evidence.phone.companion?.activationState === 2,
+    launchVerified,
+    companionVerified,
+    releaseVerified: launchVerified && (receipt.mode !== 'both' || companionVerified),
     evidence,
   };
 }
