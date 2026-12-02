@@ -8,7 +8,7 @@ Indoor cycling companion app. React Native / Expo, TypeScript, Drizzle + expo-sq
 
 ## Workflow
 
-For dependency upgrades or device builds, follow [verification workflow](docs/development-verification.md). Use the skills declared in `skills-lock.json` and `ai/skills/` for their matching tasks.
+For worktree setup, Claude Advisor review, dependency upgrades, or device builds, follow the [verification workflow](docs/development-verification.md). Use the skills declared in `skills-lock.json` and `ai/skills/` for their matching tasks.
 
 ## Skill management
 

@@ -232,6 +232,8 @@ Android is not actively supported today — the product is iOS-first (watchOS co
 
 - [x] Check the Expo matrix and installed dependency tree before builds and in CI; reuse `.nvmrc` for Node selection.
 - [x] Record source-bound Release build/install receipts, invalidate stale native caches, and retain untested launch status.
+- [x] Save signed Release artifacts for deferred installation and detect missing Expo SQLite build inputs before compilation.
+- [x] Install the iPhone build's embedded Watch app in paired Release runs and require companion recognition to verify the pair.
 - [x] Report dependency advisories by identity and path, fail on unavailable audit data, and exclude nested worktrees from lint.
 
 ## Future Considerations

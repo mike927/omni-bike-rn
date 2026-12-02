@@ -5,7 +5,7 @@ import path from 'node:path';
 import { readDeviceInfo, runDeviceCommand } from './apple-device.mjs';
 import { parseWatchLog, WATCH_BUNDLE_IDS } from './watch-log.mjs';
 import { validateEvidence } from './verification.mjs';
-import { compareCompanionBundles } from './watch-build.mjs';
+import { compareCompanionBundles, embeddedWatchPath } from './watch-build.mjs';
 
 const projectRoot = process.cwd();
 const options = {};
@@ -118,15 +118,16 @@ function inspectBuiltPair() {
     process.env.OMNI_IOS_DERIVED_DATA_PATH ?? path.join(projectRoot, 'ios/build/release-derived-data'),
     'Build/Products',
   );
-  const phone = path.join(products, 'Release-iphoneos/omnibikern.app');
+  const artifacts = receipt?.artifacts;
+  const phone = artifacts ? artifacts.phone : path.join(products, 'Release-iphoneos/omnibikern.app');
   const locations = {
     phone,
-    watch: path.join(products, 'Release-watchos/OmniBikeWatch Watch App.app'),
-    embeddedWatch: path.join(phone, 'Watch/OmniBikeWatch Watch App.app'),
+    watch: artifacts ? artifacts.watch : path.join(products, 'Release-watchos/OmniBikeWatch Watch App.app'),
+    embeddedWatch: phone ? embeddedWatchPath(phone) : null,
   };
   const bundles = {};
   for (const [target, location] of Object.entries(locations)) {
-    if (!existsSync(location)) continue;
+    if (!location || !existsSync(location)) continue;
     const metadata = { path: location };
     bundles[target] = metadata;
     try {
@@ -183,4 +184,4 @@ process.stdout.write(
 );
 process.stdout.write(`Report: ${path.join(outputDirectory, 'summary.json')}\n`);
 process.exitCode = verdict === 'inconclusive' ? 2 : verdict === 'companion-unavailable' ? 1 : 0;
-if (summary.release && !summary.release.launchVerified) process.exitCode = 1;
+if (summary.release && !summary.release.releaseVerified) process.exitCode = 1;

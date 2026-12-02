@@ -2,6 +2,12 @@
 
 Use Node 24 (`fnm use`, `nvm use`, or your version manager's equivalent). CI reads `.nvmrc`.
 
+## Worktrees and review
+
+After creating a worktree, install dependencies with `npm ci`. If dependencies are already available, run `npm run prepare` in the new worktree. Verify that `test -x .husky/_/pre-commit` passes before the first commit. Format with `npm run lint:fix`, or use `npx eslint --fix <file>` for a single file. ESLint owns the repository's Prettier options.
+
+For Claude Advisor review, open the Codex session in the Omni Bike checkout so it loads `.codex/config.toml`. Send the branch diff and the smallest unchanged context needed to trace it, such as the caller, state owner, or transport contract. Include checks already run and identify behaviour that still needs a device test.
+
 ## Dependency changes
 
 1. Install with `npm ci` after changing the lockfile.
@@ -13,15 +19,26 @@ Inspect summaries before full dependency trees. Save verbose build and package-m
 
 ## Physical Release builds
 
-Run `npm run ios:release` (both devices), `ios:release:phone`, or `ios:release:watch`. The command prints Node/Xcode versions, destinations and the DerivedData directory before building. Device discovery does not imply readiness: an unavailable or locked device can still prevent the subsequent build/install.
+Run `npm run ios:release` to update the iPhone and Apple Watch together. The iPhone scheme builds the Watch target and embeds its app. The combined command installs the iPhone app first, then installs that exact embedded companion directly on the Watch. Both artifacts must exist before installation starts.
 
-Run `npm run ios:release:check` to check prerequisites without building or installing. For one device, use `npm run ios:release:phone -- --check` or `npm run ios:release:watch -- --check`. The same preflight runs automatically before every Release build and saves its outcome in the release receipt.
+Use `ios:release:phone` or `ios:release:watch` for deliberate single-device updates. A phone-only run updates the phone and leaves the Watch installation to iOS. Use the combined command when checking Watch connectivity after a new Release.
+
+To build while a device is locked or away, use the same command with `-- --build-only`. Build-only uses generic physical iOS and watchOS destinations. Device-specific Xcode destination overrides apply to build-and-install runs. Once the device is unlocked, use the same target with `-- --install-from` and the printed build receipt path. The installer checks the source fingerprint and the saved artifact's SHA-256 digest. The artifact includes the environment values used at build time. Rebuild after changing local build configuration.
+
+```sh
+npm run ios:release:phone -- --build-only
+npm run ios:release:phone -- --install-from logs/releases/BUILD_RECEIPT.json
+```
+
+Immediately before updating either device, the combined run checks every pending device again. If one device updates and the other fails, resume with `--install-from` and the failure receipt printed by that run. It preserves a completed installation when the selected device is the same. Open both apps after the pair is complete to capture fresh startup evidence.
+
+Keep the build receipt and its artifact directory together until installation and verification are complete. Remove old artifact directories once you no longer need to reinstall those builds. Run `npm run ios:release:check` to check build and device prerequisites without building or installing, or pass `-- --check` to a single-device command.
 
 | Prerequisite | Automatic check / action |
 | --- | --- |
 | Node 24.3+ on the 24 line; healthy installed dependency tree aligned with Expo | Dependency validation; run `npm ci` after lockfile changes |
 | Full Xcode selected, initial setup and license completed | `xcodebuild -version`; select the full Xcode installation with `xcode-select` |
-| Installed Pods match `ios/Podfile.lock` | Compare `Pods/Manifest.lock`; run `cd ios && pod install --no-repo-update` when missing or stale |
+| Pods match the lockfile and Expo SQLite's generated sources exist | After `npm ci`, run `cd ios && pod install --no-repo-update` to regenerate the C source, header, and CocoaPods header link |
 | Checked-in workspace and requested shared schemes exist | Query Xcode schemes; restore missing checked-in native files without clean prebuild |
 | Valid code-signing identity in the keychain | Query valid signing identities; configure the project team in Xcode → Settings → Accounts |
 | Requested physical devices paired with this Mac; Developer Mode enabled | Query each requested device; after enabling Developer Mode, restart and confirm Turn On |
@@ -31,13 +48,13 @@ Keep the iPhone connected by USB when possible and the Watch nearby. Keep both d
 
 Preflight prints the current stage and device query. A transient device-query timeout or transport reset gets one retry; locked devices, signing failures, unpaired devices, and disabled Developer Mode require their stated corrective action. Detailed compiler and dependency output goes to logs linked from each receipt step. Terminal output contains progress and bounded failure excerpts; inspect the linked log when an excerpt is insufficient.
 
-The shared Watch scheme is checked in. Its default build destination is `generic/platform=watchOS`, which compiles for physical Watch hardware without waiting for a device tunnel. Installation still requires the paired Watch to be unlocked and reachable. `OMNI_WATCH_XCODE_DESTINATION` can override the build destination; `OMNI_WATCH_DEVICE` selects the installation device independently.
+For a Watch-only build, the shared Watch scheme uses `generic/platform=watchOS`, which compiles for physical Watch hardware without waiting for a device tunnel. Installation still requires the paired Watch to be unlocked and reachable. `OMNI_WATCH_XCODE_DESTINATION` can override the build destination; `OMNI_WATCH_DEVICE` selects the installation device independently.
 
-A changed native input fingerprint or Xcode/Node version triggers Xcode's `clean` action before building. This cleans compiled products, never the checked-in native project. Native inputs include lockfiles, iOS sources, local modules, config, and plugins.
+When native inputs, regenerated SQLite files, or Xcode and Node versions change, the build clears the release directory's Clang module cache and runs Xcode clean. A clean refreshes compiled products. The release script allows one build per DerivedData directory through artifact capture. After a force-stop, confirm the build has exited before removing the empty lock directory reported by the script.
 
-Each invocation writes a receipt under `logs/releases/`, including source hashes, commit, dirty paths, tool versions, selected devices, configuration, and build/install outcomes. Local `.env` and certificate files are excluded from hashing. An input change during a build stops installation.
+Each run writes a receipt under `logs/releases/` with the source commit and hashes, tool versions, artifacts, and stage outcomes. `builtAt` records compilation, `result: installed` records device installation, and startup evidence is added after launch. Local `.env` and certificate files are excluded from source hashing. An input change during a build stops installation.
 
-After installation, open OmniBike on each requested device, then run `npm run watch:diagnose -- --receipt <receipt.json>`. It captures and attaches native startup evidence to that receipt. Check it with `npm run ios:release:evidence -- <receipt.json>`: `current` describes whether the source still matches; `launchVerified` requires logs from every requested device showing startup and successful WCSession activation after installation. Evidence includes the selected device, bundle ID, capture time and log hash. Missing, modified, mismatched, or pre-installation evidence fails verification. Older receipts containing only a manual `verified` flag or a bare log path need a fresh capture. The check exits nonzero for stale source or unverified startup.
+After installation, open OmniBike on each requested device, then run `npm run watch:diagnose -- --receipt <receipt.json>`. It captures and attaches native startup evidence to that receipt. Check it with `npm run ios:release:evidence -- <receipt.json>`: `current` describes whether the source still matches; `launchVerified` requires logs from every requested device showing startup and successful WCSession activation after installation. Evidence includes the selected device, bundle ID, capture time and log hash. Missing, modified, mismatched, or pre-installation evidence fails verification. Older receipts containing only a manual `verified` flag or a bare log path need a fresh capture. For a combined run, `releaseVerified` also requires the iPhone to report that the paired companion is installed. The check exits nonzero until all required observations pass.
 
 Native startup headers include ISO 8601 milliseconds after rebuilding the phone and Watch apps. Older whole-second headers remain supported when they establish launch order. If an older header falls within the installation's final second, relaunch the app after that second and capture its new log.
 
@@ -61,6 +78,6 @@ The report separates three axes:
 
 WC state is a captured log observation, not a live OS-property query. Check the report's capture and log-start timestamps; open the apps and repeat if fresh activation evidence is needed. Exit codes are 0 for a log reporting companion availability, 1 for companion unavailability or unverified receipt startup, and 2 when no companion observation is available. A Watch tunnel failure is reported separately even when the iPhone confirms its companion.
 
-For a companion-recognition mismatch, check the report's installed bundle IDs and local built-pair metadata. A matched Release refresh uses `npm run ios:release` for both devices. If a Watch tunnel blocks the combined preflight, recover it first; phone-only followed by Watch-only Release commands can also install the matched pair from the same source. `npm run ios` installs the phone dev client; it does not perform the Release script's separate Watch installation. Re-capture logs to establish whether the refresh resolved detection.
+For a companion-recognition mismatch, check the report's installed bundle IDs and local built-pair metadata. A matched Release refresh uses `npm run ios:release` for both devices. If a Watch tunnel blocks the combined preflight, build with `-- --build-only` and install the same saved pair once the Watch is reachable. `npm run ios` installs the phone dev client; it does not perform the Release script's separate Watch installation. Re-capture logs to establish whether the refresh resolved detection.
 
 For a Mac-to-Watch transport failure, unlock both devices, confirm Developer Mode, connect the iPhone by USB, and check Device Hub. For a lost Mac pairing, select the Mac and Pair on the Watch's Developer Mode screen. Confirm the requested physical Watch responds before retrying. Signing/trust and OS compatibility errors need their own diagnosis; repeated tunnel retries do not resolve them.

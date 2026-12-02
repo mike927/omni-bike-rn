@@ -21,6 +21,7 @@ test('companion association depends on bundle identities and signing teams rathe
   };
   const bundles = { phone: { bundleId: 'app.omnibike', team: 'TEAM' }, watch, embeddedWatch: { ...watch } };
   assert.equal(compareCompanionBundles(bundles).matched, true);
+  assert.equal(compareCompanionBundles({ phone: bundles.phone, embeddedWatch: watch }).matched, true);
   assert.equal(compareCompanionBundles({ ...bundles, watch: { ...watch, team: 'OTHER' } }).matched, false);
 });
 
@@ -99,6 +100,25 @@ test('detects an installed Watch app that the iPhone does not recognize as a com
   });
 });
 
+test('paired release evidence fails when both apps start but the iPhone cannot see the companion', () => {
+  diagnoseFixture(
+    false,
+    (root, execution) => {
+      assert.equal(execution.status, 1);
+      const evidenceScript = fileURLToPath(new URL('../check-release-evidence.mjs', import.meta.url));
+      const evidence = spawnSync(process.execPath, [evidenceScript, 'logs/release.json'], {
+        cwd: root,
+        encoding: 'utf8',
+      });
+      const verdict = JSON.parse(evidence.stderr);
+      assert.equal(verdict.launchVerified, true);
+      assert.equal(verdict.companionVerified, false);
+      assert.equal(evidence.status, 1);
+    },
+    { withReceipt: true },
+  );
+});
+
 test('an idle but installed companion remains available when live messaging is unreachable', () => {
   diagnoseFixture(true, (root, execution) => {
     assert.equal(execution.status, 0);
@@ -131,6 +151,7 @@ test('attaches captured device logs to a release receipt and detects later tampe
       const verdict = validateEvidence(root, receipt);
       assert.equal(verdict.launchVerified, true);
       assert.equal(verdict.companionVerified, true);
+      assert.equal(verdict.releaseVerified, true);
       writeFileSync(path.join(root, 'report/watch.log'), 'changed');
       assert.equal(validateEvidence(root, receipt).launchVerified, false);
     },

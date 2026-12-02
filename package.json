@@ -6,7 +6,7 @@
     "start": "expo start",
     "android": "expo run:android",
     "ios": "expo run:ios --device",
-    "ios:release": "npm run ios:release:both",
+    "ios:release": "npm run ios:release:both --",
     "ios:release:check": "node scripts/ios-release.mjs both --check",
     "ios:release:phone": "node scripts/ios-release.mjs phone",
     "ios:release:watch": "node scripts/ios-release.mjs watch",
