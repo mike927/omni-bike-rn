@@ -11,7 +11,7 @@ struct OmniBikeWatchApp: App {
         WindowGroup {
             ContentView()
                 .environmentObject(workoutManager)
-                .onChange(of: scenePhase) { _, newPhase in
+                .onChange(of: scenePhase, initial: true) { _, newPhase in
                     let name: String
                     switch newPhase {
                     case .active: name = "active"

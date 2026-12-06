@@ -9,8 +9,16 @@ import { useHrSourceStore } from '../../../store/hrSourceStore';
 import { useEffectivePrimary } from '../../../services/hr/useEffectiveHrSource';
 import { useTrainingSessionStore } from '../../../store/trainingSessionStore';
 import { TrainingPhase } from '../../../types/training';
-import type { WatchSessionStateEvent } from '../../../types/watch';
 import { logWc } from '../../../services/watch/wcLog';
+import {
+  finishWatchRideLink,
+  hasWatchRideProtocol,
+  refreshWatchRideAccess,
+  reportWatchRideLoss,
+  sendWatchRideControl,
+  updateWatchRideAccess,
+} from '../../../services/watch/watchRideStart';
+import { reconcileWatchContact, useWatchStartState } from '../../training/sessionController';
 import { HR_NO_SIGNAL_TIMEOUT_MS } from '../../../services/hr/hrSource';
 
 // Cadence of the mid-ride HR-drop watchdog. A drop is detected within roughly one
@@ -56,13 +64,14 @@ export function useWatchHr(): void {
   const setWatchAvailability = useDeviceConnectionStore((s) => s.setWatchAvailability);
   const setActiveHrSource = useDeviceConnectionStore((s) => s.setActiveHrSource);
   const phase = useTrainingSessionStore((s) => s.phase);
+  const withoutHeartRate = useTrainingSessionStore((s) => s.withoutHeartRate);
   const hrSourceHydrated = useHrSourceStore((s) => s.hydrated);
   const hydrateHrSourcePref = useHrSourceStore((s) => s.hydrate);
 
   const resolvedPrimary = useEffectivePrimary();
   // Until the persisted preference hydrates, keep null so no watch stream starts
   // prematurely (a non-watch primary would immediately tear it back down).
-  const effectivePrimary = hrSourceHydrated ? resolvedPrimary : null;
+  const effectivePrimary = hrSourceHydrated && !withoutHeartRate ? resolvedPrimary : null;
 
   // Hydrate primary source unconditionally — non-watch primaries (bluetooth, bike) also
   // need to be known at workout start so the lock is correct on all platforms/configs.
@@ -75,6 +84,7 @@ export function useWatchHr(): void {
   useEffect(() => {
     const sub = AppState.addEventListener('change', (state) => {
       logWc(`iPhone appState -> ${state}`);
+      if (state === 'active') refreshIdleWatchAccess();
     });
     return () => sub.remove();
   }, []);
@@ -162,6 +172,9 @@ export function useWatchHr(): void {
       adapterRef.current = null;
     }
 
+    // The stream only ends with the ride or a switch away from the Watch; either way
+    // the Watch session goes too. A no-op once Finish or teardown has ended it.
+    finishWatchRideLink();
     updateAppleWatchHr(null);
     updateAppleWatchActiveKcal(null);
   }, [updateAppleWatchHr, updateAppleWatchActiveKcal]);
@@ -201,12 +214,12 @@ export function useWatchHr(): void {
       watchSyncTimerRef.current = null;
       if (phaseRef.current === TrainingPhase.Paused) {
         logWc('phase settled → Paused — sending pauseMirroredWorkout');
-        void WatchConnectivity.pauseMirroredWorkout().catch((error: unknown) => {
+        void sendWatchRideControl('pause').catch((error: unknown) => {
           console.error('[useWatchHr] Failed to pause Watch workout:', error);
         });
       } else if (phaseRef.current === TrainingPhase.Active) {
         logWc('phase settled → Active — sending resumeMirroredWorkout');
-        void WatchConnectivity.resumeMirroredWorkout().catch((error: unknown) => {
+        void sendWatchRideControl('resume').catch((error: unknown) => {
           console.error('[useWatchHr] Failed to resume Watch workout:', error);
         });
       }
@@ -338,6 +351,10 @@ export function useWatchHr(): void {
         logWc(
           `event reachability reachable=${reachable} activationState=${activationState} paired=${paired} installed=${installed}`,
         );
+        if (reachable) {
+          refreshIdleWatchAccess();
+          if (hasWatchRideProtocol()) void reconcileWatchContact();
+        } else updateWatchRideAccess(null);
         // Mid-ride stream-retry when the Watch becomes reachable again. Gated on the
         // app being foreground: `startWatchApp` cannot launch the Watch app from the
         // background, so a re-wake probe there only throws and burns cycles.
@@ -358,20 +375,26 @@ export function useWatchHr(): void {
     // Session state: logging only (stale-sentAtMs guard preserved). Does NOT set availability.
     const sessionStateSub = WatchConnectivity.addListener(
       'onWatchSessionState',
-      ({ state, sentAtMs }: { state: WatchSessionStateEvent; sentAtMs: number }) => {
+      ({ state, sentAtMs, attemptId, reason }) => {
         logWc(`event session state=${state} sentAtMs=${sentAtMs} latestStart=${latestStartRequestAtRef.current}`);
         // Session events are logging-only; availability is companion-driven. The stale-sentAtMs
         // guard is preserved purely for log clarity.
         if (sentAtMs < latestStartRequestAtRef.current) {
           logWc('session event ignored (stale — predates current start request)');
         }
+        if (attemptId && (state === 'ended' || state === 'failed')) reportWatchRideLoss(attemptId, reason);
       },
     );
 
     // Watch app state: logging only. Does NOT set availability.
     const watchAppStateSub = WatchConnectivity.addListener('onWatchAppState', ({ state }: { state: string }) => {
       logWc(`event watchAppState=${state}`);
+      if (state === 'active') refreshIdleWatchAccess();
     });
+
+    const accessSub = hasWatchRideProtocol()
+      ? WatchConnectivity.addListener('onWatchRideAccess', ({ status }) => updateWatchRideAccess(status))
+      : null;
 
     logWc('activating WatchConnectivity');
     void WatchConnectivity.activate().catch((error: unknown) => {
@@ -383,6 +406,11 @@ export function useWatchHr(): void {
       reachabilitySub.remove();
       sessionStateSub.remove();
       watchAppStateSub.remove();
+      accessSub?.remove();
     };
   }, [watchAvailable, setWatchAvailability]);
+}
+
+function refreshIdleWatchAccess(): void {
+  if (useWatchStartState.getState().start.kind !== 'checking') void refreshWatchRideAccess();
 }

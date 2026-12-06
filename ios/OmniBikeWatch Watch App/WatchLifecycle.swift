@@ -25,6 +25,212 @@ enum WatchLifecycleIntent {
     case paused
 }
 
+// MARK: - Ride protocol vocabulary
+
+/// Timing limits of the pre-ride protocol (pre-ride spec, "Timing limits"). The iPhone's
+/// own budgets live in `watchRideStart.ts` and are sized to fit inside these.
+enum WatchRideTiming {
+    /// How long a successful `check` authorizes a `start` for the same attempt.
+    static let startGrantSeconds: Double = 5
+    /// How long a provisional session waits for the phone's active-ride announcement.
+    static let provisionalLeaseSeconds: Double = 30
+    /// How long the Health sheet may stay open before the Watch offers return guidance.
+    static let setupPromptWaitSeconds: Double = 30
+    /// The oldest heart-rate sample that still counts as proof or confirmation.
+    static let freshSampleSeconds: Double = 5
+    /// How long an End request waits for the phone before offering a local stop.
+    static let stopFallbackSeconds: Double = 3
+}
+
+/// Every status the Watch reports to the iPhone, in ride replies and `rideAccess`
+/// updates. Raw values are the wire contract; the iPhone mirrors them as
+/// `WatchRideStatus` in `modules/watch-connectivity/src/index.ts`.
+enum WatchRideStatus: String {
+    // Health access
+    case ready
+    case permissions
+    case workoutDenied = "workout-denied"
+    case healthUnknown = "health-unknown"
+    case settingUp = "setting-up"
+    case setupPending = "setup-pending"
+    case unsupported
+    // Request eligibility and session progress
+    case busy
+    case unreachable
+    case expired
+    case failed
+    case collecting
+    case noHeartRate = "no-heart-rate"
+    case confirmed
+    case active
+    case ended
+    case ending
+}
+
+/// What HealthKit reports about the ride's required types, reduced to what a ride needs.
+/// HealthKit never reveals heart-rate *read* access; only a fresh sample proves it.
+enum WatchHealthAccess: Equatable {
+    /// No check has finished yet. Watch-local: there is nothing to report to the phone.
+    case checking
+    case unknown
+    case permissions
+    case workoutDenied
+    case ready
+
+    enum RequestStatus { case shouldRequest, unnecessary, unknown }
+    enum WorkoutWrite { case notDetermined, denied, authorized }
+
+    static func classify(request: RequestStatus, failed: Bool, workoutWrite: WorkoutWrite) -> WatchHealthAccess {
+        guard !failed else { return .unknown }
+        switch (request, workoutWrite) {
+        case (.unknown, _): return .unknown
+        case (.shouldRequest, _): return .permissions
+        case (.unnecessary, .denied): return .workoutDenied
+        case (.unnecessary, .authorized): return .ready
+        case (.unnecessary, .notDetermined): return .unknown
+        }
+    }
+
+    var status: WatchRideStatus? {
+        switch self {
+        case .checking: return nil
+        case .unknown: return .healthUnknown
+        case .permissions: return .permissions
+        case .workoutDenied: return .workoutDenied
+        case .ready: return .ready
+        }
+    }
+}
+
+/// The Watch's Health-access state as one value: the last HealthKit result, the
+/// single-flight authorization request, and the legacy-phone notice. `status` is what the
+/// Watch shows and reports; setup progress never overwrites the HealthKit result.
+struct WatchAccessState {
+    enum Setup { case idle, requesting, waiting }
+
+    private(set) var health: WatchHealthAccess = .checking
+    private(set) var setup: Setup = .idle
+    private var legacyPhone = false
+
+    var isRequesting: Bool { setup != .idle }
+    var canRequest: Bool { setup == .idle && health == .permissions }
+
+    /// nil until the first check finishes.
+    var status: WatchRideStatus? {
+        if legacyPhone { return .unsupported }
+        switch setup {
+        case .requesting: return .settingUp
+        case .waiting: return .setupPending
+        case .idle: return health.status
+        }
+    }
+
+    mutating func record(_ health: WatchHealthAccess) {
+        self.health = health
+        legacyPhone = false
+    }
+
+    mutating func beginRequest() { setup = .requesting }
+
+    mutating func requestIsSlow() {
+        if setup == .requesting { setup = .waiting }
+    }
+
+    // The pre-request result is stale once the rider has answered the sheet; report
+    // "checking" until the follow-up read records the new result.
+    mutating func endRequest() {
+        setup = .idle
+        health = .checking
+    }
+
+    mutating func noteLegacyPhone() { legacyPhone = true }
+}
+
+/// The Watch-side conditions that decide whether a ride request may proceed. Evaluated
+/// both before and after the asynchronous Health read, so the same condition always
+/// produces the same reply.
+struct WatchRideConditions {
+    var foreground: Bool
+    var hasSession: Bool
+    var recovering: Bool
+    var requestingAccess: Bool
+
+    /// Why a `check` cannot be answered with the Health result, or nil when it can.
+    var checkBlocker: WatchRideStatus? {
+        if hasSession || recovering { return .busy }
+        if !foreground { return .unreachable }
+        if requestingAccess { return .settingUp }
+        return nil
+    }
+
+    /// Why a new `start` cannot open a session, or nil when it can.
+    var startBlocker: WatchRideStatus? {
+        if !foreground || hasSession || recovering { return .unreachable }
+        if requestingAccess { return .settingUp }
+        return nil
+    }
+}
+
+struct WatchRideAdmission {
+    private(set) var attemptId: String?
+    private(set) var rideId: String?
+    private var grant: (id: String, expiresAt: Double)?
+    private var leaseEndsAt: Double?
+
+    mutating func offer(_ id: String, now: Double) {
+        grant = (id, now + WatchRideTiming.startGrantSeconds)
+    }
+
+    mutating func start(_ id: String, now: Double) -> Bool {
+        if attemptId == id { return !hasExpired(now: now) }
+        guard attemptId == nil, let grant, grant.id == id, now < grant.expiresAt else { return false }
+        self.grant = nil
+        attemptId = id
+        leaseEndsAt = now + WatchRideTiming.provisionalLeaseSeconds
+        return true
+    }
+
+    mutating func activate(_ id: String, ride: String, now: Double) -> Bool {
+        guard attemptId == id, !hasExpired(now: now) else { return false }
+        if let rideId { return rideId == ride }
+        rideId = ride
+        leaseEndsAt = nil
+        return true
+    }
+
+    mutating func cancelGrant(_ id: String) {
+        if grant?.id == id { grant = nil }
+    }
+
+    func hasExpired(now: Double) -> Bool {
+        leaseEndsAt.map { now >= $0 } ?? false
+    }
+
+    mutating func finish() {
+        attemptId = nil
+        rideId = nil
+        leaseEndsAt = nil
+    }
+}
+
+/// Budget for the diagnostic Watch -> iPhone connection probe. Each foreground activation
+/// allows one extra probe when the Watch's own reachability turns true, unless a probe of
+/// that activation already went out while reachable. A probe the guards reject spends
+/// nothing.
+struct WatchProbeRetry {
+    private var armed = false
+
+    mutating func activate() { armed = true }
+
+    mutating func deactivate() { armed = false }
+
+    mutating func recordSend(reachable: Bool) {
+        if reachable { armed = false }
+    }
+
+    func shouldRetry(reachable: Bool) -> Bool { armed && reachable }
+}
+
 /// A ride control as it arrives from the iPhone. Raw values match the `cmd` payload the
 /// iPhone module sends.
 enum WatchLifecycleCommand: String {

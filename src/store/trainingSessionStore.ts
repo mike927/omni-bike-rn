@@ -23,6 +23,7 @@ const INITIAL_METRICS: MetricSnapshot = {
 export interface TrainingSessionStore {
   // ── State ──────────────────────────────────────────────
   phase: TrainingPhase;
+  withoutHeartRate: boolean;
   elapsedSeconds: number;
   totalDistance: number; // meters
   totalCalories: number; // kcal
@@ -40,6 +41,7 @@ export interface TrainingSessionStore {
 
   // ── Actions ────────────────────────────────────────────
   start: () => void;
+  disableHeartRate: () => void;
   pause: () => void;
   resume: () => void;
   finish: () => void;
@@ -67,6 +69,7 @@ function transitionTo(from: TrainingPhase, to: TrainingPhase): TrainingPhase {
 export const useTrainingSessionStore = create<TrainingSessionStore>((set, get) => ({
   // ── Initial state ──────────────────────────────────────
   phase: TrainingPhase.Idle,
+  withoutHeartRate: false,
   elapsedSeconds: 0,
   totalDistance: 0,
   totalCalories: 0,
@@ -81,7 +84,11 @@ export const useTrainingSessionStore = create<TrainingSessionStore>((set, get) =
   recentPowerWatts: [],
 
   // ── Transitions ────────────────────────────────────────
-  start: () => set({ phase: transitionTo(get().phase, TrainingPhase.Active) }),
+  start: () => {
+    const phase = transitionTo(get().phase, TrainingPhase.Active);
+    if (phase !== get().phase) set({ phase, withoutHeartRate: false });
+  },
+  disableHeartRate: () => set({ withoutHeartRate: true }),
   pause: () => set({ phase: transitionTo(get().phase, TrainingPhase.Paused) }),
   resume: () => {
     if (get().phase !== TrainingPhase.Paused) {
@@ -95,6 +102,7 @@ export const useTrainingSessionStore = create<TrainingSessionStore>((set, get) =
   reset: () =>
     set({
       phase: TrainingPhase.Idle,
+      withoutHeartRate: false,
       elapsedSeconds: 0,
       totalDistance: 0,
       totalCalories: 0,
@@ -112,6 +120,7 @@ export const useTrainingSessionStore = create<TrainingSessionStore>((set, get) =
   restore: (input) =>
     set({
       phase: TrainingPhase.Paused,
+      withoutHeartRate: input.withoutHeartRate ?? false,
       elapsedSeconds: input.elapsedSeconds,
       totalDistance: input.totalDistance,
       totalCalories: input.totalCalories,

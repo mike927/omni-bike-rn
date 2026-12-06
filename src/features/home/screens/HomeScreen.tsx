@@ -24,6 +24,8 @@ import { ActionButton } from '../../../ui/components/ActionButton';
 import { useMainTabBottomPadding } from '../../../ui/navigation/tabBarLayout';
 import { noir, noirLayout } from '../../../ui/theme';
 import { deriveHeader, deriveRideHero } from './homeViewModel';
+import { useWatchRideLink } from '../../../services/watch/watchRideStart';
+import { useWatchStartState } from '../../training/sessionController';
 
 const SETTINGS_ROUTE = '/(tabs)/settings';
 
@@ -34,6 +36,8 @@ export function HomeScreen() {
   const { interruptedSession, resumeInterruptedSession, discardInterruptedSession } = useInterruptedSession();
   const { bikeConnected, hrConnected, watchAvailability } = useDeviceConnection();
   const { watchAvailable, effectivePrimary } = useWatchHrControls();
+  const watchHealthAccess = useWatchRideLink((state) => state.access);
+  const watchStart = useWatchStartState((state) => state.start);
   const { savedBike, savedHrSource } = useSavedGear();
   const { bikeReconnectState, hrReconnectState } = useAutoReconnect();
   const latestWorkout = useLatestWorkout();
@@ -121,6 +125,9 @@ export function HomeScreen() {
           onPress={handleHeroPress}
           testID="ride-hero"
         />
+        {watchStart.kind === 'trainer' ? (
+          <Text style={styles.sectionTitle}>Open Training to start the ride.</Text>
+        ) : null}
 
         <View style={styles.sectionLabel}>
           <Text style={styles.sectionTitle}>Your gear</Text>
@@ -159,6 +166,7 @@ export function HomeScreen() {
               status={hrSourceIdleReadiness({
                 source: 'watch',
                 watchAvailability: watchAvailability ?? 'unavailable',
+                watchHealthAccess,
                 hrConnected,
               })}
               selected={effectivePrimary === 'watch'}

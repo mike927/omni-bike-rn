@@ -128,9 +128,13 @@ never as plain `Name · Status` text. The device name and its status never share
 | `paused` | Paused | active workout, source intentionally paused |
 | `noSignal` | No signal | locked source, no fresh data for >15 s |
 | `unavailable` | Unavailable | configured but not currently available |
+| `watchAvailable` | Watch available | live companion status permits a heart-rate check |
+| `watchSetup` | Health setup | Watch Health access needs attention |
+| `openWatch` | Check Watch | companion installed, live readiness still unverified |
+| `off` | Off | the rider chose to record without a heart-rate source |
 
 In-workout the HR tile resolves `paused → ready → connecting → noSignal` (state machine in
-`hrStatus.ts`); idle readiness gates each source on its own connection (watch companion presence,
+`hrStatus.ts`); idle readiness uses the live reports for each source (Watch Health access and companion presence,
 BLE strap link, bike FTMS link). Integration links (**Strava**, **Apple Health**) use
 **Connected / Not connected** — a separate account-linking domain, deliberately NOT part of this
 device vocabulary.
@@ -139,7 +143,7 @@ device vocabulary.
 
 The single component for rendering any `DeviceStatus` on a read-only surface
 (`src/ui/components/StatusPill.tsx`). A `pill`-radius chip: a colored dot + the
-`deviceStatusLabel` text on a tinted background. Each status maps to one of four **tones** via
+`deviceStatusLabel` text on a tinted background. Each status maps to one of five **tones** via
 `deviceStatusTone(status)` (`src/types/deviceStatus.ts`); the tone resolves to palette
 tokens — no raw hex in the component. Per tone: **dot** = `success` / `warning` / `danger` /
 `tabInactive`; **text** = `successInk` / `warningInk` / `dangerInk` / `tabInactive`; **background**
@@ -150,6 +154,7 @@ fill).
 |---|---|---|---|
 | `good` | `ready` | `success` `#10b5a4` (teal) | usable / live |
 | `working` | `connecting` | `warning` `#f5a524` (amber), **dot pulses** | in progress |
+| `action` | `openWatch`, `watchSetup` | `warning` `#f5a524` (amber), static dot | rider has a step to take; not a fault |
 | `attention` | `noSignal` | `danger` `#ef4b5c` (coral) | needs a look |
 | `inactive` | `unavailable`, `paused`, `notSetUp` | `tabInactive` `#7b8794` (gray) | not active |
 
@@ -167,7 +172,7 @@ fill).
 ### Calm Noir StatusPill tones
 
 On dark surfaces (Home screen, tab bar chrome) pass `scheme="noir"` to `StatusPill`. The component
-selects `noirPillTones` (`src/ui/theme.ts`) instead of the default light `TONE_COLORS`. All four
+selects `noirPillTones` (`src/ui/theme.ts`) instead of the default light `TONE_COLORS`. All five
 tones map to the same logical meaning; only the exact hex values differ to read well on `noir.bg`
 (`#0b0e13`).
 
@@ -175,6 +180,7 @@ tones map to the same logical meaning; only the exact hex values differ to read 
 |---|---|---|---|---|
 | `good` | `ready` | `rgba(16, 181, 164, 0.12)` | `#4fd8c8` (mintSoft) | `#10b5a4` (mint) |
 | `working` | `connecting` | `rgba(245, 165, 36, 0.12)` | `#f7c065` (amber light) | `#f5a524` (amber) |
+| `action` | `openWatch`, `watchSetup` | `rgba(245, 165, 36, 0.12)` | `#f7c065` (amber light) | `#f5a524` (amber), static |
 | `attention` | `noSignal` | `rgba(239, 75, 92, 0.14)` | `#f4818d` (coral light) | `#ef4b5c` (coral) |
 | `inactive` | `unavailable`, `paused`, `notSetUp` | `rgba(255, 255, 255, 0.04)` | `#828b9c` (ink3) | `#4a5260` (dim) |
 
@@ -282,6 +288,12 @@ Training is a pushed screen with a dark safe area, a shared glass back control, 
 - **Controls** (`RideControls`) — phase-driven `ActionButton`s (`scheme="noir"`): `Start Ride`
   (idle, disabled until the bike is connected) → `Pause` + `Finish` (active) → `Resume` + `Finish`
   (paused). When the bike drops while idle/paused, a `DisconnectedCallout` offers Set Up / Back Home.
+  With an Apple Watch source the one Start reads `Starting` (or `Resuming`) while the controller waits
+  up to 10 s for Watch heart rate.
+- **Busy actions** (`ActionButton busy`): the button keeps full strength (no 0.45 dimming), blocks
+  presses, reports `busy` to VoiceOver, and shows `BusyDots` after the label: three 4 pt dots in the
+  label color that light up one after another, none, one, two, three, in a 1.2 s cycle. The dots are hidden from VoiceOver and stay lit and still
+  under Reduce Motion. Use it for any wait the rider started (ride start, Profile sync).
 - **Storage notice** (`RideStorageNotice`): the ride's persistence state, directly under the timer
   header, from the pure `deriveStorageNotice`. Two amber warnings while riding (`Not saving to this
   device` when nothing durable exists, `Some ride detail was dropped` when seconds were lost) and one

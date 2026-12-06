@@ -230,6 +230,7 @@ export class ZiproRaveAdapter implements BikeAdapter {
               this.latestMetrics = {
                 ...this.latestMetrics,
                 status: statusEvent,
+                statusEventSequence: (this.latestMetrics.statusEventSequence ?? 0) + 1,
               };
               this.metricsCallback?.(this.latestMetrics);
             }

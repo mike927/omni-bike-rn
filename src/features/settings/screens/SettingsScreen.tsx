@@ -21,6 +21,7 @@ import type { SavedDevice } from '../../../types/gear';
 import type { UserProfile } from '../../../types/userProfile';
 import type { HrSource } from '../../../services/hr/hrSource';
 import { hrSourceName, hrSourceIdleReadiness } from '../../../services/hr/hrStatus';
+import { useWatchRideLink } from '../../../services/watch/watchRideStart';
 import { SettingsHeader } from '../components/SettingsHeader';
 import { SectionLabel, Eyebrow } from '../components/SectionLabel';
 import { GearCard } from '../components/GearCard';
@@ -55,6 +56,7 @@ export function SettingsScreen() {
   const router = useRouter();
   const userProfile = useUserProfileStore((s) => s.profile);
   const { bikeConnected, hrConnected, watchAvailability } = useDeviceConnection();
+  const watchHealthAccess = useWatchRideLink((state) => state.access);
   const { bikeReconnectState, hrReconnectState, retryBike, retryHr } = useAutoReconnect();
   const { effectivePrimary, setPrimary, availableSources } = useWatchHrControls();
   const { savedBike, savedHrSource, forgetBike, forgetHr } = useSavedGear();
@@ -106,6 +108,7 @@ export function SettingsScreen() {
       const status = hrSourceIdleReadiness({
         source,
         watchAvailability,
+        watchHealthAccess,
         hrConnected,
       });
       const selected = effectivePrimary === source;

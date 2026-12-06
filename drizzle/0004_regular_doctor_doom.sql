@@ -1,0 +1,1 @@
+ALTER TABLE `training_sessions` ADD `without_heart_rate` integer;

@@ -38,9 +38,11 @@ describe('bleDeviceStatus', () => {
 });
 
 describe('deviceStatusTone', () => {
-  const cases: [DeviceStatus, 'good' | 'working' | 'attention' | 'inactive'][] = [
+  const cases: [DeviceStatus, 'good' | 'working' | 'action' | 'attention' | 'inactive'][] = [
     ['ready', 'good'],
     ['connecting', 'working'],
+    ['openWatch', 'action'],
+    ['watchSetup', 'action'],
     ['noSignal', 'attention'],
     ['paused', 'inactive'],
     ['unavailable', 'inactive'],

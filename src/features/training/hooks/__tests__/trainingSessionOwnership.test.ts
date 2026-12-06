@@ -9,6 +9,7 @@ import { useDeviceConnectionStore } from '../../../../store/deviceConnectionStor
 import { useSessionPersistenceStore } from '../../../../store/sessionPersistenceStore';
 import { useSavedGearStore } from '../../../../store/savedGearStore';
 import { useTrainingSessionStore } from '../../../../store/trainingSessionStore';
+import { useHrSourceStore } from '../../../../store/hrSourceStore';
 import { BikeStatus } from '../../../../services/ble/BikeAdapter';
 import { TrainingPhase } from '../../../../types/training';
 
@@ -110,10 +111,11 @@ describe('training session engine ownership', () => {
     mockSetControlState.mockResolvedValue(undefined);
     useDeviceConnectionStore.getState().clearAll();
     useTrainingSessionStore.getState().reset();
+    useHrSourceStore.setState({ primary: 'bluetooth', hydrated: true });
     useSessionPersistenceStore.getState().clear();
     useSavedGearStore.setState({
       savedBike: { id: 'bike-uuid', name: 'Zipro Rave', type: 'bike' },
-      savedHrSource: null,
+      savedHrSource: { id: 'strap-uuid', name: 'Chest strap', type: 'hr' },
       hydrated: true,
       bikeReconnectState: 'connected',
       hrReconnectState: 'disconnected',

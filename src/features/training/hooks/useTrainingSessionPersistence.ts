@@ -5,6 +5,7 @@ import {
   createDraftSession,
   discardDraftSession,
   finalizeSession,
+  markSessionWithoutHeartRate,
   updateSessionStatus,
 } from '../../../services/db/trainingSessionRepository';
 import { useSavedGearStore } from '../../../store/savedGearStore';
@@ -283,6 +284,7 @@ export function useTrainingSessionPersistence(isEnabled = true): void {
           ...summary,
           savedBikeSnapshot: toDeviceSnapshot(savedBike),
           savedHrSnapshot: toDeviceSnapshot(savedHrSource),
+          ...(useTrainingSessionStore.getState().withoutHeartRate ? { withoutHeartRate: true } : {}),
         });
         persistedSessionIdRef.current = sessionId;
       }
@@ -329,6 +331,7 @@ export function useTrainingSessionPersistence(isEnabled = true): void {
               currentMetrics: state.currentMetrics,
               savedBikeSnapshot: toDeviceSnapshot(savedBike),
               savedHrSnapshot: toDeviceSnapshot(savedHrSource),
+              ...(state.withoutHeartRate ? { withoutHeartRate: true } : {}),
             });
             if (activeSessionIdRef.current !== sessionId) {
               discardDraftSession(sessionId);
@@ -352,12 +355,21 @@ export function useTrainingSessionPersistence(isEnabled = true): void {
         return;
       }
 
-      if (state.phase === TrainingPhase.Active && state.elapsedSeconds > previousState.elapsedSeconds) {
-        const sessionId = activeSessionIdRef.current;
-        if (!sessionId) {
-          return;
-        }
+      const sessionId = activeSessionIdRef.current;
+      if (!sessionId) {
+        return;
+      }
 
+      if (state.phase === previousState.phase && state.withoutHeartRate && !previousState.withoutHeartRate) {
+        const updatedAtMs = Date.now();
+        enqueueWrite(() => {
+          if (persistedSessionIdRef.current === sessionId) {
+            markSessionWithoutHeartRate(sessionId, updatedAtMs);
+          }
+        });
+      }
+
+      if (state.phase === TrainingPhase.Active && state.elapsedSeconds > previousState.elapsedSeconds) {
         const recordedAtMs = Date.now();
         const sequence = nextSampleSequenceRef.current;
         nextSampleSequenceRef.current += 1;
@@ -394,11 +406,6 @@ export function useTrainingSessionPersistence(isEnabled = true): void {
         return;
       }
 
-      const sessionId = activeSessionIdRef.current;
-      if (!sessionId) {
-        return;
-      }
-
       if (previousState.phase === TrainingPhase.Active && state.phase === TrainingPhase.Paused) {
         const updatedAtMs = Date.now();
         enqueueWrite(() => {
@@ -426,6 +433,7 @@ export function useTrainingSessionPersistence(isEnabled = true): void {
             sessionId,
             status: 'active',
             updatedAtMs,
+            ...(state.withoutHeartRate ? { withoutHeartRate: true } : {}),
           });
         });
         return;

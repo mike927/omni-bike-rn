@@ -2,11 +2,13 @@ import type { HrSource, HrReading } from './hrSource';
 import type { WatchAvailability } from '../../types/watch';
 import type { DeviceStatus } from '../../types/deviceStatus';
 import { TrainingPhase } from '../../types/training';
+import type { WatchRideStatus } from 'watch-connectivity';
 
 /**
  * Startup window before a never-yet-connected in-workout source flips from
- * Connecting… to No signal. Covers Apple Watch wake (startWatchApp → handle →
- * HealthKit auth → first sample), which can take ~10–20 s.
+ * Connecting… to No signal. A Watch ride can start before its first sample
+ * (after `RIDE_START_HEART_RATE_WAIT_MS`), and a late proof still attaches
+ * heart rate within this window.
  */
 export const HR_CONNECTING_GRACE_SECONDS = 30;
 
@@ -28,6 +30,8 @@ export interface HrSourceSummaryInput {
    */
   readonly primaryHrSource: HrSource | null;
   readonly watchAvailability: WatchAvailability;
+  readonly watchHealthAccess?: WatchRideStatus | null;
+  readonly withoutHeartRate?: boolean;
   readonly savedHrName: string | null;
   /** Whether a Bluetooth HR strap is currently connected. Used for idle BLE readiness. */
   readonly hrConnected: boolean;
@@ -55,6 +59,7 @@ export function hrSourceName(source: HrSource, savedHrName: string | null): stri
 export interface HrSourceIdleReadinessInput {
   readonly source: HrSource;
   readonly watchAvailability: WatchAvailability;
+  readonly watchHealthAccess?: WatchRideStatus | null;
   readonly hrConnected: boolean;
 }
 
@@ -65,10 +70,23 @@ export interface HrSourceIdleReadinessInput {
 export function hrSourceIdleReadiness({
   source,
   watchAvailability,
+  watchHealthAccess,
   hrConnected,
 }: HrSourceIdleReadinessInput): DeviceStatus {
   switch (source) {
     case 'watch':
+      if (watchHealthAccess !== undefined) {
+        if (watchHealthAccess === 'unavailable' || watchAvailability !== 'connected') return 'unavailable';
+        if (watchHealthAccess === 'ready') return 'watchAvailable';
+        if (
+          watchHealthAccess === 'permissions' ||
+          watchHealthAccess === 'workout-denied' ||
+          watchHealthAccess === 'setting-up' ||
+          watchHealthAccess === 'setup-pending'
+        )
+          return 'watchSetup';
+        return 'openWatch';
+      }
       return watchAvailability === 'connected' ? 'ready' : 'unavailable';
     case 'bluetooth':
       return hrConnected ? 'ready' : 'unavailable';
@@ -94,11 +112,14 @@ export function resolveHrSourceSummary({
   reading,
   primaryHrSource,
   watchAvailability,
+  watchHealthAccess,
+  withoutHeartRate,
   savedHrName,
   hrConnected,
   phase,
   elapsedSeconds,
 }: HrSourceSummaryInput): HrSourceSummary {
+  if (withoutHeartRate && phase !== TrainingPhase.Idle) return { name: 'Heart rate', status: 'off' };
   // ── In-workout: locked source wins unconditionally ──────────────────────
   if (activeHrSource !== null) {
     let status: DeviceStatus;
@@ -122,6 +143,6 @@ export function resolveHrSourceSummary({
   // ── Idle: show primary source's readiness ────────────────────────────────
   return {
     name: hrSourceName(primaryHrSource, savedHrName),
-    status: hrSourceIdleReadiness({ source: primaryHrSource, watchAvailability, hrConnected }),
+    status: hrSourceIdleReadiness({ source: primaryHrSource, watchAvailability, watchHealthAccess, hrConnected }),
   };
 }

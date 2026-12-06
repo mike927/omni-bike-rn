@@ -45,10 +45,10 @@ fileprivate enum PayloadKey {
   // Ride-control request sent FROM the Watch (the wrist acting as a remote):
   // "pause" | "resume" | "end". Distinct from `command`, which flows iPhone→Watch.
   static let watchControl = "watchControl"
+  static let attemptId = "attemptId"
 }
 
 fileprivate enum WatchCommand {
-  static let start = "start"
   static let stop = "stop"
   static let pause = "pause"
   static let resume = "resume"
@@ -56,20 +56,16 @@ fileprivate enum WatchCommand {
 
 public class WatchConnectivityModule: Module {
   // Single isolation domain for the module's mutable state. activationPromises,
-  // pendingStart, mirroredSession and lastEmittedSampleSentAtMs are all read/written
-  // from several queues (the module call queue, the startWatchApp completion, the
+  // activeAttemptId, mirroredSession and sample ordering are all read/written
+  // from several queues (the module call queue, the
   // HealthKit mirroring handler, and WCSession/HKWorkoutSession delegate callbacks),
   // so every access is funnelled through this serial queue.
   private let stateQueue = DispatchQueue(label: "com.omnibike.watchconnectivity.state")
   fileprivate var activationPromises: [Promise] = []
   private let healthStore = HKHealthStore()
   private lazy var sessionDelegate: SessionDelegateProxy = SessionDelegateProxy(module: self)
-  private var pendingStart: Bool = false
-  // Stamp of the `startWatchApp` call that armed `pendingStart`, kept so the start command
-  // is ordered by when the ride was requested rather than by when reachability finally let
-  // it go out. Guarded by stateQueue.
-  private var pendingStartSentAtMs: Double?
   private var mirroredSession: HKWorkoutSession?
+  private var activeAttemptId: String?
   // Monotonic high-water mark for emitted HR/kcal sample timestamps. The Watch fans the
   // same ~1 Hz payload across three transports (sendMessage, mirrored session,
   // applicationContext), each stamped with the same sentAtMs; this de-dups them so a
@@ -86,7 +82,7 @@ public class WatchConnectivityModule: Module {
   public func definition() -> ModuleDefinition {
     Name("WatchConnectivity")
 
-    Events("onWatchHr", "onWatchActiveKcal", "onReachabilityChange", "onWatchSessionState", "onWatchCompanionStateChange", "onWatchAppState", "onWatchControlRequest")
+    Events("onWatchHr", "onWatchActiveKcal", "onReachabilityChange", "onWatchSessionState", "onWatchCompanionStateChange", "onWatchAppState", "onWatchControlRequest", "onWatchRideProof", "onWatchRideAccess")
 
     // Per WWDC23 session 10023: register the mirroring handler on every app
     // launch (foreground or background) so HealthKit can hand us the primary
@@ -134,89 +130,65 @@ public class WatchConnectivityModule: Module {
       session.activate()
     }
 
-    // Wakes the Watch companion app and passes it an HKWorkoutConfiguration.
-    // The Watch app receives it via `WKApplicationDelegate.handle(_:)`.
-    AsyncFunction("startWatchApp") { (promise: Promise) in
-      wcLog("[WC-iPhone] startWatchApp() called")
-      guard HKHealthStore.isHealthDataAvailable() else {
-        wcLog("[WC-iPhone] startWatchApp: Health data not available")
-        promise.reject("ERR_HEALTH_UNAVAILABLE", "Health data is not available on this device")
+    AsyncFunction("requestRide") { (operation: String, attemptId: String, rideId: String, rideElapsedMs: Double?, promise: Promise) in
+      let session = WCSession.default
+      guard WCSession.isSupported(), session.activationState == .activated else {
+        promise.resolve(["status": "unreachable"])
         return
       }
-
-      let configuration = HKWorkoutConfiguration()
-      configuration.activityType = .cycling
-      configuration.locationType = .indoor
-
-      let wcSession = WCSession.default
-      wcLog("[WC-iPhone] startWatchApp: WC state=\(wcSession.activationState.rawValue) paired=\(wcSession.isPaired) installed=\(wcSession.isWatchAppInstalled) reachable=\(wcSession.isReachable)")
-
-      wcLog("[WC-iPhone] startWatchApp: invoking HKHealthStore.startWatchApp")
-      self.armPendingStart(sentAtMs: Self.nowMs())
-      self.healthStore.startWatchApp(with: configuration) { success, error in
-        if let error {
-          wcLog("[WC-iPhone] startWatchApp: FAILED with error: \(error.localizedDescription)")
-          self.clearPendingStart()
-          promise.reject("ERR_START_WATCH_APP_FAILED", error.localizedDescription)
-          return
-        }
-        guard success else {
-          wcLog("[WC-iPhone] startWatchApp: FAILED success=false")
-          self.clearPendingStart()
-          promise.reject("ERR_START_WATCH_APP_FAILED", "HealthKit could not launch the Watch app")
-          return
-        }
-        wcLog("[WC-iPhone] startWatchApp: SUCCESS — scheduling start cmd")
-        self.flushPendingStart()
-        promise.resolve()
+      guard session.isPaired, session.isWatchAppInstalled else {
+        promise.resolve(["status": "unavailable"])
+        return
       }
+      guard session.isReachable else {
+        promise.resolve(["status": "unreachable"])
+        return
+      }
+      if operation == "active" {
+        wcLog("[WC-iPhone] phone ride committed attempt=\(attemptId)")
+        self.stateQueue.sync {
+          if self.activeAttemptId != attemptId {
+            self.lastEmittedSampleSentAtMs = nil
+          }
+          self.activeAttemptId = attemptId
+        }
+      }
+      var message: [String: Any] = [
+        "rideProtocol": 1, "rideOp": operation, "attemptId": attemptId, "rideId": rideId,
+      ]
+      if let rideElapsedMs { message["rideElapsedMs"] = rideElapsedMs }
+      wcLog("[WC-iPhone] ride \(operation) attempt=\(attemptId)")
+      session.sendMessage(message, replyHandler: { reply in
+        if reply["rideProtocol"] as? Int == 1 {
+          promise.resolve(reply)
+        } else {
+          promise.resolve(["status": "unsupported"])
+        }
+      }, errorHandler: { error in
+        wcLog("[WC-iPhone] ride \(operation) delivery failed: \(error.localizedDescription)")
+        promise.resolve(["status": "unreachable"])
+      })
     }
 
-    // Tells the Watch companion app to end its running workout. Delivered as
-    // a WC message — the Watch owns the HKWorkoutSession lifecycle, so only
-    // it can call `session.end()`.
-    AsyncFunction("endMirroredWorkout") { (promise: Promise) in
-      wcLog("[WC-iPhone] endMirroredWorkout() called")
-      let sentAtMs = Self.nowMs()
-      // Clear any queued start. Without this, a user flow of "tap Start on
-      // iPhone while Watch is unreachable → cancel before Watch wakes" leaks a
-      // stale start cmd the next time reachability flips true, auto-launching a
-      // workout the user never asked for.
-      if self.getPendingStart() {
-        wcLog("[WC-iPhone] endMirroredWorkout: clearing pendingStart")
-        self.clearPendingStart()
-      }
-      let session = WCSession.default
-      guard session.activationState == .activated else {
-        wcLog("[WC-iPhone] endMirroredWorkout: dropping — WC not activated")
-        promise.resolve()
-        return
-      }
-      let stopPayload: [String: Any] = [PayloadKey.command: WatchCommand.stop, PayloadKey.sentAtMs: sentAtMs]
-      if session.isReachable {
-        wcLog("[WC-iPhone] endMirroredWorkout: sending stop via sendMessage")
-        session.sendMessage(stopPayload, replyHandler: nil)
-      } else {
-        // Watch unreachable — queue via transferUserInfo so FIFO delivery ends
-        // any orphaned HKWorkoutSession the next time the Watch wakes. Without
-        // this, the Watch session runs indefinitely until the user kills the app.
-        wcLog("[WC-iPhone] endMirroredWorkout: unreachable — queuing stop via transferUserInfo")
-        session.transferUserInfo(stopPayload)
-      }
-      promise.resolve()
+    AsyncFunction("controlRide") { (command: String, attemptId: String) in
+      self.sendScopedCommand(command, attemptId: attemptId)
     }
 
     // Forwards a pause to the Watch. The Watch owns the HKWorkoutSession, so only it
     // can pause it — pausing stops its system workout timer and HR collection.
     AsyncFunction("pauseMirroredWorkout") { (promise: Promise) in
       wcLog("[WC-iPhone] pauseMirroredWorkout() called")
-      self.sendCommandToWatch(WatchCommand.pause, sentAtMs: Self.nowMs(), label: "pauseMirroredWorkout")
+      if let attemptId = self.stateQueue.sync(execute: { self.activeAttemptId }) {
+        self.sendScopedCommand(WatchCommand.pause, attemptId: attemptId)
+      }
       promise.resolve()
     }
 
     AsyncFunction("resumeMirroredWorkout") { (promise: Promise) in
       wcLog("[WC-iPhone] resumeMirroredWorkout() called")
-      self.sendCommandToWatch(WatchCommand.resume, sentAtMs: Self.nowMs(), label: "resumeMirroredWorkout")
+      if let attemptId = self.stateQueue.sync(execute: { self.activeAttemptId }) {
+        self.sendScopedCommand(WatchCommand.resume, attemptId: attemptId)
+      }
       promise.resolve()
     }
   }
@@ -247,32 +219,14 @@ public class WatchConnectivityModule: Module {
     Date().timeIntervalSince1970 * 1000
   }
 
-  private func armPendingStart(sentAtMs: Double) {
-    stateQueue.sync {
-      pendingStart = true
-      pendingStartSentAtMs = sentAtMs
-    }
-  }
-
-  private func clearPendingStart() {
-    stateQueue.sync {
-      pendingStart = false
-      pendingStartSentAtMs = nil
-    }
-  }
-
-  private func getPendingStart() -> Bool {
-    stateQueue.sync { pendingStart }
-  }
-
   // De-dup the ~1 Hz HR/kcal fan-out. The Watch sends an identical payload over three
   // transports, each carrying the same sentAtMs; emit a given sentAtMs once and ignore
   // any that is not strictly newer than the last emitted (a duplicate from another
   // transport, or a stale applicationContext coalesce). A missing sentAtMs can't be
   // de-duped, so it passes through.
-  fileprivate func shouldEmitSample(sentAtMs: Double?) -> Bool {
-    guard let sentAtMs else { return true }
+  fileprivate func shouldEmitSample(sentAtMs: Double?, attemptId: String) -> Bool {
     return stateQueue.sync {
+      guard activeAttemptId == attemptId, let sentAtMs else { return false }
       if let last = lastEmittedSampleSentAtMs, sentAtMs <= last {
         return false
       }
@@ -281,60 +235,49 @@ public class WatchConnectivityModule: Module {
     }
   }
 
-  fileprivate func flushPendingStart() {
+  private func sendScopedCommand(_ command: String, attemptId: String) {
     let session = WCSession.default
-    let isReachable = session.activationState == .activated && session.isReachable
-    // Atomically consume the pending flag: check-and-clear in a single critical section so a
-    // concurrent endMirroredWorkout() that clears pendingStart first wins the race — no stale
-    // start is sent after its stop (the "cancel before the Watch wakes" auto-launch). When
-    // unreachable, leave the flag set to retry on the next reachability change.
-    let decision: (send: Bool, retry: Bool, sentAtMs: Double) = stateQueue.sync {
-      guard pendingStart else { return (send: false, retry: false, sentAtMs: 0) }
-      guard isReachable else { return (send: false, retry: true, sentAtMs: 0) }
-      let stamp = pendingStartSentAtMs ?? Self.nowMs()
-      pendingStart = false
-      pendingStartSentAtMs = nil
-      return (send: true, retry: false, sentAtMs: stamp)
-    }
-    if decision.send {
-      wcLog("[WC-iPhone] flushPendingStart: sending start cmd")
-      let startPayload: [String: Any] = [
-        PayloadKey.command: WatchCommand.start,
-        PayloadKey.sentAtMs: decision.sentAtMs,
-      ]
-      session.sendMessage(startPayload, replyHandler: nil) { error in
-        wcLog("[WC-iPhone] flushPendingStart: sendMessage error=\(error.localizedDescription)")
+    guard session.activationState == .activated else { return }
+    if command == WatchCommand.stop {
+      stateQueue.sync {
+        if activeAttemptId == attemptId {
+          activeAttemptId = nil
+        }
       }
-    } else if decision.retry {
-      wcLog("[WC-iPhone] flushPendingStart: not reachable yet (reachable=\(session.isReachable)) — will retry on reachability change")
     }
-  }
-
-  // Sends a lifecycle command (pause/resume) to the Watch. Live via sendMessage when
-  // reachable; otherwise queued FIFO via transferUserInfo so it still arrives when the
-  // Watch next wakes — same delivery contract as the stop command.
-  fileprivate func sendCommandToWatch(_ command: String, sentAtMs: Double, label: String) {
-    let session = WCSession.default
-    guard session.activationState == .activated else {
-      wcLog("[WC-iPhone] \(label): dropping, WC not activated")
-      return
-    }
-    let payload: [String: Any] = [PayloadKey.command: command, PayloadKey.sentAtMs: sentAtMs]
+    let payload: [String: Any] = [
+      PayloadKey.command: command, PayloadKey.sentAtMs: Self.nowMs(), PayloadKey.attemptId: attemptId,
+    ]
     if session.isReachable {
-      wcLog("[WC-iPhone] \(label): sending via sendMessage")
-      session.sendMessage(payload, replyHandler: nil)
+      session.sendMessage(payload, replyHandler: nil) { _ in
+        session.transferUserInfo(payload)
+      }
     } else {
-      wcLog("[WC-iPhone] \(label): unreachable — queuing via transferUserInfo")
       session.transferUserInfo(payload)
     }
+    wcLog("[WC-iPhone] ride \(command) attempt=\(attemptId)")
   }
 
-  fileprivate func emitHr(_ hr: Int) {
-    sendEvent("onWatchHr", ["hr": hr])
+  fileprivate func emitHr(_ hr: Int, attemptId: String) {
+    sendEvent("onWatchHr", ["hr": hr, "attemptId": attemptId])
   }
 
-  fileprivate func emitActiveKcal(_ kcal: Double) {
-    sendEvent("onWatchActiveKcal", ["activeKcal": kcal])
+  fileprivate func emitActiveKcal(_ kcal: Double, attemptId: String) {
+    sendEvent("onWatchActiveKcal", ["activeKcal": kcal, "attemptId": attemptId])
+  }
+
+  fileprivate func emitRideObservation(_ message: [String: Any]) {
+    if let attemptId = message["rideProof"] as? String {
+      wcLog("[WC-iPhone] first BPM proof attempt=\(attemptId)")
+      sendEvent("onWatchRideProof", ["attemptId": attemptId])
+    }
+    if let status = message["rideAccess"] as? String {
+      sendEvent("onWatchRideAccess", ["status": status])
+    }
+  }
+
+  fileprivate func ownsAttempt(_ attemptId: String) -> Bool {
+    stateQueue.sync { activeAttemptId == attemptId }
   }
 
   fileprivate func emitReachability(_ reachable: Bool) {
@@ -362,8 +305,11 @@ public class WatchConnectivityModule: Module {
     ])
   }
 
-  fileprivate func emitSessionState(_ state: String, sentAtMs: Double) {
-    sendEvent("onWatchSessionState", ["state": state, "sentAtMs": sentAtMs])
+  fileprivate func emitSessionState(_ state: String, sentAtMs: Double, attemptId: String? = nil, reason: String? = nil) {
+    var payload: [String: Any] = ["state": state, "sentAtMs": sentAtMs]
+    if let attemptId { payload["attemptId"] = attemptId }
+    if let reason { payload["reason"] = reason }
+    sendEvent("onWatchSessionState", payload)
   }
 
   fileprivate func emitWatchAppState(_ state: String) {
@@ -374,9 +320,10 @@ public class WatchConnectivityModule: Module {
   // A ride-control request initiated on the Watch. The iPhone owns the ride, so JS
   // runs the same training action a phone tap would (which in turn pauses/ends the
   // Watch's own session via the existing iPhone→Watch command path).
-  fileprivate func emitWatchControlRequest(_ action: String, sentAtMs: Double?) {
+  fileprivate func emitWatchControlRequest(_ action: String, sentAtMs: Double?, attemptId: String?) {
+    guard let attemptId, ownsAttempt(attemptId) else { return }
     wcLog("[WC-iPhone] emitWatchControlRequest action=\(action)")
-    var payload: [String: Any] = ["action": action]
+    var payload: [String: Any] = ["action": action, "attemptId": attemptId]
     if let sentAtMs {
       payload[PayloadKey.sentAtMs] = sentAtMs
     }
@@ -429,6 +376,7 @@ fileprivate struct MirroredWorkoutPayload: Decodable {
   // Same wall-clock stamp the Watch puts on every transport's copy of a sample; used
   // to de-dup the fan-out across sendMessage / mirrored session / applicationContext.
   let sentAtMs: Double?
+  let attemptId: String?
 }
 
 private class SessionDelegateProxy: NSObject, WCSessionDelegate, HKWorkoutSessionDelegate {
@@ -456,16 +404,19 @@ private class SessionDelegateProxy: NSObject, WCSessionDelegate, HKWorkoutSessio
 
   func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
     wcLog("[WC-iPhone] didReceiveMessage keys=\(Array(message.keys))")
+    module?.emitRideObservation(message)
     emitSampleIfNew(
       hr: message[PayloadKey.heartRate] as? NSNumber,
       kcal: message[PayloadKey.activeKcal] as? NSNumber,
       sentAtMs: (message[PayloadKey.sentAtMs] as? NSNumber)?.doubleValue,
+      attemptId: message[PayloadKey.attemptId] as? String,
       source: "message"
     )
     if let state = message[PayloadKey.sessionState] as? String,
        let sentAtMs = message[PayloadKey.sentAtMs] as? NSNumber {
       wcLog("[WC-iPhone] didReceiveMessage sessionState=\(state)")
-      module?.emitSessionState(state, sentAtMs: sentAtMs.doubleValue)
+      module?.emitSessionState(state, sentAtMs: sentAtMs.doubleValue,
+                               attemptId: message[PayloadKey.attemptId] as? String, reason: message["reason"] as? String)
     }
     if let watchAppState = message["watchAppState"] as? String {
       module?.emitWatchAppState(watchAppState)
@@ -473,8 +424,22 @@ private class SessionDelegateProxy: NSObject, WCSessionDelegate, HKWorkoutSessio
     if let control = message[PayloadKey.watchControl] as? String {
       wcLog("[WC-iPhone] didReceiveMessage watchControl=\(control)")
       let sentAtMs = (message[PayloadKey.sentAtMs] as? NSNumber)?.doubleValue
-      module?.emitWatchControlRequest(control, sentAtMs: sentAtMs)
+      module?.emitWatchControlRequest(control, sentAtMs: sentAtMs, attemptId: message[PayloadKey.attemptId] as? String)
     }
+  }
+
+  func session(
+    _ session: WCSession,
+    didReceiveMessage message: [String: Any],
+    replyHandler: @escaping ([String: Any]) -> Void
+  ) {
+    guard let probeId = message["connectionProbe"] as? String else {
+      replyHandler([:])
+      return
+    }
+    let reachable = session.isReachable
+    wcLog("[WC-iPhone] connection probe received id=\(probeId) reachable=\(reachable)")
+    replyHandler(["connectionProbe": probeId, "reachable": reachable])
   }
 
   // Control requests queued by the Watch via `transferUserInfo` when it was unreachable
@@ -484,7 +449,7 @@ private class SessionDelegateProxy: NSObject, WCSessionDelegate, HKWorkoutSessio
     if let control = userInfo[PayloadKey.watchControl] as? String {
       wcLog("[WC-iPhone] didReceiveUserInfo watchControl=\(control)")
       let sentAtMs = (userInfo[PayloadKey.sentAtMs] as? NSNumber)?.doubleValue
-      module?.emitWatchControlRequest(control, sentAtMs: sentAtMs)
+      module?.emitWatchControlRequest(control, sentAtMs: sentAtMs, attemptId: userInfo[PayloadKey.attemptId] as? String)
     }
   }
 
@@ -494,12 +459,15 @@ private class SessionDelegateProxy: NSObject, WCSessionDelegate, HKWorkoutSessio
       hr: applicationContext[PayloadKey.heartRate] as? NSNumber,
       kcal: applicationContext[PayloadKey.activeKcal] as? NSNumber,
       sentAtMs: (applicationContext[PayloadKey.sentAtMs] as? NSNumber)?.doubleValue,
+      attemptId: applicationContext[PayloadKey.attemptId] as? String,
       source: "applicationContext"
     )
     if let state = applicationContext[PayloadKey.sessionState] as? String,
        let sentAtMs = applicationContext[PayloadKey.sentAtMs] as? NSNumber {
       wcLog("[WC-iPhone] didReceiveApplicationContext sessionState=\(state)")
-      module?.emitSessionState(state, sentAtMs: sentAtMs.doubleValue)
+      module?.emitSessionState(state, sentAtMs: sentAtMs.doubleValue,
+                               attemptId: applicationContext[PayloadKey.attemptId] as? String,
+                               reason: applicationContext["reason"] as? String)
     }
     if let watchAppState = applicationContext["watchAppState"] as? String {
       module?.emitWatchAppState(watchAppState)
@@ -509,9 +477,6 @@ private class SessionDelegateProxy: NSObject, WCSessionDelegate, HKWorkoutSessio
   func sessionReachabilityDidChange(_ session: WCSession) {
     wcLog("[WC-iPhone] sessionReachabilityDidChange reachable=\(session.isReachable)")
     module?.emitReachability(session.isReachable)
-    if session.isReachable {
-      module?.flushPendingStart()
-    }
   }
 
   // Fires when the Watch is paired/unpaired or the companion app is
@@ -547,19 +512,19 @@ private class SessionDelegateProxy: NSObject, WCSessionDelegate, HKWorkoutSessio
 
   func workoutSession(_ workoutSession: HKWorkoutSession, didReceiveDataFromRemoteWorkoutSession data: [Data]) {
     for entry in data {
-      guard let payload = try? JSONDecoder().decode(MirroredWorkoutPayload.self, from: entry) else {
+      guard let payload = try? JSONDecoder().decode(MirroredWorkoutPayload.self, from: entry),
+            let attemptId = payload.attemptId, module?.ownsAttempt(attemptId) == true else {
         continue
       }
-      guard module?.shouldEmitSample(sentAtMs: payload.sentAtMs) ?? false else {
+      guard module?.shouldEmitSample(sentAtMs: payload.sentAtMs, attemptId: attemptId) ?? false else {
         wcLog("[WC-iPhone] mirrored sample sentAtMs=\(payload.sentAtMs.map { String($0) } ?? "nil") — duplicate, skipping")
         continue
       }
       if let hr = payload.hr {
-        wcLog("[WC-iPhone] mirrored workoutSession didReceiveDataFromRemoteWorkoutSession hr=\(hr)")
-        module?.emitHr(hr)
+        module?.emitHr(hr, attemptId: attemptId)
       }
       if let kcal = payload.activeKcal {
-        module?.emitActiveKcal(kcal)
+        module?.emitActiveKcal(kcal, attemptId: attemptId)
       }
     }
   }
@@ -567,17 +532,17 @@ private class SessionDelegateProxy: NSObject, WCSessionDelegate, HKWorkoutSessio
   // De-dup gate shared by the sendMessage and applicationContext receive paths: emit a
   // sample only when its sentAtMs is newer than the last emitted (across all transports).
   // A payload with neither hr nor kcal is not a sample and is ignored here.
-  private func emitSampleIfNew(hr: NSNumber?, kcal: NSNumber?, sentAtMs: Double?, source: String) {
-    guard hr != nil || kcal != nil else { return }
-    guard module?.shouldEmitSample(sentAtMs: sentAtMs) ?? false else {
+  private func emitSampleIfNew(hr: NSNumber?, kcal: NSNumber?, sentAtMs: Double?, attemptId: String?, source: String) {
+    guard hr != nil || kcal != nil, let attemptId, module?.ownsAttempt(attemptId) == true else { return }
+    guard module?.shouldEmitSample(sentAtMs: sentAtMs, attemptId: attemptId) ?? false else {
       wcLog("[WC-iPhone] \(source) sample sentAtMs=\(sentAtMs.map { String($0) } ?? "nil") — duplicate, skipping")
       return
     }
     if let hr {
-      module?.emitHr(hr.intValue)
+      module?.emitHr(hr.intValue, attemptId: attemptId)
     }
     if let kcal {
-      module?.emitActiveKcal(kcal.doubleValue)
+      module?.emitActiveKcal(kcal.doubleValue, attemptId: attemptId)
     }
   }
 }

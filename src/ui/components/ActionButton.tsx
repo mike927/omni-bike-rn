@@ -3,6 +3,7 @@ import type { ComponentProps } from 'react';
 import { Pressable, StyleSheet, Text, type ViewStyle } from 'react-native';
 
 import { noir, noirGlass, noirLayout, palette } from '../theme';
+import { BusyDots } from './BusyDots';
 import { GlassBackground } from './GlassBackground';
 
 type ActionButtonVariant = 'primary' | 'secondary' | 'danger' | 'ghost';
@@ -114,6 +115,7 @@ export function ActionButton({
       {usesGlass && <GlassBackground tone={glassTone} />}
       {icon !== undefined && <Ionicons name={icon} size={17} color={labelColor} accessible={false} />}
       <Text style={[styles.label, { color: labelColor }, size === 'sm' && styles.labelSm]}>{label}</Text>
+      {busy && <BusyDots color={labelColor} testID="action-button-busy-dots" />}
     </Pressable>
   );
 }

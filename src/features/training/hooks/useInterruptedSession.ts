@@ -14,6 +14,7 @@ function toRestoreInput(session: PersistedTrainingSession): TrainingSessionResto
     totalDistance: session.totalDistanceMeters,
     totalCalories: session.totalCaloriesKcal,
     currentMetrics: session.currentMetrics,
+    ...(session.withoutHeartRate ? { withoutHeartRate: true } : {}),
   };
 }
 

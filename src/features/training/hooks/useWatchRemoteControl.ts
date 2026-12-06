@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react';
 import { WatchConnectivity, isWatchConnectivityAvailable, type WatchControlRequestPayload } from 'watch-connectivity';
 
 import { logWc } from '../../../services/watch/wcLog';
+import { useWatchRideLink } from '../../../services/watch/watchRideStart';
 
 const WATCH_CONTROL_MAX_AGE_MS = 60_000;
 
@@ -42,7 +43,8 @@ export function useWatchRemoteControl(handlers: WatchRemoteControlHandlers): voi
     if (!isWatchConnectivityAvailable) return;
     const sub = WatchConnectivity.addListener(
       'onWatchControlRequest',
-      ({ action, sentAtMs }: WatchControlRequestPayload) => {
+      ({ action, sentAtMs, attemptId }: WatchControlRequestPayload) => {
+        if (attemptId && useWatchRideLink.getState().link?.attemptId !== attemptId) return;
         logWc(`event watchControl action=${action}`);
         if (
           typeof sentAtMs === 'number' &&

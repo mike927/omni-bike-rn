@@ -14,6 +14,10 @@ export type DeviceStatus =
   | 'ready' // connected and working (idle, or streaming live mid-workout)
   | 'noSignal' // connected but no fresh data (mid-workout staleness)
   | 'paused' // active workout, source intentionally paused
+  | 'watchAvailable'
+  | 'watchSetup'
+  | 'openWatch'
+  | 'off'
   | 'unavailable'; // configured but not currently available
 
 const DEVICE_STATUS_LABELS: Record<DeviceStatus, string> = {
@@ -22,6 +26,10 @@ const DEVICE_STATUS_LABELS: Record<DeviceStatus, string> = {
   ready: 'Ready',
   noSignal: 'No signal',
   paused: 'Paused',
+  watchAvailable: 'Watch available',
+  watchSetup: 'Health setup',
+  openWatch: 'Check Watch',
+  off: 'Off',
   unavailable: 'Unavailable',
 };
 
@@ -55,7 +63,8 @@ export function bleDeviceStatus({ hasSavedDevice, connected, reconnect }: BleDev
 }
 
 /** Semantic tone for a device status — drives the StatusPill color. */
-export type DeviceStatusTone = 'good' | 'working' | 'attention' | 'inactive';
+// `action` asks the rider to do something on another device; it is not a fault.
+export type DeviceStatusTone = 'good' | 'working' | 'action' | 'attention' | 'inactive';
 
 const DEVICE_STATUS_TONES: Record<DeviceStatus, DeviceStatusTone> = {
   notSetUp: 'inactive',
@@ -63,6 +72,10 @@ const DEVICE_STATUS_TONES: Record<DeviceStatus, DeviceStatusTone> = {
   ready: 'good',
   noSignal: 'attention',
   paused: 'inactive',
+  watchAvailable: 'good',
+  watchSetup: 'action',
+  openWatch: 'action',
+  off: 'inactive',
   unavailable: 'inactive',
 };
 

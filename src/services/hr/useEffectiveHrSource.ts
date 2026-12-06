@@ -3,6 +3,7 @@ import { Platform } from 'react-native';
 import { useDeviceConnectionStore } from '../../store/deviceConnectionStore';
 import { useHrSourceStore } from '../../store/hrSourceStore';
 import { useSavedGearStore } from '../../store/savedGearStore';
+import { useTrainingSessionStore } from '../../store/trainingSessionStore';
 import { isAppleWatchAvailable } from '../watch/isAppleWatchAvailable';
 import { resolveEffectiveHrSource, resolveEffectivePrimary, type HrSource } from './hrSource';
 
@@ -34,11 +35,21 @@ export function useEffectivePrimary(): HrSource | null {
   });
 }
 
+export function getEffectivePrimary(): HrSource | null {
+  return resolveEffectivePrimary({
+    primaryHrSource: useHrSourceStore.getState().primary,
+    watchSupported: watchSupported(),
+    savedHrStrapName: strapNameFrom(useSavedGearStore.getState().savedHrSource),
+  });
+}
+
 /** Reactive effective HR source including the per-session lock. Null when none available. */
 export function useEffectiveHrSource(): HrSource | null {
   const activeHrSource = useDeviceConnectionStore((s) => s.activeHrSource);
   const primaryHrSource = useHrSourceStore((s) => s.primary);
   const savedHrSource = useSavedGearStore((s) => s.savedHrSource);
+  const withoutHeartRate = useTrainingSessionStore((s) => s.withoutHeartRate);
+  if (withoutHeartRate) return null;
   return resolveEffectiveHrSource({
     activeHrSource,
     primaryHrSource,
@@ -52,6 +63,7 @@ export function useEffectiveHrSource(): HrSource | null {
  * MetronomeEngine 1 Hz loop). Reads the same stores via `getState`.
  */
 export function getEffectiveHrSource(): HrSource | null {
+  if (useTrainingSessionStore.getState().withoutHeartRate) return null;
   const { activeHrSource } = useDeviceConnectionStore.getState();
   const { primary } = useHrSourceStore.getState();
   const { savedHrSource } = useSavedGearStore.getState();

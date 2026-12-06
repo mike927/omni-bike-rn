@@ -7,7 +7,7 @@ final class WatchAppDelegate: NSObject, WKApplicationDelegate {
         // Note: `WKExtension.isFrontmostTimeoutExtended` was deprecated in watchOS 7
         // and is a no-op on current OS versions, so it is omitted. During an active
         // HKWorkoutSession the app already stays frontmost indefinitely.
-        WorkoutManager.shared.requestAuthorization()
+        _ = WorkoutManager.shared
     }
 
     // Called when the paired iPhone invokes `HKHealthStore.startWatchApp(with:)`.
@@ -15,6 +15,6 @@ final class WatchAppDelegate: NSObject, WKApplicationDelegate {
     // configuration here.
     func handle(_ workoutConfiguration: HKWorkoutConfiguration) {
         wcLog("[WC-Watch] WKApplicationDelegate.handle(_:) fired — iPhone triggered startWatchApp")
-        WorkoutManager.shared.requestStart(configuration: workoutConfiguration)
+        WorkoutManager.shared.reportLegacyStart()
     }
 }

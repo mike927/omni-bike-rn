@@ -16,6 +16,7 @@ jest.mock('../../../../services/db/trainingSessionRepository', () => ({
   discardDraftSession: jest.fn(),
   finalizeSession: jest.fn(),
   getLatestOpenSession: jest.fn(),
+  markSessionWithoutHeartRate: jest.fn(),
   updateSessionStatus: jest.fn(),
 }));
 
@@ -91,6 +92,21 @@ describe('useTrainingSessionPersistence', () => {
     await waitFor(() => {
       expect(mockCreateDraftSession).toHaveBeenCalledTimes(1);
     });
+  });
+
+  it('persists heart rate turning off before the rider pauses or resumes', async () => {
+    await renderHook(() => useTrainingSessionPersistence());
+
+    await act(() => {
+      useTrainingSessionStore.getState().start();
+      useTrainingSessionStore.getState().disableHeartRate();
+    });
+
+    expect(trainingSessionRepository.markSessionWithoutHeartRate).toHaveBeenCalledWith(
+      getActiveSessionId(),
+      expect.any(Number),
+    );
+    expect(mockUpdateSessionStatus).not.toHaveBeenCalled();
   });
 
   it('appends one sample per active tick', async () => {
