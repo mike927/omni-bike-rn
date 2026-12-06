@@ -8,6 +8,7 @@ import { TrainingPhase } from '../../../types/training';
 import {
   freezeActiveSession,
   cancelWatchStart,
+  onPhoneBackgrounded,
   isDisconnectPauseSuppressed,
   onTrainerConnectionChanged,
   stopSessionEngine,
@@ -76,7 +77,7 @@ export function useTrainingSessionLifecycle(): void {
       }
     });
     const appState = AppState.addEventListener('change', (state) => {
-      if (state === 'background') cancelWatchStart();
+      if (state === 'background') onPhoneBackgrounded();
     });
     const source = useHrSourceStore.subscribe((state, previous) => {
       if (previous.hydrated && state.primary !== previous.primary) {

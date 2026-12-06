@@ -4,12 +4,13 @@ import Animated, {
   cancelAnimation,
   Easing,
   useAnimatedStyle,
-  useReducedMotion,
   useSharedValue,
   withRepeat,
   withTiming,
   type SharedValue,
 } from 'react-native-reanimated';
+
+import { useReduceMotion } from '../navigation/useReduceMotion';
 
 const DOTS = [0, 1, 2] as const;
 // Beat 0 shows no dot lit, then one, two and three: the row reads " . .. ..." and repeats.
@@ -26,7 +27,7 @@ interface BusyDotsProps {
  * button's label. They stay lit and still when the rider asks iOS to reduce motion.
  */
 export function BusyDots({ color, testID }: BusyDotsProps) {
-  const reduceMotion = useReducedMotion();
+  const reduceMotion = useReduceMotion();
   const progress = useSharedValue<number>(BEATS);
 
   useEffect(() => {

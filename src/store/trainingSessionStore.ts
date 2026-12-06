@@ -40,7 +40,7 @@ export interface TrainingSessionStore {
   lastCalorieSourceMode: CalorieSourceMode;
 
   // ── Actions ────────────────────────────────────────────
-  start: (withoutHeartRate?: boolean) => void;
+  start: () => void;
   disableHeartRate: () => void;
   pause: () => void;
   resume: () => void;
@@ -84,9 +84,9 @@ export const useTrainingSessionStore = create<TrainingSessionStore>((set, get) =
   recentPowerWatts: [],
 
   // ── Transitions ────────────────────────────────────────
-  start: (withoutHeartRate = false) => {
+  start: () => {
     const phase = transitionTo(get().phase, TrainingPhase.Active);
-    if (phase !== get().phase) set({ phase, withoutHeartRate });
+    if (phase !== get().phase) set({ phase, withoutHeartRate: false });
   },
   disableHeartRate: () => set({ withoutHeartRate: true }),
   pause: () => set({ phase: transitionTo(get().phase, TrainingPhase.Paused) }),

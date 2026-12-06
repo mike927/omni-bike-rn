@@ -6,8 +6,9 @@ import type { WatchRideStatus } from 'watch-connectivity';
 
 /**
  * Startup window before a never-yet-connected in-workout source flips from
- * Connecting… to No signal. The guarded Watch start already verifies its
- * first sample before the ride enters the active phase.
+ * Connecting… to No signal. A Watch ride can start before its first sample
+ * (after `RIDE_START_HEART_RATE_WAIT_MS`), and a late proof still attaches
+ * heart rate within this window.
  */
 export const HR_CONNECTING_GRACE_SECONDS = 30;
 

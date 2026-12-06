@@ -19,6 +19,7 @@ import {
   stopWatchRideAttempt,
   useWatchRideLink,
   waitForWatchRideOnReconnect,
+  type PreparedWatchRide,
   type WatchConnectionProgress,
   WatchRideCheckError,
   type WatchRideFailure,
@@ -218,6 +219,22 @@ export function cancelWatchStart(): void {
   }
 }
 
+/**
+ * The phone left the foreground. An attempt that would still start or resume the ride
+ * ends, since the rider must see that commit. An attempt for a ride that already runs
+ * (a late heart-rate attach or an in-ride reconnect) carries on and attaches in the
+ * background.
+ */
+export function onPhoneBackgrounded(): void {
+  if (pendingWatchStart?.phase === TrainingPhase.Active) return;
+  cancelWatchStart();
+}
+
+/** The attempt attaches heart rate to a ride that already runs, so it starts nothing. */
+function attachesToRunningRide(pending: PendingWatchStart): boolean {
+  return pending.phase === TrainingPhase.Active;
+}
+
 export function onTrainerConnectionChanged(): void {
   lastMachineStatus = undefined;
   cancelWatchStart();
@@ -277,7 +294,7 @@ function waitForActivePhone(deadline: number, signal: AbortSignal): Promise<bool
 function mayCommitWatchStart(pending: PendingWatchStart): boolean {
   return (
     pendingWatchStart === pending &&
-    AppState.currentState === 'active' &&
+    (attachesToRunningRide(pending) || AppState.currentState === 'active') &&
     useTrainingSessionStore.getState().phase === pending.phase &&
     useDeviceConnectionStore.getState().bikeAdapter === pending.bike &&
     (pending.origin === 'phone' || lastMachineStatus === BikeStatus.Started)
@@ -335,21 +352,33 @@ async function startWithWatch(
     const prepared = await prepareWatchRide(pending.id, pending.abort.signal, (status) =>
       reportWatchStartProgress(pending, status),
     );
-    const needsFreshConfirmation = AppState.currentState === 'inactive';
-    const isActive = await waitForActivePhone(prepared.commitDeadline, pending.abort.signal);
-    if (!isActive) {
-      if (pendingWatchStart === pending) cancelWatchStart();
-      return;
-    }
-    if (needsFreshConfirmation) {
-      const bpm = await confirmWatchHeartRate(pending.id, prepared.commitDeadline, pending.abort.signal);
-      commitWithWatch(pending, { ...prepared, bpm });
-    } else {
+    if (attachesToRunningRide(pending)) {
       commitWithWatch(pending, prepared);
+    } else {
+      await commitWhenPhoneActive(pending, prepared);
     }
   } catch (error) {
     failWatchStart(pending, error);
   }
+}
+
+/**
+ * A commit that starts or resumes the ride waits for the phone to be in front; after
+ * an inactive spell (a system sheet) the heart rate is confirmed again.
+ */
+async function commitWhenPhoneActive(pending: PendingWatchStart, prepared: PreparedWatchRide): Promise<void> {
+  const needsFreshConfirmation = AppState.currentState === 'inactive';
+  const isActive = await waitForActivePhone(prepared.commitDeadline, pending.abort.signal);
+  if (!isActive) {
+    if (pendingWatchStart === pending) cancelWatchStart();
+    return;
+  }
+  if (attachesToRunningRide(pending) || !needsFreshConfirmation) {
+    commitWithWatch(pending, prepared);
+    return;
+  }
+  const bpm = await confirmWatchHeartRate(pending.id, prepared.commitDeadline, pending.abort.signal);
+  commitWithWatch(pending, { ...prepared, bpm });
 }
 
 /**
@@ -400,7 +429,9 @@ function failWatchStart(pending: PendingWatchStart, error: unknown): void {
   pendingWatchStart = null;
   clearHeartRateWait(pending);
   stopWatchRideAttempt(pending.id);
-  const status = error instanceof WatchRideCheckError ? error.status : 'unreachable';
+  // An unexpected error is no evidence that the Watch is gone, so it gets the in-ride
+  // notice rather than a quiet ride without heart rate.
+  const status = error instanceof WatchRideCheckError ? error.status : 'failed';
   settleRideWithoutWatch(pending, status);
 }
 
