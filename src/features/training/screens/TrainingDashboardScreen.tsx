@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { isWatchConnectivityAvailable } from 'watch-connectivity';
 
 import { useDeviceConnection } from '../hooks/useDeviceConnection';
 import { useTrainingSession } from '../hooks/useTrainingSession';
@@ -21,12 +22,17 @@ import { DisconnectedCallout } from '../components/DisconnectedCallout';
 import { RideStorageNotice } from '../components/RideStorageNotice';
 import { LivePowerChart } from '../components/LivePowerChart';
 import { RideControls } from '../components/RideControls';
+import { WatchReconnectNotice, WatchStartControls } from '../components/WatchStartControls';
 import { RideReadings } from '../components/RideReadings';
 import { SecondaryMetricsGrid } from '../components/SecondaryMetricsGrid';
 import { deriveStorageNotice, deriveTrainingView } from './trainingViewModel';
 import { GlassScreenHeader } from '../../../ui/components/GlassScreenHeader';
 import { noir, noirLayout, noirSurface, noirTypography } from '../../../ui/theme';
 import { logWc } from '../../../services/watch/wcLog';
+import { useWatchStartState } from '../sessionController';
+import { TrainingPhase } from '../../../types/training';
+import { useTrainingSessionStore } from '../../../store/trainingSessionStore';
+import { useWatchRideLink } from '../../../services/watch/watchRideStart';
 
 const HOME_ROUTE = POST_FINISH_HOME_ROUTE;
 const BIKE_SETUP_ROUTE = '/gear-setup?target=bike';
@@ -59,6 +65,16 @@ export function TrainingDashboardScreen() {
 
   // Single shared reactive hook: session-locked source → user-configured primary → hardware default.
   const effectiveHrSource = useEffectiveHrSource();
+  const withoutHeartRate = useTrainingSessionStore((state) => state.withoutHeartRate);
+  const watchHealthAccess = useWatchRideLink((state) => state.access);
+  const watchLinkStatus = useWatchRideLink((state) => state.link?.status);
+  const restoring = useWatchStartState((state) => state.restoring);
+  // A Start that could not get Watch heart rate still starts the ride; its reason is shown here.
+  const watchStartFailed = useWatchStartState((state) => state.start.kind === 'failed');
+  const watchStart =
+    isWatchConnectivityAvailable &&
+    effectiveHrSource === 'watch' &&
+    (session.phase === TrainingPhase.Idle || (session.phase === TrainingPhase.Paused && restoring));
 
   const reading = resolveHrReading({
     activeSource: effectiveHrSource,
@@ -76,6 +92,8 @@ export function TrainingDashboardScreen() {
     reading,
     primaryHrSource: effectiveHrSource,
     watchAvailability: watchAvailability ?? 'unavailable',
+    watchHealthAccess,
+    withoutHeartRate,
     savedHrName,
     hrConnected,
     phase: session.phase,
@@ -240,6 +258,15 @@ export function TrainingDashboardScreen() {
           </>
         )}
 
+        {session.phase === TrainingPhase.Active &&
+        effectiveHrSource === 'watch' &&
+        (watchStartFailed ||
+          watchLinkStatus === 'lost' ||
+          watchLinkStatus === 'unconfirmed' ||
+          hrSummary.status === 'noSignal') ? (
+          <WatchReconnectNotice />
+        ) : null}
+
         <ConnectionFooter
           expanded={isPreRide}
           bike={{ name: savedBike?.name ?? 'No bike yet', status: bikeStatus }}
@@ -250,7 +277,14 @@ export function TrainingDashboardScreen() {
       {/* An unsaved ride has exactly two next steps, and both live in the notice
           above; a "Finishing..." bar underneath them would be a lie. */}
       <View style={[styles.controlsBar, { paddingBottom: insets.bottom + 14 }]}>
-        {storageNotice.kind === 'unsaved' ? null : (
+        {storageNotice.kind === 'unsaved' ? null : watchStart ? (
+          <WatchStartControls
+            bikeConnected={bikeConnected}
+            onStart={restoring ? session.resume : session.start}
+            resuming={restoring}
+            onFinish={restoring ? handleFinish : undefined}
+          />
+        ) : (
           <RideControls
             controls={vm.controls}
             isFinishing={isFinishing}

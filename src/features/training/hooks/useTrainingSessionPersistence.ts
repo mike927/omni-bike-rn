@@ -283,6 +283,7 @@ export function useTrainingSessionPersistence(isEnabled = true): void {
           ...summary,
           savedBikeSnapshot: toDeviceSnapshot(savedBike),
           savedHrSnapshot: toDeviceSnapshot(savedHrSource),
+          ...(useTrainingSessionStore.getState().withoutHeartRate ? { withoutHeartRate: true } : {}),
         });
         persistedSessionIdRef.current = sessionId;
       }
@@ -329,6 +330,7 @@ export function useTrainingSessionPersistence(isEnabled = true): void {
               currentMetrics: state.currentMetrics,
               savedBikeSnapshot: toDeviceSnapshot(savedBike),
               savedHrSnapshot: toDeviceSnapshot(savedHrSource),
+              ...(state.withoutHeartRate ? { withoutHeartRate: true } : {}),
             });
             if (activeSessionIdRef.current !== sessionId) {
               discardDraftSession(sessionId);
@@ -426,6 +428,7 @@ export function useTrainingSessionPersistence(isEnabled = true): void {
             sessionId,
             status: 'active',
             updatedAtMs,
+            ...(state.withoutHeartRate ? { withoutHeartRate: true } : {}),
           });
         });
         return;

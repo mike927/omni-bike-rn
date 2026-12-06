@@ -1,12 +1,13 @@
 import { WatchHrAdapter } from '../WatchHrAdapter';
+import { useWatchRideLink } from '../watchRideStart';
 import { WatchConnectivity } from 'watch-connectivity';
 import type { HrAdapter } from '../../ble/HrAdapter';
 
 jest.mock('watch-connectivity', () => ({
   WatchConnectivity: {
     activate: jest.fn(),
-    startWatchApp: jest.fn(),
-    endMirroredWorkout: jest.fn(),
+    requestRide: jest.fn(),
+    controlRide: jest.fn(),
     addListener: jest.fn(),
   },
 }));
@@ -17,17 +18,17 @@ describe('WatchHrAdapter', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     (WatchConnectivity.activate as jest.Mock).mockResolvedValue(undefined);
-    (WatchConnectivity.startWatchApp as jest.Mock).mockResolvedValue(undefined);
-    (WatchConnectivity.endMirroredWorkout as jest.Mock).mockResolvedValue(undefined);
+    jest.mocked(WatchConnectivity.controlRide).mockResolvedValue(undefined);
+    useWatchRideLink.setState({ link: { attemptId: 'current', rideId: 'ride', status: 'active' } });
     adapter = new WatchHrAdapter();
   });
 
   describe('connect', () => {
-    it('activates the WCSession and mirrors an HKWorkoutSession to the Watch', async () => {
+    it('activates transport without creating a Watch session', async () => {
       await adapter.connect();
 
       expect(WatchConnectivity.activate).toHaveBeenCalledTimes(1);
-      expect(WatchConnectivity.startWatchApp).toHaveBeenCalledTimes(1);
+      expect(WatchConnectivity.requestRide).not.toHaveBeenCalled();
     });
 
     it('rejects if WCSession activation fails', async () => {
@@ -35,23 +36,16 @@ describe('WatchHrAdapter', () => {
       (WatchConnectivity.activate as jest.Mock).mockRejectedValue(error);
 
       await expect(adapter.connect()).rejects.toThrow('WCSession not supported');
-      expect(WatchConnectivity.startWatchApp).not.toHaveBeenCalled();
-    });
-
-    it('rejects if mirroring the workout session fails', async () => {
-      (WatchConnectivity.startWatchApp as jest.Mock).mockRejectedValue(
-        new Error('Apple Watch app could not be mirrored'),
-      );
-
-      await expect(adapter.connect()).rejects.toThrow('Apple Watch app could not be mirrored');
+      expect(WatchConnectivity.requestRide).not.toHaveBeenCalled();
     });
   });
 
   describe('disconnect', () => {
-    it('ends the iPhone-primary workout session', async () => {
+    it('stops listening without ending the Watch session, which the ride link owns', async () => {
+      await adapter.connect();
       await adapter.disconnect();
 
-      expect(WatchConnectivity.endMirroredWorkout).toHaveBeenCalledTimes(1);
+      expect(WatchConnectivity.controlRide).not.toHaveBeenCalled();
     });
   });
 
@@ -67,9 +61,12 @@ describe('WatchHrAdapter', () => {
 
       const listenerCallback = (WatchConnectivity.addListener as jest.Mock).mock.calls[0][1] as (payload: {
         hr: number;
+        attemptId?: string;
       }) => void;
-      listenerCallback({ hr: 72 });
+      listenerCallback({ hr: 71, attemptId: 'old' });
+      listenerCallback({ hr: 72, attemptId: 'current' });
 
+      expect(hrCallback).toHaveBeenCalledTimes(1);
       expect(hrCallback).toHaveBeenCalledWith(72);
 
       sub.remove();
@@ -89,8 +86,9 @@ describe('WatchHrAdapter', () => {
 
       const listenerCallback = (WatchConnectivity.addListener as jest.Mock).mock.calls[0][1] as (payload: {
         activeKcal: number;
+        attemptId: string;
       }) => void;
-      listenerCallback({ activeKcal: 12.5 });
+      listenerCallback({ activeKcal: 12.5, attemptId: 'current' });
 
       expect(kcalCallback).toHaveBeenCalledWith(12.5);
 

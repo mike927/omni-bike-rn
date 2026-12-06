@@ -97,7 +97,14 @@ struct ContentView: View {
     var body: some View {
         Group {
             if isResting {
-                IdleView()
+                IdleView(access: workoutManager.access.status, checking: workoutManager.isCheckingRide,
+                         onSetup: workoutManager.requestHealthAccess,
+                         onRetry: workoutManager.retryHealthAccess)
+            } else if workoutManager.canStopWatchMeasuring {
+                VStack {
+                    Text("Can’t reach iPhone")
+                    Button("Stop Watch measuring", role: .destructive, action: workoutManager.stopWatchMeasuring)
+                }
             } else if isLuminanceReduced {
                 AlwaysOnView(status: status,
                              heartRate: workoutManager.heartRate,
@@ -178,20 +185,68 @@ private struct AlwaysOnView: View {
 // MARK: - Idle — start is on the phone
 
 private struct IdleView: View {
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.isLuminanceReduced) private var isLuminanceReduced
+
+    // nil until the first Health check finishes.
+    let access: WatchRideStatus?
+    let checking: Bool
+    let onSetup: () -> Void
+    let onRetry: () -> Void
+
+    private var needsWake: Bool {
+        access == .ready && (scenePhase != .active || isLuminanceReduced)
+    }
+
     var body: some View {
         VStack(spacing: 12) {
             Image(systemName: "figure.indoor.cycle")
                 .font(.system(size: 34, weight: .semibold))
                 .foregroundColor(Noir.mint)
-            Text("Waiting for ride")
+            Text(title)
                 .font(.system(size: 18, weight: .bold))
                 .foregroundColor(Noir.ink)
-            Text("Start on iPhone")
-                .font(.system(size: 13))
-                .multilineTextAlignment(.center)
-                .foregroundColor(Noir.ink2)
+            if access == .permissions, !checking {
+                Text("Turn on Heart Rate under Read Access")
+                    .font(.system(size: 13))
+                    .multilineTextAlignment(.center)
+                    .foregroundColor(Noir.ink2)
+                Button("Set up Health access", action: onSetup)
+            } else if access == .healthUnknown, !checking {
+                Button("Retry", action: onRetry)
+            } else {
+                Text(detail)
+                    .font(.system(size: 13))
+                    .multilineTextAlignment(.center)
+                    .foregroundColor(Noir.ink2)
+            }
         }
         .padding(.horizontal, 12)
+    }
+
+    private var title: String {
+        if checking { return "Checking heart rate…" }
+        if needsWake { return "Tap or raise to wake" }
+        switch access {
+        case nil: return "Checking Health access"
+        case .permissions, .settingUp, .setupPending: return "Health access"
+        case .workoutDenied: return "Allow workout access"
+        case .unsupported: return "Update OmniBike"
+        case .healthUnknown: return "Couldn’t check Health access"
+        default: return "Waiting for ride"
+        }
+    }
+
+    private var detail: String {
+        if checking || needsWake { return "Keep OmniBike open" }
+        switch access {
+        case nil: return "Keep OmniBike open"
+        case .settingUp: return "Finish on this Watch"
+        case .setupPending: return "Return to the Health sheet or reopen OmniBike"
+        case .workoutDenied: return "Settings › Health › Apps › OmniBikeWatch"
+        case .unsupported: return "Install the update on iPhone and Apple Watch"
+        default: return "Start on iPhone"
+        }
     }
 }
 

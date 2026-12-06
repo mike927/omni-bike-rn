@@ -34,6 +34,7 @@ export interface MetricSnapshot {
 }
 
 export interface TrainingSessionRestoreInput {
+  withoutHeartRate?: boolean;
   elapsedSeconds: number;
   totalDistance: number;
   totalCalories: number;

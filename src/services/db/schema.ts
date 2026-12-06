@@ -45,6 +45,7 @@ export const trainingSessionsTable = sqliteTable(
     // recorded before the app kept a pause history, which is not the same fact
     // as a ride that had no pauses (`'[]'`).
     pauseEvents: text('pause_events'),
+    withoutHeartRate: integer('without_heart_rate', { mode: 'boolean' }),
     createdAtMs: integer('created_at_ms').notNull(),
     updatedAtMs: integer('updated_at_ms').notNull(),
   },

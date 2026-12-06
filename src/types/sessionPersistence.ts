@@ -58,6 +58,7 @@ export interface PersistedTrainingSession extends PersistedTrainingSummary {
    * intervals whose placement nothing supports.
    */
   pauseEvents?: readonly SessionPauseEvent[] | null;
+  withoutHeartRate?: boolean;
   createdAtMs: number;
   updatedAtMs: number;
 }
@@ -114,6 +115,7 @@ export interface CreateDraftSessionInput extends PersistedTrainingSummary {
   startedAtMs: number;
   savedBikeSnapshot: PersistedDeviceSnapshot | null;
   savedHrSnapshot: PersistedDeviceSnapshot | null;
+  withoutHeartRate?: boolean;
 }
 
 export interface AppendSampleInput extends PersistedTrainingSummary {
@@ -127,6 +129,7 @@ export interface UpdateSessionStatusInput {
   sessionId: string;
   status: Exclude<PersistedSessionStatus, 'finished'>;
   updatedAtMs: number;
+  withoutHeartRate?: boolean;
 }
 
 export interface FinalizeSessionInput extends PersistedTrainingSummary {

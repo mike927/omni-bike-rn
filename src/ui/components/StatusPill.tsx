@@ -27,6 +27,7 @@ interface ToneColors {
 const TONE_COLORS: Record<DeviceStatusTone, ToneColors> = {
   good: { bg: 'rgba(16, 181, 164, 0.16)', fg: palette.successInk, dot: palette.success },
   working: { bg: 'rgba(245, 165, 36, 0.18)', fg: palette.warningInk, dot: palette.warning },
+  action: { bg: 'rgba(245, 165, 36, 0.18)', fg: palette.warningInk, dot: palette.warning },
   attention: { bg: 'rgba(239, 75, 92, 0.14)', fg: palette.dangerInk, dot: palette.danger },
   inactive: { bg: palette.surfaceMuted, fg: palette.tabInactive, dot: palette.tabInactive },
 };

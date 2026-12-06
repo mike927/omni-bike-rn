@@ -38,6 +38,7 @@ interface PersistedTrainingSessionRow {
   savedHrName: string | null;
   uploadState: SessionUploadState | null;
   pauseEvents: string | null;
+  withoutHeartRate: number | null;
   createdAtMs: number;
   updatedAtMs: number;
 }
@@ -166,6 +167,7 @@ function mapSessionRow(row: PersistedTrainingSessionRow): PersistedTrainingSessi
     savedHrSnapshot: toDeviceSnapshot(row.savedHrId, row.savedHrName),
     uploadState: row.uploadState,
     pauseEvents: parsePauseEvents(row.pauseEvents),
+    ...(row.withoutHeartRate === 1 ? { withoutHeartRate: true } : {}),
     createdAtMs: row.createdAtMs,
     updatedAtMs: row.updatedAtMs,
   };
@@ -195,8 +197,9 @@ export function createDraftSession(input: CreateDraftSessionInput): void {
       upload_state,
       pause_events,
       created_at_ms,
-      updated_at_ms
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      updated_at_ms,
+      without_heart_rate
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     input.sessionId,
     'active',
     input.startedAtMs,
@@ -220,6 +223,7 @@ export function createDraftSession(input: CreateDraftSessionInput): void {
     EMPTY_PAUSE_EVENTS,
     input.startedAtMs,
     input.startedAtMs,
+    input.withoutHeartRate ? 1 : null,
   );
 }
 
@@ -350,6 +354,10 @@ export function updateSessionStatus(input: UpdateSessionStatusInput): void {
       input.sessionId,
     );
 
+    if (input.withoutHeartRate) {
+      database.runSync('UPDATE training_sessions SET without_heart_rate = 1 WHERE id = ?', input.sessionId);
+    }
+
     appendPauseEvent(
       database,
       input.sessionId,
@@ -428,6 +436,7 @@ const SESSION_SELECT_COLUMNS = `
   saved_hr_name AS savedHrName,
   upload_state AS uploadState,
   pause_events AS pauseEvents,
+  without_heart_rate AS withoutHeartRate,
   created_at_ms AS createdAtMs,
   updated_at_ms AS updatedAtMs
 `;

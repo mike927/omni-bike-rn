@@ -73,6 +73,27 @@ fileprivate enum WatchControlPayload {
     static let key = "watchControl"
 }
 
+// How a Watch-to-phone message travels. Every message kind declares one class at its
+// call site instead of choosing transports ad hoc.
+enum PhoneDelivery {
+    // Immediate only; dropped while the phone is unreachable. For status the phone can
+    // pull again (access, app state, start proof).
+    case live
+    // Immediate when reachable, plus the latest-value application context so the newest
+    // copy still arrives later (HR samples, session state).
+    case liveAndLatest
+    // Immediate when reachable, otherwise queued FIFO for the phone's next wake (wrist
+    // ride controls).
+    case liveOrQueued
+}
+
+enum PhoneSendOutcome {
+    case notActivated
+    case sentLive
+    // Not delivered live: queued, left to the latest-value context, or dropped (`.live`).
+    case notLive
+}
+
 enum WatchDisplayState: Equatable {
     case idle
     case inProgress
@@ -115,9 +136,20 @@ final class WorkoutManager: NSObject, ObservableObject {
     // When the most recent HR sample landed. nil before the first sample of a session;
     // lets the UI show "Connecting…" (none yet) vs "No signal" (had one, now stale).
     @Published private(set) var lastHrAt: Date?
+    @Published private(set) var access = WatchAccessState()
+    @Published private(set) var isCheckingRide = false
+    @Published private(set) var canStopWatchMeasuring = false
 
     // ── Private state ──────────────────────────────────────────────────────────
     private let healthStore = HKHealthStore()
+    private var isForeground = false
+    private var recoveringSession = true
+    private var admission = WatchRideAdmission()
+    private var probeRetry = WatchProbeRetry()
+    private var collectionReady = false
+    private var collectionStartedAt: Date?
+    private var lastMeasuredHrAt: Date?
+    private var elapsedOffset: TimeInterval = 0
     private var session: HKWorkoutSession?
     private var builder: HKLiveWorkoutBuilder?
     // True between issuing a pause()/resume() and the matching didChangeTo settling.
@@ -171,10 +203,12 @@ final class WorkoutManager: NSObject, ObservableObject {
             guard let self else { return }
             if let error {
                 wcLog("[WC-Watch] recoverOrphanedSession FAILED: \(error.localizedDescription)")
+                DispatchQueue.main.async { self.recoveringSession = false }
                 return
             }
             guard let session else {
                 wcLog("[WC-Watch] recoverOrphanedSession: none found")
+                DispatchQueue.main.async { self.recoveringSession = false }
                 return
             }
             wcLog("[WC-Watch] recoverOrphanedSession: found session state=\(session.state.rawValue) — ending")
@@ -184,6 +218,7 @@ final class WorkoutManager: NSObject, ObservableObject {
             // Also recover the orphan's builder and discard it — the builder would
             // otherwise hold collected samples that HealthKit counts as in-progress.
             DispatchQueue.main.async {
+                self.recoveringSession = false
                 session.delegate = self
                 self.session = session
                 let orphanBuilder = session.associatedWorkoutBuilder()
@@ -200,66 +235,229 @@ final class WorkoutManager: NSObject, ObservableObject {
 
     // ── HealthKit authorization ────────────────────────────────────────────────
 
-    // Authorization with no ride attached. Called at launch so the Health prompt is out of
-    // the way before a ride starts.
-    func requestAuthorization() {
-        requestAuthorization(starting: nil, generation: nil)
-    }
+    private var requiredShare: Set<HKSampleType> { [HKObjectType.workoutType()] }
+    private var requiredRead: Set<HKObjectType> { [hrType] }
 
-    // The single entry point for "the iPhone wants a Watch workout". Both the WC `start`
-    // command and the HealthKit-initiated wake (`WKApplicationDelegate.handle`) land here,
-    // so both are ordered by the same intent and cancelled by the same stop. The wake
-    // carries no payload of ours, hence no send stamp.
-    func requestStart(configuration: HKWorkoutConfiguration) {
-        DispatchQueue.main.async {
-            self.applyCommand(.start, sentAtMs: nil, configuration: configuration)
-        }
-    }
-
-    private func requestAuthorization(starting configuration: HKWorkoutConfiguration?, generation: Int?) {
-        wcLog("[WC-Watch] requestAuthorization called starting=\(configuration != nil)")
+    private func readHealthAccess(_ complete: @escaping (WatchHealthAccess) -> Void) {
         guard HKHealthStore.isHealthDataAvailable() else {
-            wcLog("[WC-Watch] requestAuthorization: Health data not available")
+            complete(.unknown)
             return
         }
-        // HKWorkoutSession requires write authorization for HKWorkoutType even though
-        // we never save an HKWorkout ourselves — it's a precondition of the session
-        // start API. The companion still doesn't author a workout: there's no
-        // HKLiveWorkoutBuilder, no finishWorkout, and no HKWorkout.save call.
-        healthStore.requestAuthorization(toShare: [HKObjectType.workoutType()], read: [hrType, aeType]) { [weak self] success, error in
-            if let error {
-                wcLog("[WC-Watch] Authorization FAILED: \(error.localizedDescription)")
-                return
-            }
-            guard success else {
-                wcLog("[WC-Watch] Authorization DENIED")
-                return
-            }
-            wcLog("[WC-Watch] Authorization granted")
-            if let configuration, let generation {
-                wcLog("[WC-Watch] Authorization: proceeding to startWorkout")
-                // The authorization completion is delivered off the main actor; hop on
-                // before startWorkout mutates session/builder. Carry the config as its
-                // Sendable enum fields (HKWorkoutConfiguration itself is non-Sendable) and
-                // rebuild it on the main actor.
-                let activityType = configuration.activityType
-                let locationType = configuration.locationType
-                DispatchQueue.main.async {
-                    guard let self else { return }
-                    // The ride may have ended, or a later start may have superseded this
-                    // one, while the prompt was up. Only the start this completion belongs
-                    // to may open a session.
-                    guard self.lifecycle.mayStart(generation: generation) else {
-                        wcLog("[WC-Watch] Authorization: start generation \(generation) is no longer current (desired=\(self.lifecycle.desired)), not starting")
-                        return
-                    }
-                    let config = HKWorkoutConfiguration()
-                    config.activityType = activityType
-                    config.locationType = locationType
-                    self.startWorkout(configuration: config)
-                }
+        healthStore.getRequestStatusForAuthorization(toShare: requiredShare, read: requiredRead) { [weak self] status, error in
+            DispatchQueue.main.async {
+                guard let self else { return }
+                complete(WatchHealthAccess.classify(
+                    request: Self.requestStatus(status),
+                    failed: error != nil,
+                    workoutWrite: Self.workoutWrite(self.healthStore.authorizationStatus(for: HKObjectType.workoutType()))
+                ))
             }
         }
+    }
+
+    private static func requestStatus(_ status: HKAuthorizationRequestStatus) -> WatchHealthAccess.RequestStatus {
+        switch status {
+        case .shouldRequest: return .shouldRequest
+        case .unnecessary: return .unnecessary
+        default: return .unknown
+        }
+    }
+
+    private static func workoutWrite(_ status: HKAuthorizationStatus) -> WatchHealthAccess.WorkoutWrite {
+        switch status {
+        case .sharingAuthorized: return .authorized
+        case .sharingDenied: return .denied
+        default: return .notDetermined
+        }
+    }
+
+    // Applies one change to the access state and reports the result. A live update only:
+    // the phone pulls a fresh `check` whenever the Watch becomes reachable or active.
+    private func updateAccess(_ change: (inout WatchAccessState) -> Void) {
+        change(&access)
+        guard let status = access.status else { return }
+        wcLog("[WC-Watch] ride access=\(status.rawValue)")
+        sendToPhone(["rideAccess": status.rawValue], .live)
+    }
+
+    private var rideConditions: WatchRideConditions {
+        WatchRideConditions(foreground: isForeground, hasSession: session != nil,
+                            recovering: recoveringSession, requestingAccess: access.isRequesting)
+    }
+
+    // Idle setup work (checking access, presenting the Health sheet) runs only while the
+    // Watch is in the foreground with no session and no request already in flight.
+    private var canRunIdleSetup: Bool {
+        isForeground && session == nil && !access.isRequesting
+    }
+
+    // The Health sheet opens only from the rider's tap on the setup screen, so the
+    // screen's hint (turn on Heart Rate under Read Access) is read before the sheet,
+    // whose read toggles start off and whose read result HealthKit never reveals.
+    private func refreshHealthAccess() {
+        readHealthAccess { [weak self] health in
+            guard let self, self.canRunIdleSetup else { return }
+            self.updateAccess { $0.record(health) }
+        }
+    }
+
+    // Explicit retry after a failed check; runs the same refresh as becoming active.
+    func retryHealthAccess() {
+        guard canRunIdleSetup else { return }
+        refreshHealthAccess()
+    }
+
+    func requestHealthAccess() {
+        guard canRunIdleSetup, access.canRequest else { return }
+        updateAccess { $0.beginRequest() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + WatchRideTiming.setupPromptWaitSeconds) { [weak self] in
+            guard let self, self.access.setup == .requesting else { return }
+            self.updateAccess { $0.requestIsSlow() }
+        }
+        healthStore.requestAuthorization(toShare: requiredShare, read: requiredRead.union([aeType])) { [weak self] success, error in
+            wcLog("[WC-Watch] Health request completed success=\(success) error=\(error != nil)")
+            DispatchQueue.main.async {
+                guard let self else { return }
+                self.access.endRequest()
+                self.refreshHealthAccess()
+            }
+        }
+    }
+
+    func reportLegacyStart() {
+        DispatchQueue.main.async {
+            self.updateAccess { $0.noteLegacyPhone() }
+        }
+    }
+
+    private func expireProvisionalRide() {
+        if admission.hasExpired(now: ProcessInfo.processInfo.systemUptime) {
+            applyCommand(.stop, sentAtMs: nil)
+        }
+    }
+
+    private var hasFreshHeartRate: Bool {
+        guard let lastMeasuredHrAt else { return false }
+        return heartRate > 0 && (0...WatchRideTiming.freshSampleSeconds).contains(Date().timeIntervalSince(lastMeasuredHrAt))
+    }
+
+    private func rideReply(_ status: WatchRideStatus, attemptId: String? = nil, rideId: String? = nil,
+                           bpm: Int? = nil) -> [String: Any] {
+        var reply: [String: Any] = ["rideProtocol": 1, "status": status.rawValue]
+        if let attemptId { reply["attemptId"] = attemptId }
+        if let rideId { reply["rideId"] = rideId }
+        if let bpm { reply["bpm"] = bpm }
+        return reply
+    }
+
+    private func handleRideRequest(_ message: [String: Any], reply: @escaping ([String: Any]) -> Void) {
+        guard message["rideProtocol"] as? Int == 1,
+              let operation = message["rideOp"] as? String,
+              let attemptId = message["attemptId"] as? String else {
+            reply(rideReply(.unsupported))
+            return
+        }
+        expireProvisionalRide()
+        switch operation {
+        case "check": answerCheck(attemptId: attemptId, reply: reply)
+        case "start": answerStart(attemptId: attemptId, reply: reply)
+        case "confirm": answerConfirm(attemptId: attemptId, reply: reply)
+        case "active": answerActive(message, attemptId: attemptId, reply: reply)
+        case "query": answerQuery(reply: reply)
+        default: reply(rideReply(.unsupported))
+        }
+    }
+
+    // Answers with the live Health result. The same blockers apply before and after the
+    // asynchronous read, so a condition that appears during the read gets the same reply.
+    private func answerCheck(attemptId: String, reply: @escaping ([String: Any]) -> Void) {
+        let replyBlocked = { [unowned self] (status: WatchRideStatus) in
+            reply(rideReply(status, attemptId: admission.attemptId, rideId: admission.rideId))
+        }
+        if let blocker = rideConditions.checkBlocker { replyBlocked(blocker); return }
+        readHealthAccess { [weak self] health in
+            guard let self else { return }
+            if let blocker = self.rideConditions.checkBlocker { replyBlocked(blocker); return }
+            self.updateAccess { $0.record(health) }
+            if health == .ready, !attemptId.isEmpty {
+                self.admission.offer(attemptId, now: ProcessInfo.processInfo.systemUptime)
+            }
+            reply(self.rideReply(health.status ?? .healthUnknown, attemptId: attemptId))
+        }
+    }
+
+    // Opens the provisional session for a granted attempt. A duplicate start joins the
+    // session it already opened.
+    private func answerStart(attemptId: String, reply: @escaping ([String: Any]) -> Void) {
+        let joinsOwnSession = { [unowned self] in
+            admission.attemptId == attemptId && session != nil && !endIssued
+        }
+        if joinsOwnSession() { reply(rideReply(.collecting, attemptId: attemptId)); return }
+        if let blocker = rideConditions.startBlocker { reply(rideReply(blocker)); return }
+        readHealthAccess { [weak self] health in
+            guard let self else { return }
+            if joinsOwnSession() { reply(self.rideReply(.collecting, attemptId: attemptId)); return }
+            if let blocker = self.rideConditions.startBlocker { reply(self.rideReply(blocker)); return }
+            guard health == .ready else { reply(self.rideReply(health.status ?? .healthUnknown)); return }
+            guard self.admission.start(attemptId, now: ProcessInfo.processInfo.systemUptime) else {
+                reply(self.rideReply(.expired))
+                return
+            }
+            self.applyCommand(.start, sentAtMs: nil)
+            guard self.session != nil else { reply(self.rideReply(.failed)); return }
+            reply(self.rideReply(.collecting, attemptId: attemptId))
+            DispatchQueue.main.asyncAfter(deadline: .now() + WatchRideTiming.provisionalLeaseSeconds) { [weak self] in
+                guard let self, self.admission.attemptId == attemptId else { return }
+                self.expireProvisionalRide()
+            }
+        }
+    }
+
+    private func answerConfirm(attemptId: String, reply: @escaping ([String: Any]) -> Void) {
+        guard admission.attemptId == attemptId, isCollectingFreshHeartRate else {
+            reply(rideReply(.noHeartRate))
+            return
+        }
+        reply(rideReply(.confirmed, attemptId: attemptId, bpm: heartRate))
+    }
+
+    // The phone committed the ride: bind its ride ID to the provisional session (or
+    // re-confirm a session already bound to that ride).
+    private func answerActive(_ message: [String: Any], attemptId: String, reply: @escaping ([String: Any]) -> Void) {
+        let wasProvisional = admission.rideId == nil
+        guard let rideId = message["rideId"] as? String, !rideId.isEmpty,
+              canAttach(rideId: rideId),
+              admission.activate(attemptId, ride: rideId, now: ProcessInfo.processInfo.systemUptime) else {
+            reply(rideReply(.ended))
+            return
+        }
+        if wasProvisional {
+            let elapsed = (message["rideElapsedMs"] as? Double ?? 0) / 1000
+            elapsedOffset = (builder?.elapsedTime ?? 0) - elapsed
+            transition(to: .inProgress)
+        }
+        reply(rideReply(.active, attemptId: attemptId, rideId: rideId))
+    }
+
+    private func answerQuery(reply: @escaping ([String: Any]) -> Void) {
+        guard let ownedId = admission.attemptId, session != nil, !endIssued else {
+            reply(rideReply(session == nil && !recoveringSession ? .ended : .ending))
+            return
+        }
+        let status: WatchRideStatus = admission.rideId == nil ? .collecting : .active
+        reply(rideReply(status, attemptId: ownedId, rideId: admission.rideId, bpm: hasFreshHeartRate ? heartRate : nil))
+    }
+
+    // A running session whose builder is collecting and whose latest sample is fresh.
+    private var isCollectingFreshHeartRate: Bool {
+        !endIssued && session?.state == .running && collectionReady && hasFreshHeartRate
+    }
+
+    // A provisional session must be running to accept its first ride; a session already
+    // bound to this ride may also be paused.
+    private func canAttach(rideId: String) -> Bool {
+        guard !endIssued, collectionReady, let state = session?.state else { return false }
+        return state == .running || (state == .paused && admission.rideId == rideId)
     }
 
     // ── Workout lifecycle ──────────────────────────────────────────────────────
@@ -271,7 +469,7 @@ final class WorkoutManager: NSObject, ObservableObject {
             return
         }
 
-        transition(to: .inProgress)
+        isCheckingRide = true
 
         do {
             wcLog("[WC-Watch] startWorkout: creating HKWorkoutSession")
@@ -298,28 +496,20 @@ final class WorkoutManager: NSObject, ObservableObject {
 
             wcLog("[WC-Watch] startWorkout: calling startActivity")
             let startDate = Date()
+            collectionStartedAt = startDate
             session.startActivity(with: startDate)
             builder.beginCollection(withStart: startDate) { [weak self] success, error in
-                if let error {
-                    wcLog("[WC-Watch] beginCollection FAILED: \(error.localizedDescription)")
-                    // Without teardown the UI stays `.inProgress`, subsequent
-                    // startWorkout calls no-op on `session != nil`, and the
-                    // iPhone never hears about the failure. End the HK session,
-                    // clear local state, and publish `.failed` so the companion
-                    // can recover. `teardownSession` clears `session` first, so
-                    // this session's own `.ended` callback then fails the
-                    // ownership guard in `didChangeTo` and is ignored: no second
-                    // teardown, and no `.ended` published on top of the `.failed`.
-                    DispatchQueue.main.async {
-                        guard let self else { return }
-                        self.session?.end()
-                        self.teardownSession()
-                        self.transition(to: .idle)
+                DispatchQueue.main.async {
+                    guard let self, self.builder === builder else { return }
+                    guard success, error == nil else {
+                        wcLog("[WC-Watch] beginCollection FAILED: \(error?.localizedDescription ?? "no collection")")
+                        self.applyCommand(.stop, sentAtMs: nil)
                         self.publishSessionState(WatchSessionStatePayload.failed)
+                        return
                     }
-                    return
+                    self.collectionReady = true
+                    wcLog("[WC-Watch] beginCollection success")
                 }
-                wcLog("[WC-Watch] beginCollection success=\(success)")
             }
 
             // Per WWDC23 session 10023: mirror the primary session back to the
@@ -336,6 +526,7 @@ final class WorkoutManager: NSObject, ObservableObject {
             }
         } catch {
             wcLog("[WC-Watch] startWorkout THREW: \(error.localizedDescription)")
+            teardownSession()
             transition(to: .idle)
             publishSessionState(WatchSessionStatePayload.failed)
         }
@@ -346,17 +537,11 @@ final class WorkoutManager: NSObject, ObservableObject {
     // here: it records the newest intent first, so a command that cannot act right now (a
     // transition still settling, an authorization still pending, no session yet) still
     // leaves behind the intent the next settled callback reconciles against.
-    private func applyCommand(_ command: WatchLifecycleCommand, sentAtMs: Double?,
-                              configuration: HKWorkoutConfiguration?) {
+    private func applyCommand(_ command: WatchLifecycleCommand, sentAtMs: Double?) {
         let decision = lifecycle.record(command, sentAtMs: sentAtMs)
         wcLog("[WC-Watch] applyCommand \(command.rawValue) applied=\(decision.intentApplied) desired=\(lifecycle.desired)")
-        if let generation = decision.startGeneration, let configuration {
-            if session == nil {
-                wcLog("[WC-Watch] applyCommand: authorizing start under generation \(generation)")
-                requestAuthorization(starting: configuration, generation: generation)
-            } else {
-                wcLog("[WC-Watch] applyCommand: session already exists, reconciling instead of starting")
-            }
+        if decision.startGeneration != nil, session == nil {
+            startWorkout(configuration: Self.cyclingConfiguration())
         }
         reconcile()
     }
@@ -423,6 +608,13 @@ final class WorkoutManager: NSObject, ObservableObject {
         }
         builder = nil
         session = nil
+        admission.finish()
+        collectionReady = false
+        collectionStartedAt = nil
+        lastMeasuredHrAt = nil
+        isCheckingRide = false
+        canStopWatchMeasuring = false
+        elapsedOffset = 0
         lastHrSendAt = 0
         // Clear before the next session's first delegate callback so a stale
         // cumulative value is never piggy-backed onto the first HR payload.
@@ -438,12 +630,12 @@ final class WorkoutManager: NSObject, ObservableObject {
     // (which already excludes paused intervals). The view re-renders from this and also
     // recomputes HR freshness on each tick.
     private func startElapsedTimer() {
-        DispatchQueue.main.async {
+        DispatchQueue.main.async { [self] in
             self.elapsedTimer?.invalidate()
             let timer = Timer(timeInterval: 1.0, repeats: true) { [weak self] _ in
                 guard let self else { return }
                 let interval = self.builder?.elapsedTime ?? 0
-                self.elapsedSeconds = Int(interval)
+                self.elapsedSeconds = Int(max(0, interval - self.elapsedOffset))
             }
             RunLoop.main.add(timer, forMode: .common)
             self.elapsedTimer = timer
@@ -470,15 +662,73 @@ final class WorkoutManager: NSObject, ObservableObject {
         WCSession.default.activate()
     }
 
+    // Returns the local reachability snapshot the probe went out with, or nil when the
+    // guards rejected it and nothing was sent.
+    @discardableResult
+    private func probePhoneConnection(trigger: String) -> Bool? {
+        let session = WCSession.default
+        guard isForeground, self.session == nil, session.activationState == .activated,
+              session.isCompanionAppInstalled else { return nil }
+
+        let probeId = UUID().uuidString
+        let sentAt = ProcessInfo.processInfo.systemUptime
+        let reachable = session.isReachable
+        wcLog("[WC-Watch] connection probe sent id=\(probeId) reachable=\(reachable) trigger=\(trigger)")
+        // Record the delivery result even when the local reachability snapshot is false.
+        session.sendMessage(["connectionProbe": probeId], replyHandler: { reply in
+            guard reply["connectionProbe"] as? String == probeId,
+                  let phoneReachable = reply["reachable"] as? Bool else {
+                wcLog("[WC-Watch] connection probe unexpected reply id=\(probeId)")
+                return
+            }
+            let elapsedMs = Int((ProcessInfo.processInfo.systemUptime - sentAt) * 1000)
+            wcLog("[WC-Watch] connection probe reply id=\(probeId) phoneReachable=\(phoneReachable) elapsedMs=\(elapsedMs)")
+        }, errorHandler: { error in
+            wcLog("[WC-Watch] connection probe failed id=\(probeId) error=\(error.localizedDescription)")
+        })
+        probeRetry.recordSend(reachable: reachable)
+        return reachable
+    }
+
     // Forwards the Watch app's foreground/background lifecycle to the iPhone for
     // observability — an event-driven "is the Watch app running" signal that, unlike
     // `isReachable`, does not flap when the screen merely dims. Best-effort live send;
     // the transition is captured in the Watch's wc.log regardless of reachability.
     func reportAppState(_ state: String) {
-        wcLog("[WC-Watch] appState -> \(state)")
         let session = WCSession.default
-        guard session.activationState == .activated, session.isReachable else { return }
-        session.sendMessage(["watchAppState": state, "sentAtMs": Date().timeIntervalSince1970 * 1000], replyHandler: nil)
+        wcLog("[WC-Watch] appState -> \(state) WC=\(session.activationState.rawValue) reachable=\(session.isReachable)")
+        isForeground = state == "active"
+        expireProvisionalRide()
+        if isForeground {
+            probeRetry.activate()
+            refreshHealthAccess()
+            probePhoneConnection(trigger: "app-active")
+        } else {
+            probeRetry.deactivate()
+        }
+        sendToPhone(["watchAppState": state, "sentAtMs": Date().timeIntervalSince1970 * 1000], .live)
+    }
+
+    // The one place that maps a delivery class onto WatchConnectivity transports.
+    @discardableResult
+    private func sendToPhone(_ payload: [String: Any], _ delivery: PhoneDelivery) -> PhoneSendOutcome {
+        let session = WCSession.default
+        guard session.activationState == .activated else { return .notActivated }
+        let reachable = session.isReachable
+        if reachable { session.sendMessage(payload, replyHandler: nil) }
+        switch delivery {
+        case .live:
+            break
+        case .liveAndLatest:
+            do {
+                try session.updateApplicationContext(payload)
+            } catch {
+                wcLog("[WC-Watch] updateApplicationContext FAILED keys=\(Array(payload.keys)): \(error.localizedDescription)")
+            }
+        case .liveOrQueued:
+            if !reachable { session.transferUserInfo(payload) }
+        }
+        return reachable ? .sentLive : .notLive
     }
 
     // Forwards a wrist-initiated ride control (Pause / Resume / End) to the iPhone, which
@@ -488,43 +738,51 @@ final class WorkoutManager: NSObject, ObservableObject {
     // HKWorkoutSession here; the iPhone's resulting pause/stop command does that.
     func requestControl(_ action: WatchControlAction) {
         wcLog("[WC-Watch] requestControl action=\(action.rawValue)")
-        let session = WCSession.default
-        guard session.activationState == .activated else {
-            wcLog("[WC-Watch] requestControl dropped: WC not activated")
-            return
+        guard let attemptId = admission.attemptId, admission.rideId != nil else { return }
+        if action == .end {
+            DispatchQueue.main.asyncAfter(deadline: .now() + WatchRideTiming.stopFallbackSeconds) { [weak self] in
+                guard let self, self.admission.attemptId == attemptId, !self.endIssued else { return }
+                self.canStopWatchMeasuring = true
+            }
         }
         let payload: [String: Any] = [
             WatchControlPayload.key: action.rawValue,
             "sentAtMs": Date().timeIntervalSince1970 * 1000,
+            "attemptId": attemptId,
         ]
-        if session.isReachable {
-            session.sendMessage(payload, replyHandler: nil)
-        } else {
-            wcLog("[WC-Watch] requestControl: unreachable — queuing via transferUserInfo")
-            session.transferUserInfo(payload)
+        switch sendToPhone(payload, .liveOrQueued) {
+        case .notActivated:
+            wcLog("[WC-Watch] requestControl dropped: WC not activated")
+            return
+        case .notLive:
+            wcLog("[WC-Watch] requestControl: unreachable, queued via transferUserInfo")
+            if action == .end { canStopWatchMeasuring = true }
+        case .sentLive:
+            break
         }
         // Immediate tactile confirmation that the tap registered — the iPhone round-trip
         // (which actually pauses/ends the session) lands a beat later with its own haptic.
         WKInterfaceDevice.current().play(.click)
     }
 
+    func stopWatchMeasuring() {
+        guard canStopWatchMeasuring else { return }
+        applyCommand(.stop, sentAtMs: nil)
+    }
+
     private func sendHrToPhone(_ bpm: Int) {
+        guard let attemptId = admission.attemptId, admission.rideId != nil else { return }
         var payload: [String: Any] = [
             "hr": bpm,
             "sentAtMs": Date().timeIntervalSince1970 * 1000,
+            "attemptId": attemptId,
         ]
         if let kcal = latestActiveKcal {
             payload["activeKcal"] = kcal
         }
-        let session = WCSession.default
-        guard session.activationState == .activated else {
+        guard sendToPhone(payload, .liveAndLatest) != .notActivated else {
             wcLog("[WC-Watch] sendHrToPhone dropped: WC not activated")
             return
-        }
-
-        if session.isReachable {
-            wcLog("[WC-Watch] sendHrToPhone: sendMessage hr=\(bpm)")
-            session.sendMessage(payload, replyHandler: nil)
         }
 
         // T5 mirrored-session leg: the only channel that keeps delivering while the Watch
@@ -545,40 +803,20 @@ final class WorkoutManager: NSObject, ObservableObject {
         } else {
             wcLog("[WC-Watch] sendHrToPhone: missing workout session for mirrored payload")
         }
-
-        do {
-            try session.updateApplicationContext(payload)
-        } catch {
-            wcLog("[WC-Watch] sendHrToPhone: updateApplicationContext FAILED: \(error.localizedDescription)")
-        }
     }
 
-    private func publishSessionState(_ state: String) {
+    private func publishSessionState(_ state: String, reason: String? = nil) {
         wcLog("[WC-Watch] publishSessionState state=\(state)")
-        let payload: [String: Any] = [
+        var payload: [String: Any] = [
             "sessionState": state,
             "sentAtMs": Date().timeIntervalSince1970 * 1000,
         ]
-        let session = WCSession.default
-        wcLog("[WC-Watch] publishSessionState WC state=\(session.activationState.rawValue) reachable=\(session.isReachable)")
-
-        if session.activationState == .activated, session.isReachable {
-            wcLog("[WC-Watch] publishSessionState: sendMessage state=\(state)")
-            session.sendMessage(payload, replyHandler: nil)
-        }
-
-        guard session.activationState == .activated else {
-            wcLog("[WC-Watch] publishSessionState: WC not activated, queueing")
-            pendingSessionStatePayload = payload
-            return
-        }
-
-        do {
-            try session.updateApplicationContext(payload)
-            wcLog("[WC-Watch] publishSessionState: updateApplicationContext ok state=\(state)")
-        } catch {
-            wcLog("[WC-Watch] publishSessionState: updateApplicationContext FAILED: \(error.localizedDescription)")
-        }
+        if let attemptId = admission.attemptId { payload["attemptId"] = attemptId }
+        if let reason { payload["reason"] = reason }
+        let outcome = sendToPhone(payload, .liveAndLatest)
+        wcLog("[WC-Watch] publishSessionState state=\(state) outcome=\(outcome)")
+        // Held until activation completes; the activation callback flushes it.
+        if outcome == .notActivated { pendingSessionStatePayload = payload }
     }
 
     // ── Display state + haptics ────────────────────────────────────────────────
@@ -642,7 +880,7 @@ extension WorkoutManager: HKWorkoutSessionDelegate {
             // so the next correction can be issued.
             self.transitionInFlight = false
             if toState == .running {
-                self.transition(to: .inProgress)
+                if self.admission.rideId != nil { self.transition(to: .inProgress) }
                 self.publishSessionState(WatchSessionStatePayload.started)
             } else if toState == .paused {
                 // iPhone initiated the pause (it sent the command), so we don't echo a
@@ -672,7 +910,8 @@ extension WorkoutManager: HKWorkoutSessionDelegate {
                 return
             }
             self.transition(to: .idle)
-            self.publishSessionState(WatchSessionStatePayload.failed)
+            let reason = (error as? HKError)?.code == .errorAnotherWorkoutSessionStarted ? "workout-interrupted" : nil
+            self.publishSessionState(WatchSessionStatePayload.failed, reason: reason)
             self.teardownSession()
         }
     }
@@ -688,26 +927,38 @@ extension WorkoutManager: WCSessionDelegate {
         // Delivered off the main actor; hop on before reading/clearing
         // pendingSessionStatePayload.
         DispatchQueue.main.async {
-            guard activationOK, let payload = self.pendingSessionStatePayload else { return }
+            guard activationOK else { return }
+            self.probePhoneConnection(trigger: "wc-activated")
+            guard let payload = self.pendingSessionStatePayload else { return }
             self.pendingSessionStatePayload = nil
 
-            let session = WCSession.default
             wcLog("[WC-Watch] flushing pending session state payload")
-            if session.isReachable {
-                session.sendMessage(payload, replyHandler: nil)
-            }
+            self.sendToPhone(payload, .liveAndLatest)
+        }
+    }
 
-            do {
-                try session.updateApplicationContext(payload)
-            } catch {
-                wcLog("[WC-Watch] flush pending FAILED: \(error.localizedDescription)")
-            }
+    func sessionReachabilityDidChange(_ session: WCSession) {
+        let reachable = session.isReachable
+        wcLog("[WC-Watch] sessionReachabilityDidChange reachable=\(reachable)")
+        // Delivered off the main actor; the retry budget and session state live on it.
+        DispatchQueue.main.async {
+            guard self.probeRetry.shouldRetry(reachable: reachable),
+                  self.probePhoneConnection(trigger: "reachability-retry") != nil else { return }
+            // Spend the retry even if reachability flapped back to false by send time.
+            self.probeRetry.deactivate()
         }
     }
 
     func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
         wcLog("[WC-Watch] didReceiveMessage keys=\(Array(message.keys))")
         handleCommand(in: message, source: "message")
+    }
+
+    func session(_ session: WCSession, didReceiveMessage message: [String: Any],
+                 replyHandler: @escaping ([String: Any]) -> Void) {
+        DispatchQueue.main.async {
+            self.handleRideRequest(message, reply: replyHandler)
+        }
     }
 
     // iPhone queues `stop` via transferUserInfo when the Watch is unreachable at
@@ -730,8 +981,13 @@ extension WorkoutManager: WCSessionDelegate {
         // main actor before driving the session (start/stop/pause/resume touch
         // session + builder).
         DispatchQueue.main.async {
-            self.applyCommand(command, sentAtMs: sentAtMs,
-                              configuration: command == .start ? Self.cyclingConfiguration() : nil)
+            guard command != .start else { self.reportLegacyStart(); return }
+            guard let attemptId = payload["attemptId"] as? String else { return }
+            self.expireProvisionalRide()
+            if command == .stop { self.admission.cancelGrant(attemptId) }
+            guard self.admission.attemptId == attemptId else { return }
+            guard command == .stop || self.admission.rideId != nil else { return }
+            self.applyCommand(command, sentAtMs: sentAtMs)
         }
     }
 
@@ -769,18 +1025,46 @@ extension WorkoutManager: HKLiveWorkoutBuilderDelegate {
 
         guard collectedTypes.contains(hrType),
               let stats = workoutBuilder.statistics(for: hrType),
-              let quantity = stats.mostRecentQuantity() else {
+              let quantity = stats.mostRecentQuantity(),
+              let measuredAt = stats.mostRecentQuantityDateInterval()?.end else {
             // Energy can land without HR; still record the latest cumulative value.
             if let kcal {
-                DispatchQueue.main.async { self.latestActiveKcal = kcal }
+                DispatchQueue.main.async {
+                    guard self.builder === workoutBuilder else { return }
+                    self.latestActiveKcal = kcal
+                }
             }
             return
         }
-        let bpm = Int(quantity.doubleValue(for: HKUnit(from: "count/min")))
+        let value = quantity.doubleValue(for: HKUnit(from: "count/min"))
+        guard value.isFinite, value >= 1, value < Double(Int.max) else {
+            wcLog("[WC-Watch] HR sample dropped: invalid value")
+            return
+        }
+        let bpm = Int(value)
         DispatchQueue.main.async {
+            guard self.builder === workoutBuilder else { return }
+            guard let collectionStartedAt = self.collectionStartedAt, measuredAt >= collectionStartedAt else {
+                wcLog("[WC-Watch] HR sample dropped: measured before collection started")
+                return
+            }
+            self.expireProvisionalRide()
+            guard !self.endIssued else { return }
             if let kcal { self.latestActiveKcal = kcal }
+            if self.lastMeasuredHrAt == nil {
+                wcLog("[WC-Watch] first HR sample of the session bpm=\(bpm)")
+            }
             self.heartRate = bpm
+            self.lastMeasuredHrAt = measuredAt
             self.lastHrAt = Date()
+            // Before the phone commits, a fresh sample is announced as start proof only.
+            if self.admission.rideId == nil, let attemptId = self.admission.attemptId {
+                if self.isCollectingFreshHeartRate {
+                    let outcome = self.sendToPhone(["rideProof": attemptId], .live)
+                    wcLog("[WC-Watch] rideProof attempt=\(attemptId) outcome=\(outcome)")
+                }
+                return
+            }
             let now = Date().timeIntervalSinceReferenceDate
             if now - self.lastHrSendAt >= self.hrSendIntervalSeconds {
                 self.lastHrSendAt = now

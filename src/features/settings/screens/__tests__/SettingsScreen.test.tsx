@@ -474,8 +474,8 @@ describe('SettingsScreen', () => {
     });
 
     it.each([
-      ['watch', 'connected', 'Selected', 'Ready'],
-      ['bluetooth', 'connected', 'Not selected', 'Ready'],
+      ['watch', 'connected', 'Selected', 'Check Watch'],
+      ['bluetooth', 'connected', 'Not selected', 'Check Watch'],
       ['watch', 'unavailable', 'Selected', 'Unavailable'],
       ['bluetooth', 'unavailable', 'Not selected', 'Unavailable'],
     ] as const)(

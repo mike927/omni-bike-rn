@@ -127,6 +127,7 @@ export const noirGradient = {
 export const noirPillTones = {
   good: { bg: 'rgba(16, 181, 164, 0.12)', fg: '#4fd8c8', dot: '#10b5a4' },
   working: { bg: 'rgba(245, 165, 36, 0.12)', fg: '#f7c065', dot: '#f5a524' },
+  action: { bg: 'rgba(245, 165, 36, 0.12)', fg: '#f7c065', dot: '#f5a524' },
   attention: { bg: 'rgba(239, 75, 92, 0.14)', fg: '#f4818d', dot: '#ef4b5c' },
   inactive: { bg: 'rgba(255, 255, 255, 0.04)', fg: '#828b9c', dot: '#4a5260' },
 } as const;

@@ -34,6 +34,17 @@ struct WatchLifecycleTests {
         aStaleStampedCommandNeverLowersTheOrderingMark()
         withoutASessionThereIsNothingToReconcile()
         aRideCancelledDuringStartUpIsEndedNotLeaked()
+        aCancelledPreflightCannotStart()
+        aDuplicateStartDoesNotExtendTheProvisionalLease()
+        aLiveAnnouncementCannotReactivateAnExpiredAttempt()
+        anUnreachableProbeGetsOneRetryPerActivation()
+        aRetryIsNotSpentWhenNoProbeWasSent()
+        aReachableProbeNeedsNoRetry()
+        healthAccessIsClassifiedFromHealthKitState()
+        setupProgressNeverOverwritesTheHealthResult()
+        aLegacyStartNoticeLastsUntilTheNextHealthResult()
+        aCheckGivesTheSameAnswerBeforeAndAfterTheHealthRead()
+        aStartIsBlockedByTheSameConditionsAsBefore()
 
         if failures.isEmpty {
             print("WatchLifecycle: all checks passed")
@@ -47,6 +58,134 @@ struct WatchLifecycleTests {
     }
 
     // MARK: - Checks
+
+    private static func aCancelledPreflightCannotStart() {
+        var admission = WatchRideAdmission()
+        admission.offer("first", now: 0)
+        admission.cancelGrant("first")
+        expect(admission.start("first", now: 1), false, "cancelled grant cannot admit a start")
+        admission.offer("second", now: 1)
+        expect(admission.start("second", now: 6), false, "grant expires at its deadline")
+    }
+
+    private static func aDuplicateStartDoesNotExtendTheProvisionalLease() {
+        var admission = WatchRideAdmission()
+        admission.offer("current", now: 0)
+        expect(admission.start("current", now: 0), true, "fresh grant admits the attempt")
+        expect(admission.start("current", now: 29), true, "duplicate start joins its own pending session")
+        expect(admission.hasExpired(now: 30), true, "duplicate start cannot extend the lease")
+    }
+
+    private static func aLiveAnnouncementCannotReactivateAnExpiredAttempt() {
+        var admission = WatchRideAdmission()
+        admission.offer("first", now: 0)
+        _ = admission.start("first", now: 0)
+        expect(admission.activate("first", ride: "ride", now: 30), false, "expired announcement is rejected")
+        admission.finish()
+        admission.offer("second", now: 30)
+        _ = admission.start("second", now: 30)
+        expect(admission.activate("second", ride: "ride", now: 31), true, "current announcement lifts the lease")
+        expect(admission.activate("first", ride: "ride", now: 33), false, "old ID does not bind to a newer session")
+    }
+
+    private static func anUnreachableProbeGetsOneRetryPerActivation() {
+        var retry = WatchProbeRetry()
+        retry.activate()
+        retry.recordSend(reachable: false)
+        expect(retry.shouldRetry(reachable: false), false, "no retry while still unreachable")
+        expect(retry.shouldRetry(reachable: true), true, "first reachable change retries")
+        retry.recordSend(reachable: true)
+        expect(retry.shouldRetry(reachable: true), false, "only one retry per activation")
+        retry.deactivate()
+        retry.activate()
+        retry.recordSend(reachable: false)
+        expect(retry.shouldRetry(reachable: true), true, "a new activation re-arms the retry")
+        retry.deactivate()
+        expect(retry.shouldRetry(reachable: true), false, "no retry after leaving active")
+    }
+
+    private static func aRetryIsNotSpentWhenNoProbeWasSent() {
+        var retry = WatchProbeRetry()
+        retry.activate()
+        expect(retry.shouldRetry(reachable: true), true, "an activation with no sent probe can retry")
+        expect(retry.shouldRetry(reachable: true), true, "asking does not spend the retry")
+    }
+
+    private static func aReachableProbeNeedsNoRetry() {
+        var retry = WatchProbeRetry()
+        retry.activate()
+        retry.recordSend(reachable: true)
+        expect(retry.shouldRetry(reachable: true), false, "a probe sent while reachable needs no retry")
+    }
+
+    private static func healthAccessIsClassifiedFromHealthKitState() {
+        func classify(_ request: WatchHealthAccess.RequestStatus, _ write: WatchHealthAccess.WorkoutWrite,
+                      failed: Bool = false) -> WatchHealthAccess {
+            WatchHealthAccess.classify(request: request, failed: failed, workoutWrite: write)
+        }
+        expect(classify(.unnecessary, .authorized, failed: true), .unknown, "a failed status read")
+        expect(classify(.unknown, .authorized), .unknown, "an unknown request status")
+        expect(classify(.shouldRequest, .authorized), .permissions, "a requestable type needs setup")
+        expect(classify(.unnecessary, .denied), .workoutDenied, "denied workout write")
+        expect(classify(.unnecessary, .authorized), .ready, "resolved and authorized")
+        expect(classify(.unnecessary, .notDetermined), .unknown, "resolved but undetermined write")
+        expect(WatchHealthAccess.checking.status, nil, "a check in progress reports nothing")
+        expect(WatchHealthAccess.workoutDenied.status, .workoutDenied, "wire value for denied write")
+    }
+
+    private static func setupProgressNeverOverwritesTheHealthResult() {
+        var access = WatchAccessState()
+        expect(access.status, nil, "nothing to report before the first check")
+        access.record(.permissions)
+        expect(access.canRequest, true, "a requestable type can be set up")
+        access.beginRequest()
+        expect(access.status, .settingUp, "the request shows its progress")
+        expect(access.canRequest, false, "the request is single-flight")
+        access.requestIsSlow()
+        expect(access.status, .setupPending, "a slow request asks the rider to return")
+        expect(access.health, .permissions, "progress leaves the Health result intact")
+        access.endRequest()
+        expect(access.status, nil, "the pre-request result is not shown after the rider answers")
+        access.requestIsSlow()
+        expect(access.status, nil, "a late slow-request timer changes nothing")
+        access.record(.ready)
+        expect(access.status, .ready, "the follow-up read reports the new result")
+    }
+
+    private static func aLegacyStartNoticeLastsUntilTheNextHealthResult() {
+        var access = WatchAccessState()
+        access.record(.ready)
+        access.noteLegacyPhone()
+        expect(access.status, .unsupported, "a legacy start shows the update notice")
+        access.record(.ready)
+        expect(access.status, .ready, "the next Health result replaces the notice")
+    }
+
+    private static func aCheckGivesTheSameAnswerBeforeAndAfterTheHealthRead() {
+        func check(foreground: Bool = true, session: Bool = false, recovering: Bool = false,
+                   requesting: Bool = false) -> WatchRideStatus? {
+            WatchRideConditions(foreground: foreground, hasSession: session, recovering: recovering,
+                                requestingAccess: requesting).checkBlocker
+        }
+        expect(check(), nil, "an idle foreground Watch answers with its Health result")
+        expect(check(session: true), .busy, "an open session is reported as busy")
+        expect(check(recovering: true), .busy, "session recovery is reported as busy")
+        expect(check(foreground: false), .unreachable, "a background Watch cannot be checked")
+        expect(check(requesting: true), .settingUp, "a pending Health request is reported")
+    }
+
+    private static func aStartIsBlockedByTheSameConditionsAsBefore() {
+        func start(foreground: Bool = true, session: Bool = false, recovering: Bool = false,
+                   requesting: Bool = false) -> WatchRideStatus? {
+            WatchRideConditions(foreground: foreground, hasSession: session, recovering: recovering,
+                                requestingAccess: requesting).startBlocker
+        }
+        expect(start(), nil, "an idle foreground Watch can start")
+        expect(start(foreground: false), .unreachable, "a background Watch cannot start")
+        expect(start(session: true), .unreachable, "an open session blocks a new start")
+        expect(start(recovering: true), .unreachable, "session recovery blocks a start")
+        expect(start(requesting: true), .settingUp, "a pending Health request blocks a start")
+    }
 
     /// Ticket sequence 1. Pause starts a HealthKit transition; Resume arrives before the
     /// paused callback. The interlock must still swallow the immediate second transition,

@@ -29,6 +29,7 @@ export interface BikeMetrics {
   energyPerHourKcal?: number; // FTMS energy rate per hour
   energyPerMinuteKcal?: number; // FTMS energy rate per minute
   status?: BikeStatus; // Machine status events
+  statusEventSequence?: number;
 }
 
 /**

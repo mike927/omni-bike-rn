@@ -175,7 +175,8 @@ Standard Bluetooth HR sensors are expected to work via the BLE HR flow before th
 - [x] Real-time HR streaming via WatchConnectivity
 - [x] HR source priority logic (Watch > BLE HR monitor > Bike pulse)
 - [ ] Background recording with BLE + Watch
-- [~] Just-in-time permission UX for watch / health integrations
+- [~] Just-in-time permission UX for watch / health integrations. [Apple Watch pre-ride readiness spec](docs/apple-watch/pre-ride-readiness-spec.md).
+- [ ] Remove the diagnostic Watch → iPhone connection probe (`probePhoneConnection`, `WatchProbeRetry`, the iPhone's `connectionProbe` reply) once the physical-pair evidence has decided the start protocol.
 - [x] Minimal UI elements needed for watch status and source visibility
 
 ## Phase 9 — Calorie Accuracy & User Profile

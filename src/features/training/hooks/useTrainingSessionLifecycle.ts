@@ -1,19 +1,24 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
+import { AppState } from 'react-native';
 
+import { BIKE_SIGNAL_STALE_TIMEOUT_MS } from '../../../services/ble/BikeAdapter';
 import { useDeviceConnectionStore } from '../../../store/deviceConnectionStore';
 import { useTrainingSessionStore } from '../../../store/trainingSessionStore';
 import { TrainingPhase } from '../../../types/training';
 import {
   freezeActiveSession,
+  cancelWatchStart,
   isDisconnectPauseSuppressed,
+  onTrainerConnectionChanged,
   stopSessionEngine,
   syncSessionEngineToPhase,
   syncSessionFromBikeStatus,
 } from '../sessionController';
 import { handleUnexpectedBikeDisconnect } from './useDeviceConnection';
 import { useWatchRideRemote } from './useWatchRideRemote';
-
-const BIKE_SIGNAL_STALE_TIMEOUT_MS = 5000;
+import { useHrSourceStore } from '../../../store/hrSourceStore';
+import { getEffectivePrimary } from '../../../services/hr/useEffectiveHrSource';
+import { finishWatchRideLink } from '../../../services/watch/watchRideStart';
 
 /**
  * Root-only hook that owns the training session lifecycle.
@@ -35,7 +40,7 @@ export function useTrainingSessionLifecycle(): void {
   const elapsedSeconds = useTrainingSessionStore((s) => s.elapsedSeconds);
   const bikeAdapter = useDeviceConnectionStore((s) => s.bikeAdapter);
   const lastBikeSignalAtMs = useDeviceConnectionStore((s) => s.lastBikeSignalAtMs);
-  const latestBikeStatus = useDeviceConnectionStore((s) => s.latestBikeMetrics?.status);
+  const activeSinceMs = useRef(0);
 
   // ── The wrist remote ──────────────────────────────────
   // Owned here, not by the Training dashboard: a ride (and the Watch workout
@@ -44,6 +49,7 @@ export function useTrainingSessionLifecycle(): void {
 
   // ── The one recording clock ───────────────────────────
   useEffect(() => {
+    if (phase === TrainingPhase.Active) activeSinceMs.current = Date.now();
     syncSessionEngineToPhase(phase);
   }, [phase]);
 
@@ -58,11 +64,32 @@ export function useTrainingSessionLifecycle(): void {
 
   // ── Sync from bike to app ─────────────────────────────
   useEffect(() => {
-    if (!latestBikeStatus) {
-      return;
-    }
-    syncSessionFromBikeStatus(latestBikeStatus);
-  }, [latestBikeStatus]);
+    const applyStatus = useDeviceConnectionStore.subscribe((devices, previous) => {
+      if (devices.bikeAdapter !== previous.bikeAdapter) onTrainerConnectionChanged();
+      const { latestBikeMetrics } = devices;
+      if (
+        latestBikeMetrics?.status &&
+        (latestBikeMetrics.status !== previous.latestBikeMetrics?.status ||
+          latestBikeMetrics.statusEventSequence !== previous.latestBikeMetrics?.statusEventSequence)
+      ) {
+        syncSessionFromBikeStatus(latestBikeMetrics.status);
+      }
+    });
+    const appState = AppState.addEventListener('change', (state) => {
+      if (state === 'background') cancelWatchStart();
+    });
+    const source = useHrSourceStore.subscribe((state, previous) => {
+      if (previous.hydrated && state.primary !== previous.primary) {
+        cancelWatchStart();
+        if (getEffectivePrimary() !== 'watch') finishWatchRideLink();
+      }
+    });
+    return () => {
+      applyStatus();
+      appState.remove();
+      source();
+    };
+  }, []);
 
   useEffect(() => {
     if (phase !== TrainingPhase.Active) {
@@ -86,7 +113,9 @@ export function useTrainingSessionLifecycle(): void {
       return;
     }
 
-    if (Date.now() - lastBikeSignalAtMs < BIKE_SIGNAL_STALE_TIMEOUT_MS) {
+    // The trainer may send its next packet only after FTMS Start or Resume.
+    // Time spent waiting for Watch before entering Active cannot trip the watchdog.
+    if (Date.now() - Math.max(activeSinceMs.current, lastBikeSignalAtMs) < BIKE_SIGNAL_STALE_TIMEOUT_MS) {
       return;
     }
 
