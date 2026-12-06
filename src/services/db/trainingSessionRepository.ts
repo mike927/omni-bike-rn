@@ -368,6 +368,14 @@ export function updateSessionStatus(input: UpdateSessionStatusInput): void {
   });
 }
 
+export function markSessionWithoutHeartRate(sessionId: string, updatedAtMs: number): void {
+  getSQLiteDatabase().runSync(
+    'UPDATE training_sessions SET without_heart_rate = 1, updated_at_ms = ? WHERE id = ?',
+    updatedAtMs,
+    sessionId,
+  );
+}
+
 export function finalizeSession(input: FinalizeSessionInput): void {
   const database = getSQLiteDatabase();
   database.runSync(

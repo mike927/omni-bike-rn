@@ -5,6 +5,7 @@ import {
   createDraftSession,
   discardDraftSession,
   finalizeSession,
+  markSessionWithoutHeartRate,
   updateSessionStatus,
 } from '../../../services/db/trainingSessionRepository';
 import { useSavedGearStore } from '../../../store/savedGearStore';
@@ -354,12 +355,21 @@ export function useTrainingSessionPersistence(isEnabled = true): void {
         return;
       }
 
-      if (state.phase === TrainingPhase.Active && state.elapsedSeconds > previousState.elapsedSeconds) {
-        const sessionId = activeSessionIdRef.current;
-        if (!sessionId) {
-          return;
-        }
+      const sessionId = activeSessionIdRef.current;
+      if (!sessionId) {
+        return;
+      }
 
+      if (state.phase === previousState.phase && state.withoutHeartRate && !previousState.withoutHeartRate) {
+        const updatedAtMs = Date.now();
+        enqueueWrite(() => {
+          if (persistedSessionIdRef.current === sessionId) {
+            markSessionWithoutHeartRate(sessionId, updatedAtMs);
+          }
+        });
+      }
+
+      if (state.phase === TrainingPhase.Active && state.elapsedSeconds > previousState.elapsedSeconds) {
         const recordedAtMs = Date.now();
         const sequence = nextSampleSequenceRef.current;
         nextSampleSequenceRef.current += 1;
@@ -393,11 +403,6 @@ export function useTrainingSessionPersistence(isEnabled = true): void {
       }
 
       if (state.phase === previousState.phase) {
-        return;
-      }
-
-      const sessionId = activeSessionIdRef.current;
-      if (!sessionId) {
         return;
       }
 

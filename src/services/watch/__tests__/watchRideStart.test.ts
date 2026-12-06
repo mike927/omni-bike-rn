@@ -1,5 +1,5 @@
 import { WatchConnectivity, type WatchRideReply } from 'watch-connectivity';
-import { prepareWatchRide, waitForWatchRideOnReconnect } from '../watchRideStart';
+import { announceWatchRide, prepareWatchRide, waitForWatchRideOnReconnect } from '../watchRideStart';
 
 jest.mock('watch-connectivity', () => ({
   WatchConnectivity: {
@@ -141,4 +141,26 @@ it('lets the rider reconnect an existing session after the Watch becomes reachab
 
   await expect(outcome).resolves.toEqual(existingSession);
   expect(reportProgress).toHaveBeenLastCalledWith('checking');
+});
+
+it('announces the current recorded duration on each retry, excluding time spent paused', async () => {
+  const request = jest.mocked(WatchConnectivity.requestRide);
+  request
+    .mockResolvedValueOnce({ status: 'unreachable' })
+    .mockResolvedValueOnce({ status: 'unreachable' })
+    .mockResolvedValueOnce({ status: 'active', attemptId: 'running', rideId: 'ride' });
+  let elapsedSeconds = 12;
+  const prepared = { attemptId: 'running', bpm: 132, handoffDeadline: 5_000, commitDeadline: 3_000 };
+  const handoff = announceWatchRide(prepared, 'ride', () => elapsedSeconds);
+
+  await jest.advanceTimersByTimeAsync(250);
+  elapsedSeconds = 13;
+  await jest.advanceTimersByTimeAsync(250);
+  await handoff;
+
+  expect(request.mock.calls).toEqual([
+    ['active', 'running', 'ride', 12_000],
+    ['active', 'running', 'ride', 12_000],
+    ['active', 'running', 'ride', 13_000],
+  ]);
 });

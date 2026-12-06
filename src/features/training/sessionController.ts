@@ -491,7 +491,7 @@ function commitWithWatch(pending: PendingWatchStart, prepared: Awaited<ReturnTyp
   void announceWatchRide(
     prepared,
     getActiveSessionId() ?? pending.id,
-    useTrainingSessionStore.getState().elapsedSeconds,
+    () => useTrainingSessionStore.getState().elapsedSeconds,
   );
 }
 

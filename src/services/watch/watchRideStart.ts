@@ -283,10 +283,9 @@ export function reportWatchRideLoss(attemptId: string, reason?: 'workout-interru
 export async function announceWatchRide(
   prepared: PreparedWatchRide,
   rideId: string,
-  elapsedSeconds: number,
+  getElapsedSeconds: () => number,
 ): Promise<void> {
   const { attemptId, handoffDeadline } = prepared;
-  const announcedAt = performance.now();
   const link: WatchRideLink = { attemptId, rideId, status: 'confirming' };
   useWatchRideLink.setState({ link });
   const isCurrent = () => {
@@ -295,13 +294,9 @@ export async function announceWatchRide(
   };
   while (isCurrent() && performance.now() < handoffDeadline) {
     try {
+      const elapsedMs = getElapsedSeconds() * 1000;
       const reply = await bounded(
-        WatchConnectivity.requestRide(
-          'active',
-          attemptId,
-          rideId,
-          elapsedSeconds * 1000 + performance.now() - announcedAt,
-        ),
+        WatchConnectivity.requestRide('active', attemptId, rideId, elapsedMs),
         Math.min(handoffDeadline - performance.now(), REQUEST_TIMEOUT_MS),
         'unconfirmed',
       );
