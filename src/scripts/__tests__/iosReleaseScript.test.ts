@@ -42,6 +42,9 @@ function runReleaseScript(
     buildOnly?: boolean;
     installAfterBuild?: 'current' | 'stale' | 'tampered' | 'partial';
     readinessFailures?: number;
+    profileExpires?: string;
+    profileDevices?: string[];
+    missingUdid?: boolean;
   } = {},
 ): {
   derivedDataPath: string;
@@ -95,6 +98,7 @@ function runReleaseScript(
     'watch-log.mjs',
     'watch-build.mjs',
     'apple-device.mjs',
+    'provisioning.mjs',
   ]) {
     copyFileSync(path.join(projectRoot, 'scripts', script), path.join(fixtureRoot, 'scripts', script));
   }
@@ -104,6 +108,14 @@ const fs = require('node:fs');
 const path = require('node:path');
 const command = path.basename(process.argv[1]);
 const args = process.argv.slice(2);
+if (command === 'security' && args[0] === 'cms') {
+  const devices = process.env.OMNI_RELEASE_TEST_PROFILE_DEVICES.split(',')
+    .map((udid) => '<string>' + udid + '</string>').join('');
+  process.stdout.write('<plist><dict><key>ExpirationDate</key><date>' + process.env.OMNI_RELEASE_TEST_PROFILE_EXPIRES +
+    '</date><key>Name</key><string>Test Profile</string><key>ProvisionedDevices</key><array>' + devices +
+    '</array></dict></plist>');
+  process.exit(0);
+}
 if (command === 'security') {
   process.stdout.write(process.env.OMNI_RELEASE_TEST_IDENTITIES + ' valid identities found');
   process.exit(0);
@@ -133,7 +145,12 @@ if (command === 'xcrun' && args.includes('info')) {
   const deviceInfo = args.includes('lockState')
     ? {passcodeRequired: problem === 'locked', unlockedSinceBoot: true}
     : {properties: {
-        hardware: {reality: problem === 'simulator' ? 'simulated' : 'physical'},
+        hardware: {
+          reality: problem === 'simulator' ? 'simulated' : 'physical',
+          udid: process.env.OMNI_RELEASE_TEST_NO_UDID === '1'
+            ? undefined
+            : device === 'TEST-WATCH' ? 'TEST-WATCH-UDID' : 'TEST-IPHONE-UDID',
+        },
         state: {developerModeStatus: problem === 'developer-mode' ? {disabled: {}} : {enabled: {mode: 1}}},
         connection: {pairingState: problem === 'unpaired' ? 'unpaired' : 'paired'},
       }};
@@ -200,6 +217,11 @@ if (command === 'xcrun' &&
             options.availableSchemes ?? ['omnibikern', 'OmniBikeWatch Watch App'],
           ),
           OMNI_RELEASE_TEST_IDENTITIES: String(options.signingIdentities ?? 1),
+          OMNI_RELEASE_TEST_NO_UDID: options.missingUdid ? '1' : '0',
+          OMNI_RELEASE_TEST_PROFILE_EXPIRES: options.profileExpires ?? '2099-01-01T00:00:00Z',
+          OMNI_RELEASE_TEST_PROFILE_DEVICES: (options.profileDevices ?? ['TEST-IPHONE-UDID', 'TEST-WATCH-UDID']).join(
+            ',',
+          ),
           OMNI_RELEASE_TEST_DEVICE_PROBLEM: options.deviceProblem ?? '',
           OMNI_RELEASE_TEST_READINESS_LOG: readinessAttemptLog,
           OMNI_RELEASE_TEST_READINESS_FAILURES: String(options.readinessFailures ?? 0),
@@ -378,6 +400,50 @@ describe('iOS standalone release scripts', () => {
       installInvocation('TEST-IPHONE', '/Release-iphoneos/omnibikern\\.app$'),
       installInvocation('TEST-WATCH', '/Release-iphoneos/omnibikern\\.app/Watch/OmniBikeWatch Watch App\\.app$'),
     ]);
+  });
+
+  test('installs nothing when a saved profile has expired, and names the renewal', () => {
+    const result = runReleaseScript('both', {
+      buildOnly: true,
+      installAfterBuild: 'current',
+      profileExpires: '2020-01-01T00:00:00Z',
+    });
+
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain('expired at 2020-01-01');
+    expect(result.stderr).toContain('Rebuild the Release');
+    expect(result.invocations).toEqual([]);
+  });
+
+  test('installs nothing when a device reports no UDID to check against its profile', () => {
+    const result = runReleaseScript('both', { buildOnly: true, installAfterBuild: 'current', missingUdid: true });
+
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain('devicectl reported no UDID');
+    expect(result.invocations).toEqual([]);
+  });
+
+  test('repeats a near-expiry warning after the closing receipt line', () => {
+    const soon = new Date(Date.now() + 60 * 60 * 1000).toISOString().replace(/\.\d+Z$/, 'Z');
+    const result = runReleaseScript('both', { buildOnly: true, profileExpires: soon });
+
+    expect(result.status).toBe(0);
+    const closing = result.stderr.slice(result.stderr.lastIndexOf('Release evidence:'));
+    expect(closing).toContain(`The phone provisioning profile expires at ${soon.replace('Z', '.000Z')}`);
+  });
+
+  test('installs neither device when the Watch is missing from its profile', () => {
+    const result = runReleaseScript('both', {
+      buildOnly: true,
+      installAfterBuild: 'current',
+      profileDevices: ['TEST-IPHONE-UDID'],
+    });
+
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain('The Watch (TEST-WATCH-UDID) is not in the provisioning profile');
+    expect(result.stderr).toContain('platform=watchOS,id=TEST-WATCH-UDID');
+    expect(result.invocations).toEqual([]);
+    expect(result.receipt?.launches).toEqual({});
   });
 
   test('rejects a saved build after the source changes', () => {
