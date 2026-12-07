@@ -30,7 +30,7 @@ npm run ios:release:phone -- --build-only
 npm run ios:release:phone -- --install-from logs/releases/BUILD_RECEIPT.json
 ```
 
-Immediately before updating either device, the combined run checks every pending device again. If one device updates and the other fails, resume with `--install-from` and the failure receipt printed by that run. It preserves a completed installation when the selected device is the same. Open both apps after the pair is complete to capture fresh startup evidence.
+Immediately before updating either device, the combined run checks every pending device again. It also reads each saved app's embedded provisioning profile and stops before the first install if a profile has expired or does not list its device's UDID; the error names the fix (rebuild, signing in to Xcode first if the build reports No Accounts, or one Xcode build for the missing device to register it). A build or install also warns when a profile expires within a day, since a development app stops launching at expiry, and repeats that warning after the closing receipt line. Personal Team profiles last 7 days. If one device updates and the other fails, resume with `--install-from` and the failure receipt printed by that run. It preserves a completed installation when the selected device is the same. Open both apps after the pair is complete to capture fresh startup evidence.
 
 Keep the build receipt and its artifact directory together until installation and verification are complete. Remove old artifact directories once you no longer need to reinstall those builds. Run `npm run ios:release:check` to check build and device prerequisites without building or installing, or pass `-- --check` to a single-device command.
 

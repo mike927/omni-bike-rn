@@ -19,6 +19,7 @@ import {
 import { captureSource } from './verification.mjs';
 import { embeddedWatchPath } from './watch-build.mjs';
 import { readDeviceInfo, isTransientDeviceTransportError } from './apple-device.mjs';
+import { expiresSoon, provisioningProblem, readEmbeddedProfile } from './provisioning.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -244,6 +245,7 @@ function assertDeviceReady(target, device) {
   if (lockState.passcodeRequired !== false || lockState.unlockedSinceBoot !== true) {
     throw new Error(`Unlock the ${label} with its passcode and keep it awake until installation finishes.`);
   }
+  return details.properties.hardware.udid;
 }
 
 function build(scheme, destination) {
@@ -395,8 +397,38 @@ function loadSavedBuild(filename) {
 }
 
 function checkDevices(devicesToCheck = targets) {
+  const udids = {};
   for (const target of devicesToCheck) {
-    recordStep(`device:${target}`, () => assertDeviceReady(target, receipt.devices[target]));
+    udids[target] = recordStep(`device:${target}`, () => assertDeviceReady(target, receipt.devices[target]));
+  }
+  return udids;
+}
+
+// Each saved app must carry an unexpired profile that lists its device; checked for
+// every pending device before the first install, so a failure never leaves half a pair.
+// A build passes no UDIDs and checks expiry only.
+function checkProvisioning(targetsToCheck, udids = null) {
+  receipt.provisioning ??= {};
+  for (const target of targetsToCheck) {
+    recordStep(`provisioning:${target}`, () => {
+      const udid = udids?.[target];
+      if (udids !== null && !udid) {
+        throw new Error(
+          `devicectl reported no UDID for the ${target} (${receipt.devices[target]}); cannot check its profile.`,
+        );
+      }
+      const profile = readEmbeddedProfile(receipt.artifacts[target]);
+      const now = new Date();
+      receipt.provisioning[target] = { profile: profile.name, expiresAt: profile.expiresAt.toISOString() };
+      const problem = provisioningProblem({ target, profile, now, udid });
+      if (problem) throw new Error(problem);
+      if (expiresSoon(profile, now)) {
+        receipt.provisioning[target].warning =
+          `The ${target} provisioning profile expires at ${profile.expiresAt.toISOString()}; ` +
+          'the installed app stops launching then. Rebuild after it expires.';
+        console.warn(receipt.provisioning[target].warning);
+      }
+    });
   }
 }
 
@@ -405,7 +437,7 @@ function installArtifacts() {
     throw new Error('Source changed before installation. Rebuild before installing.');
   }
   const pending = targets.filter((target) => receipt.launches[target] !== 'not-tested');
-  checkDevices(pending);
+  checkProvisioning(pending, checkDevices(pending));
   for (const target of pending) {
     recordStep(`install:${target}`, () => {
       assertDeviceReady(target, receipt.devices[target]);
@@ -483,6 +515,7 @@ function buildArtifacts(sqliteInputs) {
       throw new Error('Source changed during build; rebuild before installing.');
     writeFileSync(cacheStamp, nativeInputs);
     recordStep('save-artifacts', saveBuiltArtifacts);
+    checkProvisioning(targets);
     receipt.result = 'built';
   } finally {
     rmSync(lockPath, { recursive: true, force: true });
@@ -512,6 +545,10 @@ try {
   receipt.finishedAt = new Date().toISOString();
   saveReceipt();
   console.warn(`Release evidence: ${receiptPath}`);
+  // Repeated at the end, where a reader of the closing lines sees it.
+  for (const { warning } of Object.values(receipt.provisioning ?? {})) {
+    if (warning) console.warn(warning);
+  }
   if (receipt.builtAt && receipt.result !== 'installed') {
     console.warn(`Install the saved Release with: npm run ios:release:${mode} -- --install-from "${receiptPath}"`);
   }
