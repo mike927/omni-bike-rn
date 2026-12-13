@@ -12,6 +12,7 @@ interface OnboardingChecklistProps {
   readonly sections: readonly OnboardingRowsSection[];
   readonly ready: number;
   readonly total: number;
+  readonly healthBusy?: boolean;
   readonly onBack: () => void;
   readonly onRowPress: (id: OnboardingRowId) => void;
   readonly onContinue: () => void;
@@ -21,6 +22,7 @@ export function OnboardingChecklist({
   sections,
   ready,
   total,
+  healthBusy = false,
   onBack,
   onRowPress,
   onContinue,
@@ -43,7 +45,7 @@ export function OnboardingChecklist({
               <OnboardingRow
                 key={row.id}
                 row={row}
-                disabled={row.id === 'health' && row.ready}
+                disabled={row.id === 'health' && (row.ready || healthBusy)}
                 onPress={() => onRowPress(row.id)}
               />
             ))}

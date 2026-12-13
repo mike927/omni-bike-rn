@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
-import { Alert, StyleSheet } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Alert, BackHandler, StyleSheet } from 'react-native';
 import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
 
 import { useAppPreferencesStore } from '../../../store/appPreferencesStore';
@@ -19,8 +19,17 @@ export function OnboardingScreen() {
   const reduceMotion = useReducedMotion();
   const completeOnboarding = useAppPreferencesStore((s) => s.completeOnboarding);
   const { sections, ready, total, watchSupported } = useOnboardingRows();
-  const { connect: connectAppleHealth } = useAppleHealthConnection();
+  const { connect: connectAppleHealth, isLoading: appleHealthLoading } = useAppleHealthConnection();
   const [step, setStep] = useState<Step>('welcome');
+
+  useEffect(() => {
+    if (step !== 'checklist') return;
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      setStep('welcome');
+      return true;
+    });
+    return () => subscription.remove();
+  }, [step]);
 
   const handleRowPress = async (id: OnboardingRowId) => {
     switch (id) {
@@ -34,6 +43,7 @@ export function OnboardingScreen() {
         router.push('/onboarding-profile');
         return;
       case 'health': {
+        if (appleHealthLoading) return;
         const result = await connectAppleHealth();
         if (!result.success) {
           Alert.alert('Connection Failed', result.errorMessage ?? 'Could not connect to Apple Health.');
@@ -59,6 +69,7 @@ export function OnboardingScreen() {
       <OnboardingChecklist
         sections={sections}
         ready={ready}
+        healthBusy={appleHealthLoading}
         total={total}
         onBack={() => setStep('welcome')}
         onRowPress={(id) => void handleRowPress(id)}

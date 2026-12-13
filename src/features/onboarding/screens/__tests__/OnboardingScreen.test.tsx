@@ -1,6 +1,6 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { useRouter } from 'expo-router';
-import { Alert } from 'react-native';
+import { Alert, BackHandler } from 'react-native';
 
 import { useAppPreferencesStore } from '../../../../store/appPreferencesStore';
 import { useAppleHealthConnection } from '../../../integrations/hooks/useAppleHealthConnection';
@@ -54,10 +54,13 @@ const PROFILE: OnboardingRowView = {
   ready: false,
 };
 
-function rows(bike: OnboardingRowView, ios: boolean): OnboardingRows {
+function rows(bike: OnboardingRowView, ios: boolean, healthReady = false): OnboardingRows {
   const sections = [
     { title: 'Ride', rows: [bike, HR] },
-    { title: 'Calories & history', rows: ios ? [HEALTH, PROFILE] : [PROFILE] },
+    {
+      title: 'Calories & history',
+      rows: ios ? [healthReady ? { ...HEALTH, ready: true } : HEALTH, PROFILE] : [PROFILE],
+    },
   ];
   const all = sections.flatMap((s) => s.rows);
   return { sections, ready: all.filter((r) => r.ready).length, total: all.length, watchSupported: ios };
@@ -136,6 +139,39 @@ describe('OnboardingScreen', () => {
     await fireEvent.press(screen.getByText('Apple Health'));
     await waitFor(() => expect(connect).toHaveBeenCalledTimes(1));
     expect(alertSpy).not.toHaveBeenCalled();
+  });
+
+  it('ignores the Apple Health row once connected', async () => {
+    (useAppleHealthConnection as jest.Mock).mockReturnValue({ connect, isLoading: false });
+    (useOnboardingRows as jest.Mock).mockReturnValue(rows(BIKE_EMPTY, true, true));
+    await openChecklist();
+    await fireEvent.press(screen.getByText('Apple Health'));
+    expect(connect).not.toHaveBeenCalled();
+  });
+
+  it('ignores the Apple Health row while a connect is in flight', async () => {
+    (useAppleHealthConnection as jest.Mock).mockReturnValue({ connect, isLoading: true });
+    await openChecklist();
+    await fireEvent.press(screen.getByText('Apple Health'));
+    expect(connect).not.toHaveBeenCalled();
+  });
+
+  it('returns to Welcome on hardware back from the checklist', async () => {
+    const remove = jest.fn();
+    const addSpy = jest.spyOn(BackHandler, 'addEventListener').mockReturnValue({ remove });
+    await render(<OnboardingScreen />);
+    expect(addSpy).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByText('Get started'));
+    const handler = addSpy.mock.calls[0]?.[1] as () => boolean;
+    expect(addSpy.mock.calls[0]?.[0]).toBe('hardwareBackPress');
+    let handled = false;
+    await act(async () => {
+      handled = handler();
+    });
+    expect(handled).toBe(true);
+    expect(screen.getByText('Get started')).toBeTruthy();
+    expect(remove).toHaveBeenCalled();
+    addSpy.mockRestore();
   });
 
   it('alerts when Apple Health connect fails', async () => {
