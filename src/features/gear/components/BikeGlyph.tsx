@@ -5,9 +5,7 @@ interface BikeGlyphProps {
   readonly size?: number;
   readonly testID?: string;
 }
-
-// Shape matches the onboarding bike icon (`src/features/onboarding/illustrations/icons/BikeIcon.tsx`),
-// rendered single-color so it tints with the row/chip state color.
+// Single-colour bike outline, so it tints with the row/chip state colour.
 export function BikeGlyph({ color, size = 22, testID }: BikeGlyphProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" testID={testID}>

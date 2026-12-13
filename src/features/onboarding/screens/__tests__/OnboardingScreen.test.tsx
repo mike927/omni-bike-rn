@@ -1,145 +1,164 @@
-import * as ReactNative from 'react-native';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
+import { Alert } from 'react-native';
 
-import { getOnboardingPageIndex, getOnboardingPageWidth, OnboardingScreen } from '../OnboardingScreen';
 import { useAppPreferencesStore } from '../../../../store/appPreferencesStore';
-import { useSavedGearStore } from '../../../../store/savedGearStore';
+import { useAppleHealthConnection } from '../../../integrations/hooks/useAppleHealthConnection';
+import { useOnboardingRows, type OnboardingRows } from '../../hooks/useOnboardingRows';
+import type { OnboardingRowView } from '../onboardingViewModel';
+import { OnboardingScreen } from '../OnboardingScreen';
 
-type ReactNativeModule = typeof ReactNative;
+jest.mock('expo-router', () => ({ useRouter: jest.fn() }));
+jest.mock('../../../../store/appPreferencesStore', () => ({ useAppPreferencesStore: jest.fn() }));
+jest.mock('../../hooks/useOnboardingRows', () => ({ useOnboardingRows: jest.fn() }));
+jest.mock('../../../integrations/hooks/useAppleHealthConnection', () => ({ useAppleHealthConnection: jest.fn() }));
 
-jest.mock('expo-router', () => ({
-  useRouter: jest.fn(),
-  useFocusEffect: jest.fn(),
-}));
+const BIKE_EMPTY: OnboardingRowView = {
+  id: 'bike',
+  icon: 'bike',
+  name: 'Smart Bike',
+  kind: 'Live power, speed and cadence',
+  pill: { kind: 'device', status: 'notSetUp' },
+  ready: false,
+};
+const BIKE_READY: OnboardingRowView = {
+  id: 'bike',
+  icon: 'bike',
+  name: 'KICKR CORE 5A1F',
+  kind: 'Smart Bike',
+  pill: { kind: 'device', status: 'ready' },
+  ready: true,
+};
+const HR: OnboardingRowView = {
+  id: 'hr',
+  icon: 'heart',
+  name: 'Heart rate',
+  kind: 'Bluetooth sensor',
+  pill: { kind: 'device', status: 'notSetUp' },
+  ready: false,
+};
+const HEALTH: OnboardingRowView = {
+  id: 'health',
+  icon: 'fitness',
+  name: 'Apple Health',
+  kind: 'Save rides as workouts',
+  pill: { kind: 'tone', tone: 'inactive', label: 'Not connected' },
+  ready: false,
+};
+const PROFILE: OnboardingRowView = {
+  id: 'profile',
+  icon: 'person',
+  name: 'Body profile',
+  kind: 'Add your details',
+  pill: { kind: 'tone', tone: 'inactive', label: 'Set up' },
+  ready: false,
+};
 
-jest.mock('../../../../store/appPreferencesStore', () => ({
-  useAppPreferencesStore: jest.fn(),
-}));
-
-jest.mock('../../../../store/savedGearStore', () => ({
-  useSavedGearStore: jest.fn(),
-}));
-
-jest.mock('expo-linear-gradient', () => {
-  const { View } = jest.requireActual<ReactNativeModule>('react-native');
-  return { LinearGradient: View };
-});
+function rows(bike: OnboardingRowView, ios: boolean): OnboardingRows {
+  const sections = [
+    { title: 'Ride', rows: [bike, HR] },
+    { title: 'Calories & history', rows: ios ? [HEALTH, PROFILE] : [PROFILE] },
+  ];
+  const all = sections.flatMap((s) => s.rows);
+  return { sections, ready: all.filter((r) => r.ready).length, total: all.length, watchSupported: ios };
+}
 
 describe('OnboardingScreen', () => {
-  const mockReplace = jest.fn();
-  const mockPush = jest.fn();
-  const mockCompleteOnboarding = jest.fn().mockResolvedValue(undefined);
-  let useWindowDimensionsSpy: jest.SpyInstance;
-  let savedGearState: { savedBike: unknown; savedHrSource: unknown };
+  const replace = jest.fn();
+  const push = jest.fn();
+  const completeOnboarding = jest.fn().mockResolvedValue(undefined);
+  const connect = jest.fn();
+  let alertSpy: jest.SpyInstance;
 
   beforeEach(() => {
     jest.clearAllMocks();
-    savedGearState = { savedBike: null, savedHrSource: null };
-    useWindowDimensionsSpy = jest.spyOn(ReactNative, 'useWindowDimensions').mockReturnValue({
-      width: 400,
-      height: 800,
-      scale: 1,
-      fontScale: 1,
-    });
-    (useRouter as jest.Mock).mockReturnValue({ replace: mockReplace, push: mockPush });
-    (useAppPreferencesStore as unknown as jest.Mock).mockImplementation((selector: (state: object) => unknown) =>
-      selector({ completeOnboarding: mockCompleteOnboarding }),
+    (useRouter as jest.Mock).mockReturnValue({ replace, push });
+    (useAppPreferencesStore as unknown as jest.Mock).mockImplementation((selector: (s: object) => unknown) =>
+      selector({ completeOnboarding }),
     );
-    (useSavedGearStore as unknown as jest.Mock).mockImplementation((selector: (state: object) => unknown) =>
-      selector(savedGearState),
-    );
-    (useFocusEffect as jest.Mock).mockImplementation((callback: () => void) => {
-      callback();
-    });
+    (useAppleHealthConnection as jest.Mock).mockReturnValue({ connect });
+    (useOnboardingRows as jest.Mock).mockReturnValue(rows(BIKE_EMPTY, true));
+    connect.mockResolvedValue({ success: true });
+    alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
   });
 
-  afterEach(() => {
-    useWindowDimensionsSpy.mockRestore();
-  });
+  afterEach(() => alertSpy.mockRestore());
 
-  it('renders the first onboarding page', async () => {
+  async function openChecklist() {
+    const view = await render(<OnboardingScreen />);
+    await fireEvent.press(screen.getByText('Get started'));
+    return view;
+  }
+
+  it('starts on Welcome and opens the checklist', async () => {
     await render(<OnboardingScreen />);
-
-    expect(screen.getByText('See your ride in real time')).toBeTruthy();
-    expect(screen.getByText('Search for Smart Bike')).toBeTruthy();
-    expect(screen.getByText('Skip')).toBeTruthy();
+    expect(screen.getByText(/Ride indoors\./)).toBeTruthy();
+    await fireEvent.press(screen.getByText('Get started'));
+    expect(screen.getByText('Set up your ride')).toBeTruthy();
+    expect(screen.getByText('0 of 4 ready')).toBeTruthy();
   });
 
-  it('opens the modal pairing flow for bike on page 1 primary CTA', async () => {
-    await render(<OnboardingScreen />);
-
-    await fireEvent.press(screen.getByText('Search for Smart Bike'));
-
-    expect(mockPush).toHaveBeenCalledWith('/onboarding-gear-setup?target=bike');
-    // Primary CTA must not advance the carousel on pages 1-2.
-    expect(screen.getByText('Search for Smart Bike')).toBeTruthy();
+  it('goes back from the checklist to Welcome', async () => {
+    await openChecklist();
+    await fireEvent.press(screen.getByLabelText('Go back'));
+    expect(screen.getByText('Get started')).toBeTruthy();
   });
 
-  it('opens the modal pairing flow for HR on page 2 primary CTA', async () => {
-    await render(<OnboardingScreen />);
-
-    await fireEvent.press(screen.getByText('Skip'));
-    await fireEvent.press(screen.getByText('Pair Device'));
-
-    expect(mockPush).toHaveBeenCalledWith('/onboarding-gear-setup?target=hr');
+  it('routes the bike row to pairing', async () => {
+    await openChecklist();
+    await fireEvent.press(screen.getByText('Smart Bike'));
+    expect(push).toHaveBeenCalledWith('/onboarding-gear-setup?target=bike');
   });
 
-  it('completes onboarding when Finish is pressed on the last page', async () => {
-    await render(<OnboardingScreen />);
-
-    await fireEvent.press(screen.getByText('Skip'));
-    await fireEvent.press(screen.getByText('Skip'));
-    await fireEvent.press(screen.getByText('Finish'));
-
-    await waitFor(() => {
-      expect(mockCompleteOnboarding).toHaveBeenCalledTimes(1);
-      expect(mockReplace).toHaveBeenCalledWith('/');
-    });
+  it('routes the ios heart-rate row to the HR screen', async () => {
+    await openChecklist();
+    await fireEvent.press(screen.getByText('Heart rate'));
+    expect(push).toHaveBeenCalledWith('/onboarding-hr');
   });
 
-  it('auto-advances from bike page to HR page after a new bike is paired', async () => {
-    const { rerender } = await render(<OnboardingScreen />);
-
-    expect(screen.getByText('See your ride in real time')).toBeTruthy();
-
-    savedGearState.savedBike = { id: 'dev-1', name: 'Zipro' } as unknown;
-    await rerender(<OnboardingScreen />);
-
-    expect(screen.getByText('Train to your heart rate')).toBeTruthy();
+  it('android hides Apple Health and routes HR to pairing', async () => {
+    (useOnboardingRows as jest.Mock).mockReturnValue(rows(BIKE_EMPTY, false));
+    await openChecklist();
+    expect(screen.queryByText('Apple Health')).toBeNull();
+    expect(screen.getByText('0 of 3 ready')).toBeTruthy();
+    await fireEvent.press(screen.getByText('Heart rate'));
+    expect(push).toHaveBeenCalledWith('/onboarding-gear-setup?target=hr');
   });
 
-  it('auto-advances from HR page to the finish page after a new HR source is paired', async () => {
-    const { rerender } = await render(<OnboardingScreen />);
-
-    await fireEvent.press(screen.getByText('Skip'));
-    expect(screen.getByText('Train to your heart rate')).toBeTruthy();
-
-    savedGearState.savedHrSource = { id: 'dev-2', name: 'HR Strap' } as unknown;
-    await rerender(<OnboardingScreen />);
-
-    expect(screen.getByText("One tap and you're riding")).toBeTruthy();
+  it('routes the profile row', async () => {
+    await openChecklist();
+    await fireEvent.press(screen.getByText('Body profile'));
+    expect(push).toHaveBeenCalledWith('/onboarding-profile');
   });
 
-  it('does not advance when focus returns without saving a bike', async () => {
-    await render(<OnboardingScreen />);
-
-    expect(screen.getByText('See your ride in real time')).toBeTruthy();
+  it('connects Apple Health in place', async () => {
+    await openChecklist();
+    await fireEvent.press(screen.getByText('Apple Health'));
+    await waitFor(() => expect(connect).toHaveBeenCalledTimes(1));
+    expect(alertSpy).not.toHaveBeenCalled();
   });
 
-  it('maps scroll offsets using the full window page width', () => {
-    const pageWidth = getOnboardingPageWidth(400);
-
-    expect(pageWidth).toBe(400);
-    expect(getOnboardingPageIndex(560, pageWidth)).toBe(1);
-    expect(getOnboardingPageIndex(800, pageWidth)).toBe(2);
+  it('alerts when Apple Health connect fails', async () => {
+    connect.mockResolvedValue({ success: false, errorMessage: 'Denied' });
+    await openChecklist();
+    await fireEvent.press(screen.getByText('Apple Health'));
+    await waitFor(() => expect(alertSpy).toHaveBeenCalledWith('Connection Failed', 'Denied'));
+    expect(screen.getByText('Not connected')).toBeTruthy();
   });
 
-  it('renders each per-page hero illustration', async () => {
-    await render(<OnboardingScreen />);
+  it('shows the paired bike name and Ready after the store updates', async () => {
+    const view = await openChecklist();
+    (useOnboardingRows as jest.Mock).mockReturnValue(rows(BIKE_READY, true));
+    await view.rerender(<OnboardingScreen />);
+    expect(screen.getByText('KICKR CORE 5A1F')).toBeTruthy();
+    expect(screen.getByText('Ready')).toBeTruthy();
+    expect(screen.getByText('1 of 4 ready')).toBeTruthy();
+  });
 
-    expect(screen.getByTestId('onboarding-illustration-bike')).toBeTruthy();
-    expect(screen.getByTestId('onboarding-illustration-hr')).toBeTruthy();
-    expect(screen.getByTestId('onboarding-illustration-start')).toBeTruthy();
+  it('continue completes onboarding with nothing set up', async () => {
+    await openChecklist();
+    await fireEvent.press(screen.getByText('Continue'));
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/'));
+    expect(completeOnboarding).toHaveBeenCalledTimes(1);
   });
 });
