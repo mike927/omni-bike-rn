@@ -28,7 +28,7 @@ export function OnboardingWelcome({ onStart }: OnboardingWelcomeProps) {
           <Text style={styles.subtitle}>
             Live power, cadence and heart rate from your smart bike, with every ride saved to History.
           </Text>
-          <View style={styles.tiles}>
+          <View style={styles.tiles} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
             {PREVIEW_TILES.map((tile) => (
               <View key={tile.label} style={styles.tile}>
                 <Text style={styles.tileLabel}>{tile.label}</Text>

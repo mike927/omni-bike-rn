@@ -30,6 +30,7 @@ export function OnboardingRow({ row, onPress, disabled = false }: OnboardingRowP
       testID={`onboarding-row-${row.id}`}
       accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityHint={row.kind}
       accessibilityState={{ disabled }}>
       <View style={styles.iconBox}>
         <RowIcon icon={row.icon} />

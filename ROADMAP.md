@@ -131,7 +131,7 @@ Bike-first product UX in this phase: support a single main bike for now, while k
 
 ## Phase 5 — First-Launch Onboarding
 
-Lightweight, modern onboarding shown only on first launch. 2-3 swipeable intro screens that explain the app setup flow (connect bike, optional HR source, start training). No interactive walkthrough — just clear, visual guidance so the user knows what to expect before landing on the Home screen.
+Lightweight onboarding shown only on first launch: a Welcome screen followed by a setup checklist (Smart Bike, heart rate, Apple Health on iOS, body profile). Only the Smart Bike is needed to ride; every row can be skipped and changed later in Settings. Continue lands on the Home screen.
 
 - [x] First-launch detection and persistence (show once, remember dismissal) — addressed in Screen Logic Revision
 - [x] Swipeable onboarding screen with 2-3 pages (connect bike → optional HR → start training) — addressed in Screen Logic Revision

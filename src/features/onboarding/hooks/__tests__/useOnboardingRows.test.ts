@@ -41,7 +41,8 @@ describe('useOnboardingRows', () => {
     const bike = result.current.sections[0]?.rows[0];
     expect(bike).toMatchObject({ id: 'bike', name: 'KICKR CORE 5A1F', pill: { kind: 'device', status: 'ready' } });
     expect(result.current.watchSupported).toBe(true);
-    expect(result.current.ready).toBeGreaterThanOrEqual(1);
+    expect(result.current.ready).toBe(2);
+    expect(result.current.total).toBe(4);
   });
 
   it('keeps the generic heart-rate row when the watch is unavailable', async () => {

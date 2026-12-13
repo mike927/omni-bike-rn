@@ -433,16 +433,16 @@ Bike is needed to ride. Setup pushes (bike, profile, Heart rate) are allowed dur
   - Smart Bike: saved bike name (else `Smart Bike`), `StatusPill` from `bleDeviceStatus`
     (saved, connected, reconnect state). Ready once a bike is saved.
   - Heart rate: effective primary source. Strap: its saved name + `bleDeviceStatus`. Apple Watch:
-    `hrSourceIdleReadiness`. Otherwise `Heart rate` / `Not set up`. Ready when a source is selected.
+    `hrSourceIdleReadiness`. Otherwise `Heart rate` / `Not set up`. Ready when the effective source is a saved strap or an Apple Watch that is not `Unavailable`.
   - Apple Health: `TonePill` `Connected` (good) / `Not connected` (inactive). Ready when
-    connected; the row is then disabled. Press runs the connect flow, failure shows an alert.
+    connected; the row is then disabled (also while connecting). Press runs the connect flow, failure shows an alert.
   - Body profile: `TonePill` from `deriveProfileView().accuracy` (`Best` / `Good` / `Set up`).
     Ready for anything but `Set up` (inactive).
 - **iOS `Unavailable` Watch rule** - an Apple Watch selected as the HR source but resolving to
   `unavailable` (no companion app or Watch) does **not** count as set up: the row falls back to
   `Heart rate` / `Not set up`, kind `Apple Watch or Bluetooth sensor`.
 - **`TonePill`** (`src/ui/components/TonePill.tsx`) - noir dot + label pill keyed by
-  `DeviceStatusTone` via `noirPillTones`; `StatusPill` is built on it. Used for the Health and
+  `DeviceStatusTone` via `noirPillTones`; the noir `StatusPill` is built on it. Used for the Health and
   profile rows. Wrap it in a `pillSlot` in centered rows (it self-aligns to the top).
 - **Row routing** - Smart Bike: `/onboarding-gear-setup?target=bike`. Heart rate: `/onboarding-hr`
   on iOS (Watch capable), `/onboarding-gear-setup?target=hr` elsewhere. Body profile:

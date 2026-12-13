@@ -50,7 +50,7 @@ export function OnboardingHrScreen() {
 
   return (
     <SafeAreaView edges={['top', 'left', 'right', 'bottom']} style={styles.safeArea}>
-      <GlassScreenHeader title="Heart rate" onBack={router.back} />
+      <GlassScreenHeader title="Heart rate" onBack={() => router.back()} />
       <ScrollView contentContainerStyle={styles.content}>
         <Text style={styles.subtitle}>Pick where heart rate comes from during a ride. Tap a source to select it.</Text>
         <View style={styles.list}>
