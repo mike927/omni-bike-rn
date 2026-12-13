@@ -214,4 +214,12 @@ describe('RootLayout onboarding gate', () => {
   it('does not bounce completed users who hit the onboarding-gear-setup route', () => {
     expect(getOnboardingGateRedirect(['onboarding-gear-setup'], true)).toBeNull();
   });
+
+  it.each(['onboarding-hr', 'onboarding-profile'])('allows %s during onboarding', (segment) => {
+    expect(getOnboardingGateRedirect([segment], false)).toBeNull();
+  });
+
+  it.each(['onboarding-hr', 'onboarding-profile'])('does not bounce completed users from %s', (segment) => {
+    expect(getOnboardingGateRedirect([segment], true)).toBeNull();
+  });
 });
