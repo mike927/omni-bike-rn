@@ -137,7 +137,8 @@ Lightweight, modern onboarding shown only on first launch. 2-3 swipeable intro s
 - [x] Swipeable onboarding screen with 2-3 pages (connect bike → optional HR → start training) — addressed in Screen Logic Revision
 - [x] Modern, visually polished design (animations, illustrations, smooth transitions)
 - [x] Skip and Done actions — addressed in Screen Logic Revision
-- [ ] Confirm successful Smart Bike pairing in onboarding. Pairing returns the user to “See your ride in real time” without a visible confirmation. Show the paired bike’s name and make the next step clear.
+- [x] Confirm successful Smart Bike pairing in onboarding. Pairing returns the user to “See your ride in real time” without a visible confirmation. Show the paired bike’s name and make the next step clear. (Checklist row shows the paired name with live status.)
+- [x] Onboarding redesign: Welcome + setup checklist (Smart Bike, Heart rate, Apple Health, Body profile)
 
 ## Phase 6 — Integrations & External Provider Sync
 
