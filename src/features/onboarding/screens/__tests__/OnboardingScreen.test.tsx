@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { useRouter } from 'expo-router';
+import type React from 'react';
 import { Alert, BackHandler } from 'react-native';
 
 import { useAppPreferencesStore } from '../../../../store/appPreferencesStore';
@@ -8,7 +9,18 @@ import { useOnboardingRows, type OnboardingRows } from '../../hooks/useOnboardin
 import type { OnboardingRowView } from '../onboardingViewModel';
 import { OnboardingScreen } from '../OnboardingScreen';
 
-jest.mock('expo-router', () => ({ useRouter: jest.fn() }));
+// Models expo-router focus: the effect runs while focused and cleans up on blur.
+let mockFocused = true;
+jest.mock('expo-router', () => {
+  const { useEffect } = jest.requireActual<typeof React>('react');
+  return {
+    useRouter: jest.fn(),
+    useFocusEffect: (effect: () => undefined | void | (() => void)) => {
+      const focused = mockFocused;
+      useEffect(() => (focused ? effect() : undefined), [effect, focused]);
+    },
+  };
+});
 jest.mock('../../../../store/appPreferencesStore', () => ({ useAppPreferencesStore: jest.fn() }));
 jest.mock('../../hooks/useOnboardingRows', () => ({ useOnboardingRows: jest.fn() }));
 jest.mock('../../../integrations/hooks/useAppleHealthConnection', () => ({ useAppleHealthConnection: jest.fn() }));
@@ -75,6 +87,7 @@ describe('OnboardingScreen', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    mockFocused = true;
     (useRouter as jest.Mock).mockReturnValue({ replace, push });
     (useAppPreferencesStore as unknown as jest.Mock).mockImplementation((selector: (s: object) => unknown) =>
       selector({ completeOnboarding }),
@@ -171,6 +184,19 @@ describe('OnboardingScreen', () => {
     expect(handled).toBe(true);
     expect(screen.getByText('Get started')).toBeTruthy();
     expect(remove).toHaveBeenCalled();
+    addSpy.mockRestore();
+  });
+
+  it('stops intercepting hardware back once a setup screen covers the checklist', async () => {
+    const remove = jest.fn();
+    const addSpy = jest.spyOn(BackHandler, 'addEventListener').mockReturnValue({ remove });
+    const view = await openChecklist();
+    expect(addSpy).toHaveBeenCalledTimes(1);
+    mockFocused = false;
+    await view.rerender(<OnboardingScreen />);
+    expect(remove).toHaveBeenCalledTimes(1);
+    expect(addSpy).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('Set up your ride')).toBeTruthy();
     addSpy.mockRestore();
   });
 

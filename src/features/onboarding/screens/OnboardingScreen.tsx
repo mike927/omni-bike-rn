@@ -1,5 +1,5 @@
-import { useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { Alert, BackHandler, StyleSheet } from 'react-native';
 import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
 
@@ -22,14 +22,17 @@ export function OnboardingScreen() {
   const { connect: connectAppleHealth, isLoading: appleHealthLoading } = useAppleHealthConnection();
   const [step, setStep] = useState<Step>('welcome');
 
-  useEffect(() => {
-    if (step !== 'checklist') return;
-    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      setStep('welcome');
-      return true;
-    });
-    return () => subscription.remove();
-  }, [step]);
+  // Focus-scoped: a setup modal pushed over the checklist must get hardware back itself.
+  useFocusEffect(
+    useCallback(() => {
+      if (step !== 'checklist') return;
+      const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+        setStep('welcome');
+        return true;
+      });
+      return () => subscription.remove();
+    }, [step]),
+  );
 
   const handleRowPress = async (id: OnboardingRowId) => {
     switch (id) {
