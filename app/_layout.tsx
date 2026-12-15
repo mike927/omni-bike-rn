@@ -26,7 +26,12 @@ const navigationTheme: typeof DarkTheme = {
   },
 };
 
-const ONBOARDING_ROUTE_SEGMENTS: ReadonlySet<string> = new Set(['onboarding', 'onboarding-gear-setup']);
+const ONBOARDING_ROUTE_SEGMENTS: ReadonlySet<string> = new Set([
+  'onboarding',
+  'onboarding-gear-setup',
+  'onboarding-hr',
+  'onboarding-profile',
+]);
 
 export function getOnboardingGateRedirect(segments: readonly string[], onboardingCompleted: boolean): string | null {
   const segment = segments[0] ?? '';
@@ -113,6 +118,8 @@ export default function RootLayout() {
         <Stack.Screen name="summary" options={{ headerShown: false }} />
         <Stack.Screen name="gear-setup" options={{ headerShown: false }} />
         <Stack.Screen name="onboarding-gear-setup" options={{ presentation: 'modal', headerShown: false }} />
+        <Stack.Screen name="onboarding-profile" options={{ presentation: 'modal', headerShown: false }} />
+        <Stack.Screen name="onboarding-hr" options={{ presentation: 'modal', headerShown: false }} />
         <Stack.Screen name="provider-gear-link" options={{ headerShown: false }} />
         <Stack.Screen name="user-profile" options={{ headerShown: false }} />
         <Stack.Screen name="localhost/oauth/callback" options={{ headerShown: false }} />

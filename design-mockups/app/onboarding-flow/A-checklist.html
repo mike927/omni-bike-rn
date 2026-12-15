@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Omni Bike · Onboarding A · Welcome + checklist</title>
+<link rel="stylesheet" href="../calm-noir.css" />
+<link rel="stylesheet" href="proto.css" />
+</head>
+<body data-option="A">
+  <div class="stage">
+    <div class="device"><div class="screen"></div></div>
+    <aside class="ctl">
+      <h1><small>Onboarding · option A</small>Welcome + checklist</h1>
+      <div class="group"><span class="label">Option</span>
+        <div class="seg">
+          <a href="A-checklist.html" class="on">A</a>
+          <a href="B-steps.html" class="">B</a>
+          <a href="C-minimal.html" class="">C</a>
+        </div>
+      </div>
+      <div class="group"><span class="label">Platform</span>
+        <div class="seg"><button data-platform="ios">iOS</button><button data-platform="android">Android</button></div>
+      </div>
+      <p>One screen lists everything to set up, each row with its status. Tap a row to set it up, come back, continue whenever. <b>Only the Smart Bike matters for riding.</b></p>
+      <div class="group"><span class="label">Flow on this platform</span><div class="map" id="flow-map"></div></div>
+      <button class="restart" id="restart">Restart</button>
+      <p style="font-size:12px;color:var(--ink-3)">Clickable prototype. Pairing, permissions and Apple Health are simulated. Welcome and step copy is a proposal.</p>
+    </aside>
+  </div>
+  <div class="caption"><b>01 · Onboarding A · Welcome + checklist</b> · dark</div>
+  <script src="proto.js"></script>
+</body>
+</html>

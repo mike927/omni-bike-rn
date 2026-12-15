@@ -412,9 +412,52 @@ would — so the engine, the bike FTMS state, persistence, navigation, and the W
 `HKWorkoutSession` all stay in lockstep. See
 [`watch-iphone-communication.md`](docs/apple-watch/watch-iphone-communication.md).
 
+## Onboarding
+
+First-launch flow (`src/features/onboarding/`), Calm Noir, two steps inside `OnboardingScreen` with a
+250 ms fade (skipped under reduced motion): **Welcome**, then the **"Set up your ride"** checklist.
+`Continue` marks onboarding complete and replaces to Home; nothing is mandatory, only the Smart
+Bike is needed to ride. Setup pushes (bike, profile, Heart rate) are allowed during onboarding.
+
+- **Welcome** (`OnboardingWelcome`) - hero card with a bike glyph, kicker `Omni Bike`, title
+  `Ride indoors. See every watt.`, and three **preview tiles** (Power, Cadence, HR; the HR value is
+  `mintSoft`). `Get started` advances to the checklist.
+- **Checklist** (`OnboardingChecklist`) - back chevron to Welcome, kicker `n of N ready`, title
+  `Set up your ride`, then sections: **Ride** (Smart Bike, Heart rate) and **Calories & history**
+  (Apple Health, Body profile). Apple Health is iOS-only (`isAppleHealthSupported`), so Android shows
+  Body profile alone. `n of N ready` counts rows that are **set up**, not rows that are live.
+- **Row anatomy** (`OnboardingRow`) - `noirSurface.panel` card: icon box (`BikeGlyph` or Ionicons
+  in `indigoSoft`), name + kind subtitle, trailing pill. Accessibility label is `name: pill label`.
+  Pure view-model `deriveOnboardingRow`; live inputs from `useOnboardingRows`.
+- **Status source per row**
+  - Smart Bike: saved bike name (else `Smart Bike`), `StatusPill` from `bleDeviceStatus`
+    (saved, connected, reconnect state). Ready once a bike is saved.
+  - Heart rate: effective primary source. Strap: its saved name + `bleDeviceStatus`. Apple Watch:
+    `hrSourceIdleReadiness`. Otherwise `Heart rate` / `Not set up`. Ready when the effective source is a saved strap or an Apple Watch that is not `Unavailable`.
+  - Apple Health: `TonePill` `Connected` (good) / `Not connected` (inactive). Ready when
+    connected; the row is then disabled (also while connecting). Press runs the connect flow, failure shows an alert.
+  - Body profile: `TonePill` from `deriveProfileView().accuracy` (`Best` / `Good` / `Set up`).
+    Ready for anything but `Set up` (inactive).
+- **iOS `Unavailable` Watch rule** - an Apple Watch selected as the HR source but resolving to
+  `unavailable` (no companion app or Watch) does **not** count as set up: the row falls back to
+  `Heart rate` / `Not set up`, kind `Apple Watch or Bluetooth sensor`.
+- **`TonePill`** (`src/ui/components/TonePill.tsx`) - noir dot + label pill keyed by
+  `DeviceStatusTone` via `noirPillTones`; the noir `StatusPill` is built on it. Used for the Health and
+  profile rows. Wrap it in a `pillSlot` in centered rows (it self-aligns to the top).
+- **Row routing** - Smart Bike: `/onboarding-gear-setup?target=bike`. Heart rate: `/onboarding-hr`
+  on iOS (Watch capable), `/onboarding-gear-setup?target=hr` elsewhere. Body profile:
+  `/onboarding-profile`.
+- **Heart rate screen** (`OnboardingHrScreen`, iOS) - `Heart rate` glass header, one-line hint, a
+  `GearCard` for Apple Watch (with `WATCH_HR_UNAVAILABLE_HINT` when `unavailable`) and a strap
+  `GearCard` once saved, else a secondary `Add Bluetooth HR` button. Tapping a card selects it as
+  primary. A strap saved while the screen was away (pairing pushes over it) becomes primary on
+  return; one already saved at mount is left alone. `Done` goes back.
+
 ## Illustration Style
 
 Flat illustration with soft gradients in the brand palette. No photorealism. No text inside illustrations. Square aspect for hero illustrations. Consistent line weight and color treatment across all screens — illustrations in the same flow MUST share style.
+
+Exception: onboarding Welcome preview tiles may show illustrative metric values (186 W, 88 rpm, 142 bpm).
 
 ## Dark / Light Migration Status
 

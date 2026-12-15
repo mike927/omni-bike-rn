@@ -15,7 +15,8 @@ import {
   type DeviceStatus,
   type DeviceStatusTone,
 } from '../../types/deviceStatus';
-import { noirPillTones, palette } from '../theme';
+import { palette } from '../theme';
+import { TonePill } from './TonePill';
 
 interface ToneColors {
   readonly bg: string;
@@ -32,8 +33,6 @@ const TONE_COLORS: Record<DeviceStatusTone, ToneColors> = {
   inactive: { bg: palette.surfaceMuted, fg: palette.tabInactive, dot: palette.tabInactive },
 };
 
-const NOIR_TONE_COLORS: Record<DeviceStatusTone, ToneColors> = noirPillTones;
-
 export interface StatusPillProps {
   readonly status: DeviceStatus;
   readonly scheme?: 'light' | 'noir';
@@ -42,8 +41,26 @@ export interface StatusPillProps {
 }
 
 export function StatusPill({ status, scheme = 'light', accessibilityLabel, testID }: StatusPillProps) {
-  const tone = deviceStatusTone(status);
-  const colors = (scheme === 'noir' ? NOIR_TONE_COLORS : TONE_COLORS)[tone];
+  if (scheme === 'noir') {
+    return (
+      <TonePill
+        tone={deviceStatusTone(status)}
+        label={deviceStatusLabel(status)}
+        pulsing={status === 'connecting'}
+        accessibilityLabel={accessibilityLabel}
+        testID={testID}
+      />
+    );
+  }
+  return <LightStatusPill status={status} accessibilityLabel={accessibilityLabel} testID={testID} />;
+}
+
+function LightStatusPill({
+  status,
+  accessibilityLabel,
+  testID,
+}: Pick<StatusPillProps, 'status' | 'accessibilityLabel' | 'testID'>) {
+  const colors = TONE_COLORS[deviceStatusTone(status)];
   const label = deviceStatusLabel(status);
 
   const opacity = useSharedValue(1);
