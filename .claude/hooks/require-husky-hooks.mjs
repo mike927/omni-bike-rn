@@ -3,6 +3,7 @@
 // Without `.husky/_/pre-commit`, git skips lint-staged and typecheck silently (fresh worktrees).
 import { execFileSync } from 'node:child_process';
 import { accessSync, constants, existsSync, readFileSync } from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 
 // One shell word: a double- or single-quoted string (spaces kept) or a run of non-space characters.
@@ -26,11 +27,17 @@ function unquote(value) {
 function commitDir(command, cwd) {
   const match = command.match(COMMIT);
   if (!match) return null;
-  const dashC = match[1].match(DASH_C);
-  if (dashC) return path.resolve(cwd, unquote(dashC[1]));
+  // Each `cd` before the commit resolves against the directory the previous one left.
   const before = command.slice(0, match.index);
-  const cd = [...before.matchAll(CD)].pop();
-  return cd ? path.resolve(cwd, unquote(cd[1])) : cwd;
+  const dir = [...before.matchAll(CD)].reduce((current, cd) => resolveDir(current, cd[1]), cwd);
+  const dashC = match[1].match(DASH_C);
+  return dashC ? resolveDir(dir, dashC[1]) : dir;
+}
+
+function resolveDir(from, word) {
+  const target = unquote(word);
+  if (target === '~' || target.startsWith('~/')) return path.join(os.homedir(), target.slice(1));
+  return path.resolve(from, target);
 }
 
 function isExecutable(file) {
