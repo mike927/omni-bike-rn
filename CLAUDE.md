@@ -1,6 +1,8 @@
 # CLAUDE.md
 
-Primary contract is `AGENTS.md`. This file covers Claude Code specifics only.
+@AGENTS.md
+
+The import above is the primary contract. This file covers Claude Code specifics only.
 
 ## Execution surfaces
 
