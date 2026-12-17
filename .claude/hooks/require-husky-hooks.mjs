@@ -5,7 +5,11 @@ import { execFileSync } from 'node:child_process';
 import { accessSync, constants, existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
-const COMMIT = /\bgit\b((?:\s+-[cC]\s+\S+)*)\s+commit\b/;
+// One shell word: a double- or single-quoted string (spaces kept) or a run of non-space characters.
+const WORD = String.raw`"[^"]*"|'[^']*'|\S+`;
+const COMMIT = new RegExp(String.raw`\bgit\b((?:\s+-[cC]\s+(?:${WORD}))*)\s+commit\b`);
+const DASH_C = new RegExp(String.raw`-C\s+(${WORD})`);
+const CD = new RegExp(String.raw`\bcd\s+(${WORD})`, 'g');
 
 function readStdin() {
   try {
@@ -22,10 +26,10 @@ function unquote(value) {
 function commitDir(command, cwd) {
   const match = command.match(COMMIT);
   if (!match) return null;
-  const dashC = match[1].match(/-C\s+(\S+)/);
+  const dashC = match[1].match(DASH_C);
   if (dashC) return path.resolve(cwd, unquote(dashC[1]));
   const before = command.slice(0, match.index);
-  const cd = [...before.matchAll(/\bcd\s+(\S+)/g)].pop();
+  const cd = [...before.matchAll(CD)].pop();
   return cd ? path.resolve(cwd, unquote(cd[1])) : cwd;
 }
 
@@ -47,7 +51,10 @@ if (!dir) process.exit(0);
 
 let root;
 try {
-  root = execFileSync('git', ['-C', dir, 'rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
+  root = execFileSync('git', ['-C', dir, 'rev-parse', '--show-toplevel'], {
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'ignore'],
+  }).trim();
 } catch {
   process.exit(0);
 }
