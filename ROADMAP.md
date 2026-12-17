@@ -28,6 +28,7 @@ Active development roadmap. Update states as work progresses.
 - [~] Upgrade to the supported Expo SDK 58 matrix and remove high/critical dependency findings. [Review and remaining blockers](docs/audits/2026-11-03-dependencies.md).
 - [x] Replace the legacy HealthKit bridge with profile reads and write-authorization diagnostics in the existing local Expo module; the signed iPhone Release build passes on SDK 58.
 - [~] Verify SDK 58 phone/Watch behavior on physical devices: standalone Release builds, installation and startup pass on both; ride, BLE and HealthKit functional checks remain pending.
+- [x] Check permissions for the data in each Apple Health export and name any blocked write categories.
 
 ## Codebase Audit Remediation — September 2026
 
@@ -237,6 +238,7 @@ Android is not actively supported today — the product is iOS-first (watchOS co
 - [x] Save signed Release artifacts for deferred installation and detect missing Expo SQLite build inputs before compilation.
 - [x] Install the iPhone build's embedded Watch app in paired Release runs and require companion recognition to verify the pair.
 - [x] Report dependency advisories by identity and path, fail on unavailable audit data, and exclude nested worktrees from lint.
+- [x] Restore pinned agent skills during local npm installs without rewriting the project skill lockfile.
 
 ## Future Considerations
 

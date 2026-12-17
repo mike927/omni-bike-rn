@@ -23,8 +23,7 @@ export function useAppleHealthPermissionsRefresh(): void {
     refreshedRef.current = true;
     void initWithWritePermissions().catch((error: unknown) => {
       // Swallow — this is a best-effort refresh, not the initial connect flow.
-      // The user remains marked connected; any real permission gap surfaces as
-      // a graceful 0-basal fallback on the first post-launch upload.
+      // The user stays connected. Export checks the write permissions for the ride.
       console.error('[useAppleHealthPermissionsRefresh] refresh failed:', error);
     });
   }, [hydrated, connected]);

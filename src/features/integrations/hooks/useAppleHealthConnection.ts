@@ -16,10 +16,8 @@ export function useAppleHealthConnection(): UseAppleHealthConnectionResult {
   const connect = async () => {
     setIsLoading(true);
     try {
-      // iOS privacy rules don't let us verify all write grants after the sheet
-      // closes — a "success" callback only means the user interacted with the
-      // sheet. We optimistically flip the local flag and surface any real
-      // workout-save permission error on the first export attempt.
+      // The local flag records the user's integration choice. Export checks the
+      // current write grants for the types that the selected ride uses.
       await initWithWritePermissions();
       await setConnected();
       return { success: true };

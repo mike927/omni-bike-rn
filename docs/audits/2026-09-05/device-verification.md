@@ -228,6 +228,8 @@ fact based verdict against the table above.
 
 ## Troubleshooting
 
+- **Apple Health reports a missing write permission.** For denied categories, open Omni Bike’s permissions in the iPhone **Health** app and enable the listed write switches. For pending permissions, retry the export and respond to the iOS prompt. You can reopen the ride from **History** and tap **Retry Apple Health**. Capture diagnostics if the retry still fails.
+
 - **The Watch reads "Unavailable" on the phone.** The companion is not installed as a matched pair.
   Stop, reinstall from Xcode with the `omnibikern` scheme, and start again. Do not run the pass with a
   mismatched pair: A09's `sentAtMs` wire change means the result would be meaningless. (memory

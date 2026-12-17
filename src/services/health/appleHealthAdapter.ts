@@ -3,6 +3,7 @@ import {
   isAppleHealthWorkoutAvailable,
   type CyclingQuantitySampleInput,
   type HeartRateSampleInput,
+  type SaveCyclingWorkoutOptions,
 } from 'apple-health-workout';
 import {
   appendAppleHealthDiagnostic,
@@ -65,14 +66,26 @@ function normalizeHealthKitError(error: unknown, fallbackMessage: string): Error
 }
 
 const HEALTHKIT_STATUS_LABELS = ['NotDetermined', 'SharingDenied', 'SharingAuthorized'] as const;
+const HEALTHKIT_NOT_DETERMINED = 0;
+const HEALTHKIT_SHARING_DENIED = 1;
+
+function readWriteStatuses(context: string): Record<string, number> | null {
+  try {
+    return AppleHealthWorkout.getWriteAuthorizationStatus();
+  } catch (error: unknown) {
+    // The native save still enforces permissions if this optional check fails.
+    appendAppleHealthDiagnostic('auth-status-read-failed', { context, error });
+    return null;
+  }
+}
 
 function logHealthKitAuthorizationStatus(context: string): void {
   if (!__DEV__) {
     return;
   }
 
-  try {
-    const raw = AppleHealthWorkout.getWriteAuthorizationStatus();
+  const raw = readWriteStatuses(context);
+  if (raw) {
     const writeStatuses = Object.fromEntries(
       Object.entries(raw).map(([identifier, code]) => [
         identifier,
@@ -86,9 +99,6 @@ function logHealthKitAuthorizationStatus(context: string): void {
       diagnosticsFile: getAppleHealthDiagnosticsRelativePath(),
     });
     console.warn('[appleHealthAdapter] HealthKit authorization status', { context, writeStatuses, raw });
-  } catch (error: unknown) {
-    appendAppleHealthDiagnostic('auth-status-read-failed', { context, error });
-    console.warn('[appleHealthAdapter] Failed to read HealthKit authorization status', { context, error });
   }
 }
 
@@ -107,26 +117,29 @@ async function requestHealthKitAuthorization(): Promise<void> {
   }
 }
 
-// Memoize a single in-flight init promise so the launch-time permission
-// refresh hook and the profile auto-sync hook can both await initialization
-// without firing duplicate iOS authorization prompts. Cleared on failure so
-// subsequent attempts can retry.
-let initPromise: Promise<void> | null = null;
+// Startup and profile sync share a request, even after the sheet closes.
+// Export can request again if a write permission is still undetermined.
+let authorizationRequest: Promise<void> | 'requested' | null = null;
 
-export async function initWithWritePermissions(): Promise<void> {
+export async function initWithWritePermissions({ refresh = false } = {}): Promise<void> {
   assertAppleHealthAvailable();
-  if (initPromise) return initPromise;
-  initPromise = requestHealthKitAuthorization().catch((error: unknown) => {
-    initPromise = null;
-    throw error;
-  });
-  return initPromise;
+  if (authorizationRequest && authorizationRequest !== 'requested') return authorizationRequest;
+  if (authorizationRequest === 'requested' && !refresh) return;
+  authorizationRequest = requestHealthKitAuthorization()
+    .then(() => {
+      authorizationRequest = 'requested';
+    })
+    .catch((error: unknown) => {
+      authorizationRequest = null;
+      throw error;
+    });
+  return authorizationRequest;
 }
 
 // Test seam: reset the memoized init promise so each test starts from a
 // known state.
 export function __resetHealthKitInitPromiseForTests(): void {
-  initPromise = null;
+  authorizationRequest = null;
 }
 
 export interface SaveWorkoutResult {
@@ -141,7 +154,7 @@ function mapHeartRateSamples(samples: PersistedTrainingSample[]): HeartRateSampl
   const mapped: HeartRateSampleInput[] = [];
   for (const sample of samples) {
     const bpm = sample.metrics.heartRate;
-    if (typeof bpm === 'number' && bpm > 0) {
+    if (typeof bpm === 'number' && Number.isFinite(bpm) && bpm > 0) {
       mapped.push({ bpm, timestampMs: sample.recordedAtMs });
     }
   }
@@ -208,6 +221,44 @@ function resolveBasalKcal({ queriedBasalKcal, durationSeconds }: ResolveBasalArg
   return estimate;
 }
 
+async function ensureWorkoutWriteAccess(workout: SaveCyclingWorkoutOptions, startMs: number, endMs: number) {
+  const hasSamples = (samples: readonly { timestampMs: number }[]) =>
+    samples.some(({ timestampMs }) => timestampMs >= startMs && timestampMs <= endMs);
+  const required = (
+    [
+      ['HKWorkoutTypeIdentifier', 'Workouts', true],
+      ['HKQuantityTypeIdentifierActiveEnergyBurned', 'Active Energy', workout.activeEnergyKcal > 0],
+      ['HKQuantityTypeIdentifierBasalEnergyBurned', 'Resting Energy', workout.basalEnergyKcal > 0],
+      ['HKQuantityTypeIdentifierDistanceCycling', 'Cycling Distance', workout.totalDistanceMeters > 0],
+      ['HKQuantityTypeIdentifierHeartRate', 'Heart Rate', hasSamples(workout.heartRateSamples)],
+      ['HKQuantityTypeIdentifierCyclingPower', 'Cycling Power', hasSamples(workout.cyclingPowerSamples)],
+      ['HKQuantityTypeIdentifierCyclingCadence', 'Cycling Cadence', hasSamples(workout.cyclingCadenceSamples)],
+      ['HKQuantityTypeIdentifierCyclingSpeed', 'Cycling Speed', hasSamples(workout.cyclingSpeedSamples)],
+    ] as const
+  ).filter(([, , needed]) => needed);
+  const initial = readWriteStatuses('before-export');
+  if (!initial) return;
+  const needsRequest = required.some(([identifier]) => initial[identifier] === HEALTHKIT_NOT_DETERMINED);
+  if (needsRequest) {
+    await initWithWritePermissions({ refresh: true });
+  }
+  const statuses = needsRequest ? readWriteStatuses('after-export-request') : initial;
+  if (!statuses) return;
+
+  const labelsFor = (status: number) =>
+    required.filter(([identifier]) => statuses[identifier] === status).map(([, label]) => label);
+  const denied = labelsFor(HEALTHKIT_SHARING_DENIED);
+  const pending = labelsFor(HEALTHKIT_NOT_DETERMINED);
+  const messages = [];
+  if (denied.length) {
+    messages.push(`Allow Omni Bike to write ${denied.join(', ')} in the iPhone Health app, then retry.`);
+  }
+  if (pending.length) {
+    messages.push(`Permission still pending for ${pending.join(', ')}. Retry the export to request access.`);
+  }
+  if (messages.length) throw new Error(messages.join(' '));
+}
+
 export async function saveWorkout(
   session: PersistedTrainingSession,
   samples: PersistedTrainingSample[],
@@ -231,7 +282,7 @@ export async function saveWorkout(
   });
 
   try {
-    const workoutId = await AppleHealthWorkout.saveCyclingWorkout({
+    const workout = {
       startDate,
       endDate,
       activeEnergyKcal: session.totalCaloriesKcal,
@@ -242,7 +293,9 @@ export async function saveWorkout(
       cyclingCadenceSamples,
       cyclingSpeedSamples,
       workoutEvents,
-    });
+    };
+    await ensureWorkoutWriteAccess(workout, session.startedAtMs, endDateMs);
+    const workoutId = await AppleHealthWorkout.saveCyclingWorkout(workout);
     appendAppleHealthDiagnostic('saveWorkout-success', {
       workoutId,
       startDate,
