@@ -1,17 +1,19 @@
 {
-  "version": 1,
+  "version": 2,
   "skills": {
     "improve-codebase-architecture": {
       "source": "mattpocock/skills",
       "sourceType": "github",
       "skillPath": "skills/engineering/improve-codebase-architecture/SKILL.md",
-      "computedHash": "ef32aea0a8fab9b365ff9e08a95f8d353e20ca21ea46ec2e73587c86dd341351"
+      "computedHash": "3589e1819391647319161d3cd326a89da84971ac6736f366a660a0c330903037",
+      "commit": "a36584e09eaee067c425938fd66bc7ccddf089e2"
     },
     "refine-prompt": {
       "source": "iliaal/ai-skills",
       "sourceType": "github",
       "skillPath": "skills/refine-prompt/SKILL.md",
-      "computedHash": "01d3c582fd5cb944fb9c3f22f5faba1d3950a8c57ffbe57ce580bd57d6d0384f"
+      "computedHash": "3034eba7f7d54b0527fff592776446bf2e3edb156ff9dca60c8a6d607d0f665d",
+      "commit": "f782614b6c07219688e768fdfa91d2aa3a8c1640"
     }
   }
 }

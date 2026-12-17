@@ -40,7 +40,7 @@ jest.mock('apple-health-workout', () => ({
     getDateOfBirth: jest.fn(() => Promise.resolve(null)),
     getLatestWeightKg: jest.fn(() => Promise.resolve(null)),
     getLatestHeightCm: jest.fn(() => Promise.resolve(null)),
-    getWriteAuthorizationStatus: jest.fn(() => ({ HKWorkoutTypeIdentifier: 2 })),
+    getWriteAuthorizationStatus: jest.fn(),
   },
 }));
 
@@ -51,6 +51,18 @@ const mockGetLatestHeight = AppleHealthWorkout.getLatestHeightCm as jest.Mock;
 const mockSaveCyclingWorkout = AppleHealthWorkout.saveCyclingWorkout as jest.Mock;
 const mockRequestAuth = AppleHealthWorkout.requestHealthKitAuthorization as jest.Mock;
 const mockQueryBasalEnergyKcal = AppleHealthWorkout.queryBasalEnergyKcal as jest.Mock;
+const mockWriteStatus = AppleHealthWorkout.getWriteAuthorizationStatus as jest.Mock;
+
+const AUTHORIZED_WRITE_TYPES = {
+  HKWorkoutTypeIdentifier: 2,
+  HKQuantityTypeIdentifierActiveEnergyBurned: 2,
+  HKQuantityTypeIdentifierBasalEnergyBurned: 2,
+  HKQuantityTypeIdentifierDistanceCycling: 2,
+  HKQuantityTypeIdentifierHeartRate: 2,
+  HKQuantityTypeIdentifierCyclingPower: 2,
+  HKQuantityTypeIdentifierCyclingCadence: 2,
+  HKQuantityTypeIdentifierCyclingSpeed: 2,
+};
 
 const SESSION: PersistedTrainingSession = {
   id: 'session-1',
@@ -96,9 +108,11 @@ function buildSample(index: number, overrides: SampleOverrides = {}): PersistedT
 beforeEach(() => {
   mockAppleHealthAvailable = true;
   jest.clearAllMocks();
+  mockSaveCyclingWorkout.mockReset();
   __resetHealthKitInitPromiseForTests();
   delete NativeModules.AppleHealthKit;
   mockRequestAuth.mockResolvedValue(undefined);
+  mockWriteStatus.mockReturnValue(AUTHORIZED_WRITE_TYPES);
   mockGetBiologicalSex.mockResolvedValue(null);
   mockGetDateOfBirth.mockResolvedValue(null);
   mockGetLatestWeight.mockResolvedValue(null);
@@ -117,13 +131,20 @@ describe('initWithWritePermissions', () => {
     expect(mockRequestAuth).toHaveBeenCalledTimes(1);
   });
 
+  it('reuses the completed authorization request when the profile is read later', async () => {
+    await initWithWritePermissions();
+    await loadProfileFromAppleHealth();
+
+    expect(mockRequestAuth).toHaveBeenCalledTimes(1);
+  });
+
   it('rejects when native authorization fails', async () => {
     mockRequestAuth.mockRejectedValueOnce(new Error('auth denied'));
     await expect(initWithWritePermissions()).rejects.toThrow('auth denied');
   });
 
   it('keeps authorization successful when optional write-status diagnostics fail', async () => {
-    (AppleHealthWorkout.getWriteAuthorizationStatus as jest.Mock).mockImplementationOnce(() => {
+    mockWriteStatus.mockImplementationOnce(() => {
       throw new Error('Status unavailable');
     });
 
@@ -147,6 +168,105 @@ describe('initWithWritePermissions', () => {
 });
 
 describe('saveWorkout', () => {
+  it('requests an undetermined write grant again and names ride data still blocked after the sheet closes', async () => {
+    await initWithWritePermissions();
+    mockWriteStatus.mockReturnValue({
+      ...AUTHORIZED_WRITE_TYPES,
+      HKQuantityTypeIdentifierActiveEnergyBurned: 0,
+      HKQuantityTypeIdentifierHeartRate: 1,
+    });
+    mockRequestAuth.mockImplementationOnce(async () => {
+      mockWriteStatus.mockReturnValue({
+        ...AUTHORIZED_WRITE_TYPES,
+        HKQuantityTypeIdentifierActiveEnergyBurned: 1,
+        HKQuantityTypeIdentifierHeartRate: 1,
+      });
+    });
+
+    await expect(saveWorkout(SESSION, [buildSample(0, { heartRate: 120 })])).rejects.toThrow(
+      'Allow Omni Bike to write Active Energy, Heart Rate in the iPhone Health app, then retry.',
+    );
+    expect(mockRequestAuth).toHaveBeenCalledTimes(2);
+    expect(mockSaveCyclingWorkout).not.toHaveBeenCalled();
+  });
+
+  it('lets the native save enforce permissions when the status lookup fails', async () => {
+    mockWriteStatus.mockImplementationOnce(() => {
+      throw new Error('Status unavailable');
+    });
+    mockSaveCyclingWorkout.mockResolvedValueOnce('workout-uuid');
+
+    await expect(saveWorkout(SESSION, [])).resolves.toEqual({ workoutId: 'workout-uuid' });
+    expect(mockRequestAuth).not.toHaveBeenCalled();
+  });
+
+  it('does not interpret missing status entries as a denial', async () => {
+    mockWriteStatus.mockReturnValue({ HKWorkoutTypeIdentifier: 2 });
+    mockSaveCyclingWorkout.mockResolvedValueOnce('workout-uuid');
+
+    await expect(saveWorkout(SESSION, [])).resolves.toEqual({ workoutId: 'workout-uuid' });
+    expect(mockRequestAuth).not.toHaveBeenCalled();
+  });
+
+  it('reports denied writes for zero-valued cycling samples and basal energy without prompting again', async () => {
+    mockQueryBasalEnergyKcal.mockResolvedValueOnce(45);
+    mockWriteStatus.mockReturnValue({
+      HKWorkoutTypeIdentifier: 2,
+      HKQuantityTypeIdentifierBasalEnergyBurned: 1,
+      HKQuantityTypeIdentifierCyclingPower: 1,
+      HKQuantityTypeIdentifierCyclingCadence: 1,
+      HKQuantityTypeIdentifierCyclingSpeed: 1,
+    });
+
+    await expect(saveWorkout(SESSION, [buildSample(0)])).rejects.toThrow(
+      'Allow Omni Bike to write Resting Energy, Cycling Power, Cycling Cadence, Cycling Speed in the iPhone Health app, then retry.',
+    );
+    expect(mockRequestAuth).not.toHaveBeenCalled();
+    expect(mockSaveCyclingWorkout).not.toHaveBeenCalled();
+  });
+
+  it('asks the rider to retry when authorization is still undecided after one request', async () => {
+    mockWriteStatus.mockReturnValue({ ...AUTHORIZED_WRITE_TYPES, HKWorkoutTypeIdentifier: 0 });
+
+    await expect(saveWorkout(SESSION, [])).rejects.toThrow('Permission still pending for Workouts');
+    expect(mockRequestAuth).toHaveBeenCalledTimes(1);
+    expect(mockSaveCyclingWorkout).not.toHaveBeenCalled();
+  });
+
+  it('shares an in-flight authorization request across exports', async () => {
+    mockWriteStatus.mockReturnValue({ ...AUTHORIZED_WRITE_TYPES, HKWorkoutTypeIdentifier: 0 });
+    mockRequestAuth.mockImplementationOnce(async () => {
+      await Promise.resolve();
+      mockWriteStatus.mockReturnValue(AUTHORIZED_WRITE_TYPES);
+    });
+    mockSaveCyclingWorkout.mockResolvedValueOnce('first').mockResolvedValueOnce('second');
+
+    await Promise.all([saveWorkout(SESSION, []), saveWorkout({ ...SESSION, id: 'session-2' }, [])]);
+    expect(mockRequestAuth).toHaveBeenCalledTimes(1);
+    expect(mockSaveCyclingWorkout).toHaveBeenCalledTimes(2);
+  });
+
+  it('saves the ride once HealthKit grants the missing write permission', async () => {
+    mockWriteStatus.mockReturnValue({ ...AUTHORIZED_WRITE_TYPES, HKQuantityTypeIdentifierActiveEnergyBurned: 0 });
+    mockRequestAuth.mockImplementationOnce(async () => {
+      mockWriteStatus.mockReturnValue(AUTHORIZED_WRITE_TYPES);
+    });
+    mockSaveCyclingWorkout.mockResolvedValueOnce('workout-uuid');
+
+    await expect(saveWorkout(SESSION, [])).resolves.toEqual({ workoutId: 'workout-uuid' });
+    expect(mockRequestAuth).toHaveBeenCalledTimes(1);
+  });
+
+  it('saves without a Heart Rate write grant when no heart-rate samples are within the ride', async () => {
+    mockWriteStatus.mockReturnValue({ ...AUTHORIZED_WRITE_TYPES, HKQuantityTypeIdentifierHeartRate: 1 });
+    mockSaveCyclingWorkout.mockResolvedValueOnce('workout-uuid');
+
+    await expect(saveWorkout(SESSION, [buildSample(-1, { heartRate: 120 })])).resolves.toEqual({
+      workoutId: 'workout-uuid',
+    });
+    expect(mockRequestAuth).not.toHaveBeenCalled();
+  });
+
   it('maps session fields + HR, power, cadence, and speed samples, dropping non-positive HR and converting speed km/h to m/s', async () => {
     mockSaveCyclingWorkout.mockResolvedValue('workout-uuid-1');
 

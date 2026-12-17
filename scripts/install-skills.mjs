@@ -4,6 +4,7 @@ import { dirname, join, relative } from 'node:path';
 
 const customSkillsRoot = 'ai/skills';
 const discoveryRoots = ['.agents/skills', '.claude/skills'];
+const skillsCliPackage = 'skills@1.9.1';
 const npmCliPath = process.env.npm_execpath;
 
 if (!npmCliPath) {
@@ -12,7 +13,7 @@ if (!npmCliPath) {
 
 const restoreResult = spawnSync(
   process.execPath,
-  [npmCliPath, 'exec', '--yes', 'skills', '--', 'experimental_install'],
+  [npmCliPath, 'exec', '--yes', `--package=${skillsCliPackage}`, '--', 'skills', 'install', '--frozen-lockfile'],
   {
     stdio: 'inherit',
   },
