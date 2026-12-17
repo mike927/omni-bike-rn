@@ -41,8 +41,12 @@ export function SwipeableRow({
   testID,
 }: SwipeableRowProps) {
   const openWidth = actions.length * (actionWidth + 2 * ACTION_INSET);
-  const closedX = peek > 0 ? -Math.min(peek + ACTION_INSET, openWidth) : 0;
-  const openX = -openWidth;
+  // The resting peek is made by ending the card short of the right edge, not by
+  // sliding it left: the container clips, so a slide would cut the card's left
+  // side and its content inset, and the row would look inset unevenly.
+  const peekInset = peek > 0 ? Math.min(peek + ACTION_INSET, openWidth) : 0;
+  const closedX = 0;
+  const openX = -(openWidth - peekInset);
 
   // The PanResponder is created once, so its callbacks read live geometry + open
   // state from refs — never the first render's values, and never a lagging listener.
@@ -72,7 +76,7 @@ export function SwipeableRow({
   useEffect(() => {
     isOpen.current = false;
     tx.setValue(closedX);
-  }, [tx, closedX, openWidth]);
+  }, [tx, closedX, openX]);
 
   const pan = useRef(
     PanResponder.create({
@@ -126,7 +130,7 @@ export function SwipeableRow({
       </View>
       <Animated.View
         testID={testID ? `${testID}-foreground` : undefined}
-        style={[styles.foreground, { borderRadius, transform: [{ translateX: tx }] }]}
+        style={[styles.foreground, { borderRadius, marginRight: peekInset, transform: [{ translateX: tx }] }]}
         {...pan.panHandlers}>
         <View style={styles.foregroundInner}>
           <View style={styles.childWrap}>{children}</View>

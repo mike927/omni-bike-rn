@@ -68,6 +68,10 @@ export const noir = {
 
 export const noirLayout = {
   screenGutter: 22,
+  // Visible horizontal inset of a tappable list row card (History ride row):
+  // the same on both sides. A trailing chevron uses `RowChevron`, which
+  // compensates for its glyph's empty side so the right edge matches.
+  rowInset: 20,
   cardRadius: 18,
   heroRadius: 24,
   iconRadius: 10,

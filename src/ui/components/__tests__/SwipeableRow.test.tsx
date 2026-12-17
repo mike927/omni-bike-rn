@@ -60,3 +60,25 @@ it('tracks a changing actions prop (geometry stays in sync while mounted)', asyn
   expect(getByLabelText('Replace')).toBeTruthy();
   expect(getByLabelText('Forget')).toBeTruthy();
 });
+
+describe('resting peek', () => {
+  it('narrows the card to reveal the peek instead of sliding it under the clipped left edge', async () => {
+    const { getByTestId } = await render(
+      <SwipeableRow testID="row" actions={[forget(() => {})]}>
+        <Text>Rave</Text>
+      </SwipeableRow>,
+    );
+    // Default peek 8 + action inset 4: the card ends 12 short of the right edge
+    // and keeps its whole left side, so the row's own left inset stays visible.
+    expect(getByTestId('row-foreground')).toHaveStyle({ marginRight: 12, transform: [{ translateX: 0 }] });
+  });
+
+  it('keeps the card full width when the row has no peek', async () => {
+    const { getByTestId } = await render(
+      <SwipeableRow testID="row" peek={0} actions={[forget(() => {})]}>
+        <Text>Rave</Text>
+      </SwipeableRow>,
+    );
+    expect(getByTestId('row-foreground')).toHaveStyle({ marginRight: 0, transform: [{ translateX: 0 }] });
+  });
+});

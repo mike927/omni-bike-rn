@@ -6,12 +6,20 @@ type IconProps = {
   color?: string;
   accessibilityLabel?: string;
   accessibilityRole?: ViewProps['accessibilityRole'];
+  style?: ViewProps['style'];
+  testID?: string;
 };
 
 function createIconMock() {
   return function IconMock(props: IconProps) {
     return (
-      <View accessible accessibilityLabel={props.accessibilityLabel} accessibilityRole={props.accessibilityRole} />
+      <View
+        accessible
+        accessibilityLabel={props.accessibilityLabel}
+        accessibilityRole={props.accessibilityRole}
+        style={props.style}
+        testID={props.testID}
+      />
     );
   };
 }

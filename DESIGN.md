@@ -100,6 +100,17 @@ Observed scale from existing screens. Use these step values rather than ad-hoc n
 
 Larger paddings used at screen scaffolding edges: `60` (top inset), `80` / `152` (bottom safe-area).
 
+### Row inset
+
+A tappable list-row card (History ride row, and every new row of that kind) is inset by
+**`noirLayout.rowInset` (20)** on **both** sides, and the inset is judged by what the eye sees, not
+by the padding numbers. A trailing chevron is always **`RowChevron`** (`src/ui/components/RowChevron.tsx`),
+never a bare `Ionicons chevron-forward`: the glyph's box has ~31 % empty space on its right, so a bare
+chevron makes the right margin look wider than the left. `RowChevron` pulls the glyph right by that
+empty side so its stroke ends exactly at the inset and the row reads as equally inset left and right.
+A swipeable row's resting peek (`SwipeableRow`) is made by ending the card short of the right edge,
+never by sliding the card left: the row clips its content, so a slide would cut into the left inset.
+
 ## Radii
 
 | Token | Value | Usage |
@@ -267,7 +278,7 @@ History (`src/features/history/`, mockup `design-mockups/app/screen-06-history.h
   via the pure `deriveHistorySummary(sessions, now)`.
 - **History row** (`WorkoutHistoryListItem`) — `noirSurface.panel`, showing date
   (`Sat, May 30`) + a compact metrics line (`18.4 km · 1h 2m · 512 kcal`), provider icons, and a
-  trailing chevron. Wrapped in **`SwipeableRow`** (`src/ui/components/SwipeableRow.tsx`): **tap** opens
+  trailing `RowChevron`, inset by `noirLayout.rowInset` on both sides (see Row inset). Wrapped in **`SwipeableRow`** (`src/ui/components/SwipeableRow.tsx`): **tap** opens
   the ride summary; **swipe left** reveals **Delete** — the canonical delete interaction. A slim red
   peek cues it (peek-only, no persistent handle, so it doesn't fight the forward chevron). Long-press
   still deletes too, and Delete stays exposed to assistive tech via an `accessibilityActions`
