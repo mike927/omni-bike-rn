@@ -57,7 +57,7 @@ For a standalone on-device build with no Metro server (Release config), use `npm
 - **Branch before editing.** New feature/fix work starts on a fresh branch off `main` (`feat/…`, `fix/…`, `chore/…`, `docs/…`) — never edit on `main`, never defer branching to commit time.
 - **Never commit directly to `main`.** Before any commit, re-confirm the current branch is not `main`.
 - Never bypass hooks with `--no-verify`. If the pre-commit hook fails, fix the root cause and create a new commit (do not `--amend`).
-- **After a PR merges, clean up:** delete its branch (local + remote) and worktree, then switch the working copy back to `main`.
+- **After a PR merges, clean up locally:** delete its local branch and worktree, then switch the working copy back to `main` and fast-forward it. GitHub deletes the remote branch on merge.
 
 ## Domain model
 
