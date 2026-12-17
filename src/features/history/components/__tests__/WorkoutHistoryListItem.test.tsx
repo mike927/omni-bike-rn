@@ -101,3 +101,19 @@ describe('WorkoutHistoryListItem', () => {
     expect(onDelete).not.toHaveBeenCalled();
   });
 });
+
+describe('WorkoutHistoryListItem insets', () => {
+  it('insets its content by the shared row inset on both sides', async () => {
+    const { noirLayout } = jest.requireActual('../../../../ui/theme');
+    const { getByLabelText } = await render(
+      <WorkoutHistoryListItem
+        session={buildSession({})}
+        uploadedProviderIds={[]}
+        onPress={jest.fn()}
+        onDelete={jest.fn()}
+      />,
+    );
+
+    expect(getByLabelText(/^Workout on/)).toHaveStyle({ paddingHorizontal: noirLayout.rowInset });
+  });
+});

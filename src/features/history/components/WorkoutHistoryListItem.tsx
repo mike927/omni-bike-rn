@@ -1,9 +1,9 @@
-import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { RowChevron } from '../../../ui/components/RowChevron';
 import { SwipeableRow } from '../../../ui/components/SwipeableRow';
 import { formatCompactDuration, formatDistanceKmShort, formatHistoryDate } from '../../../ui/formatters';
-import { noir } from '../../../ui/theme';
+import { noir, noirLayout } from '../../../ui/theme';
 import { ProviderStatusIcons } from './ProviderStatusIcons';
 import type { WorkoutHistoryListItemProps } from './WorkoutHistoryListItem.types';
 
@@ -47,7 +47,7 @@ export function WorkoutHistoryListItem({
         </View>
         <View style={styles.providers}>
           <ProviderStatusIcons uploadedProviderIds={uploadedProviderIds} />
-          <Ionicons name="chevron-forward" size={18} color={noir.ink3} />
+          <RowChevron />
         </View>
       </Pressable>
     </SwipeableRow>
@@ -60,7 +60,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 14,
     paddingVertical: 15,
-    paddingHorizontal: 16,
+    paddingHorizontal: noirLayout.rowInset,
   },
   rowPressed: {
     transform: [{ scale: 0.99 }],
