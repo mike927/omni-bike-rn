@@ -100,6 +100,15 @@ Observed scale from existing screens. Use these step values rather than ad-hoc n
 
 Larger paddings used at screen scaffolding edges: `60` (top inset), `80` / `152` (bottom safe-area).
 
+### Content column
+
+Every screen has one content column, inset by **`noirLayout.screenGutter` (22)** from both screen
+edges. Cards, full-width buttons and add tiles (`AddGearTile`, `fullWidth` `ActionButton`) span the
+whole column: never give one an extra horizontal margin, or it reads as misaligned with the cards
+around it. The glass header (`GlassScreenHeader`) uses the same gutter, so its back button lines up
+with the column's left edge. Text that sits outside a card (section labels, a screen's intro line) is
+indented **4** from the column edge, the same for all of it on a screen.
+
 ### Row inset
 
 A tappable list-row card (History ride row, and every new row of that kind) is inset by

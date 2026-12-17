@@ -193,28 +193,24 @@ export function SettingsScreen() {
             onForget={() => void forgetBike()}
           />
         ) : (
-          <View style={styles.gearAction}>
-            <AddGearTile
-              scheme="noir"
-              label="Set Up Smart Bike"
-              onPress={() => router.push('/gear-setup?target=bike')}
-              testID="bike-setup-cta"
-            />
-          </View>
+          <AddGearTile
+            scheme="noir"
+            label="Set Up Smart Bike"
+            onPress={() => router.push('/gear-setup?target=bike')}
+            testID="bike-setup-cta"
+          />
         )}
 
         <Eyebrow>Heart Rate Source</Eyebrow>
         <View style={styles.gearList}>{renderHrSources()}</View>
         {savedHrSource === null ? (
-          <View style={styles.gearAction}>
-            <ActionButton
-              label="Add Bluetooth HR"
-              onPress={() => router.push('/gear-setup?target=hr')}
-              variant="secondary"
-              scheme="noir"
-              fullWidth
-            />
-          </View>
+          <ActionButton
+            label="Add Bluetooth HR"
+            onPress={() => router.push('/gear-setup?target=hr')}
+            variant="secondary"
+            scheme="noir"
+            fullWidth
+          />
         ) : null}
 
         <View style={styles.divider} />
@@ -416,5 +412,4 @@ const styles = StyleSheet.create({
   },
   divider: { height: 1, backgroundColor: noir.hairline, marginVertical: 4 },
   gearList: { gap: 10 },
-  gearAction: { marginHorizontal: 16 },
 });

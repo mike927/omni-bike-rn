@@ -484,7 +484,7 @@ const styles = StyleSheet.create({
     fontSize: 13.5,
     lineHeight: 20,
     marginBottom: 16,
-    marginHorizontal: 2,
+    marginHorizontal: 4,
   },
   sectionLabel: {
     color: noir.ink,

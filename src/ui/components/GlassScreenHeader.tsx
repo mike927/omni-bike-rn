@@ -39,7 +39,8 @@ const styles = StyleSheet.create({
     minHeight: 52,
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 16,
+    // Same gutter as the screen content, so the back button lines up with the cards below.
+    paddingHorizontal: noirLayout.screenGutter,
     paddingTop: 4,
     paddingBottom: 8,
     gap: 6,
