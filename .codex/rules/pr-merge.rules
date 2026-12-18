@@ -1,0 +1,8 @@
+# Every PR merge goes to an approval prompt.
+prefix_rule(
+    pattern = ["gh", "pr", "merge"],
+    decision = "prompt",
+    justification = "The user merges every PR; approve this merge.",
+    match = ["gh pr merge", "gh pr merge 137 --squash"],
+    not_match = ["gh pr view 137", "gh pr create"],
+)

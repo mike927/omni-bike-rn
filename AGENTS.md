@@ -66,7 +66,7 @@ For a standalone on-device build with no Metro server (Release config), use `npm
 - Never bypass hooks with `--no-verify`. If the pre-commit hook fails, fix the root cause and create a new commit (do not `--amend`).
 - **Commit without asking** on a feature branch once `npm run test:changed` passes.
 - **Push and open a PR without asking** once the trust gate passes.
-- **Merge is the only human gate.** Never merge a PR or enable auto-merge; the user reviews and merges every PR.
+- **Merge is the only human gate.** Merge only with `gh pr merge`, which waits for the user's approval prompt; never enable auto-merge or merge another way.
 - **Trust gate:**
   - `npm run ci:gate` and `npm run build:smoke` pass.
   - `npm run test:watch-lifecycle` passes when `ios/OmniBikeWatch Watch App/` changed.
