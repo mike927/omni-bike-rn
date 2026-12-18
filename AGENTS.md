@@ -21,6 +21,7 @@ For worktree setup, Claude Advisor review, dependency upgrades, or device builds
 ## Agent skills
 
 - **Pipeline:** `/grill-with-docs` → `/to-spec` → `/to-tickets` → `/implement-spec` (one ticket: `/implement`) → PR body via the `pr` skill → `/retro`.
+- **No stops before the PR:** when a skill asks the user to confirm (seams, ticket breakdown, spec), take the recommended answer, record it in the spec, ticket or PR body, and continue.
 - **Issue tracker:** local markdown in `.scratch/` (gitignored). See `docs/agents/issue-tracker.md`.
 - **Domain docs:** single-context, vocabulary and contracts in `docs/domain-model.md`. See `docs/agents/domain.md`.
 
@@ -64,7 +65,8 @@ For a standalone on-device build with no Metro server (Release config), use `npm
 - **Never commit directly to `main`.** Before any commit, re-confirm the current branch is not `main`.
 - Never bypass hooks with `--no-verify`. If the pre-commit hook fails, fix the root cause and create a new commit (do not `--amend`).
 - **Commit without asking** on a feature branch once `npm run test:changed` passes.
-- **Push and open a PR without asking** once the trust gate passes; never merge, the user merges.
+- **Push and open a PR without asking** once the trust gate passes.
+- **Merge is the only human gate.** Never merge a PR or enable auto-merge; the user reviews and merges every PR.
 - **Trust gate:**
   - `npm run ci:gate` and `npm run build:smoke` pass.
   - `npm run test:watch-lifecycle` passes when `ios/OmniBikeWatch Watch App/` changed.
