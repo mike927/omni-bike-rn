@@ -10,7 +10,7 @@ or override it here.
 **Target of this test:** $ARGUMENTS
 
 If no target is given, infer it from the current in-progress change and the latest spec's
-acceptance criteria (`docs/superpowers/specs/…`).
+acceptance criteria (`.scratch/<feature>/spec.md`).
 
 Reminder of the split the skill enforces: the **user** does the physical device actions; **you**
 pull and read the logs (`wc.log` / Metro `[WC-JS]`) and deliver a fact-based verdict — never

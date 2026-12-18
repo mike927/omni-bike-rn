@@ -2,11 +2,11 @@
 
 Primary contract is `AGENTS.md`. This file covers Codex-specific project notes only.
 
-## Superpowers
+## Merge
 
-Required Codex plugin:
+- Get the user's yes in chat before `gh pr merge`; the configured auto reviewer can approve the `.codex/rules/pr-merge.rules` prompt.
 
-- `superpowers@openai-curated`
+## Plugins
 
 Install and enable Codex plugins through official Codex plugin mechanisms only.
 

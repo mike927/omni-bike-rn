@@ -18,6 +18,13 @@ For worktree setup, Claude Advisor review, dependency upgrades, or device builds
 - Run `npm run skills:install` after changing `skills-lock.json` or adding/removing a custom skill.
 - Editing an existing `ai/skills/**` file does not require reinstall; restart or reload the agent session if it does not pick up the change.
 
+## Agent skills
+
+- **Pipeline:** `/grill-with-docs` → `/to-spec` → `/to-tickets` → `/implement-spec` (one ticket: `/implement`) → PR body via the `pr` skill → `/retro`.
+- **No stops before the PR:** when a skill asks the user to confirm (seams, ticket breakdown, spec), take the recommended answer, record it in the spec, ticket or PR body, and continue.
+- **Issue tracker:** local markdown in `.scratch/` (gitignored). See `docs/agents/issue-tracker.md`.
+- **Domain docs:** single-context, vocabulary and contracts in `docs/domain-model.md`. See `docs/agents/domain.md`.
+
 ## Engineering principles
 
 - **Canonical over clever.** Implement the recommended, documented approach — no workarounds, monkey-patches, or one-off shims.
@@ -57,6 +64,16 @@ For a standalone on-device build with no Metro server (Release config), use `npm
 - **Branch before editing.** New feature/fix work starts on a fresh branch off `main` (`feat/…`, `fix/…`, `chore/…`, `docs/…`) — never edit on `main`, never defer branching to commit time.
 - **Never commit directly to `main`.** Before any commit, re-confirm the current branch is not `main`.
 - Never bypass hooks with `--no-verify`. If the pre-commit hook fails, fix the root cause and create a new commit (do not `--amend`).
+- **Commit without asking** on a feature branch once `npm run test:changed` passes.
+- **Push and open a PR without asking** once the trust gate passes.
+- **Merge is the only human gate.** Merge only with `gh pr merge`, which waits for the user's approval prompt; never enable auto-merge or merge another way.
+- **Trust gate:**
+  - `npm run ci:gate` and `npm run build:smoke` pass.
+  - `npm run test:watch-lifecycle` passes when `ios/OmniBikeWatch Watch App/` changed.
+  - `code-review` on the branch diff against `main` leaves no unaddressed finding.
+  - Every acceptance criterion of the spec or ticket is met, or named as unverified in the PR body.
+- **Device-only proof:** open the PR anyway; list the pending device checks in its body, written with `manual-test-handoff`.
+- **Gate red:** keep fixing; don't push or open a PR until it is green or the user asks.
 - **After a PR merges, clean up locally:** delete its local branch and worktree, then switch the working copy back to `main` and fast-forward it. GitHub deletes the remote branch on merge.
 
 ## Domain model

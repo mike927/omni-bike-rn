@@ -30,7 +30,7 @@ Produce the handoff in **these sections, in this order**. Scale each to the test
 section only if it genuinely doesn't apply (say so).
 
 1. **What we're verifying** — 1–2 lines: the change under test and the exact behavior(s).
-   Tie to the spec's acceptance criteria when one exists (`docs/superpowers/specs/…`).
+   Tie to the spec's acceptance criteria when one exists (`.scratch/<feature>/spec.md`).
 2. **Preconditions** — one **action-first checklist table** the user reads top-to-bottom:
    columns `Do?` | `Action` | `Where` | `Confirm`.
    - `Do?` = **✅ (do this)** or **❌ (skip / not needed for this test)** — a green/red glance
