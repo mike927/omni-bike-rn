@@ -2,11 +2,7 @@
 
 Primary contract is `AGENTS.md`. This file covers Codex-specific project notes only.
 
-## Superpowers
-
-Required Codex plugin:
-
-- `superpowers@openai-curated`
+## Plugins
 
 Install and enable Codex plugins through official Codex plugin mechanisms only.
 

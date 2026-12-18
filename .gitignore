@@ -42,6 +42,7 @@ CODEX.local.md
 .geminiignore
 ai/local/
 docs/superpowers/
+.scratch/
 
 # Managed agent skills
 /.agents/skills/*

@@ -18,6 +18,12 @@ For worktree setup, Claude Advisor review, dependency upgrades, or device builds
 - Run `npm run skills:install` after changing `skills-lock.json` or adding/removing a custom skill.
 - Editing an existing `ai/skills/**` file does not require reinstall; restart or reload the agent session if it does not pick up the change.
 
+## Agent skills
+
+- **Pipeline:** `/grill-with-docs` → `/to-spec` → `/to-tickets` → `/implement-spec` (one ticket: `/implement`) → PR body via the `pr` skill → `/retro`.
+- **Issue tracker:** local markdown in `.scratch/` (gitignored). See `docs/agents/issue-tracker.md`.
+- **Domain docs:** single-context, vocabulary and contracts in `docs/domain-model.md`. See `docs/agents/domain.md`.
+
 ## Engineering principles
 
 - **Canonical over clever.** Implement the recommended, documented approach — no workarounds, monkey-patches, or one-off shims.
