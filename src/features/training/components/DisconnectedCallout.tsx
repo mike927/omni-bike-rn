@@ -1,4 +1,5 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../../../ui/components/Text';
 
 import { ActionButton } from '../../../ui/components/ActionButton';
 import { noir, noirSurface } from '../../../ui/theme';

@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../../../ui/components/Text';
 
 import { noir, noirLayout, noirSurface } from '../../../ui/theme';
 import type { SummaryHero } from '../screens/summaryViewModel';

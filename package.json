@@ -43,6 +43,7 @@
     "ios/OmniBikeWatch Watch App/*.swift": "bash -c 'npm run test:watch-lifecycle'"
   },
   "dependencies": {
+    "@expo-google-fonts/manrope": "0.4.3",
     "@expo/vector-icons": "^15.0.3",
     "apple-health-workout": "file:modules/apple-health-workout",
     "buffer": "^6.0.3",

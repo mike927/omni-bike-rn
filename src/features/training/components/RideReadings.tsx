@@ -1,4 +1,5 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../../../ui/components/Text';
 
 import { noir, noirSurface } from '../../../ui/theme';
 import type { SecondaryMetric } from '../screens/trainingViewModel';

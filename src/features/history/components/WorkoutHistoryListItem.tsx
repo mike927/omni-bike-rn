@@ -1,4 +1,5 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '../../../ui/components/Text';
 
 import { RowChevron } from '../../../ui/components/RowChevron';
 import { SwipeableRow } from '../../../ui/components/SwipeableRow';

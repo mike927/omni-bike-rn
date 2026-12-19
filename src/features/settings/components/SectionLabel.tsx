@@ -1,4 +1,5 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../../../ui/components/Text';
 import { noir } from '../../../ui/theme';
 
 export function SectionLabel({ title }: { readonly title: string }) {

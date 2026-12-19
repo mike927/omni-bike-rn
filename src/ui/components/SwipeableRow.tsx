@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useCallback, useEffect, useRef } from 'react';
-import { Animated, PanResponder, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, PanResponder, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from './Text';
 
 import { noir, noirGlass, noirLayout, noirSurface } from '../theme';
 import type { SwipeAction } from './SwipeAction';

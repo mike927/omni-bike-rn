@@ -1,5 +1,6 @@
 import { useRouter } from 'expo-router';
-import { Alert, FlatList, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, FlatList, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../../../ui/components/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { WorkoutHistoryListItem } from '../components/WorkoutHistoryListItem';

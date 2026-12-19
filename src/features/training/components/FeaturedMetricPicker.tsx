@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, PanResponder, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, PanResponder, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '../../../ui/components/Text';
 
 import { FEATURED_METRICS, type FeaturedMetric } from '../../../types/training';
 import { GlassBackground } from '../../../ui/components/GlassBackground';

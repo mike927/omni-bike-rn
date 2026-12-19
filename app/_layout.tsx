@@ -1,13 +1,14 @@
 import { DarkTheme, Redirect, Stack, ThemeProvider, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../src/ui/components/Text';
 
 import { useDrizzleStudio } from 'expo-drizzle-studio-plugin';
 import { getSQLiteDatabase } from '../src/services/db/database';
 import { useAppInitialization } from '../src/bootstrap/useAppInitialization';
 import { ActionButton } from '../src/ui/components/ActionButton';
 import { AppScreen } from '../src/ui/layout/AppScreen';
-import { noir } from '../src/ui/theme';
+import { noir, noirFont } from '../src/ui/theme';
 // Expo Router renders the route module's `ErrorBoundary` export around the
 // whole app tree, so a screen-level render error shows a recoverable fallback
 // instead of white-screening the app.
@@ -23,6 +24,13 @@ const navigationTheme: typeof DarkTheme = {
     text: noir.ink,
     border: noir.hairline,
     notification: noir.dangerSoft,
+  },
+  // Native headers and back titles drawn by the navigator use the app's typeface too.
+  fonts: {
+    regular: { fontFamily: noirFont.family, fontWeight: '400' },
+    medium: { fontFamily: noirFont.family, fontWeight: '500' },
+    bold: { fontFamily: noirFont.family, fontWeight: '700' },
+    heavy: { fontFamily: noirFont.family, fontWeight: '800' },
   },
 };
 
