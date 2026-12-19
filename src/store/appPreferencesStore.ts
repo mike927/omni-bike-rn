@@ -1,27 +1,52 @@
 import { create } from 'zustand';
 
-import { loadAppPreferences, markOnboardingCompleted } from '../services/preferences/appPreferencesStorage';
+import {
+  loadAppPreferences,
+  markOnboardingCompleted,
+  resolveFeaturedMetric,
+  setFeaturedMetric,
+} from '../services/preferences/appPreferencesStorage';
+import { DEFAULT_FEATURED_METRIC, type FeaturedMetric } from '../types/training';
 
 interface AppPreferencesStore {
   onboardingCompleted: boolean;
+  /** The metric on the Training dashboard's big chart card; remembered between rides. */
+  featuredMetric: FeaturedMetric;
   hydrated: boolean;
 
   hydrate: () => Promise<void>;
   completeOnboarding: () => Promise<void>;
+  setFeaturedMetric: (metric: FeaturedMetric) => Promise<void>;
 }
 
 export const useAppPreferencesStore = create<AppPreferencesStore>((set, get) => ({
   onboardingCompleted: false,
+  featuredMetric: DEFAULT_FEATURED_METRIC,
   hydrated: false,
 
   hydrate: async () => {
     if (get().hydrated) return;
     const prefs = await loadAppPreferences();
-    set({ onboardingCompleted: prefs.onboardingCompleted, hydrated: true });
+    set({
+      onboardingCompleted: prefs.onboardingCompleted,
+      featuredMetric: resolveFeaturedMetric(prefs),
+      hydrated: true,
+    });
   },
 
   completeOnboarding: async () => {
     await markOnboardingCompleted();
     set({ onboardingCompleted: true });
+  },
+
+  // The switch happens mid-ride, so the screen follows the rider at once; a
+  // failed write only means the choice is not remembered for the next ride.
+  setFeaturedMetric: async (metric) => {
+    set({ featuredMetric: metric });
+    try {
+      await setFeaturedMetric(metric);
+    } catch (err: unknown) {
+      console.error('[appPreferencesStore] Failed to save the featured metric:', err);
+    }
   },
 }));

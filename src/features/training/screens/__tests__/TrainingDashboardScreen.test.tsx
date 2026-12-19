@@ -2,6 +2,7 @@ import { fireEvent, render, waitFor } from '@testing-library/react-native';
 import { Alert } from 'react-native';
 
 import type { SavedDevice } from '../../../../types/gear';
+import { useAppPreferencesStore } from '../../../../store/appPreferencesStore';
 import { buildTrainingSummaryRoute, POST_FINISH_TRAINING_SUMMARY_SOURCE } from '../../navigation/trainingSummaryRoute';
 import { TrainingDashboardScreen } from '../TrainingDashboardScreen';
 
@@ -133,6 +134,12 @@ jest.mock('../../../../store/hrSourceStore', () => ({
   useHrSourceStore: (selector: (s: typeof mockHrSourceStoreState) => unknown) => selector(mockHrSourceStoreState),
 }));
 
+// The featured-metric choice is real store state; only its disk write is stubbed.
+jest.mock('../../../../services/preferences/appPreferencesStorage', () => ({
+  ...jest.requireActual('../../../../services/preferences/appPreferencesStorage'),
+  setFeaturedMetric: jest.fn().mockResolvedValue(undefined),
+}));
+
 // Watch candidacy is platform-based; mock it so tests can model both a
 // watch-capable iPhone and a no-watch platform independent of live availability.
 jest.mock('../../../../services/watch/isAppleWatchAvailable', () => ({
@@ -195,6 +202,7 @@ describe('TrainingDashboardScreen', () => {
       status: 'idle',
       droppedSampleCount: 0,
     });
+    useAppPreferencesStore.setState({ featuredMetric: 'power' });
   });
 
   it('renders without crashing', async () => {
@@ -307,11 +315,73 @@ describe('TrainingDashboardScreen', () => {
     });
     Object.assign(mockDeviceConnection, { bikeConnected: true });
 
-    const { getByText } = await render(<TrainingDashboardScreen />);
+    const { getByText, getByRole } = await render(<TrainingDashboardScreen />);
 
-    expect(getByText('Power')).toBeTruthy();
+    expect(getByRole('tab', { name: 'Power', selected: true })).toBeTruthy();
     expect(getByText('184')).toBeTruthy();
     expect(getByText('Last 60 sec')).toBeTruthy();
+  });
+
+  describe('featured metric', () => {
+    const riding = () => {
+      Object.assign(mockSession, {
+        phase: 'active',
+        elapsedSeconds: 42,
+        currentMetrics: { ...mockSession.currentMetrics, power: 184, heartRate: 151, cadence: 88 },
+      });
+      Object.assign(mockDeviceConnection, { bikeConnected: true });
+    };
+
+    it('replaces the header with the metric picker during a ride', async () => {
+      riding();
+      const { getAllByRole, queryByText } = await render(<TrainingDashboardScreen />);
+
+      expect(getAllByRole('tab').map((tab) => tab.props.accessibilityLabel)).toEqual([
+        'Power',
+        'Heart rate',
+        'Cadence',
+        'Speed',
+      ]);
+      expect(queryByText('Training')).toBeNull();
+    });
+
+    it('keeps the header with Back, and no picker, before the ride starts', async () => {
+      Object.assign(mockDeviceConnection, { bikeConnected: true });
+      const { getByText, queryAllByRole } = await render(<TrainingDashboardScreen />);
+
+      expect(getByText('Training')).toBeTruthy();
+      expect(queryAllByRole('tab')).toHaveLength(0);
+    });
+
+    it('features the tapped metric and moves Power into its slot', async () => {
+      riding();
+      const { getByRole, getByText } = await render(<TrainingDashboardScreen />);
+
+      await fireEvent.press(getByRole('tab', { name: 'Cadence' }));
+
+      expect(useAppPreferencesStore.getState().featuredMetric).toBe('cadence');
+      expect(getByRole('tab', { name: 'Cadence', selected: true })).toBeTruthy();
+      // Power left the big card for the Cadence tile, and is still on screen once.
+      expect(getByText('184')).toBeTruthy();
+      expect(getByText('88')).toBeTruthy();
+    });
+
+    it('opens on the metric remembered from the last ride', async () => {
+      riding();
+      useAppPreferencesStore.setState({ featuredMetric: 'heartRate' });
+      const { getByRole } = await render(<TrainingDashboardScreen />);
+
+      expect(getByRole('tab', { name: 'Heart rate', selected: true })).toBeTruthy();
+    });
+  });
+
+  it('marks a paused ride on the timer', async () => {
+    Object.assign(mockSession, { phase: 'paused' });
+    Object.assign(mockDeviceConnection, { bikeConnected: true });
+
+    const { getByText } = await render(<TrainingDashboardScreen />);
+
+    expect(getByText('Elapsed · Paused')).toBeTruthy();
   });
 
   it('renders a Calories tile that tracks the session total', async () => {

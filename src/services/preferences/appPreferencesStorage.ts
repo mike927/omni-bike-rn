@@ -1,10 +1,11 @@
 import Storage from 'expo-sqlite/kv-store';
 
+import { DEFAULT_FEATURED_METRIC, isFeaturedMetric, type FeaturedMetric } from '../../types/training';
 import { isHrSource, type HrSource } from '../hr/hrSource';
 
 const STORAGE_KEY = 'omni:appPreferences';
 
-interface AppPreferences {
+export interface AppPreferences {
   onboardingCompleted: boolean;
   /**
    * The user's chosen primary HR source. Absent = no explicit preference set.
@@ -13,6 +14,11 @@ interface AppPreferences {
    * validates it on read.
    */
   primaryHrSource?: string;
+  /**
+   * The metric the rider last featured on the Training dashboard's chart card.
+   * Stored as a string and validated on read, like `primaryHrSource`.
+   */
+  featuredMetric?: string;
 }
 
 const DEFAULT_PREFERENCES: AppPreferences = {
@@ -53,4 +59,18 @@ export async function loadPrimaryHrSource(): Promise<HrSource | null> {
 export async function setPrimaryHrSource(source: HrSource): Promise<void> {
   const current = await loadAppPreferences();
   await Storage.setItem(STORAGE_KEY, JSON.stringify({ ...current, primaryHrSource: source }));
+}
+
+/** The stored featured metric, or Power when none (or an unknown one) is stored. */
+export function resolveFeaturedMetric(prefs: AppPreferences): FeaturedMetric {
+  return isFeaturedMetric(prefs.featuredMetric) ? prefs.featuredMetric : DEFAULT_FEATURED_METRIC;
+}
+
+export async function loadFeaturedMetric(): Promise<FeaturedMetric> {
+  return resolveFeaturedMetric(await loadAppPreferences());
+}
+
+export async function setFeaturedMetric(metric: FeaturedMetric): Promise<void> {
+  const current = await loadAppPreferences();
+  await Storage.setItem(STORAGE_KEY, JSON.stringify({ ...current, featuredMetric: metric }));
 }

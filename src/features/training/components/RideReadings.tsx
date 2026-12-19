@@ -1,25 +1,31 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import { noir, noirSurface } from '../../../ui/theme';
-import type { MetricValue } from '../screens/trainingViewModel';
+import type { SecondaryMetric } from '../screens/trainingViewModel';
 
 interface RideReadingsProps {
+  readonly elapsedLabel: string;
   readonly elapsed: string;
-  readonly heartRate: MetricValue;
+  readonly paused: boolean;
+  /** Heart rate, or Power while heart rate is the featured metric. */
+  readonly reading: SecondaryMetric;
 }
 
-export function RideReadings({ elapsed, heartRate }: RideReadingsProps) {
+export function RideReadings({ elapsedLabel, elapsed, paused, reading }: RideReadingsProps) {
   return (
     <View style={styles.card}>
       <View style={styles.cell}>
-        <Text style={styles.label}>Elapsed</Text>
+        {/* Announced when the ride pauses or resumes; the screen has no header label during a ride. */}
+        <Text accessibilityLiveRegion="polite" style={[styles.label, paused && styles.paused]}>
+          {elapsedLabel}
+        </Text>
         <Text style={styles.value}>{elapsed}</Text>
       </View>
       <View style={[styles.cell, styles.divider]}>
-        <Text style={styles.label}>Heart rate</Text>
+        <Text style={styles.label}>{reading.label}</Text>
         <View style={styles.reading}>
-          <Text style={styles.value}>{heartRate.value}</Text>
-          <Text style={styles.unit}>{heartRate.unit}</Text>
+          <Text style={styles.value}>{reading.value}</Text>
+          <Text style={styles.unit}>{reading.unit}</Text>
         </View>
       </View>
     </View>
@@ -34,6 +40,7 @@ const styles = StyleSheet.create({
   cell: { flex: 1, gap: 2, paddingHorizontal: 13, paddingVertical: 9 },
   divider: { borderStartWidth: 1, borderColor: noir.hairline },
   label: { color: noir.ink2, fontSize: 12, fontWeight: '600' },
+  paused: { color: noir.amberSoft },
   reading: {
     flexDirection: 'row',
     flexWrap: 'wrap',

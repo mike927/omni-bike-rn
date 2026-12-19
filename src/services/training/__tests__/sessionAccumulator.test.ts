@@ -44,6 +44,7 @@ const makeTickInput = (
   watchActiveKcal: null,
   hasLiveExternalHr: false,
   hasBikePower: false,
+  hasBikeTelemetry: false,
   keytelInputs: null,
   ...overrides,
 });

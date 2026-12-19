@@ -56,6 +56,7 @@ const tickInput: TrainingTickInput = {
   watchActiveKcal: null,
   hasLiveExternalHr: true,
   hasBikePower: false,
+  hasBikeTelemetry: false,
   keytelInputs: null,
 };
 

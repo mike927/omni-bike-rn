@@ -1,6 +1,11 @@
 import Storage from 'expo-sqlite/kv-store';
 
-import { loadPrimaryHrSource, setPrimaryHrSource } from '../appPreferencesStorage';
+import {
+  loadFeaturedMetric,
+  loadPrimaryHrSource,
+  setFeaturedMetric,
+  setPrimaryHrSource,
+} from '../appPreferencesStorage';
 
 jest.mock('expo-sqlite/kv-store', () => ({
   getItem: jest.fn(),
@@ -86,5 +91,36 @@ describe('round-trip', () => {
 
     await setPrimaryHrSource(source);
     expect(await loadPrimaryHrSource()).toBe(source);
+  });
+});
+
+describe('loadFeaturedMetric', () => {
+  it('defaults to power when nothing is stored', async () => {
+    mockGetItem.mockResolvedValue(null);
+    expect(await loadFeaturedMetric()).toBe('power');
+  });
+
+  it('returns the stored metric', async () => {
+    mockGetItem.mockResolvedValue(JSON.stringify({ featuredMetric: 'heartRate' }));
+    expect(await loadFeaturedMetric()).toBe('heartRate');
+  });
+
+  it('falls back to power for an unrecognized stored value', async () => {
+    mockGetItem.mockResolvedValue(JSON.stringify({ featuredMetric: 'distance' }));
+    expect(await loadFeaturedMetric()).toBe('power');
+  });
+});
+
+describe('setFeaturedMetric', () => {
+  it('persists the metric without touching the other preferences', async () => {
+    mockGetItem.mockResolvedValue(JSON.stringify({ onboardingCompleted: true, primaryHrSource: 'watch' }));
+    await setFeaturedMetric('cadence');
+    const [key, value] = mockSetItem.mock.calls[0] as [string, string];
+    expect(key).toBe('omni:appPreferences');
+    expect(JSON.parse(value)).toEqual({
+      onboardingCompleted: true,
+      primaryHrSource: 'watch',
+      featuredMetric: 'cadence',
+    });
   });
 });

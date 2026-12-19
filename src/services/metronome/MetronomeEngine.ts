@@ -84,6 +84,7 @@ export class MetronomeEngine {
     const merged = this.mergeMetrics(
       this.resolveBikePower(latestBikeMetrics, lastBikeSignalAtMs, nowMs),
       latestBikeMetrics,
+      latestBikeMetrics !== null && isBikeSignalFresh(lastBikeSignalAtMs, nowMs),
       reading,
       effectiveWatchKcal,
       keytelInputs,
@@ -110,7 +111,7 @@ export class MetronomeEngine {
     if (bikeMetrics?.power === undefined) {
       return null;
     }
-    if (lastBikeSignalAtMs === null || nowMs - lastBikeSignalAtMs > BIKE_SIGNAL_STALE_TIMEOUT_MS) {
+    if (!isBikeSignalFresh(lastBikeSignalAtMs, nowMs)) {
       return null;
     }
     return bikeMetrics.power;
@@ -133,6 +134,7 @@ export class MetronomeEngine {
   private mergeMetrics(
     bikePower: number | null,
     bikeMetrics: BikeMetrics | null,
+    hasBikeTelemetry: boolean,
     hrReading: HrReading,
     watchActiveKcal: number | null,
     keytelInputs: TrainingTickInput['keytelInputs'],
@@ -166,7 +168,17 @@ export class MetronomeEngine {
       watchActiveKcal,
       hasLiveExternalHr,
       hasBikePower,
+      hasBikeTelemetry,
       keytelInputs,
     };
   }
+}
+
+/**
+ * Whether the last bike notification is recent enough to count as a live
+ * reading. A BLE stall does not always raise a disconnect, so the last packet
+ * must not be read as a rider holding steady forever.
+ */
+function isBikeSignalFresh(lastBikeSignalAtMs: number | null, nowMs: number): boolean {
+  return lastBikeSignalAtMs !== null && nowMs - lastBikeSignalAtMs <= BIKE_SIGNAL_STALE_TIMEOUT_MS;
 }

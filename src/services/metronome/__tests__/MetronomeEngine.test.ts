@@ -238,6 +238,21 @@ describe('MetronomeEngine', () => {
       expect(useTrainingSessionStore.getState().totalCalories).toBeCloseTo(frozenTotal, 5);
     });
 
+    it('records cadence and speed as gaps once the bike telemetry goes stale', () => {
+      useTrainingSessionStore.getState().start();
+      useDeviceConnectionStore.getState().updateBikeMetrics({ speed: 25, cadence: 80 });
+
+      engine.start();
+      jest.advanceTimersByTime(1000);
+      jest.advanceTimersByTime(BIKE_SIGNAL_STALE_TIMEOUT_MS + 1000);
+
+      const { cadence, speed } = useTrainingSessionStore.getState().recentTrends;
+      expect(cadence[0]).toBe(80);
+      expect(speed[0]).toBe(25);
+      expect(cadence.at(-1)).toBeNull();
+      expect(speed.at(-1)).toBeNull();
+    });
+
     it('keeps the power tier selected while the bike keeps reporting', () => {
       useTrainingSessionStore.getState().start();
 
