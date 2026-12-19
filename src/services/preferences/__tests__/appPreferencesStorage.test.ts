@@ -124,3 +124,20 @@ describe('setFeaturedMetric', () => {
     });
   });
 });
+
+describe('writing a preference when storage cannot be read', () => {
+  it('writes nothing rather than replacing the saved preferences with defaults', async () => {
+    mockGetItem.mockRejectedValue(new Error('database is locked'));
+
+    await expect(setFeaturedMetric('speed')).rejects.toThrow('database is locked');
+    await expect(setPrimaryHrSource('watch')).rejects.toThrow('database is locked');
+    expect(mockSetItem).not.toHaveBeenCalled();
+  });
+
+  it('stores an unreadable (corrupt) record over again, since there is nothing left to keep', async () => {
+    mockGetItem.mockResolvedValue('{not json');
+    await setFeaturedMetric('speed');
+    const [, value] = mockSetItem.mock.calls[0] as [string, string];
+    expect(JSON.parse(value)).toEqual({ onboardingCompleted: false, featuredMetric: 'speed' });
+  });
+});

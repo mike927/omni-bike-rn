@@ -253,6 +253,17 @@ describe('MetronomeEngine', () => {
       expect(speed.at(-1)).toBeNull();
     });
 
+    it('records a field the bike never reports as a gap, not as 0', () => {
+      useTrainingSessionStore.getState().start();
+
+      engine.start();
+      advanceWithLiveBike(2000, { speed: 25 });
+
+      const { cadence, speed } = useTrainingSessionStore.getState().recentTrends;
+      expect(speed).toEqual([25, 25]);
+      expect(cadence).toEqual([null, null]);
+    });
+
     it('keeps the power tier selected while the bike keeps reporting', () => {
       useTrainingSessionStore.getState().start();
 

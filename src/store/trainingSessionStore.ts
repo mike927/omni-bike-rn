@@ -68,14 +68,14 @@ function appendReading(trend: MetricTrend, reading: number | null): MetricTrend 
 
 /** Appends this tick's readings, recording a missing one as a gap rather than 0. */
 function advanceTrends(trends: MetricTrends, input: TrainingTickInput): MetricTrends {
-  const { metrics, hasBikePower, hasBikeTelemetry } = input;
+  const { metrics, hasBikePower, hasBikeSpeed, hasBikeCadence } = input;
   const finite = (value: number | null) => (value !== null && Number.isFinite(value) ? value : null);
 
   return {
     power: appendReading(trends.power, hasBikePower ? finite(metrics.power) : null),
     heartRate: appendReading(trends.heartRate, finite(metrics.heartRate)),
-    cadence: appendReading(trends.cadence, hasBikeTelemetry ? finite(metrics.cadence) : null),
-    speed: appendReading(trends.speed, hasBikeTelemetry ? finite(metrics.speed) : null),
+    cadence: appendReading(trends.cadence, hasBikeCadence ? finite(metrics.cadence) : null),
+    speed: appendReading(trends.speed, hasBikeSpeed ? finite(metrics.speed) : null),
   };
 }
 

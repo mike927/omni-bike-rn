@@ -83,12 +83,13 @@ export interface TrainingTickInput {
    */
   hasBikePower: boolean;
   /**
-   * Whether the bike's speed and cadence are real readings this tick: a bike
-   * is reporting and its last notification is fresh. Like power, the snapshot
-   * falls back to 0 without one, and only this flag tells a gap from a coasting
-   * rider. Used for the live speed and cadence trends only.
+   * Whether `metrics.speed` / `metrics.cadence` are real readings this tick:
+   * the bike reports that field and its last notification is fresh. Like
+   * power, the snapshot falls back to 0 without one, and only these flags tell
+   * a gap from a coasting rider. Used for the live trends and dashboard only.
    */
-  hasBikeTelemetry: boolean;
+  hasBikeSpeed: boolean;
+  hasBikeCadence: boolean;
   /**
    * Profile-derived inputs for the Keytel HR-based calorie formula. Non-null
    * when the user's sex, date of birth, and weight are all set. The training

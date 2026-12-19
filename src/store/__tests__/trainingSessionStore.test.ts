@@ -48,7 +48,8 @@ describe('trainingSessionStore', () => {
     watchActiveKcal: null,
     hasLiveExternalHr: false,
     hasBikePower: false,
-    hasBikeTelemetry: false,
+    hasBikeSpeed: false,
+    hasBikeCadence: false,
     keytelInputs: null,
     ...overrides,
   });
@@ -78,9 +79,11 @@ describe('trainingSessionStore', () => {
     const store = useTrainingSessionStore.getState();
     store.start();
 
-    store.tick(makeTickInput({ heartRate: 140, cadence: 90, speed: 30.5 }, { hasBikeTelemetry: true }));
+    store.tick(
+      makeTickInput({ heartRate: 140, cadence: 90, speed: 30.5 }, { hasBikeSpeed: true, hasBikeCadence: true }),
+    );
     // A coasting rider: 0 rpm and 0 km/h are real readings, not gaps.
-    store.tick(makeTickInput({ heartRate: 141, cadence: 0, speed: 0 }, { hasBikeTelemetry: true }));
+    store.tick(makeTickInput({ heartRate: 141, cadence: 0, speed: 0 }, { hasBikeSpeed: true, hasBikeCadence: true }));
     // No HR reading and the bike went quiet: the engine still sends 0 for cadence/speed.
     store.tick(makeTickInput({ heartRate: null, cadence: 0, speed: 0 }));
 
@@ -96,7 +99,7 @@ describe('trainingSessionStore', () => {
     store.tick(
       makeTickInput(
         { power: 100, heartRate: 120, cadence: 80, speed: 25 },
-        { hasBikePower: true, hasBikeTelemetry: true },
+        { hasBikePower: true, hasBikeSpeed: true, hasBikeCadence: true },
       ),
     );
 

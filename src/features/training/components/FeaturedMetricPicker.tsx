@@ -1,5 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, PanResponder, Platform, Pressable, StyleSheet, View } from 'react-native';
+import {
+  Animated,
+  Easing,
+  I18nManager,
+  PanResponder,
+  Platform,
+  Pressable,
+  StyleSheet,
+  View,
+  type HostInstance,
+} from 'react-native';
 import { Text } from '../../../ui/components/Text';
 
 import { FEATURED_METRICS, type FeaturedMetric } from '../../../types/training';
@@ -23,7 +33,17 @@ const LABELS: Record<FeaturedMetric, string> = {
 
 const useNativeDriver = Platform.OS !== 'web';
 
-/** Left edge of a lens centred under the finger, kept inside the track. */
+/**
+ * How far along the track a finger is, from the track's leading edge: the left
+ * edge, or the right one in a right-to-left layout, where the segments run
+ * the other way.
+ */
+export function trackPosition(pageX: number, trackPageX: number, trackWidth: number, rtl: boolean): number {
+  const fromLeft = pageX - trackPageX;
+  return rtl ? trackWidth - fromLeft : fromLeft;
+}
+
+/** Leading edge of a lens centred under the finger, kept inside the track. */
 export function lensOffsetAt(fingerX: number, segmentWidth: number, count: number): number {
   return Math.min((count - 1) * segmentWidth, Math.max(0, fingerX - segmentWidth / 2));
 }
@@ -57,16 +77,28 @@ export function FeaturedMetricPicker({ value, onSelect, reduceMotion }: Featured
 
   const lensOffset = useRef(new Animated.Value(0)).current;
   const lift = useRef(new Animated.Value(0)).current;
+  const track = useRef<HostInstance>(null);
+  const direction = I18nManager.isRTL ? -1 : 1;
 
-  // Read inside the PanResponder, which is created once.
-  const live = useRef({ segmentWidth, selectedIndex, onSelect, reduceMotion, pressedIndex: 0 });
-  live.current = { ...live.current, segmentWidth, selectedIndex, onSelect, reduceMotion };
-  const gesture = useRef({ lifted: false, scrubbing: false, underIndex: selectedIndex });
+  // Read inside the PanResponder, which is created once. `trackPageX` is the
+  // track's left edge in window coordinates, the frame touch `pageX` uses.
+  const live = useRef({ segmentWidth, trackWidth, selectedIndex, onSelect, reduceMotion, trackPageX: 0 });
+  live.current = { ...live.current, segmentWidth, trackWidth, selectedIndex, onSelect, reduceMotion };
+  const gesture = useRef({ lifted: false, scrubbing: false, underIndex: selectedIndex, placed: false });
+
+  function measureTrack() {
+    track.current?.measureInWindow((x) => {
+      live.current.trackPageX = x;
+    });
+  }
 
   useEffect(() => {
-    if (gesture.current.lifted) return;
+    if (gesture.current.lifted || segmentWidth <= 0) return;
     const toValue = selectedIndex * segmentWidth;
-    if (reduceMotion) {
+    // The first placement (and every move under Reduce Motion) is instant: the
+    // lens must open on the remembered metric, not slide in from the first one.
+    if (reduceMotion || !gesture.current.placed) {
+      gesture.current.placed = true;
       lensOffset.setValue(toValue);
       return;
     }
@@ -97,8 +129,20 @@ export function FeaturedMetricPicker({ value, onSelect, reduceMotion }: Featured
       setUnderIndex(index);
     }
 
-    function liftAt(index: number) {
-      markUnder(index);
+    /** Puts the lens under the finger and marks the segment it now covers. */
+    function followFinger(pageX: number, animated: boolean) {
+      const { segmentWidth: width, trackWidth: fullWidth, trackPageX } = live.current;
+      const offset = lensOffsetAt(trackPosition(pageX, trackPageX, fullWidth, I18nManager.isRTL), width, count);
+      if (animated && !live.current.reduceMotion) {
+        Animated.spring(lensOffset, { toValue: offset, useNativeDriver, damping: 18, stiffness: 320 }).start();
+      } else {
+        lensOffset.setValue(offset);
+      }
+      markUnder(segmentAt(offset, width, count));
+    }
+
+    function liftAt(pageX: number) {
+      followFinger(pageX, true);
       setLift(true);
     }
 
@@ -119,24 +163,25 @@ export function FeaturedMetricPicker({ value, onSelect, reduceMotion }: Featured
     const responder = PanResponder.create({
       onStartShouldSetPanResponder: () => false,
       // Taps stay with the segment buttons; a drag (or any move once the lens
-      // is lifted) is taken over by the bar.
-      onMoveShouldSetPanResponderCapture: (_, { dx }) => gesture.current.lifted || Math.abs(dx) > SCRUB_SLOP,
+      // is lifted) is taken over by the bar. The hand-over is recorded here,
+      // before the segment hears it lost the touch, so its press-out never
+      // settles a scrub that is still going.
+      onMoveShouldSetPanResponderCapture: (_, { dx }) => {
+        const takeOver = gesture.current.lifted || Math.abs(dx) > SCRUB_SLOP;
+        if (takeOver) gesture.current.scrubbing = true;
+        return takeOver;
+      },
       onPanResponderTerminationRequest: () => false,
-      onPanResponderGrant: () => {
+      onPanResponderGrant: (_, { x0, moveX }) => {
         gesture.current.scrubbing = true;
-        if (!gesture.current.lifted) liftAt(live.current.pressedIndex);
+        if (!gesture.current.lifted) liftAt(moveX || x0);
       },
-      onPanResponderMove: (_, { dx }) => {
-        const { segmentWidth: width, pressedIndex } = live.current;
-        const offset = lensOffsetAt(pressedIndex * width + width / 2 + dx, width, count);
-        lensOffset.setValue(offset);
-        markUnder(segmentAt(offset, width, count));
-      },
+      onPanResponderMove: (_, { moveX }) => followFinger(moveX, false),
       onPanResponderRelease: () => settle(gesture.current.underIndex),
       onPanResponderTerminate: () => settle(live.current.selectedIndex),
     });
 
-    return { responder, liftAt, settle };
+    return { responder, liftAt, settle, underIndex: () => gesture.current.underIndex };
   }, [count, lensOffset, lift]);
 
   const scaleX = lift.interpolate({ inputRange: [0, 1], outputRange: [1, LIFTED_SCALE_X] });
@@ -145,14 +190,23 @@ export function FeaturedMetricPicker({ value, onSelect, reduceMotion }: Featured
   return (
     <View role="tablist" accessibilityLabel="Featured metric" style={styles.bar} {...controller.responder.panHandlers}>
       <GlassBackground />
-      <View style={styles.track} onLayout={({ nativeEvent }) => setTrackWidth(nativeEvent.layout.width)}>
+      <View
+        ref={track}
+        style={styles.track}
+        onLayout={({ nativeEvent }) => {
+          setTrackWidth(nativeEvent.layout.width);
+          measureTrack();
+        }}>
         {segmentWidth > 0 && (
           <Animated.View
             pointerEvents="none"
             style={[
               styles.lens,
               lifted && styles.lensLifted,
-              { width: segmentWidth, transform: [{ translateX: lensOffset }, { scaleX }, { scaleY }] },
+              {
+                width: segmentWidth,
+                transform: [{ translateX: Animated.multiply(lensOffset, direction) }, { scaleX }, { scaleY }],
+              },
             ]}
           />
         )}
@@ -170,13 +224,12 @@ export function FeaturedMetricPicker({ value, onSelect, reduceMotion }: Featured
               accessibilityLabel={LABELS[metric]}
               accessibilityState={{ selected }}
               delayLongPress={HOLD_TO_LIFT_MS}
-              onPressIn={() => {
-                live.current.pressedIndex = index;
-              }}
-              onLongPress={() => controller.liftAt(index)}
+              // Re-measured on every press: the window position is what the touch is compared with.
+              onPressIn={measureTrack}
+              onLongPress={({ nativeEvent }) => controller.liftAt(nativeEvent.pageX)}
               onPressOut={() => {
                 // A hold released in place: the bar never took the touch over.
-                if (gesture.current.lifted && !gesture.current.scrubbing) controller.settle(index);
+                if (gesture.current.lifted && !gesture.current.scrubbing) controller.settle(controller.underIndex());
               }}
               onPress={() => {
                 if (!selected) onSelect(metric);

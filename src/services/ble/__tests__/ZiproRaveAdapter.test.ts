@@ -243,6 +243,26 @@ describe('ZiproRaveAdapter', () => {
       });
     });
 
+    it('never fabricates speed or cadence, and keeps the last one across a split FTMS sample', async () => {
+      const mockDevice = createMockDevice();
+      (bleManager.connectToDevice as jest.Mock).mockResolvedValue(mockDevice);
+
+      await adapter.connect();
+
+      const callback = jest.fn();
+      adapter.subscribeToMetrics(callback);
+
+      const dataCallback = mockDevice.monitorCharacteristicForService.mock.calls[0][2];
+
+      // Flags 0x0000: speed only (15.5 km/h). No cadence field yet.
+      dataCallback(null, { value: encodeBase64Bytes(new Uint8Array([0x00, 0x00, 0x0e, 0x06])) });
+      expect(callback.mock.calls[0][0]).toEqual({ speed: 15.5 });
+
+      // Flags 0x0005: "More Data" (no speed in this packet) + cadence (85 rpm).
+      dataCallback(null, { value: encodeBase64Bytes(new Uint8Array([0x05, 0x00, 0xaa, 0x00])) });
+      expect(callback.mock.calls[1][0]).toEqual({ speed: 15.5, cadence: 85 });
+    });
+
     it('leaves power absent on a Machine Status event that arrives before any Indoor Bike Data', async () => {
       const mockDevice = createMockDevice();
       (bleManager.connectToDevice as jest.Mock).mockResolvedValue(mockDevice);

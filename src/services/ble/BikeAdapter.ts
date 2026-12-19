@@ -9,8 +9,14 @@ export enum BikeStatus {
 }
 
 export interface BikeMetrics {
-  speed: number; // km/h
-  cadence: number; // RPM
+  /**
+   * Speed in km/h and cadence in RPM, absent until the machine reports them.
+   * FTMS makes both optional (speed can move to a follow-up "More Data"
+   * packet, cadence has its own flag bit), so like power their absence must
+   * not be turned into a rider standing still.
+   */
+  speed?: number;
+  cadence?: number;
   /**
    * Instantaneous power in watts, absent when the machine did not report it.
    *

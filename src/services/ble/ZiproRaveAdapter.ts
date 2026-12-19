@@ -28,7 +28,7 @@ export class ZiproRaveAdapter implements BikeAdapter {
   private statusSub: Subscription | null = null;
   // `power` is deliberately absent, not 0: until an Indoor Bike Data packet
   // carrying flag bit 6 arrives there is no power reading to report.
-  private latestMetrics: BikeMetrics = { speed: 0, cadence: 0 };
+  private latestMetrics: BikeMetrics = {};
   private commandQueue: Promise<void> = Promise.resolve();
 
   /**
@@ -145,7 +145,7 @@ export class ZiproRaveAdapter implements BikeAdapter {
     // Uses module-level FTMS UUID constants
 
     this.clearMetricSubscriptions();
-    this.latestMetrics = { speed: 0, cadence: 0 };
+    this.latestMetrics = {};
 
     this.dataSub = this.device.monitorCharacteristicForService(
       FTMS_SERVICE_UUID,
@@ -171,8 +171,11 @@ export class ZiproRaveAdapter implements BikeAdapter {
 
             this.latestMetrics = {
               ...this.latestMetrics,
-              speed: parsedMetrics.speed ?? 0,
-              cadence: parsedMetrics.cadence ?? 0,
+              // A packet without speed or cadence keeps the last reading: FTMS
+              // can split one sample across packets. A field the bike never
+              // sends stays absent instead of reading as 0.
+              ...(parsedMetrics.speed !== undefined && { speed: parsedMetrics.speed }),
+              ...(parsedMetrics.cadence !== undefined && { cadence: parsedMetrics.cadence }),
               // No `?? 0` fallback: a packet without the Instantaneous Power
               // field has no power reading, and fabricating 0 W here would make
               // an energy-only bike look like a rider coasting at zero watts.

@@ -1,4 +1,5 @@
-import { StyleSheet, View } from 'react-native';
+import { useEffect, useRef } from 'react';
+import { AccessibilityInfo, Platform, StyleSheet, View } from 'react-native';
 import { Text } from '../../../ui/components/Text';
 
 import { noir, noirSurface } from '../../../ui/theme';
@@ -13,10 +14,12 @@ interface RideReadingsProps {
 }
 
 export function RideReadings({ elapsedLabel, elapsed, paused, reading }: RideReadingsProps) {
+  useAnnouncePauseChange(paused);
+
   return (
     <View style={styles.card}>
       <View style={styles.cell}>
-        {/* Announced when the ride pauses or resumes; the screen has no header label during a ride. */}
+        {/* Android announces the label change itself; iOS gets an explicit announcement below. */}
         <Text accessibilityLiveRegion="polite" style={[styles.label, paused && styles.paused]}>
           {elapsedLabel}
         </Text>
@@ -31,6 +34,24 @@ export function RideReadings({ elapsedLabel, elapsed, paused, reading }: RideRea
       </View>
     </View>
   );
+}
+
+/**
+ * A ride can pause without the rider touching the phone (the bike stops, the
+ * Watch pauses it), and the screen has no header label during a ride. iOS has
+ * no live regions, so VoiceOver is told about the change itself; opening the
+ * screen on an already paused ride is not a change.
+ */
+function useAnnouncePauseChange(paused: boolean) {
+  const previous = useRef(paused);
+
+  useEffect(() => {
+    if (previous.current === paused) return;
+    previous.current = paused;
+    if (Platform.OS === 'ios') {
+      AccessibilityInfo.announceForAccessibility(paused ? 'Ride paused' : 'Ride resumed');
+    }
+  }, [paused]);
 }
 
 const styles = StyleSheet.create({

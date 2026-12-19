@@ -83,8 +83,8 @@ export class MetronomeEngine {
 
     const merged = this.mergeMetrics(
       this.resolveBikePower(latestBikeMetrics, lastBikeSignalAtMs, nowMs),
+      latestBikeMetrics !== null && isBikeSignalFresh(lastBikeSignalAtMs, nowMs) ? latestBikeMetrics : null,
       latestBikeMetrics,
-      latestBikeMetrics !== null && isBikeSignalFresh(lastBikeSignalAtMs, nowMs),
       reading,
       effectiveWatchKcal,
       keytelInputs,
@@ -133,8 +133,8 @@ export class MetronomeEngine {
    */
   private mergeMetrics(
     bikePower: number | null,
+    freshBikeMetrics: BikeMetrics | null,
     bikeMetrics: BikeMetrics | null,
-    hasBikeTelemetry: boolean,
     hrReading: HrReading,
     watchActiveKcal: number | null,
     keytelInputs: TrainingTickInput['keytelInputs'],
@@ -149,6 +149,8 @@ export class MetronomeEngine {
     // flag is what carries the absence to the calorie tiers.
     const power = bikePower ?? 0;
     const hasBikePower = bikePower !== null;
+    const hasBikeSpeed = freshBikeMetrics?.speed !== undefined;
+    const hasBikeCadence = freshBikeMetrics?.cadence !== undefined;
 
     const heartRate = hrReading.bpm;
     // External HR is live when the resolved source (Apple Watch or a Bluetooth
@@ -168,7 +170,8 @@ export class MetronomeEngine {
       watchActiveKcal,
       hasLiveExternalHr,
       hasBikePower,
-      hasBikeTelemetry,
+      hasBikeSpeed,
+      hasBikeCadence,
       keytelInputs,
     };
   }

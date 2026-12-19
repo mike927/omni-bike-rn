@@ -119,6 +119,17 @@ describe('deriveTrainingView — metric formatting', () => {
     expect(slots({ ...live, featuredMetric: 'speed' }).grid[0]).toEqual(['Power', '248', 'W']);
   });
 
+  it('shows -- for a missing bike reading in every slot, never a fabricated 0', () => {
+    const noPower = { ...live, power: null };
+    expect(deriveTrainingView(noPower).featured.value).toBe('--');
+    expect(deriveTrainingView({ ...noPower, featuredMetric: 'heartRate' }).reading.value).toBe('--');
+    expect(slots({ ...noPower, featuredMetric: 'cadence' }).grid[1]).toEqual(['Power', '--', 'W']);
+    expect(slots({ ...live, cadence: null, speed: null }).grid.slice(0, 2)).toEqual([
+      ['Speed', '--', 'km/h'],
+      ['Cadence', '--', 'rpm'],
+    ]);
+  });
+
   it('shows -- for a missing heart rate wherever it sits', () => {
     expect(deriveTrainingView({ ...live, heartRate: null }).reading.value).toBe('--');
     expect(deriveTrainingView({ ...live, heartRate: null, featuredMetric: 'heartRate' }).featured.value).toBe('--');

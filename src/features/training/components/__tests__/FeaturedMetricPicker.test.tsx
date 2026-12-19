@@ -1,6 +1,6 @@
 import { fireEvent, render } from '@testing-library/react-native';
 
-import { FeaturedMetricPicker, lensOffsetAt, segmentAt } from '../FeaturedMetricPicker';
+import { FeaturedMetricPicker, lensOffsetAt, segmentAt, trackPosition } from '../FeaturedMetricPicker';
 
 describe('FeaturedMetricPicker', () => {
   it('offers the four live metrics as tabs, with the featured one selected', async () => {
@@ -29,6 +29,13 @@ describe('scrubbing geometry', () => {
     expect(lensOffsetAt(200, 80, 4)).toBe(160);
     expect(lensOffsetAt(-50, 80, 4)).toBe(0);
     expect(lensOffsetAt(400, 80, 4)).toBe(240);
+  });
+
+  it('measures the finger from the start of the track, mirrored in right-to-left layouts', () => {
+    // Track drawn from x = 30 to x = 350 in the window.
+    expect(trackPosition(30, 30, 320, false)).toBe(0);
+    expect(trackPosition(130, 30, 320, false)).toBe(100);
+    expect(trackPosition(130, 30, 320, true)).toBe(220);
   });
 
   it('picks the segment the lens mostly covers', () => {

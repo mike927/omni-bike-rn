@@ -21,10 +21,11 @@ export interface TrainingViewInput {
   readonly phase: TrainingPhase;
   readonly bikeConnected: boolean;
   readonly elapsedSeconds: number;
-  readonly power: number;
+  /** Latest live readings; `null` when the bike or sensor has no reading (shown as `--`). */
+  readonly power: number | null;
   readonly heartRate: number | null;
-  readonly speed: number;
-  readonly cadence: number;
+  readonly speed: number | null;
+  readonly cadence: number | null;
   readonly totalDistanceMeters: number;
   readonly totalCalories: number;
   /** The metric the rider chose for the big chart card. */
@@ -77,12 +78,16 @@ function controlsFor(phase: TrainingPhase, bikeConnected: boolean): TrainingCont
   return { kind: 'idle', startDisabled: !bikeConnected };
 }
 
+function formatReading(value: number | null, decimals: number): string {
+  return value === null ? formatMetricValue(null, '') : value.toFixed(decimals);
+}
+
 function liveMetrics(input: TrainingViewInput): Record<FeaturedMetric, SecondaryMetric> {
   return {
-    power: { key: 'power', label: 'Power', value: String(Math.round(input.power)), unit: 'W' },
-    heartRate: { key: 'heartRate', label: 'Heart rate', value: formatMetricValue(input.heartRate, ''), unit: 'bpm' },
-    cadence: { key: 'cadence', label: 'Cadence', value: String(Math.round(input.cadence)), unit: 'rpm' },
-    speed: { key: 'speed', label: 'Speed', value: input.speed.toFixed(1), unit: 'km/h' },
+    power: { key: 'power', label: 'Power', value: formatReading(input.power, 0), unit: 'W' },
+    heartRate: { key: 'heartRate', label: 'Heart rate', value: formatReading(input.heartRate, 0), unit: 'bpm' },
+    cadence: { key: 'cadence', label: 'Cadence', value: formatReading(input.cadence, 0), unit: 'rpm' },
+    speed: { key: 'speed', label: 'Speed', value: formatReading(input.speed, 1), unit: 'km/h' },
   };
 }
 

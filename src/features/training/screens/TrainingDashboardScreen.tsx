@@ -8,7 +8,7 @@ import { isWatchConnectivityAvailable } from 'watch-connectivity';
 
 import { useDeviceConnection } from '../hooks/useDeviceConnection';
 import { useTrainingSession } from '../hooks/useTrainingSession';
-import { useMetricTrend } from '../hooks/useMetricTrend';
+import { useLatestReadings } from '../hooks/useLatestReadings';
 import { useAutoReconnect } from '../../gear/hooks/useAutoReconnect';
 import { bleDeviceStatus } from '../../../types/deviceStatus';
 import { useSavedGear } from '../../gear/hooks/useSavedGear';
@@ -121,17 +121,17 @@ export function TrainingDashboardScreen() {
 
   const featuredMetric = useAppPreferencesStore((state) => state.featuredMetric);
   const setFeaturedMetric = useAppPreferencesStore((state) => state.setFeaturedMetric);
-  const featuredSamples = useMetricTrend(featuredMetric);
+  const { trends, latest } = useLatestReadings(session.currentMetrics);
   const reduceMotion = useReduceMotion();
 
   const vm = deriveTrainingView({
     phase: session.phase,
     bikeConnected,
     elapsedSeconds: session.elapsedSeconds,
-    power: session.currentMetrics.power,
-    heartRate: session.currentMetrics.heartRate ?? null,
-    speed: session.currentMetrics.speed,
-    cadence: session.currentMetrics.cadence,
+    power: latest.power,
+    heartRate: latest.heartRate,
+    speed: latest.speed,
+    cadence: latest.cadence,
     totalDistanceMeters: session.totalDistance,
     totalCalories: session.totalCalories,
     featuredMetric,
@@ -266,7 +266,7 @@ export function TrainingDashboardScreen() {
 
         {!isPreRide && (
           <>
-            <LiveMetricChart metric={vm.featured} samples={featuredSamples} />
+            <LiveMetricChart metric={vm.featured} samples={trends[featuredMetric]} />
             <SecondaryMetricsGrid metrics={vm.secondary} />
           </>
         )}
