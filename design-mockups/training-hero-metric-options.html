@@ -7,87 +7,164 @@
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&display=swap');
   *{box-sizing:border-box;margin:0;padding:0}
-  body{font-family:"Hanken Grotesk",sans-serif;background:radial-gradient(130% 90% at 50% -10%,#11151d 0%,#0a0d12 55%,#07090d 100%);color:#eef1f6;min-height:100vh;padding:46px 30px 80px;-webkit-font-smoothing:antialiased}
-  code{font-size:.92em;color:#bcc7ff}
-  .head{max-width:1340px;margin:0 auto 30px}
-  .head h1{font-size:27px;font-weight:800;letter-spacing:-.02em}
-  .head p{color:#9aa3b2;margin-top:9px;font-size:14.5px;line-height:1.55;max-width:900px}
-  .rules{margin-top:16px;display:flex;flex-wrap:wrap;gap:10px}
-  .rules span{font-size:12.5px;font-weight:600;color:#9aa3b2;background:#161b24;border:1px solid #232a35;border-radius:999px;padding:6px 13px}
-  .grid{max-width:1340px;margin:0 auto;display:grid;grid-template-columns:1fr;gap:42px}
-  @media(min-width:1300px){.grid{grid-template-columns:1fr 1fr;gap:46px 34px}}
-  .opt{display:flex;flex-direction:column;gap:16px}
-  .opt.rec{grid-column:1/-1;background:rgba(46,61,255,.06);border:1px solid rgba(86,99,255,.35);border-radius:28px;padding:20px}
-  .tag{display:flex;align-items:center;gap:10px}
-  .letter{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:rgba(86,99,255,.16);color:#8c96ff;font-weight:800;font-size:15px}
-  .tag h2{font-size:18px;font-weight:800;letter-spacing:-.01em}
-  .badge{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#4fd8c8;background:rgba(16,181,164,.12);border:1px solid rgba(16,181,164,.3);border-radius:999px;padding:4px 10px}
-  .desc{color:#9aa3b2;font-size:13.5px;line-height:1.5;max-width:620px}
-  .pc{display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:12.5px;line-height:1.5;color:#9aa3b2;max-width:640px}
-  .pc b{display:block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:3px}
-  .pc .pro b{color:#4fd8c8}.pc .con b{color:#ff8a93}
-  .phones{display:flex;gap:18px;flex-wrap:wrap}
-  .phone{display:flex;flex-direction:column;gap:8px}
-  .framewrap{width:281px;height:608px;overflow:hidden;border-radius:38px;box-shadow:0 30px 70px -28px rgba(0,0,0,.8)}
-  iframe{width:468px;height:1013px;border:0;transform:scale(.6);transform-origin:top left}
-  .state{font-size:12px;font-weight:700;color:#828b9c;letter-spacing:.03em;padding-left:6px}
-  .state a{color:#8c96ff;text-decoration:none;margin-left:6px;font-weight:600}
+  :root{--s:.9}
+  body{font-family:"Hanken Grotesk",sans-serif;background:radial-gradient(130% 90% at 50% -10%,#11151d 0%,#0a0d12 55%,#07090d 100%);color:#eef1f6;min-height:100vh;-webkit-font-smoothing:antialiased}
+
+  /* one variant per page: sticky switcher on top */
+  .bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:18px;padding:14px 28px;background:rgba(10,13,18,.88);backdrop-filter:blur(14px);border-bottom:1px solid #1d232d}
+  .bar h1{font-size:15px;font-weight:800;letter-spacing:-.01em;white-space:nowrap}
+  .tabs{display:flex;gap:6px;flex-wrap:wrap}
+  .tabs a{display:flex;align-items:center;gap:8px;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid #232a35;color:#9aa3b2;text-decoration:none;font-size:13.5px;font-weight:700}
+  .tabs a .l{width:22px;height:22px;border-radius:7px;display:grid;place-items:center;background:#1b2234;color:#9aa3b2;font-size:12px}
+  .tabs a.on{background:#a5adfa2e;border-color:#c7ccff42;color:#d8deff}
+  .tabs a.on .l{background:#3b438f;color:#eef1f6}
+  .tabs a .rec{font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:#4fd8c8}
+  .pager{margin-left:auto;display:flex;gap:6px}
+  .pager button{width:40px;height:40px;border-radius:12px;border:1px solid #232a35;background:#161b24;color:#d8deff;font:inherit;font-size:16px;cursor:pointer}
+
+  .page{display:grid;grid-template-columns:minmax(260px,330px) 1fr;gap:40px;align-items:start;padding:28px 28px 48px;max-width:1700px;margin:0 auto}
+  @media(max-width:1100px){.page{grid-template-columns:1fr}}
+  .info h2{font-size:28px;font-weight:800;letter-spacing:-.02em;display:flex;align-items:center;gap:12px}
+  .info h2 .l{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:#3b438f;font-size:17px}
+  .badge{display:inline-block;margin-top:12px;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#4fd8c8;background:rgba(16,181,164,.12);border:1px solid rgba(16,181,164,.3);border-radius:999px;padding:4px 10px}
+  .info .desc{margin-top:14px;color:#c3c9d4;font-size:15px;line-height:1.55}
+  .info h3{margin-top:22px;font-size:11px;font-weight:800;letter-spacing:.07em;text-transform:uppercase}
+  .info .pro{color:#4fd8c8}.info .con{color:#f4818d}.info .try{color:#9aa3b2}
+  .info p.small{margin-top:6px;color:#9aa3b2;font-size:14px;line-height:1.5}
+  .rules{margin-top:26px;padding-top:18px;border-top:1px solid #1d232d;display:flex;flex-direction:column;gap:7px}
+  .rules span{font-size:12.5px;color:#828b9c;line-height:1.4}
+
+  .phones{display:flex;gap:28px;flex-wrap:wrap}
+  .phone{display:flex;flex-direction:column;gap:12px}
+  .frame{width:calc(390px * var(--s));height:calc(844px * var(--s));border-radius:calc(56px * var(--s));overflow:hidden;box-shadow:0 30px 70px -28px rgba(0,0,0,.85)}
+  .frame iframe{width:390px;height:844px;border:0;transform:scale(var(--s));transform-origin:top left;display:block}
+  .state{font-size:13px;font-weight:700;color:#9aa3b2;padding-left:8px}
+  .state a{color:#a5adfa;text-decoration:none;margin-left:8px;font-weight:600}
 </style>
 </head>
 <body>
-  <div class="head">
-    <h1>Training · choosing the featured metric mid-ride (4 directions)</h1>
-    <p>Today the big chart card always shows Power. Each direction below lets the rider put Heart rate, Cadence or Speed there instead, and differs only in <b>how</b> they pick it. Every frame is live and clickable; open one full-size with the link under it. Built on the shipped layout (Elapsed + Heart rate row, 60 s chart, 2×2 grid, device chips, pinned Pause / Finish).</p>
-    <div class="rules">
-      <span>Featured: Power · Heart rate · Cadence · Speed</span>
-      <span>Distance and Energy only climb, so they stay small</span>
-      <span>Power never leaves the screen</span>
-      <span>Choice remembered for the next ride (default Power)</span>
-      <span>One tap, ≥44 pt targets, no gesture-only path</span>
+  <div class="bar">
+    <h1>Training · featured metric</h1>
+    <nav class="tabs" id="tabs"></nav>
+    <div class="pager">
+      <button type="button" id="prev" aria-label="Previous direction">‹</button>
+      <button type="button" id="next" aria-label="Next direction">›</button>
     </div>
   </div>
 
-  <div class="grid">
-    <section class="opt">
-      <div class="tag"><div class="letter">A</div><h2>Tap to swap</h2></div>
-      <p class="desc">Every live reading is a button with a small swap icon. A tap trades it with the chart card, and the reading that left the card lands where the tapped one was.</p>
-      <div class="pc"><div class="pro"><b>For</b>No extra chrome; the biggest targets are the readings themselves.</div><div class="con"><b>Against</b>Tiles move on every swap, so muscle memory for "where is cadence" breaks.</div></div>
-      <div class="phones">
-        <div class="phone"><div class="framewrap"><iframe src="app/screen-04-training-hero-A-tap-swap.html" scrolling="no"></iframe></div><div class="state">Default · Power<a href="app/screen-04-training-hero-A-tap-swap.html" target="_blank">open</a></div></div>
-        <div class="phone"><div class="framewrap"><iframe src="app/screen-04-training-hero-A-tap-swap.html?hero=hr" scrolling="no"></iframe></div><div class="state">After tapping Heart rate</div></div>
-      </div>
-    </section>
+  <main class="page">
+    <section class="info" id="info"></section>
+    <section class="phones" id="phones"></section>
+  </main>
 
-    <section class="opt">
-      <div class="tag"><div class="letter">B</div><h2>Metric chips</h2></div>
-      <p class="desc">A segmented control on top of the chart card names all four choices and highlights the current one. The demoted metric takes the place of the promoted one below.</p>
-      <div class="pc"><div class="pro"><b>For</b>Most explicit: every option and the current choice are always visible.</div><div class="con"><b>Against</b>Adds a row of chrome; tiles still move; chip labels are tight at 4 options.</div></div>
-      <div class="phones">
-        <div class="phone"><div class="framewrap"><iframe src="app/screen-04-training-hero-B-chips.html" scrolling="no"></iframe></div><div class="state">Default · Power<a href="app/screen-04-training-hero-B-chips.html" target="_blank">open</a></div></div>
-        <div class="phone"><div class="framewrap"><iframe src="app/screen-04-training-hero-B-chips.html?hero=cadence" scrolling="no"></iframe></div><div class="state">After tapping Cadence</div></div>
-      </div>
-    </section>
+  <script>
+    const RULES = [
+      'Today the big chart card always shows Power. Each direction lets the rider feature Heart rate, Cadence or Speed instead; they differ only in how the rider picks it.',
+      'Featured: Power, Heart rate, Cadence, Speed. Distance and Energy only climb, so they stay small.',
+      'Power never leaves the screen. Choice remembered for the next ride (default Power).',
+      'One tap, 44 pt targets or larger, no gesture-only path.',
+      'Every phone is live and clickable. Keys ← → switch directions.',
+    ];
+    const VARIANTS = [
+      {
+        id: 'A', name: 'Tap to swap', file: 'screen-04-training-hero-A-tap-swap.html',
+        desc: 'Every live reading is a button with a small swap icon. A tap trades it with the chart card, and the reading that left the card lands where the tapped one was.',
+        pro: 'No extra chrome; the biggest targets are the readings themselves.',
+        con: 'Tiles move on every swap, so muscle memory for "where is cadence" breaks.',
+        tryIt: 'Tap Heart rate, Speed or Cadence.',
+        states: [['', 'Default · Power'], ['?hero=hr', 'After tapping Heart rate']],
+      },
+      {
+        id: 'B', name: 'Metric chips', file: 'screen-04-training-hero-B-chips.html',
+        desc: 'A segmented control on top of the chart card names all four choices and highlights the current one. The demoted metric takes the place of the promoted one below.',
+        pro: 'Most explicit: every option and the current choice are always visible.',
+        con: 'Adds a row of chrome; tiles still move; chip labels are tight with four options.',
+        tryIt: 'Tap a chip on the chart card.',
+        states: [['', 'Default · Power'], ['?hero=cadence', 'After tapping Cadence']],
+      },
+      {
+        id: 'C', name: 'Paged hero', file: 'screen-04-training-hero-C-pager.html',
+        desc: 'The chart card is a pager: swipe it sideways, or tap the arrows or dots. The current page is named next to the dots.',
+        pro: 'Familiar from bike computers; the card stays clean.',
+        con: 'A sideways swipe competes with the iOS back swipe and the vertical scroll; only one option is visible at a time; repeated swaps scatter the tiles.',
+        tryIt: 'Tap the arrows, or swipe the chart card with a trackpad.',
+        states: [['', 'Default · Power'], ['?hero=hr', 'After one swipe to Heart rate']],
+      },
+      {
+        id: 'D', name: 'Magnifier', file: 'screen-04-training-hero-D-magnifier.html', rec: true,
+        desc: 'Every metric keeps a fixed tile in a 3×2 grid (Elapsed moves to its own strip). Tap a tile and the chart card magnifies it; the tile gets a check. Nothing else moves.',
+        pro: 'Stable positions, one tap, the selection reads like a radio group, Power and Heart rate are peers in the grid.',
+        con: 'The featured value shows twice (card and tile); tiles are a bit narrower.',
+        tryIt: 'Tap any of Power, Heart rate, Cadence or Speed in the grid.',
+        states: [['', 'Default · Power'], ['?hero=hr', 'After tapping Heart rate'], ['?hero=hr&hr=none', 'Heart rate featured, no signal']],
+      },
+    ];
 
-    <section class="opt">
-      <div class="tag"><div class="letter">C</div><h2>Paged hero</h2></div>
-      <p class="desc">The chart card is a pager: swipe it sideways, or tap the arrows or dots. The current page is named next to the dots.</p>
-      <div class="pc"><div class="pro"><b>For</b>Familiar from bike computers; card stays clean.</div><div class="con"><b>Against</b>Sideways swipe competes with the iOS back swipe and the vertical scroll; only one option visible at a time; order of swaps scatters the tiles.</div></div>
-      <div class="phones">
-        <div class="phone"><div class="framewrap"><iframe src="app/screen-04-training-hero-C-pager.html" scrolling="no"></iframe></div><div class="state">Default · Power<a href="app/screen-04-training-hero-C-pager.html" target="_blank">open</a></div></div>
-        <div class="phone"><div class="framewrap"><iframe src="app/screen-04-training-hero-C-pager.html?hero=hr" scrolling="no"></iframe></div><div class="state">After one swipe → Heart rate</div></div>
-      </div>
-    </section>
+    const esc = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 
-    <section class="opt rec">
-      <div class="tag"><div class="letter">D</div><h2>Magnifier</h2><span class="badge">Recommended</span></div>
-      <p class="desc">Every metric keeps a fixed tile in a 3×2 grid (Elapsed moves to its own strip). Tap a tile and the chart card magnifies it; the tile gets a check. Nothing else moves.</p>
-      <div class="pc"><div class="pro"><b>For</b>Stable positions, one tap, selection reads like a radio group, Power and Heart rate are peers in the grid.</div><div class="con"><b>Against</b>The featured value shows twice (card + tile); tiles are a bit narrower.</div></div>
-      <div class="phones">
-        <div class="phone"><div class="framewrap"><iframe src="app/screen-04-training-hero-D-magnifier.html" scrolling="no"></iframe></div><div class="state">Default · Power<a href="app/screen-04-training-hero-D-magnifier.html" target="_blank">open</a></div></div>
-        <div class="phone"><div class="framewrap"><iframe src="app/screen-04-training-hero-D-magnifier.html?hero=hr" scrolling="no"></iframe></div><div class="state">After tapping Heart rate</div></div>
-        <div class="phone"><div class="framewrap"><iframe src="app/screen-04-training-hero-D-magnifier.html?hero=hr&amp;hr=none" scrolling="no"></iframe></div><div class="state">Heart rate featured, no signal</div></div>
-      </div>
-    </section>
-  </div>
+    // Fit the phones to the window height so one direction fills the page.
+    // Width counts too, so all of a direction's states sit in one row (never below 0.75).
+    let phoneCount = 2;
+    function fit() {
+      const byHeight = (window.innerHeight - 68 - 28 - 60) / 844;
+      const side = window.innerWidth > 1100 ? 330 + 40 : 0;
+      const byWidth = (window.innerWidth - 56 - 24 - side - 28 * (phoneCount - 1)) / (390 * phoneCount);
+      const s = Math.max(0.75, Math.min(1, byHeight, byWidth));
+      document.documentElement.style.setProperty('--s', s.toFixed(3));
+    }
+
+    // The variant files are full-page mockups; inside a frame show only the device.
+    function frameOnly(iframe) {
+      try {
+        const doc = iframe.contentDocument;
+        const style = doc.createElement('style');
+        style.textContent = 'body{padding:0;min-height:0;display:block;background:none}.caption{display:none}.device{border-radius:56px}';
+        doc.head.appendChild(style);
+      } catch (e) { /* cross-origin (file://): leave the page as it is */ }
+    }
+
+    function show(id) {
+      const v = VARIANTS.find((x) => x.id === id) || VARIANTS[0];
+      document.getElementById('tabs').innerHTML = VARIANTS.map(
+        (x) => `<a href="#${x.id}" class="${x.id === v.id ? 'on' : ''}"><span class="l">${x.id}</span>${x.name}${x.rec ? ' <span class="rec">rec.</span>' : ''}</a>`,
+      ).join('');
+      document.getElementById('info').innerHTML = `
+        <h2><span class="l">${v.id}</span>${v.name}</h2>
+        ${v.rec ? '<span class="badge">Recommended</span>' : ''}
+        <p class="desc">${esc(v.desc)}</p>
+        <h3 class="pro">For</h3><p class="small">${esc(v.pro)}</p>
+        <h3 class="con">Against</h3><p class="small">${esc(v.con)}</p>
+        <h3 class="try">Try it</h3><p class="small">${esc(v.tryIt)}</p>
+        <div class="rules">${RULES.map((r) => `<span>${esc(r)}</span>`).join('')}</div>`;
+      phoneCount = v.states.length;
+      fit();
+      const phones = document.getElementById('phones');
+      phones.innerHTML = v.states
+        .map(([q, label]) => `
+          <div class="phone">
+            <div class="frame"><iframe src="app/${v.file}${q}" scrolling="no" title="${v.name}: ${label}"></iframe></div>
+            <div class="state">${label}<a href="app/${v.file}${q}" target="_blank">open</a></div>
+          </div>`)
+        .join('');
+      for (const iframe of phones.querySelectorAll('iframe')) iframe.addEventListener('load', () => frameOnly(iframe));
+      document.title = `Omni Bike · Training · Featured metric ${v.id} · ${v.name}`;
+    }
+
+    function step(delta) {
+      const i = VARIANTS.findIndex((x) => `#${x.id}` === location.hash);
+      const next = VARIANTS[((i < 0 ? 0 : i) + delta + VARIANTS.length) % VARIANTS.length];
+      location.hash = next.id;
+    }
+
+    document.getElementById('prev').addEventListener('click', () => step(-1));
+    document.getElementById('next').addEventListener('click', () => step(1));
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft') step(-1);
+      if (e.key === 'ArrowRight') step(1);
+    });
+    window.addEventListener('hashchange', () => show(location.hash.slice(1)));
+    window.addEventListener('resize', fit);
+    show(location.hash.slice(1) || 'A');
+  </script>
 </body>
 </html>
