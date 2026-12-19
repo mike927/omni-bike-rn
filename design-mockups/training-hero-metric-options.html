@@ -40,12 +40,18 @@
   .frame iframe{width:390px;height:844px;border:0;transform:scale(var(--s));transform-origin:top left;display:block}
   .state{font-size:13px;font-weight:700;color:#9aa3b2;padding-left:8px}
   .state a{color:#a5adfa;text-decoration:none;margin-left:8px;font-weight:600}
+  .fontpick{display:flex;align-items:center;gap:8px;margin-left:auto}
+  .fontpick span{font-size:12px;font-weight:700;color:#828b9c;letter-spacing:.04em;text-transform:uppercase}
+  .fontpick select{min-height:40px;padding:0 12px;border-radius:12px;border:1px solid #232a35;background:#161b24;color:#d8deff;font:inherit;font-size:13.5px;font-weight:700}
+  .fontpick + .pager{margin-left:0}
 </style>
+<script src="app/mockup-font.js"></script>
 </head>
 <body>
   <div class="bar">
     <h1>Training · featured metric</h1>
     <nav class="tabs" id="tabs"></nav>
+    <label class="fontpick"><span>Font</span><select id="font"></select></label>
     <div class="pager">
       <button type="button" id="prev" aria-label="Previous direction">‹</button>
       <button type="button" id="next" aria-label="Next direction">›</button>
@@ -167,9 +173,26 @@
     document.getElementById('prev').addEventListener('click', () => step(-1));
     document.getElementById('next').addEventListener('click', () => step(1));
     window.addEventListener('keydown', (e) => {
+      if (e.target.closest('select')) return; // arrows belong to the font menu there
       if (e.key === 'ArrowLeft') step(-1);
       if (e.key === 'ArrowRight') step(1);
     });
+    // Font trial: one choice for the page and every phone, remembered between visits.
+    const fontSelect = document.getElementById('font');
+    fontSelect.innerHTML = Object.entries(MockupFont.FONTS)
+      .map(([key, f]) => `<option value="${key}">${f.name}${key === MockupFont.DEFAULT ? ' (proposed)' : ''}${key === 'hanken' ? ' (current)' : ''}</option>`)
+      .join('');
+    fontSelect.value = MockupFont.current();
+    fontSelect.addEventListener('change', () => {
+      localStorage.setItem(MockupFont.STORE, fontSelect.value);
+      MockupFont.apply(document, fontSelect.value);
+      for (const iframe of document.querySelectorAll('iframe')) {
+        try {
+          MockupFont.apply(iframe.contentDocument, fontSelect.value);
+        } catch (e) { /* cross-origin (file://) */ }
+      }
+    });
+
     window.addEventListener('hashchange', () => show(location.hash.slice(1)));
     window.addEventListener('resize', fit);
     show(location.hash.slice(1) || 'BG');
