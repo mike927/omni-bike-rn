@@ -83,6 +83,7 @@ export class MetronomeEngine {
 
     const merged = this.mergeMetrics(
       this.resolveBikePower(latestBikeMetrics, lastBikeSignalAtMs, nowMs),
+      latestBikeMetrics !== null && isBikeSignalFresh(lastBikeSignalAtMs, nowMs) ? latestBikeMetrics : null,
       latestBikeMetrics,
       reading,
       effectiveWatchKcal,
@@ -110,7 +111,7 @@ export class MetronomeEngine {
     if (bikeMetrics?.power === undefined) {
       return null;
     }
-    if (lastBikeSignalAtMs === null || nowMs - lastBikeSignalAtMs > BIKE_SIGNAL_STALE_TIMEOUT_MS) {
+    if (!isBikeSignalFresh(lastBikeSignalAtMs, nowMs)) {
       return null;
     }
     return bikeMetrics.power;
@@ -132,6 +133,7 @@ export class MetronomeEngine {
    */
   private mergeMetrics(
     bikePower: number | null,
+    freshBikeMetrics: BikeMetrics | null,
     bikeMetrics: BikeMetrics | null,
     hrReading: HrReading,
     watchActiveKcal: number | null,
@@ -147,6 +149,8 @@ export class MetronomeEngine {
     // flag is what carries the absence to the calorie tiers.
     const power = bikePower ?? 0;
     const hasBikePower = bikePower !== null;
+    const hasBikeSpeed = freshBikeMetrics?.speed !== undefined;
+    const hasBikeCadence = freshBikeMetrics?.cadence !== undefined;
 
     const heartRate = hrReading.bpm;
     // External HR is live when the resolved source (Apple Watch or a Bluetooth
@@ -166,7 +170,18 @@ export class MetronomeEngine {
       watchActiveKcal,
       hasLiveExternalHr,
       hasBikePower,
+      hasBikeSpeed,
+      hasBikeCadence,
       keytelInputs,
     };
   }
+}
+
+/**
+ * Whether the last bike notification is recent enough to count as a live
+ * reading. A BLE stall does not always raise a disconnect, so the last packet
+ * must not be read as a rider holding steady forever.
+ */
+function isBikeSignalFresh(lastBikeSignalAtMs: number | null, nowMs: number): boolean {
+  return lastBikeSignalAtMs !== null && nowMs - lastBikeSignalAtMs <= BIKE_SIGNAL_STALE_TIMEOUT_MS;
 }

@@ -66,6 +66,17 @@ export const noir = {
   chartInk: '#bcc7ff',
 } as const;
 
+/**
+ * The app's typeface. Embedded at build time by the `expo-font` plugin in
+ * `app.config.ts` as one family with a face per weight (400-800), so a style
+ * sets `fontWeight` and never names a face. Applied to every phone-app text by
+ * `Text` / `TextInput` in `src/ui/components/Text.tsx`; the Watch keeps the
+ * system font.
+ */
+export const noirFont = {
+  family: 'Manrope',
+} as const;
+
 export const noirLayout = {
   screenGutter: 22,
   // Visible horizontal inset of a tappable list row card (History ride row):
@@ -99,13 +110,15 @@ export const noirSurface = {
 
 export const noirTypography = {
   title: {
+    fontFamily: noirFont.family,
     color: noir.ink,
     fontSize: 30,
     fontWeight: '800',
     letterSpacing: -0.65,
   },
-  subtitle: { color: noir.ink2, fontSize: 15, lineHeight: 21 },
+  subtitle: { fontFamily: noirFont.family, color: noir.ink2, fontSize: 15, lineHeight: 21 },
   navigationTitle: {
+    fontFamily: noirFont.family,
     color: noir.ink,
     fontSize: 17,
     fontWeight: '700',

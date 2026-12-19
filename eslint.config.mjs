@@ -178,6 +178,29 @@ export default [
     },
   },
 
+  // ── Layer 4a: Design system ──
+  // React Native has no app-wide default font, so text gets the app's typeface
+  // (DESIGN.md "Typography") only through src/ui/components/Text. Tests may still
+  // render React Native's own primitives in their mocks.
+  {
+    files: ['src/**/*.{ts,tsx}', 'app/**/*.{ts,tsx}'],
+    ignores: ['**/__tests__/**', '**/*.{test,spec}.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: 'react-native',
+              importNames: ['Text', 'TextInput'],
+              message: "Import Text / TextInput from src/ui/components/Text so text uses the app's typeface.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+
   // ── Layer 4: General best practices ──
   {
     rules: {

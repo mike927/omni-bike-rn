@@ -1,6 +1,7 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useRef } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../../../ui/components/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { hrSourceIdleReadiness, WATCH_HR_UNAVAILABLE_HINT } from '../../../services/hr/hrStatus';

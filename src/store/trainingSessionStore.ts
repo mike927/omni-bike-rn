@@ -2,11 +2,14 @@ import { create } from 'zustand';
 
 import { advanceSession } from '../services/training/sessionAccumulator';
 import {
-  POWER_TREND_SECONDS,
+  EMPTY_TRENDS,
+  TREND_SECONDS,
   TrainingPhase,
   VALID_TRANSITIONS,
   type CalorieSourceMode,
   type MetricSnapshot,
+  type MetricTrend,
+  type MetricTrends,
   type TrainingSessionRestoreInput,
   type TrainingTickInput,
 } from '../types/training';
@@ -28,7 +31,8 @@ export interface TrainingSessionStore {
   totalDistance: number; // meters
   totalCalories: number; // kcal
   currentMetrics: MetricSnapshot;
-  recentPowerWatts: readonly (number | null)[];
+  /** The last {@link TREND_SECONDS} seconds of each featured metric, gaps as null. */
+  recentTrends: MetricTrends;
   initialDistance: number | null;
   bikeCaloriesOffset: number | null;
   lastBikeTotalEnergyKcal: number | null;
@@ -58,6 +62,23 @@ export interface TrainingSessionStore {
   tick: (input: TrainingTickInput) => void;
 }
 
+function appendReading(trend: MetricTrend, reading: number | null): MetricTrend {
+  return [...trend.slice(1 - TREND_SECONDS), reading];
+}
+
+/** Appends this tick's readings, recording a missing one as a gap rather than 0. */
+function advanceTrends(trends: MetricTrends, input: TrainingTickInput): MetricTrends {
+  const { metrics, hasBikePower, hasBikeSpeed, hasBikeCadence } = input;
+  const finite = (value: number | null) => (value !== null && Number.isFinite(value) ? value : null);
+
+  return {
+    power: appendReading(trends.power, hasBikePower ? finite(metrics.power) : null),
+    heartRate: appendReading(trends.heartRate, finite(metrics.heartRate)),
+    cadence: appendReading(trends.cadence, hasBikeCadence ? finite(metrics.cadence) : null),
+    speed: appendReading(trends.speed, hasBikeSpeed ? finite(metrics.speed) : null),
+  };
+}
+
 function transitionTo(from: TrainingPhase, to: TrainingPhase): TrainingPhase {
   if (!VALID_TRANSITIONS[from].includes(to)) {
     console.error(`[TrainingSessionStore] Invalid transition ${from} → ${to}`);
@@ -81,7 +102,7 @@ export const useTrainingSessionStore = create<TrainingSessionStore>((set, get) =
   lastWatchActiveKcal: null,
   lastCalorieSourceMode: 'none',
   currentMetrics: { ...INITIAL_METRICS, distance: null },
-  recentPowerWatts: [],
+  recentTrends: EMPTY_TRENDS,
 
   // ── Transitions ────────────────────────────────────────
   start: () => {
@@ -114,7 +135,7 @@ export const useTrainingSessionStore = create<TrainingSessionStore>((set, get) =
       lastWatchActiveKcal: null,
       lastCalorieSourceMode: 'none',
       currentMetrics: { ...INITIAL_METRICS, distance: null },
-      recentPowerWatts: [],
+      recentTrends: EMPTY_TRENDS,
     }),
 
   restore: (input) =>
@@ -125,7 +146,7 @@ export const useTrainingSessionStore = create<TrainingSessionStore>((set, get) =
       totalDistance: input.totalDistance,
       totalCalories: input.totalCalories,
       currentMetrics: input.currentMetrics,
-      recentPowerWatts: [],
+      recentTrends: EMPTY_TRENDS,
       initialDistance: null,
       bikeCaloriesOffset: null,
       lastBikeTotalEnergyKcal: null,
@@ -140,10 +161,9 @@ export const useTrainingSessionStore = create<TrainingSessionStore>((set, get) =
     const session = get();
     if (session.phase !== TrainingPhase.Active) return;
 
-    const powerWatts = input.hasBikePower && Number.isFinite(input.metrics.power) ? input.metrics.power : null;
     set({
       ...advanceSession(session, input),
-      recentPowerWatts: [...session.recentPowerWatts.slice(1 - POWER_TREND_SECONDS), powerWatts],
+      recentTrends: advanceTrends(session.recentTrends, input),
     });
   },
 }));

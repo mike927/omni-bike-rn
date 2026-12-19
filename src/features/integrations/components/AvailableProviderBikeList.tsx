@@ -1,4 +1,5 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../../../ui/components/Text';
 
 import type { ProviderGearSummary } from '../../../types/providerGear';
 import { noir } from '../../../ui/theme';

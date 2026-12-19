@@ -17,7 +17,7 @@ describe('trainingSessionStore', () => {
       watchCaloriesOffset: null,
       lastWatchActiveKcal: null,
       lastCalorieSourceMode: 'none',
-      recentPowerWatts: [],
+      recentTrends: { power: [], heartRate: [], cadence: [], speed: [] },
       currentMetrics: {
         speed: 0,
         cadence: 0,
@@ -48,6 +48,8 @@ describe('trainingSessionStore', () => {
     watchActiveKcal: null,
     hasLiveExternalHr: false,
     hasBikePower: false,
+    hasBikeSpeed: false,
+    hasBikeCadence: false,
     keytelInputs: null,
     ...overrides,
   });
@@ -64,13 +66,56 @@ describe('trainingSessionStore', () => {
     store.pause();
     store.tick(makeTickInput({ power: 200 }, { hasBikePower: true }));
 
-    const recentPowerWatts = useTrainingSessionStore.getState().recentPowerWatts;
-    expect(recentPowerWatts).toHaveLength(60);
-    expect(recentPowerWatts[0]).toBe(4);
-    expect(recentPowerWatts.slice(-2)).toEqual([62, null]);
+    const power = useTrainingSessionStore.getState().recentTrends.power;
+    expect(power).toHaveLength(60);
+    expect(power[0]).toBe(4);
+    expect(power.slice(-2)).toEqual([62, null]);
 
     store.reset();
-    expect(useTrainingSessionStore.getState().recentPowerWatts).toEqual([]);
+    expect(useTrainingSessionStore.getState().recentTrends.power).toEqual([]);
+  });
+
+  it('keeps a trend for heart rate, cadence and speed, recording a missing reading as a gap', () => {
+    const store = useTrainingSessionStore.getState();
+    store.start();
+
+    store.tick(
+      makeTickInput({ heartRate: 140, cadence: 90, speed: 30.5 }, { hasBikeSpeed: true, hasBikeCadence: true }),
+    );
+    // A coasting rider: 0 rpm and 0 km/h are real readings, not gaps.
+    store.tick(makeTickInput({ heartRate: 141, cadence: 0, speed: 0 }, { hasBikeSpeed: true, hasBikeCadence: true }));
+    // No HR reading and the bike went quiet: the engine still sends 0 for cadence/speed.
+    store.tick(makeTickInput({ heartRate: null, cadence: 0, speed: 0 }));
+
+    const { recentTrends } = useTrainingSessionStore.getState();
+    expect(recentTrends.heartRate).toEqual([140, 141, null]);
+    expect(recentTrends.cadence).toEqual([90, 0, null]);
+    expect(recentTrends.speed).toEqual([30.5, 0, null]);
+  });
+
+  it('starts every trend empty again after a restore', () => {
+    const store = useTrainingSessionStore.getState();
+    store.start();
+    store.tick(
+      makeTickInput(
+        { power: 100, heartRate: 120, cadence: 80, speed: 25 },
+        { hasBikePower: true, hasBikeSpeed: true, hasBikeCadence: true },
+      ),
+    );
+
+    store.restore({
+      elapsedSeconds: 10,
+      totalDistance: 0,
+      totalCalories: 0,
+      currentMetrics: { speed: 25, cadence: 80, power: 100, heartRate: 120, resistance: null, distance: null },
+    });
+
+    expect(useTrainingSessionStore.getState().recentTrends).toEqual({
+      power: [],
+      heartRate: [],
+      cadence: [],
+      speed: [],
+    });
   });
 
   describe('state machine transitions', () => {

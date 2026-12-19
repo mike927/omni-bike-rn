@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, TouchableOpacity, View } from 'react-native';
+import { Text } from '../../../ui/components/Text';
 import { noir } from '../../../ui/theme';
 
 export interface LinkedBikeBlockProps {

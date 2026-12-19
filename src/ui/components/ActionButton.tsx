@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import type { ComponentProps } from 'react';
-import { Pressable, StyleSheet, Text, type ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, type ViewStyle } from 'react-native';
+import { Text } from './Text';
 
 import { noir, noirGlass, noirLayout, palette } from '../theme';
 import { BusyDots } from './BusyDots';

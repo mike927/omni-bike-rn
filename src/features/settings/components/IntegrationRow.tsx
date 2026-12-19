@@ -1,4 +1,5 @@
-import { StyleSheet, View, Text } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../../../ui/components/Text';
 import { noir, noirSurface } from '../../../ui/theme';
 
 export interface IntegrationRowProps {

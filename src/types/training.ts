@@ -4,7 +4,23 @@
 
 import type { KeytelInputs } from './userProfile';
 
-export const POWER_TREND_SECONDS = 60;
+/** How many seconds of each live metric the session keeps for the dashboard chart. */
+export const TREND_SECONDS = 60;
+
+/** Live metrics the rider can feature on the Training dashboard's big chart card. */
+export const FEATURED_METRICS = ['power', 'heartRate', 'cadence', 'speed'] as const;
+export type FeaturedMetric = (typeof FEATURED_METRICS)[number];
+export const DEFAULT_FEATURED_METRIC: FeaturedMetric = 'power';
+
+export function isFeaturedMetric(value: unknown): value is FeaturedMetric {
+  return typeof value === 'string' && (FEATURED_METRICS as readonly string[]).includes(value);
+}
+
+/** One reading per second, oldest first; `null` is a second with no reading (a gap), never 0. */
+export type MetricTrend = readonly (number | null)[];
+export type MetricTrends = Readonly<Record<FeaturedMetric, MetricTrend>>;
+
+export const EMPTY_TRENDS: MetricTrends = { power: [], heartRate: [], cadence: [], speed: [] };
 
 export enum TrainingPhase {
   Idle = 'idle',
@@ -66,6 +82,14 @@ export interface TrainingTickInput {
    * independently of HR availability.
    */
   hasBikePower: boolean;
+  /**
+   * Whether `metrics.speed` / `metrics.cadence` are real readings this tick:
+   * the bike reports that field and its last notification is fresh. Like
+   * power, the snapshot falls back to 0 without one, and only these flags tell
+   * a gap from a coasting rider. Used for the live trends and dashboard only.
+   */
+  hasBikeSpeed: boolean;
+  hasBikeCadence: boolean;
   /**
    * Profile-derived inputs for the Keytel HR-based calorie formula. Non-null
    * when the user's sex, date of birth, and weight are all set. The training

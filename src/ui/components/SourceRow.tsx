@@ -1,4 +1,5 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from './Text';
 
 import { deviceStatusLabel, type DeviceStatus } from '../../types/deviceStatus';
 import { palette } from '../theme';

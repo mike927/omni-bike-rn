@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '../../../ui/components/Text';
 
 import type { GearType } from '../../../types/gear';
 import { StatusPill } from '../../../ui/components/StatusPill';

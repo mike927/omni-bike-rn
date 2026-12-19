@@ -52,6 +52,8 @@ describe('useTrainingSessionPersistence', () => {
     watchActiveKcal: null,
     hasLiveExternalHr: true,
     hasBikePower: false,
+    hasBikeSpeed: false,
+    hasBikeCadence: false,
     keytelInputs: null,
   };
 

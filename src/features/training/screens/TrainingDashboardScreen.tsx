@@ -1,13 +1,14 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../../../ui/components/Text';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { isWatchConnectivityAvailable } from 'watch-connectivity';
 
 import { useDeviceConnection } from '../hooks/useDeviceConnection';
 import { useTrainingSession } from '../hooks/useTrainingSession';
-import { usePowerTrend } from '../hooks/usePowerTrend';
+import { useLatestReadings } from '../hooks/useLatestReadings';
 import { useAutoReconnect } from '../../gear/hooks/useAutoReconnect';
 import { bleDeviceStatus } from '../../../types/deviceStatus';
 import { useSavedGear } from '../../gear/hooks/useSavedGear';
@@ -20,10 +21,11 @@ import { useSessionPersistenceStore } from '../../../store/sessionPersistenceSto
 import { ConnectionFooter } from '../components/ConnectionFooter';
 import { DisconnectedCallout } from '../components/DisconnectedCallout';
 import { RideStorageNotice } from '../components/RideStorageNotice';
-import { LivePowerChart } from '../components/LivePowerChart';
+import { FeaturedMetricPicker } from '../components/FeaturedMetricPicker';
+import { LiveMetricChart } from '../components/LiveMetricChart';
 import { RideControls } from '../components/RideControls';
 import { WatchReconnectNotice, WatchStartControls } from '../components/WatchStartControls';
-import { RideReadings } from '../components/RideReadings';
+import { RideReadings, type RideState } from '../components/RideReadings';
 import { SecondaryMetricsGrid } from '../components/SecondaryMetricsGrid';
 import { deriveStorageNotice, deriveTrainingView } from './trainingViewModel';
 import { GlassScreenHeader } from '../../../ui/components/GlassScreenHeader';
@@ -32,6 +34,8 @@ import { logWc } from '../../../services/watch/wcLog';
 import { useWatchStartState } from '../sessionController';
 import { TrainingPhase } from '../../../types/training';
 import { useTrainingSessionStore } from '../../../store/trainingSessionStore';
+import { useAppPreferencesStore } from '../../../store/appPreferencesStore';
+import { useReduceMotion } from '../../../ui/navigation/useReduceMotion';
 import { useWatchRideLink } from '../../../services/watch/watchRideStart';
 
 const HOME_ROUTE = POST_FINISH_HOME_ROUTE;
@@ -115,18 +119,24 @@ export function TrainingDashboardScreen() {
     reconnect: bikeReconnectState,
   });
 
-  const powerSamples = usePowerTrend();
+  const featuredMetric = useAppPreferencesStore((state) => state.featuredMetric);
+  const setFeaturedMetric = useAppPreferencesStore((state) => state.setFeaturedMetric);
+  const { trends, latest } = useLatestReadings(session.currentMetrics);
+  const reduceMotion = useReduceMotion();
 
   const vm = deriveTrainingView({
     phase: session.phase,
     bikeConnected,
     elapsedSeconds: session.elapsedSeconds,
-    power: session.currentMetrics.power,
-    heartRate: session.currentMetrics.heartRate ?? null,
-    speed: session.currentMetrics.speed,
-    cadence: session.currentMetrics.cadence,
+    power: latest.power,
+    heartRate: latest.heartRate,
+    speed: latest.speed,
+    cadence: latest.cadence,
     totalDistanceMeters: session.totalDistance,
     totalCalories: session.totalCalories,
+    featuredMetric,
+    withoutHeartRate,
+    hasHrSource: effectiveHrSource !== null,
   });
 
   const storageNotice = deriveStorageNotice({
@@ -203,23 +213,19 @@ export function TrainingDashboardScreen() {
 
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={styles.safeArea}>
-      <GlassScreenHeader
-        title="Training"
-        onBack={() => router.back()}
-        trailing={
-          !isPreRide && (
-            <Text
-              accessibilityLiveRegion="polite"
-              style={[
-                styles.phase,
-                vm.controls.kind === 'active' && styles.phaseActive,
-                vm.controls.kind === 'paused' && styles.phasePaused,
-              ]}>
-              {vm.phaseLabel}
-            </Text>
-          )
-        }
-      />
+      {/* During a ride the metric picker takes the header's place: Back is the
+          system gesture, and the ride carries on wherever the rider goes. */}
+      {isPreRide ? (
+        <GlassScreenHeader title="Training" onBack={() => router.back()} />
+      ) : (
+        <View style={styles.pickerBar}>
+          <FeaturedMetricPicker
+            value={featuredMetric}
+            onSelect={(metric) => void setFeaturedMetric(metric)}
+            reduceMotion={reduceMotion}
+          />
+        </View>
+      )}
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {isPreRide && !vm.showCallout ? (
@@ -232,7 +238,14 @@ export function TrainingDashboardScreen() {
             </Text>
           </View>
         ) : null}
-        {!isPreRide && <RideReadings elapsed={vm.timerText} heartRate={vm.heart} />}
+        {!isPreRide && (
+          <RideReadings
+            elapsedLabel={vm.timerLabel}
+            elapsed={vm.timerText}
+            rideState={rideStateOf(vm.controls.kind)}
+            reading={vm.reading}
+          />
+        )}
 
         {/* Directly under the timer: a ride that is not being stored, or one that
             finished without being saved, is the first thing the user must see. */}
@@ -253,7 +266,7 @@ export function TrainingDashboardScreen() {
 
         {!isPreRide && (
           <>
-            <LivePowerChart power={vm.power} samples={powerSamples} />
+            <LiveMetricChart metric={vm.featured} samples={trends[featuredMetric]} />
             <SecondaryMetricsGrid metrics={vm.secondary} />
           </>
         )}
@@ -299,6 +312,11 @@ export function TrainingDashboardScreen() {
   );
 }
 
+function rideStateOf(kind: string): RideState {
+  if (kind === 'active' || kind === 'paused') return kind;
+  return 'ending';
+}
+
 const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: noir.bg },
   readyPanel: {
@@ -320,9 +338,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: noirLayout.heroRadius,
   },
-  phase: { color: noir.ink2, fontSize: 12, fontWeight: '700' },
-  phaseActive: { color: noir.mintSoft },
-  phasePaused: { color: noir.amberSoft },
+  pickerBar: {
+    paddingHorizontal: noirLayout.screenGutter,
+    paddingTop: 8,
+    paddingBottom: 6,
+  },
   content: {
     paddingHorizontal: noirLayout.screenGutter,
     paddingTop: 6,

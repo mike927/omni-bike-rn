@@ -22,6 +22,9 @@ Active development roadmap. Update states as work progresses.
 - [x] Apply the Ready to Ride design to shared buttons, panels, borders, and form controls throughout the phone app.
 - [x] Keep Home, History, and Settings in a fixed floating bar with directional transitions and Reduce Motion support.
 - [~] Move the live power trend into the Training dashboard. Verify the chart and its controls during a ride on a physical iPhone.
+- [~] Let the rider pick the featured metric (Power, Heart rate, Cadence, Speed) with a glass picker that supports press-hold-scrub. Verify the gesture, small-iPhone fit and large Dynamic Type on a physical iPhone.
+- [ ] Haptic tick while scrubbing the featured-metric picker (needs `expo-haptics`).
+- [~] Switch the phone app's typeface to Manrope (chosen in the featured-metric mockups); the Watch stays on the system font. Verify on a physical iPhone.
 
 ## Dependency security remediation — November 2026
 

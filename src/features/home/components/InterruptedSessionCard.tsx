@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../../../ui/components/Text';
 
 import { ActionButton } from '../../../ui/components/ActionButton';
 import { formatDistanceKm, formatDuration, formatSessionDate } from '../../../ui/formatters';

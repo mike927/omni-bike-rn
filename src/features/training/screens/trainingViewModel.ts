@@ -1,4 +1,4 @@
-import { TrainingPhase } from '../../../types/training';
+import { TrainingPhase, type FeaturedMetric } from '../../../types/training';
 import type { SessionPersistenceStatus } from '../../../store/sessionPersistenceStore';
 import { formatDuration, formatMetricValue } from '../../../ui/formatters';
 
@@ -21,12 +21,19 @@ export interface TrainingViewInput {
   readonly phase: TrainingPhase;
   readonly bikeConnected: boolean;
   readonly elapsedSeconds: number;
-  readonly power: number;
+  /** Latest live readings; `null` when the bike or sensor has no reading (shown as `--`). */
+  readonly power: number | null;
   readonly heartRate: number | null;
-  readonly speed: number;
-  readonly cadence: number;
+  readonly speed: number | null;
+  readonly cadence: number | null;
   readonly totalDistanceMeters: number;
   readonly totalCalories: number;
+  /** The metric the rider chose for the big chart card. */
+  readonly featuredMetric: FeaturedMetric;
+  /** The rider chose to ride without heart rate this time. */
+  readonly withoutHeartRate: boolean;
+  /** Some heart-rate source (Apple Watch or a Bluetooth sensor) is set up. */
+  readonly hasHrSource: boolean;
 }
 
 export interface MetricValue {
@@ -39,14 +46,23 @@ export interface SecondaryMetric extends MetricValue {
   readonly label: string;
 }
 
+export interface FeaturedMetricView extends MetricValue {
+  readonly metric: FeaturedMetric;
+  readonly label: string;
+  /** What the chart says when the last minute holds no reading at all. */
+  readonly emptyLabel: string;
+}
+
 export interface TrainingViewModel {
-  readonly phaseLabel: string;
+  readonly timerLabel: string;
   readonly timerText: string;
   readonly controls: TrainingControls;
   readonly showCallout: boolean;
   readonly calloutBody: string;
-  readonly power: MetricValue;
-  readonly heart: MetricValue;
+  /** The big chart card. */
+  readonly featured: FeaturedMetricView;
+  /** The reading beside the timer: heart rate, or Power while heart rate is featured. */
+  readonly reading: SecondaryMetric;
   readonly secondary: readonly SecondaryMetric[];
 }
 
@@ -55,12 +71,6 @@ const CONNECT_TO_START =
 const RECONNECT_TO_RESUME =
   'Reconnect your saved Smart Bike or choose one in setup before you resume this interrupted workout.';
 
-function phaseLabel(phase: TrainingPhase): string {
-  if (phase === TrainingPhase.Active || phase === TrainingPhase.Finished) return 'ACTIVE';
-  if (phase === TrainingPhase.Paused) return 'PAUSED';
-  return 'READY';
-}
-
 function controlsFor(phase: TrainingPhase, bikeConnected: boolean): TrainingControls {
   if (phase === TrainingPhase.Active) return { kind: 'active' };
   if (phase === TrainingPhase.Paused) return { kind: 'paused', resumeDisabled: !bikeConnected };
@@ -68,32 +78,48 @@ function controlsFor(phase: TrainingPhase, bikeConnected: boolean): TrainingCont
   return { kind: 'idle', startDisabled: !bikeConnected };
 }
 
+function formatReading(value: number | null, decimals: number): string {
+  return value === null ? formatMetricValue(null, '') : value.toFixed(decimals);
+}
+
+function liveMetrics(input: TrainingViewInput): Record<FeaturedMetric, SecondaryMetric> {
+  return {
+    power: { key: 'power', label: 'Power', value: formatReading(input.power, 0), unit: 'W' },
+    heartRate: { key: 'heartRate', label: 'Heart rate', value: formatReading(input.heartRate, 0), unit: 'bpm' },
+    cadence: { key: 'cadence', label: 'Cadence', value: formatReading(input.cadence, 0), unit: 'rpm' },
+    speed: { key: 'speed', label: 'Speed', value: formatReading(input.speed, 1), unit: 'km/h' },
+  };
+}
+
+function emptyLabelFor(input: TrainingViewInput): string {
+  if (input.featuredMetric === 'heartRate') {
+    if (input.withoutHeartRate) return 'Riding without heart rate';
+    if (!input.hasHrSource) return 'Heart rate not set up';
+    return 'No heart rate signal';
+  }
+  return input.featuredMetric === 'power' ? 'No power reading' : 'No reading from the bike';
+}
+
 export function deriveTrainingView(input: TrainingViewInput): TrainingViewModel {
-  const { phase, bikeConnected } = input;
+  const { phase, bikeConnected, featuredMetric } = input;
   const isInterruptible = phase === TrainingPhase.Idle || phase === TrainingPhase.Paused;
   const showCallout = !bikeConnected && isInterruptible;
+  const live = liveMetrics(input);
+  // The base layout features Power. Featuring another metric puts Power into
+  // that metric's own slot, so every live metric stays on screen exactly once.
+  const inSlot = (metric: FeaturedMetric) => (metric === featuredMetric ? live.power : live[metric]);
 
   return {
-    phaseLabel: phaseLabel(phase),
+    timerLabel: phase === TrainingPhase.Paused ? 'Elapsed · Paused' : 'Elapsed',
     timerText: formatDuration(input.elapsedSeconds),
     controls: controlsFor(phase, bikeConnected),
     showCallout,
     calloutBody: phase === TrainingPhase.Paused ? RECONNECT_TO_RESUME : CONNECT_TO_START,
-    power: { value: String(Math.round(input.power)), unit: 'W' },
-    heart: { value: formatMetricValue(input.heartRate, ''), unit: 'bpm' },
+    featured: { ...live[featuredMetric], metric: featuredMetric, emptyLabel: emptyLabelFor(input) },
+    reading: inSlot('heartRate'),
     secondary: [
-      {
-        key: 'speed',
-        label: 'Speed',
-        value: input.speed.toFixed(1),
-        unit: 'km/h',
-      },
-      {
-        key: 'cadence',
-        label: 'Cadence',
-        value: String(Math.round(input.cadence)),
-        unit: 'rpm',
-      },
+      inSlot('speed'),
+      inSlot('cadence'),
       {
         key: 'distance',
         label: 'Distance',

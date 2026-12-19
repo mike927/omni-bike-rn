@@ -2,6 +2,15 @@ import type { ConfigContext, ExpoConfig } from 'expo/config';
 
 const DEFAULT_STRAVA_CALLBACK_DOMAIN = 'localhost';
 
+const MANROPE_DIR = './node_modules/@expo-google-fonts/manrope';
+const MANROPE_FACES = [
+  { weight: 400, path: `${MANROPE_DIR}/400Regular/Manrope_400Regular.ttf` },
+  { weight: 500, path: `${MANROPE_DIR}/500Medium/Manrope_500Medium.ttf` },
+  { weight: 600, path: `${MANROPE_DIR}/600SemiBold/Manrope_600SemiBold.ttf` },
+  { weight: 700, path: `${MANROPE_DIR}/700Bold/Manrope_700Bold.ttf` },
+  { weight: 800, path: `${MANROPE_DIR}/800ExtraBold/Manrope_800ExtraBold.ttf` },
+];
+
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: 'Omni Bike',
@@ -58,7 +67,16 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   },
   plugins: [
     'expo-router',
-    'expo-font',
+    [
+      // Manrope, the app's typeface, embedded at build time. One family with a
+      // face per weight, so `fontFamily: 'Manrope'` plus `fontWeight` picks the
+      // right file on both platforms (iOS reads the weight from each file).
+      'expo-font',
+      {
+        ios: { fonts: MANROPE_FACES.map(({ path }) => path) },
+        android: { fonts: [{ fontFamily: 'Manrope', fontDefinitions: MANROPE_FACES }] },
+      },
+    ],
     'expo-sqlite',
     'expo-status-bar',
     [

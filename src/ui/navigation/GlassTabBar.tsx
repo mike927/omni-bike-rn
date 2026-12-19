@@ -1,7 +1,8 @@
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import { PlatformPressable, useLinkBuilder } from 'expo-router/react-navigation';
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, I18nManager, Platform, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Animated, Easing, I18nManager, Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Text } from '../components/Text';
 
 import { GlassBackground } from '../components/GlassBackground';
 import { noir, noirGlass, noirLayout } from '../theme';
