@@ -85,7 +85,7 @@ Before changing HR, rides, BLE, Watch lifecycle, persistence, uploads, or app bo
 - Requires a **custom dev client** — not Expo Go. BLE, HealthKit, and the watch-connectivity native module need native code.
 - **Bluetooth:** iOS Simulator cannot do BLE. Real BLE testing requires a physical device. Simulator still exercises permission-request code paths.
 - **Native modules:** `modules/apple-health-workout` and `modules/watch-connectivity` are local Expo modules. Native-code changes require a rebuild.
-- **Never run `expo prebuild --clean`.** The watchOS companion app target lives inside `ios/`; a clean prebuild wipes it.
+- **Never run `expo prebuild` for iOS, with or without `--clean`:** it replaces `ios/`, Watch target included. Copy a config plugin's iOS output into the tracked project by hand; `npm run check:native-config` lists what is missing.
 - **Secrets:** Strava client ID and secret live in `.env` (gitignored). Never read or print them.
 
 ## Harness non-goals
