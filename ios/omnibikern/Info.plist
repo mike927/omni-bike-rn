@@ -2,6 +2,14 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
   <dict>
+    <key>UIAppFonts</key>
+    <array>
+      <string>Manrope_400Regular.ttf</string>
+      <string>Manrope_500Medium.ttf</string>
+      <string>Manrope_600SemiBold.ttf</string>
+      <string>Manrope_700Bold.ttf</string>
+      <string>Manrope_800ExtraBold.ttf</string>
+    </array>
     <key>CADisableMinimumFrameDurationOnPhone</key>
     <true/>
     <key>CFBundleDevelopmentRegion</key>
