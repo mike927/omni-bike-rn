@@ -1,47 +1,53 @@
 import { useRouter } from 'expo-router';
+import { useState } from 'react';
 import { Alert, ScrollView, StyleSheet, View } from 'react-native';
-import { Text } from '../../../ui/components/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { useAutoReconnect } from '../../gear/hooks/useAutoReconnect';
+import { hrSourceIdleReadiness } from '../../../services/hr/hrStatus';
+import { useWatchRideLink } from '../../../services/watch/watchRideStart';
 import { bleDeviceStatus } from '../../../types/deviceStatus';
+import { ActionButton } from '../../../ui/components/ActionButton';
+import { Text } from '../../../ui/components/Text';
+import { useMainTabBottomPadding } from '../../../ui/navigation/tabBarLayout';
+import { noir, noirLayout } from '../../../ui/theme';
+import { useAutoReconnect } from '../../gear/hooks/useAutoReconnect';
 import { useSavedGear } from '../../gear/hooks/useSavedGear';
 import { useWatchHrControls } from '../../gear/hooks/useWatchHrControls';
-import { hrSourceIdleReadiness } from '../../../services/hr/hrStatus';
-import { InterruptedSessionCard } from '../components/InterruptedSessionCard';
-import { DeviceCard } from '../components/DeviceCard';
-import { HomeHeader } from '../components/HomeHeader';
-import { LatestRideCard } from '../components/LatestRideCard';
-import { RideHero } from '../components/RideHero';
-import { useLatestWorkout } from '../../training/hooks/useLatestWorkout';
+import { useDeviceConnection } from '../../training/hooks/useDeviceConnection';
 import { useInterruptedSession } from '../../training/hooks/useInterruptedSession';
+import { useLatestWorkout } from '../../training/hooks/useLatestWorkout';
+import { useTrainingSession } from '../../training/hooks/useTrainingSession';
 import {
   buildTrainingSummaryRoute,
   SAVED_SESSION_TRAINING_SUMMARY_SOURCE,
 } from '../../training/navigation/trainingSummaryRoute';
-import { useTrainingSession } from '../../training/hooks/useTrainingSession';
-import { useDeviceConnection } from '../../training/hooks/useDeviceConnection';
-import { ActionButton } from '../../../ui/components/ActionButton';
-import { useMainTabBottomPadding } from '../../../ui/navigation/tabBarLayout';
-import { noir, noirLayout } from '../../../ui/theme';
-import { deriveHeader, deriveRideHero } from './homeViewModel';
-import { useWatchRideLink } from '../../../services/watch/watchRideStart';
 import { useWatchStartState } from '../../training/sessionController';
+import { GearChip } from '../components/GearChip';
+import { HomeHeader } from '../components/HomeHeader';
+import { InterruptedSessionCard } from '../components/InterruptedSessionCard';
+import { LatestRideRow } from '../components/LatestRideRow';
+import { WeekHero } from '../components/WeekHero';
+import { useWeekSummary } from '../hooks/useWeekSummary';
+import { deriveHeader, deriveHrChip, deriveRideHero } from './homeViewModel';
 
 const SETTINGS_ROUTE = '/(tabs)/settings';
+const ACTION_GAP = 10;
 
 export function HomeScreen() {
-  const paddingBottom = useMainTabBottomPadding();
+  const tabBarClearance = useMainTabBottomPadding();
   const router = useRouter();
   const session = useTrainingSession();
   const { interruptedSession, resumeInterruptedSession, discardInterruptedSession } = useInterruptedSession();
   const { bikeConnected, hrConnected, watchAvailability } = useDeviceConnection();
-  const { watchAvailable, effectivePrimary } = useWatchHrControls();
+  const { effectivePrimary } = useWatchHrControls();
   const watchHealthAccess = useWatchRideLink((state) => state.access);
   const watchStart = useWatchStartState((state) => state.start);
   const { savedBike, savedHrSource } = useSavedGear();
   const { bikeReconnectState, hrReconnectState } = useAutoReconnect();
   const latestWorkout = useLatestWorkout();
+  const week = useWeekSummary();
+  // The floating action's own height, so the last row can scroll clear of it.
+  const [actionHeight, setActionHeight] = useState<number>(noirLayout.actionHeight);
 
   const latestWorkoutTimestamp = latestWorkout?.endedAtMs ?? latestWorkout?.startedAtMs ?? null;
 
@@ -57,6 +63,30 @@ export function HomeScreen() {
     hasSavedBike: savedBike !== null,
     bikeConnected,
   });
+
+  const bikeStatus = bleDeviceStatus({
+    hasSavedDevice: savedBike !== null,
+    connected: bikeConnected,
+    reconnect: bikeReconnectState,
+  });
+  const hrChip = deriveHrChip({
+    effectivePrimary,
+    savedHrName: savedHrSource?.name ?? null,
+    bluetoothStatus: savedHrSource
+      ? bleDeviceStatus({ hasSavedDevice: true, connected: hrConnected, reconnect: hrReconnectState })
+      : 'notSetUp',
+    watchStatus: hrSourceIdleReadiness({
+      source: 'watch',
+      watchAvailability: watchAvailability ?? 'unavailable',
+      watchHealthAccess,
+      hrConnected,
+    }),
+  });
+
+  // Why Start cannot be tapped yet, or where the Watch-started ride goes next.
+  let actionNote: string | null = null;
+  if (hero.disabled) actionNote = hero.subline;
+  else if (watchStart.kind === 'trainer') actionNote = 'Open Training to start the ride.';
 
   const handleHeroPress = () => {
     if (hero.route) {
@@ -91,22 +121,11 @@ export function HomeScreen() {
     );
   };
 
-  const bikeStatus = bleDeviceStatus({
-    hasSavedDevice: savedBike !== null,
-    connected: bikeConnected,
-    reconnect: bikeReconnectState,
-  });
-  const hrStatus = savedHrSource
-    ? bleDeviceStatus({
-        hasSavedDevice: true,
-        connected: hrConnected,
-        reconnect: hrReconnectState,
-      })
-    : 'notSetUp';
-
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={styles.safeArea}>
-      <ScrollView contentContainerStyle={[styles.content, { paddingBottom }]} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={[styles.content, { paddingBottom: tabBarClearance + actionHeight + ACTION_GAP }]}
+        showsVerticalScrollIndicator={false}>
         <HomeHeader greeting={header.greeting} subline={header.subline} />
 
         {interruptedSession ? (
@@ -117,18 +136,7 @@ export function HomeScreen() {
           />
         ) : null}
 
-        <RideHero
-          kicker={hero.kicker}
-          title={hero.title}
-          subline={hero.subline}
-          variant={hero.variant}
-          disabled={hero.disabled}
-          onPress={handleHeroPress}
-          testID="ride-hero"
-        />
-        {watchStart.kind === 'trainer' ? (
-          <Text style={styles.sectionTitle}>Open Training to start the ride.</Text>
-        ) : null}
+        <WeekHero week={week} />
 
         <View style={styles.sectionLabel}>
           <Text style={styles.sectionTitle}>Your gear</Text>
@@ -141,40 +149,23 @@ export function HomeScreen() {
             onPress={() => router.push(SETTINGS_ROUTE)}
           />
         </View>
-        <View style={styles.devices}>
-          <DeviceCard
-            icon="bicycle"
-            name={savedBike?.name ?? 'No bike yet'}
+        <View style={styles.chips}>
+          <GearChip
+            icon="bicycle-outline"
             kind="Smart Bike"
+            name={savedBike?.name ?? 'No bike yet'}
             status={bikeStatus}
             muted={savedBike === null}
             testID="device-bike"
           />
-          <DeviceCard
-            icon="heart"
-            name={savedHrSource?.name ?? 'No sensor yet'}
+          <GearChip
+            icon={hrChip.icon}
             kind="Heart rate"
-            status={hrStatus}
-            selected={savedHrSource ? effectivePrimary === 'bluetooth' : undefined}
-            muted={savedHrSource === null || effectivePrimary !== 'bluetooth'}
-            testID="device-hr"
+            name={hrChip.name}
+            status={hrChip.status}
+            muted={hrChip.muted}
+            testID={`device-hr-${hrChip.source}`}
           />
-          {watchAvailable ? (
-            <DeviceCard
-              icon="watch"
-              name="Apple Watch"
-              kind="Heart rate"
-              status={hrSourceIdleReadiness({
-                source: 'watch',
-                watchAvailability: watchAvailability ?? 'unavailable',
-                watchHealthAccess,
-                hrConnected,
-              })}
-              selected={effectivePrimary === 'watch'}
-              muted={effectivePrimary !== 'watch'}
-              testID="device-watch"
-            />
-          ) : null}
         </View>
 
         <View style={styles.sectionLabel}>
@@ -190,12 +181,36 @@ export function HomeScreen() {
             />
           ) : null}
         </View>
-        <LatestRideCard
+        <LatestRideRow
           workout={latestWorkout}
           timestampMs={latestWorkoutTimestamp}
           onViewSummary={viewLatestWorkoutSummary}
         />
       </ScrollView>
+
+      {/* Start floats in glass above the tab bar, as Pause and Finish sit under a ride. */}
+      <View
+        style={[styles.action, { bottom: tabBarClearance - 12 + ACTION_GAP }]}
+        onLayout={(event) => setActionHeight(event.nativeEvent.layout.height)}
+        testID="ride-hero">
+        {actionNote ? (
+          <View style={styles.notePill}>
+            <Text style={styles.note} numberOfLines={1}>
+              {actionNote}
+            </Text>
+          </View>
+        ) : null}
+        <ActionButton
+          scheme="noir"
+          variant={hero.variant === 'setup' ? 'secondary' : 'primary'}
+          label={hero.title}
+          icon={hero.variant === 'setup' ? 'add' : 'play'}
+          disabled={hero.disabled}
+          accessibilityHint={actionNote ?? hero.subline}
+          onPress={handleHeroPress}
+          fullWidth
+        />
+      </View>
     </SafeAreaView>
   );
 }
@@ -214,6 +229,21 @@ const styles = StyleSheet.create({
     marginTop: 8,
     paddingHorizontal: 4,
   },
-  sectionTitle: { color: noir.ink, fontSize: 14, fontWeight: '700' },
-  devices: { gap: 10 },
+  sectionTitle: { color: noir.ink, fontSize: 15, fontWeight: '700' },
+  chips: { flexDirection: 'row', gap: 10 },
+  action: {
+    position: 'absolute',
+    left: noirLayout.screenGutter,
+    right: noirLayout.screenGutter,
+    alignItems: 'center',
+    gap: 8,
+  },
+  notePill: {
+    maxWidth: '100%',
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    borderRadius: noirLayout.pillRadius,
+    backgroundColor: noir.bgVeil,
+  },
+  note: { color: noir.ink2, fontSize: 12.5, fontWeight: '600' },
 });
