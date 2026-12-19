@@ -231,6 +231,22 @@ export function TrainingSummaryScreen({ sessionId, source, returnTo }: Readonly<
     }
   };
 
+  // `Check` on a row stored as `uploading`: read the row again first. If the attempt has since
+  // settled (uploaded, failed, interrupted), only show that, so a failed attempt is never
+  // resent without an explicit Retry; an attempt still marked `uploading` goes to the
+  // orchestrator, which reports it in progress or turns an orphan into `interrupted`.
+  const checkStoredUpload = (
+    providerId: string,
+    setUpload: (upload: PersistedProviderUpload | null) => void,
+    upload: () => Promise<void>,
+  ) => {
+    const fresh = getProviderUpload(sessionId, providerId);
+    setUpload(fresh);
+    if (fresh?.uploadState === 'uploading') {
+      void upload();
+    }
+  };
+
   const handleUploadToAppleHealth = async () => {
     if (!useAppleHealthConnectionStore.getState().connected) {
       Alert.alert('Apple Health Not Connected', 'Connect Apple Health in Settings to save workouts there.', [
@@ -350,7 +366,10 @@ export function TrainingSummaryScreen({ sessionId, source, returnTo }: Readonly<
             />
             <MetricPlot
               samples={vm.powerTrend}
-              scale={chartScale('power', vm.powerTrend)}
+              scale={chartScale(
+                'power',
+                vm.powerTrend.filter((watts) => watts !== null),
+              )}
               timeLabels={['Start', vm.hero.movingLabel]}
               reference={vm.powerAverage}
             />
@@ -371,11 +390,19 @@ export function TrainingSummaryScreen({ sessionId, source, returnTo }: Readonly<
         <RideShareActions
           stravaUpload={providerUpload}
           isUploadingToStrava={isUploading}
-          onUploadToStrava={handleUploadToStrava}
+          onUploadToStrava={
+            providerUpload?.uploadState === 'uploading'
+              ? () => checkStoredUpload(STRAVA_PROVIDER_ID, setProviderUpload, handleUploadToStrava)
+              : handleUploadToStrava
+          }
           appleHealthSupported={appleHealthSupported}
           appleHealthUpload={appleHealthUpload}
           isUploadingToAppleHealth={isUploadingAppleHealth}
-          onUploadToAppleHealth={handleUploadToAppleHealth}
+          onUploadToAppleHealth={
+            appleHealthUpload?.uploadState === 'uploading'
+              ? () => checkStoredUpload(APPLE_HEALTH_PROVIDER_ID, setAppleHealthUpload, handleUploadToAppleHealth)
+              : handleUploadToAppleHealth
+          }
         />
         {vm.gearLabel ? <Text style={styles.gearCaption}>Recorded on {vm.gearLabel}</Text> : null}
       </ScrollView>
@@ -403,11 +430,11 @@ export function TrainingSummaryScreen({ sessionId, source, returnTo }: Readonly<
 interface RideShareActionsProps {
   readonly stravaUpload: PersistedProviderUpload | null;
   readonly isUploadingToStrava: boolean;
-  readonly onUploadToStrava: () => Promise<void>;
+  readonly onUploadToStrava: () => void | Promise<void>;
   readonly appleHealthSupported: boolean;
   readonly appleHealthUpload: PersistedProviderUpload | null;
   readonly isUploadingToAppleHealth: boolean;
-  readonly onUploadToAppleHealth: () => Promise<void>;
+  readonly onUploadToAppleHealth: () => void | Promise<void>;
 }
 
 /** Synced rides lit in mint, the rest in chart ink (brand colours are never used). */

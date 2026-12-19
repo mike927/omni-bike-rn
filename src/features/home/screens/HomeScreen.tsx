@@ -206,7 +206,7 @@ export function HomeScreen() {
           label={hero.title}
           icon={hero.variant === 'setup' ? 'add' : 'play'}
           disabled={hero.disabled}
-          accessibilityHint={actionNote ?? hero.subline}
+          accessibilityHint={actionNote ?? undefined}
           onPress={handleHeroPress}
           fullWidth
         />

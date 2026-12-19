@@ -23,8 +23,11 @@ export interface EffortStat {
 export interface SummaryViewModel {
   readonly hero: SummaryHero;
   readonly effort: readonly EffortStat[];
-  /** The ride's power, averaged into at most `POWER_TREND_BUCKETS` points from start to finish. */
-  readonly powerTrend: readonly number[];
+  /**
+   * The ride's power from start to finish in at most `POWER_TREND_BUCKETS` equal slices of
+   * ride time, each the mean of its seconds; `null` where no sample was stored (a gap).
+   */
+  readonly powerTrend: readonly (number | null)[];
   /** The mean the Avg power figure is rounded from, for the chart's reference line. */
   readonly powerAverage: number | null;
   readonly gearLabel: string | null;
@@ -48,17 +51,37 @@ function maxOf(values: readonly number[]): number | null {
   return values.reduce((acc, v) => (v > acc ? v : acc), -Infinity);
 }
 
-/** Reduce a full-ride power series to at most `buckets` averaged points. */
-export function downsamplePower(powers: readonly number[], buckets = POWER_TREND_BUCKETS): number[] {
-  if (powers.length === 0) return [];
-  if (powers.length <= buckets) return [...powers];
-  const size = powers.length / buckets;
-  const out: number[] = [];
-  for (let i = 0; i < buckets; i += 1) {
-    const slice = powers.slice(Math.floor(i * size), Math.floor((i + 1) * size));
-    out.push(Math.round(meanOf(slice) ?? 0));
+export interface PowerReading {
+  readonly elapsedSeconds: number;
+  readonly power: number;
+}
+
+/**
+ * Places each reading by its ride time, so seconds that were never stored stay a gap
+ * instead of pulling later effort earlier. `durationSeconds` is the ride's length; a
+ * reading past it (a late write) lands in the last slice.
+ */
+export function downsamplePower(
+  readings: readonly PowerReading[],
+  durationSeconds: number,
+  buckets = POWER_TREND_BUCKETS,
+): (number | null)[] {
+  if (readings.length === 0) return [];
+  const lastSecond = readings.reduce((acc, reading) => Math.max(acc, reading.elapsedSeconds), 0);
+  const span = Math.max(durationSeconds, lastSecond + 1, 1);
+  const count = Math.min(buckets, span);
+  const sums = Array.from({ length: count }, () => 0);
+  const counts = Array.from({ length: count }, () => 0);
+  for (const { elapsedSeconds, power } of readings) {
+    // Integer arithmetic first, so float rounding never drops the final second.
+    const index = Math.min(count - 1, Math.floor((Math.max(0, elapsedSeconds) * count) / span));
+    sums[index] = (sums[index] ?? 0) + power;
+    counts[index] = (counts[index] ?? 0) + 1;
   }
-  return out;
+  return sums.map((sum, index) => {
+    const n = counts[index] ?? 0;
+    return n === 0 ? null : Math.round(sum / n);
+  });
 }
 
 const round0 = (n: number): string => String(Math.round(n));
@@ -99,7 +122,8 @@ export function deriveSummaryView({ session, samples }: SummaryViewInput): Summa
   // second cannot tell a coast from a missing reading. A ride where no second ever had power
   // is one the bike never measured: it reads "--" and draws no chart, not a flat 0 W line.
   const recordedPowers = metrics.map((m) => m.power);
-  const powers = recordedPowers.some((watts) => watts > 0) ? recordedPowers : [];
+  const hasPower = recordedPowers.some((watts) => watts > 0);
+  const powers = hasPower ? recordedPowers : [];
   const speeds = metrics.map((m) => m.speed);
   const cadences = metrics.map((m) => m.cadence);
   const heartRates = metrics.map((m) => m.heartRate).filter((hr): hr is number => hr !== null);
@@ -125,7 +149,12 @@ export function deriveSummaryView({ session, samples }: SummaryViewInput): Summa
       effortStat('speed', 'Avg speed', 'km/h', speeds, round1, final?.speed ?? null),
       effortStat('cadence', 'Avg cadence', 'rpm', cadences, round0, final?.cadence ?? null),
     ],
-    powerTrend: downsamplePower(powers),
+    powerTrend: hasPower
+      ? downsamplePower(
+          samples.map((sample) => ({ elapsedSeconds: sample.elapsedSeconds, power: sample.metrics.power })),
+          session.elapsedSeconds,
+        )
+      : [],
     powerAverage: meanOf(powers),
     gearLabel: buildGearLabel(session),
   };

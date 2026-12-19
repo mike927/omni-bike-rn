@@ -422,6 +422,38 @@ describe('TrainingSummaryScreen', () => {
     expect(getByText('Apple Health upload failed: HealthKit denied')).toBeTruthy();
   });
 
+  it('re-reads a stored uploading row on Check and never resends an attempt that has since failed', async () => {
+    const stored = {
+      id: 'upload-1',
+      sessionId: 'session-1',
+      providerId: 'strava',
+      uploadState: 'uploading' as const,
+      externalId: null,
+      errorMessage: null,
+      createdAtMs: 100,
+      updatedAtMs: 200,
+    };
+    mockGetProviderUpload.mockImplementation((_sessionId: string, providerId: string) =>
+      providerId === 'strava' ? stored : null,
+    );
+
+    const { getByLabelText } = await render(
+      <TrainingSummaryScreen
+        sessionId="session-1"
+        source={SAVED_SESSION_TRAINING_SUMMARY_SOURCE}
+        returnTo="/history"
+      />,
+    );
+
+    mockGetProviderUpload.mockImplementation((_sessionId: string, providerId: string) =>
+      providerId === 'strava' ? { ...stored, uploadState: 'failed', errorMessage: 'Rate limited' } : null,
+    );
+    await fireEvent.press(getByLabelText('Check Strava'));
+
+    expect(mockUploadSessionToProvider).not.toHaveBeenCalled();
+    expect(getByLabelText('Retry Strava')).toBeTruthy();
+  });
+
   const INTERRUPTED_STRAVA_UPLOAD = {
     id: 'upload-1',
     sessionId: 'session-1',

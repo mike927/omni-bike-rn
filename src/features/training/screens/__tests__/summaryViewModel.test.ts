@@ -108,19 +108,37 @@ describe('deriveSummaryView', () => {
     expect(vm.powerAverage).toBe(100);
   });
 
-  it('downsamples a long power series to 60 averaged buckets', () => {
-    const powers = Array.from({ length: 600 }, (_, i) => i);
-    expect(downsamplePower(powers)).toHaveLength(60);
-    expect(downsamplePower(powers)[0]).toBe(5); // mean of the first ten seconds
+  it('averages a long ride into 60 slices of ride time', () => {
+    const readings = Array.from({ length: 600 }, (_, i) => ({ elapsedSeconds: i, power: i }));
+    const trend = downsamplePower(readings, 600);
+    expect(trend).toHaveLength(60);
+    expect(trend[0]).toBe(5); // mean of the first ten seconds
     const vm = deriveSummaryView({
-      session: baseSession,
-      samples: powers.map((p, i) => sample(p, 150, 30, 90, i)),
+      session: { ...baseSession, elapsedSeconds: 600 },
+      samples: readings.map((r, i) => sample(r.power, 150, 30, 90, i)),
     });
     expect(vm.powerTrend).toHaveLength(60);
   });
 
-  it('passes short power series through unchanged and is empty with no samples', () => {
-    expect(downsamplePower([10, 20, 30])).toEqual([10, 20, 30]);
+  it('keeps the final second when the ride does not split evenly', () => {
+    const readings = Array.from({ length: 123 }, (_, i) => ({ elapsedSeconds: i, power: i === 122 ? 1000 : 0 }));
+    const trend = downsamplePower(readings, 123);
+    expect(trend).toHaveLength(60);
+    expect(trend.at(-1)).toBeGreaterThan(0);
+  });
+
+  it('leaves a gap where samples were never stored instead of moving later effort earlier', () => {
+    const readings = [
+      ...Array.from({ length: 30 }, (_, i) => ({ elapsedSeconds: i, power: 100 })),
+      ...Array.from({ length: 30 }, (_, i) => ({ elapsedSeconds: 90 + i, power: 300 })),
+    ];
+    const trend = downsamplePower(readings, 120, 4);
+    expect(trend).toEqual([100, null, null, 300]);
+  });
+
+  it('gives a short ride one point per second and is empty with no samples', () => {
+    const readings = [10, 20, 30].map((power, i) => ({ elapsedSeconds: i, power }));
+    expect(downsamplePower(readings, 3)).toEqual([10, 20, 30]);
     const empty = deriveSummaryView({ session: baseSession, samples: [] });
     expect(empty.powerTrend).toEqual([]);
     expect(empty.powerAverage).toBeNull();

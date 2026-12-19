@@ -2,16 +2,18 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { AppState } from 'react-native';
 
-import { getFinishedSessions } from '../../../services/db/trainingSessionRepository';
-import { deriveWeekSummary, type WeekSummary } from '../weekSummary';
+import { getFinishedSessionsStartedBetween } from '../../../services/db/trainingSessionRepository';
+import { addDays, deriveWeekSummary, startOfWeek, type WeekSummary } from '../weekSummary';
 
 function readWeek(): WeekSummary {
+  const now = new Date();
+  const monday = startOfWeek(now);
   try {
-    return deriveWeekSummary(getFinishedSessions(), new Date());
+    return deriveWeekSummary(getFinishedSessionsStartedBetween(monday.getTime(), addDays(monday, 7).getTime()), now);
   } catch (err: unknown) {
     // Never crash Home on a failed read: show an empty week instead.
     console.error('[useWeekSummary] Failed to read this week’s rides:', err);
-    return deriveWeekSummary([], new Date());
+    return deriveWeekSummary([], now);
   }
 }
 

@@ -392,7 +392,8 @@ stores rather than only the final instantaneous reading.
 - **Readings panel** (`SecondaryMetricsGrid`) - `Time` (`HH:MM:SS`, as the Training timer) and
   `Energy` (kcal) in one hairline-divided panel.
 - **Power through the ride** (`MetricPlot`, the plot of the live chart) - the whole ride's power
-  averaged into at most 60 points, `chartInk` line and fill, a dashed reference line at the ride's
+  in at most 60 equal slices of ride time (by each sample's elapsed second, so unstored seconds
+  stay a gap), `chartInk` line and fill, a dashed reference line at the ride's
   average, `Start` / moving-time axis labels, `Avg N W` caption. Shown only when samples exist and at
   least one second has power; a ride the bike never measured power for reads `--`, with no chart.
 - **Your effort** - one 2×2 `SecondaryMetricsGrid`: `Avg power`, `Avg heart rate`, `Avg speed`,

@@ -22,13 +22,13 @@ const DAY_LABELS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'] as const;
 const month = new Intl.DateTimeFormat('en-US', { month: 'short' });
 
 /** Local midnight of the Monday that starts the week `date` falls in. */
-function startOfWeek(date: Date): Date {
+export function startOfWeek(date: Date): Date {
   const monday = new Date(date.getFullYear(), date.getMonth(), date.getDate());
   monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
   return monday;
 }
 
-function addDays(date: Date, days: number): Date {
+export function addDays(date: Date, days: number): Date {
   const next = new Date(date);
   next.setDate(next.getDate() + days);
   return next;
