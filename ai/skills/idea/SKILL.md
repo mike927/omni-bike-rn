@@ -18,7 +18,7 @@ Read the repo as the source of truth for what exists (paths are from the repo ro
 - `docs/domain-model.md` for vocabulary and contracts, `DESIGN.md` for the UI system, `docs/tech-stack.md` for platforms and versions.
 - What a rider can do today: the routes under `app/`, `src/features/`, `src/services/`, `src/config/featureFlags.ts`, the local native modules in `modules/`, and the Watch target in `ios/OmniBikeWatch Watch App/`.
 - Known limits: `docs/apple-watch/`, `docs/strava/`, `docs/audits/`, and the hardware manuals in `docs/vendor/` (they decide what the bike and sensors can do).
-- Earlier reports in `.scratch/ideas/` (create the folder on a first run), so this run builds on them and skips ideas already rejected there.
+- Earlier reports in `.scratch/ideas/` (create the folder on a first run). Their **Dropped or reshaped** sections are the rejection record: skip those ideas. Re-list an earlier idea only when new evidence changes its rank, and say what changed.
 
 Read in full the docs that bear on the focus; skim the rest by headings. When docs disagree with each other or with the code, the code wins; record the conflict in the report.
 
