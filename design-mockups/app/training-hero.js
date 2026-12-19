@@ -214,6 +214,85 @@
     };
   }
 
+  // ---------- Liquid Glass picker: tap a metric, or press and hold to lift the lens and scrub ----------
+  // Like the iOS 26 tab bar (e.g. WhatsApp): holding lifts and magnifies the lens, it follows the
+  // finger across the metrics, and on release it settles on the nearest one with a spring.
+  function wireGlassPicker(picker, state) {
+    const segs = [...picker.querySelectorAll('.seg')];
+    const inset = 5;
+    const count = HERO_ORDER.length;
+    const segW = () => (picker.clientWidth - 2 * inset) / count;
+    const left = () => picker.getBoundingClientRect().left + picker.clientLeft + inset;
+    const indexAt = (clientX) => Math.max(0, Math.min(count - 1, Math.floor((clientX - left()) / segW())));
+    const setX = (x) => picker.style.setProperty('--x', `${x}px`);
+    const markUnder = (i) => {
+      for (const [j, seg] of segs.entries()) seg.classList.toggle('under', j === i);
+    };
+    picker.placeLens = (i) => setX(i * segW());
+
+    let drag = null;
+    let holdTimer;
+
+    function follow(clientX) {
+      setX(Math.max(0, Math.min((count - 1) * segW(), clientX - left() - segW() / 2)));
+      drag.i = indexAt(clientX);
+      markUnder(drag.i);
+    }
+    function lift(clientX) {
+      if (!drag) return;
+      drag.held = true;
+      picker.classList.add('held');
+      follow(clientX);
+    }
+    function settle(key) {
+      picker.classList.remove('held');
+      markUnder(-1);
+      if (state.feature(key)) {
+        picker.classList.add('stretch'); // the lens stretches while it travels, like a drop
+        setTimeout(() => picker.classList.remove('stretch'), 240);
+        state.render();
+      } else {
+        picker.placeLens(HERO_ORDER.indexOf(state.slots.hero));
+      }
+    }
+
+    picker.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      try {
+        picker.setPointerCapture(e.pointerId); // keep the scrub alive when the finger leaves the bar
+      } catch {
+        /* synthetic events have no capturable pointer */
+      }
+      drag = { id: e.pointerId, startX: e.clientX, held: false, i: indexAt(e.clientX) };
+      holdTimer = setTimeout(() => lift(e.clientX), 180); // press and hold lifts the lens
+    });
+    picker.addEventListener('pointermove', (e) => {
+      if (drag?.id !== e.pointerId) return; // only the finger that started the gesture
+      if (!drag.held && Math.abs(e.clientX - drag.startX) > 6) {
+        clearTimeout(holdTimer);
+        lift(e.clientX); // dragging straight away lifts it too
+      }
+      if (drag.held) follow(e.clientX);
+    });
+    picker.addEventListener('pointerup', (e) => {
+      if (drag?.id !== e.pointerId) return;
+      clearTimeout(holdTimer);
+      const i = drag.held ? drag.i : indexAt(e.clientX);
+      drag = null;
+      settle(HERO_ORDER[i]);
+    });
+    picker.addEventListener('pointercancel', () => {
+      clearTimeout(holdTimer);
+      drag = null;
+      settle(state.slots.hero);
+    });
+    // Keyboard and VoiceOver activate the buttons directly (click with no pointer).
+    for (const seg of segs)
+      seg.addEventListener('click', (e) => {
+        if (e.detail === 0) settle(seg.dataset.feature);
+      });
+  }
+
   // ---------- variants ----------
   const VARIANTS = {
     // A · Tap to swap: every instantaneous reading is a button; a tap trades it with the hero.
@@ -267,15 +346,9 @@
           HERO_ORDER.map(
             (k) => `<button type="button" class="seg" data-feature="${k}">${METRICS[k].label}</button>`,
           ).join('');
-        for (const el of picker.querySelectorAll('[data-feature]'))
-          el.addEventListener('click', () => {
-            if (!state.feature(el.dataset.feature)) return;
-            picker.classList.add('stretch'); // the lens stretches while it travels, like a drop
-            setTimeout(() => picker.classList.remove('stretch'), 240);
-            state.render();
-          });
+        wireGlassPicker(picker, state);
       }
-      picker.style.setProperty('--i', HERO_ORDER.indexOf(slots.hero));
+      picker.placeLens(HERO_ORDER.indexOf(slots.hero));
       for (const el of picker.querySelectorAll('[data-feature]')) {
         const on = el.dataset.feature === slots.hero;
         el.classList.toggle('on', on);
