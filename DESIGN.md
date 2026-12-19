@@ -74,7 +74,7 @@ Use `noirTypography` for page and navigation headings and `noirLayout` for scree
 
 `GlassBackground` uses iOS Liquid Glass where available and the opaque `noirGlass` colors elsewhere. Use it for the tab bar, back controls, and filled `ActionButton` variants. Use the same pill shape for outline actions. Standard actions are at least 56 pt high and compact actions are at least 44 pt high. The floating bar keeps Home, History, and Settings visible throughout those sections. Its selection slides for 310 ms while the tab content shifts and fades for 250 ms. Reduce Motion disables both transitions.
 
-Keep Training outside the tabs. Show the ready panel and device status before a connected ride starts. In an active ride, place elapsed time and heart rate above the full-width power chart, with speed, cadence, distance, and energy below. The chart shows the last 60 active seconds available in the current app session. A missing power reading leaves a gap. A valid 0 W reading stays on the baseline. Keep Pause, Resume, and Finish within reach above the safe area.
+Keep Training outside the tabs. Show the ready panel and device status before a connected ride starts. In an active ride, place elapsed time and one reading above the full-width chart of the featured metric (Power by default; the rider picks Power, Heart rate, Cadence or Speed), with the other live metrics, distance, and energy below. The chart shows the last 60 active seconds available in the current app session. A missing reading leaves a gap. A valid 0 reading (0 W, 0 rpm, 0 km/h) stays on the baseline. Keep Pause, Resume, and Finish within reach above the safe area.
 
 ## Typography
 
@@ -299,10 +299,28 @@ History (`src/features/history/`, mockup `design-mockups/app/screen-06-history.h
 
 ## Training dashboard
 
-Training is a pushed screen with a dark safe area, a shared glass back control, and a pinned bottom action bar.
+Training is a pushed screen with a dark safe area and a pinned bottom action bar. Before the ride it
+has the shared glass back control; during a ride the metric picker takes the header's place and Back
+is the system gesture (the ride is global and keeps running).
 
 - **Ready to Ride** uses the indigo hero and the device rows from `ConnectionFooter`. A disconnected bike shows the setup callout.
-- **Active and paused rides** show elapsed time and heart rate in `RideReadings`, a full-width `LivePowerChart`, and four cards for speed, cadence, distance, and energy in `SecondaryMetricsGrid`.
+- **Featured metric picker** (`FeaturedMetricPicker`, mockup
+  `design-mockups/app/screen-04-training-hero-B-glass.html`): a glass segmented control (`GlassBackground`)
+  with Power, Heart rate, Cadence and Speed as VoiceOver tabs. The selection lens is a plain
+  `noirGlass.selection` view, never glass on glass. Tap picks a metric. Press and hold (180 ms) or drag
+  lifts the lens: it grows past the bar, follows the finger, magnifies the label under it and springs
+  onto that metric on release. Reduce Motion keeps the lens flat and moves it without a spring. The
+  choice is an app preference (`featuredMetric`), remembered between rides; Power is the default.
+- **Active and paused rides** show elapsed time and one reading in `RideReadings` (heart rate, or Power
+  while heart rate is featured), the featured metric in a full-width `LiveMetricChart` (label, 64 pt
+  number, 60 s chart with no card around it), and four cards in `SecondaryMetricsGrid` (speed, cadence,
+  distance, energy). Featuring Cadence or Speed puts Power in that metric's card, so each live metric is
+  on screen once. A paused ride reads `Elapsed · Paused` in `noir.amberSoft` on the timer, announced to
+  VoiceOver.
+- **Chart scale:** Power, Cadence and Speed start at 0 on round steps (80 W, 30 rpm, 10 km/h). Heart rate
+  floats around the readings (at least a 40 bpm band) so changes stay visible. A last minute with no
+  reading says why in the chart: `No power reading`, `No reading from the bike`, or for heart rate
+  `Riding without heart rate`, `Heart rate not set up`, `No heart rate signal`.
 - **Connection footer** (`ConnectionFooter`) — the canonical status surface: a Smart Bike row and a
   Heart Rate row, each `name` + right-pinned `StatusPill` (`scheme="noir"`).
 - **Controls** (`RideControls`) — phase-driven `ActionButton`s (`scheme="noir"`): `Start Ride`
@@ -322,7 +340,9 @@ Training is a pushed screen with a dark safe area, a shared glass back control, 
   two buttons are the only way out of the state. A `Discard Ride` whose row delete fails still drops
   the ride and returns Home, but raises an `Alert` saying the ride will be offered again if the app
   reopens within a day, or will otherwise show up in ride history, so the leftover is never a surprise.
-- **Live power window** uses the latest 60 active seconds of session power samples through `usePowerTrend`.
+- **Live metric window** uses the latest 60 active seconds of the session's per-metric trend
+  (`recentTrends`) through `useMetricTrend`. A second with no reading is a gap (`null`), never 0: power
+  from `hasBikePower`, cadence and speed from `hasBikeTelemetry`, heart rate from the resolved reading.
 - The phase → label/controls/callout mapping is a pure, unit-tested view-model
   (`deriveTrainingView`, mirroring `homeViewModel`).
 
