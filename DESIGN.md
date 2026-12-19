@@ -78,7 +78,24 @@ Keep Training outside the tabs. Show the ready panel and device status before a 
 
 ## Typography
 
-Family: system stack (`-apple-system`, `BlinkMacSystemFont`, `'SF Pro Text'`, Inter, system-ui). React Native picks the platform system font (SF Pro on iOS, Roboto on Android); the system stack mirrors that for web/specimens.
+Family: **Manrope** (Google Fonts, OFL), weights 400, 500, 600, 700 and 800, chosen in the
+featured-metric mockups (`design-mockups/app/mockup-font.js`). The Apple Watch keeps the system font.
+
+How it reaches every screen:
+
+- **Embedded, not loaded.** The `expo-font` plugin in `app.config.ts` builds the five faces from
+  `@expo-google-fonts/manrope` into the app as one family, `Manrope`. A style sets `fontWeight` and
+  never names a face (`Manrope_700Bold` is wrong). Adding a weight means adding its face to
+  `MANROPE_FACES` and rebuilding the native app.
+- **One token.** `noirFont.family` in `src/ui/theme.ts`; `noirTypography` styles include it.
+- **One component.** Import `Text` and `TextInput` from `src/ui/components/Text`, never from
+  `react-native`. They apply the family and layer the caller's style on top, because React Native
+  has no app-wide default font. ESLint (`no-restricted-imports`) fails any app file that imports
+  them from `react-native`; tests are exempt.
+- **Navigator text** (native headers, back titles) gets the family from `navigationTheme.fonts` in
+  `app/_layout.tsx`.
+- **Numbers** that update live keep `fontVariant: ['tabular-nums']`, which Manrope supports, so
+  digits don't shift width.
 
 | Role | Size | Weight | Line height | Letter spacing |
 |---|---|---|---|---|
