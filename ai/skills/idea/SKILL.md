@@ -18,7 +18,7 @@ Read the repo as the source of truth for what exists (paths are from the repo ro
 - `docs/domain-model.md` for vocabulary and contracts, `DESIGN.md` for the UI system, `docs/tech-stack.md` for platforms and versions.
 - What a rider can do today: the routes under `app/`, `src/features/`, `src/services/`, `src/config/featureFlags.ts`, the local native modules in `modules/`, and the Watch target in `ios/OmniBikeWatch Watch App/`.
 - Known limits: `docs/apple-watch/`, `docs/strava/`, `docs/audits/`, and the hardware manuals in `docs/vendor/` (they decide what the bike and sensors can do).
-- Earlier reports in `.scratch/ideas/` (create the folder on a first run). Their **Dropped or reshaped** sections are the rejection record: skip those ideas. Re-list an earlier idea only when new evidence changes its rank, and say what changed.
+- Earlier reports in `.scratch/ideas/` (create the folder on a first run). Their **Dropped or reshaped** sections are the rejection record: skip those ideas unless new evidence answers the reason they were dropped. Carry every other idea from the latest report into this run and judge it again with this run's evidence. When the latest report profiled the same `main` commit, reuse its app profile and say so.
 
 Read in full the docs that bear on the focus; skim the rest by headings. When docs disagree with each other or with the code, the code wins; record the conflict in the report.
 
@@ -70,10 +70,10 @@ Done when each idea has every field filled, no idea duplicates a shipped, in-pro
 
 ## 4. Rank and report
 
-Rank by impact over effort, breaking ties toward differentiation; an idea ranks below the idea it depends on. Write the report to `.scratch/ideas/<YYYY-MM-DD>[-<focus>].md` with these sections:
+Rank by impact over effort, breaking ties toward differentiation; an idea ranks below the idea it depends on. Write the report to `.scratch/ideas/<YYYY-MM-DD>[-<focus>][-<n>].md`, adding `-2`, `-3` when that name is taken, so no earlier report is overwritten. Open it with the profiled `main` commit, then these sections:
 
 1. **Top picks**: the best three to five, each with a short why-now.
-2. **All ideas**: the table from step 3, ranked.
+2. **All ideas**: the table from step 3, ranked, with a **Change** column against the latest earlier report: new, unchanged, or what moved and why. Leave the column out on a first run.
 3. **Roadmap impact**: research that confirms, reshapes or blocks items already in `ROADMAP.md`.
 4. **Dropped or reshaped**: ideas cut in step 3, each with the reason.
 5. **Gap matrix**.
