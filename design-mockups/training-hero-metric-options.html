@@ -180,7 +180,7 @@
     // Font trial: one choice for the page and every phone, remembered between visits.
     const fontSelect = document.getElementById('font');
     fontSelect.innerHTML = Object.entries(MockupFont.FONTS)
-      .map(([key, f]) => `<option value="${key}">${f.name}${key === MockupFont.DEFAULT ? ' (proposed)' : ''}${key === 'hanken' ? ' (current)' : ''}</option>`)
+      .map(([key, f]) => `<option value="${key}">${f.name}${key === MockupFont.DEFAULT ? ' (chosen)' : ''}${key === 'hanken' ? ' (current)' : ''}</option>`)
       .join('');
     fontSelect.value = MockupFont.current();
     fontSelect.addEventListener('change', () => {

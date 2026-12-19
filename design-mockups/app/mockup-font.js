@@ -1,7 +1,8 @@
 /* Typeface trial for the Training mockups.
  *
  * The app ships the iOS system font (SF Pro); these mockups compare a few softer
- * Google Fonts against it. The choice comes from ?font=<key>, else the one picked
+ * Google Fonts against it. Manrope was chosen on 2026-12-19 and is the default.
+ * The choice comes from ?font=<key>, else the one picked
  * on the overview page (localStorage, shared by every frame on this origin).
  */
 (function () {
