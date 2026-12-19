@@ -8,13 +8,17 @@ import type { SecondaryMetric } from '../screens/trainingViewModel';
 interface RideReadingsProps {
   readonly elapsedLabel: string;
   readonly elapsed: string;
-  readonly paused: boolean;
+  /** `ending` covers finishing and every other non-riding state: no pause styling, nothing announced. */
+  readonly rideState: RideState;
   /** Heart rate, or Power while heart rate is the featured metric. */
   readonly reading: SecondaryMetric;
 }
 
-export function RideReadings({ elapsedLabel, elapsed, paused, reading }: RideReadingsProps) {
-  useAnnouncePauseChange(paused);
+export type RideState = 'active' | 'paused' | 'ending';
+
+export function RideReadings({ elapsedLabel, elapsed, rideState, reading }: RideReadingsProps) {
+  const paused = rideState === 'paused';
+  useAnnouncePauseChange(rideState);
 
   return (
     <View style={styles.card}>
@@ -40,18 +44,20 @@ export function RideReadings({ elapsedLabel, elapsed, paused, reading }: RideRea
  * A ride can pause without the rider touching the phone (the bike stops, the
  * Watch pauses it), and the screen has no header label during a ride. iOS has
  * no live regions, so VoiceOver is told about the change itself; opening the
- * screen on an already paused ride is not a change.
+ * screen on an already paused ride is not a change, and neither is finishing
+ * one (a paused ride that ends did not resume).
  */
-function useAnnouncePauseChange(paused: boolean) {
-  const previous = useRef(paused);
+function useAnnouncePauseChange(rideState: RideState) {
+  const previous = useRef(rideState);
 
   useEffect(() => {
-    if (previous.current === paused) return;
-    previous.current = paused;
+    const from = previous.current;
+    previous.current = rideState;
+    if (from === rideState || from === 'ending' || rideState === 'ending') return;
     if (Platform.OS === 'ios') {
-      AccessibilityInfo.announceForAccessibility(paused ? 'Ride paused' : 'Ride resumed');
+      AccessibilityInfo.announceForAccessibility(rideState === 'paused' ? 'Ride paused' : 'Ride resumed');
     }
-  }, [paused]);
+  }, [rideState]);
 }
 
 const styles = StyleSheet.create({

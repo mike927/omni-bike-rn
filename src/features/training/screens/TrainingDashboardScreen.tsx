@@ -25,7 +25,7 @@ import { FeaturedMetricPicker } from '../components/FeaturedMetricPicker';
 import { LiveMetricChart } from '../components/LiveMetricChart';
 import { RideControls } from '../components/RideControls';
 import { WatchReconnectNotice, WatchStartControls } from '../components/WatchStartControls';
-import { RideReadings } from '../components/RideReadings';
+import { RideReadings, type RideState } from '../components/RideReadings';
 import { SecondaryMetricsGrid } from '../components/SecondaryMetricsGrid';
 import { deriveStorageNotice, deriveTrainingView } from './trainingViewModel';
 import { GlassScreenHeader } from '../../../ui/components/GlassScreenHeader';
@@ -242,7 +242,7 @@ export function TrainingDashboardScreen() {
           <RideReadings
             elapsedLabel={vm.timerLabel}
             elapsed={vm.timerText}
-            paused={vm.controls.kind === 'paused'}
+            rideState={rideStateOf(vm.controls.kind)}
             reading={vm.reading}
           />
         )}
@@ -310,6 +310,11 @@ export function TrainingDashboardScreen() {
       </View>
     </SafeAreaView>
   );
+}
+
+function rideStateOf(kind: string): RideState {
+  if (kind === 'active' || kind === 'paused') return kind;
+  return 'ending';
 }
 
 const styles = StyleSheet.create({
