@@ -39,8 +39,9 @@ describe('deriveSummaryView', () => {
     const vm = deriveSummaryView({ session: baseSession, samples: [] });
     expect(vm.hero.distance).toBe('28.4');
     expect(vm.hero.distanceUnit).toBe('km');
+    expect(vm.hero.elapsed).toBe('01:02:18');
     expect(vm.hero.movingLabel).toBe('1h 2m');
-    expect(vm.hero.caloriesLabel).toBe('642 kcal');
+    expect(vm.hero.energy).toBe('642');
     expect(vm.hero.dateLabel).toMatch(/May 30/);
   });
 
@@ -49,11 +50,12 @@ describe('deriveSummaryView', () => {
     const vm = deriveSummaryView({ session: baseSession, samples });
     const byKey = Object.fromEntries(vm.effort.map((e) => [e.key, e])) as Record<string, EffortStat>;
     expect(byKey['power']?.value).toBe('210');
+    expect(byKey['power']?.label).toBe('Avg power');
     expect(byKey['power']?.peakLabel).toBe('220 W');
-    expect(byKey['power']?.accent).toBe('power');
+    expect(vm.powerAverage).toBe(210);
     expect(byKey['hr']?.value).toBe('150');
+    expect(byKey['hr']?.label).toBe('Avg heart rate');
     expect(byKey['hr']?.peakLabel).toBe('160 bpm');
-    expect(byKey['hr']?.accent).toBe('hr');
     expect(byKey['speed']?.value).toBe('31.0');
     expect(byKey['speed']?.peakLabel).toBe('32.0 km/h');
     expect(byKey['cadence']?.value).toBe('92');
@@ -89,19 +91,22 @@ describe('deriveSummaryView', () => {
     expect(vm.effort.find((e) => e.key === 'power')?.value).toBe('210');
   });
 
-  it('downsamples a long power series to 12 averaged buckets', () => {
-    const powers = Array.from({ length: 60 }, (_, i) => i);
-    expect(downsamplePower(powers)).toHaveLength(12);
+  it('downsamples a long power series to 60 averaged buckets', () => {
+    const powers = Array.from({ length: 600 }, (_, i) => i);
+    expect(downsamplePower(powers)).toHaveLength(60);
+    expect(downsamplePower(powers)[0]).toBe(5); // mean of the first ten seconds
     const vm = deriveSummaryView({
       session: baseSession,
       samples: powers.map((p, i) => sample(p, 150, 30, 90, i)),
     });
-    expect(vm.powerTrend).toHaveLength(12);
+    expect(vm.powerTrend).toHaveLength(60);
   });
 
   it('passes short power series through unchanged and is empty with no samples', () => {
     expect(downsamplePower([10, 20, 30])).toEqual([10, 20, 30]);
-    expect(deriveSummaryView({ session: baseSession, samples: [] }).powerTrend).toEqual([]);
+    const empty = deriveSummaryView({ session: baseSession, samples: [] });
+    expect(empty.powerTrend).toEqual([]);
+    expect(empty.powerAverage).toBeNull();
   });
 
   it('joins gear names and handles missing snapshots', () => {

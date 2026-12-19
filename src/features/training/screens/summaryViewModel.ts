@@ -1,15 +1,16 @@
 import type { PersistedTrainingSample, PersistedTrainingSession } from '../../../types/sessionPersistence';
-import { formatCompactDuration, formatHistoryDate } from '../../../ui/formatters';
+import { formatCompactDuration, formatDuration, formatHistoryDate } from '../../../ui/formatters';
 
 export interface SummaryHero {
   readonly distance: string;
   readonly distanceUnit: string;
   readonly dateLabel: string;
+  /** Elapsed time as the Training timer shows it, e.g. `01:02:18`. */
+  readonly elapsed: string;
+  /** Compact elapsed time for the chart's end label, e.g. `1h 2m`. */
   readonly movingLabel: string;
-  readonly caloriesLabel: string;
+  readonly energy: string;
 }
-
-export type EffortAccent = 'power' | 'hr' | null;
 
 export interface EffortStat {
   readonly key: string;
@@ -17,13 +18,15 @@ export interface EffortStat {
   readonly value: string;
   readonly unit: string;
   readonly peakLabel: string | null;
-  readonly accent: EffortAccent;
 }
 
 export interface SummaryViewModel {
   readonly hero: SummaryHero;
   readonly effort: readonly EffortStat[];
+  /** The ride's power, averaged into at most `POWER_TREND_BUCKETS` points from start to finish. */
   readonly powerTrend: readonly number[];
+  /** The mean the Avg power figure is rounded from, for the chart's reference line. */
+  readonly powerAverage: number | null;
   readonly gearLabel: string | null;
 }
 
@@ -32,7 +35,8 @@ export interface SummaryViewInput {
   readonly samples: readonly PersistedTrainingSample[];
 }
 
-const POWER_TREND_BUCKETS = 12;
+// Enough points to draw the ride's shape as a line, few enough to keep it smooth.
+const POWER_TREND_BUCKETS = 60;
 
 function meanOf(values: readonly number[]): number | null {
   if (values.length === 0) return null;
@@ -66,19 +70,17 @@ function effortStat(
   unit: string,
   values: readonly number[],
   format: (n: number) => string,
-  accent: EffortAccent,
   fallback: number | null,
 ): EffortStat {
   const avg = meanOf(values);
   if (avg === null) {
-    return { key, label, unit, accent, value: fallback === null ? '--' : format(fallback), peakLabel: null };
+    return { key, label, unit, value: fallback === null ? '--' : format(fallback), peakLabel: null };
   }
   const peak = maxOf(values);
   return {
     key,
     label,
     unit,
-    accent,
     value: format(avg),
     peakLabel: peak === null ? null : `${format(peak)} ${unit}`,
   };
@@ -109,16 +111,18 @@ export function deriveSummaryView({ session, samples }: SummaryViewInput): Summa
       distance: (session.totalDistanceMeters / 1000).toFixed(1),
       distanceUnit: 'km',
       dateLabel: formatHistoryDate(session.startedAtMs),
+      elapsed: formatDuration(session.elapsedSeconds),
       movingLabel: formatCompactDuration(session.elapsedSeconds),
-      caloriesLabel: `${Math.round(session.totalCaloriesKcal)} kcal`,
+      energy: String(Math.round(session.totalCaloriesKcal)),
     },
     effort: [
-      effortStat('power', 'AVG POWER', 'W', powers, round0, 'power', final?.power ?? null),
-      effortStat('hr', 'AVG HR', 'bpm', heartRates, round0, 'hr', final?.heartRate ?? null),
-      effortStat('speed', 'AVG SPEED', 'km/h', speeds, round1, null, final?.speed ?? null),
-      effortStat('cadence', 'AVG CADENCE', 'rpm', cadences, round0, null, final?.cadence ?? null),
+      effortStat('power', 'Avg power', 'W', powers, round0, final?.power ?? null),
+      effortStat('hr', 'Avg heart rate', 'bpm', heartRates, round0, final?.heartRate ?? null),
+      effortStat('speed', 'Avg speed', 'km/h', speeds, round1, final?.speed ?? null),
+      effortStat('cadence', 'Avg cadence', 'rpm', cadences, round0, final?.cadence ?? null),
     ],
     powerTrend: downsamplePower(powers),
+    powerAverage: meanOf(powers),
     gearLabel: buildGearLabel(session),
   };
 }
