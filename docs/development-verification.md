@@ -39,7 +39,7 @@ Keep the build receipt and its artifact directory together until installation an
 | Node 24.3+ on the 24 line; healthy installed dependency tree aligned with Expo | Dependency validation; run `npm ci` after lockfile changes |
 | Full Xcode selected, initial setup and license completed | `xcodebuild -version`; select the full Xcode installation with `xcode-select` |
 | Pods match the lockfile and Expo SQLite's generated sources exist | After `npm ci`, run `cd ios && pod install --no-repo-update` to regenerate the C source, header, and CocoaPods header link |
-| Checked-in workspace and requested shared schemes exist | Query Xcode schemes; restore missing checked-in native files without clean prebuild |
+| Checked-in workspace and requested shared schemes exist | Query Xcode schemes; restore missing checked-in native files with `git checkout`, never prebuild |
 | Valid code-signing identity in the keychain | Query valid signing identities; configure the project team in Xcode → Settings → Accounts |
 | Requested physical devices paired with this Mac; Developer Mode enabled | Query each requested device; after enabling Developer Mode, restart and confirm Turn On |
 | Requested devices unlocked and reachable | Live lock-state query with a 15-second timeout; unlock and keep awake until installation finishes |

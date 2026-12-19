@@ -7,7 +7,7 @@ The import above is the primary contract. This file covers Claude Code specifics
 ## Execution surfaces
 
 - **Terminal panel (Metro only)**: start Metro with `run_in_terminal` (`npm start`, title `Metro`), read its output with `read_terminal`, stop it with `stop_terminal_tab`. Check `list_terminal_tabs` first and reuse an existing Metro tab. Lifecycle rules: `AGENTS.md` → Dev loop → Metro.
-- **Claude Code Bash** — everything else: native builds, pods, prebuild, lint, typecheck, tests, git, ad-hoc scripts. Long-running commands go `run_in_background: true`, tailed until completion.
+- **Claude Code Bash** — everything else: native builds, pods, lint, typecheck, tests, git, ad-hoc scripts. Long-running commands go `run_in_background: true`, tailed until completion.
 
 ## Builds
 
