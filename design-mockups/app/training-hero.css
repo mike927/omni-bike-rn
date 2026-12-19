@@ -9,6 +9,15 @@
   --chart-ink: #bcc7ff;
   --ink-3t: #828b9c; /* noir.ink3 (text tier, AA) */
   --indigo-text: #8c96ff;
+  /* noirGlass (src/ui/theme.ts): the app's muted action and selection tones */
+  --sel-fill: #a5adfa2e;
+  --sel-border: #c7ccff42;
+  --sel-ink: #d8deff;
+  --glass-primary: #3b438f;
+  --glass-primary-border: #a7b3ff85;
+  --glass-danger: #362633;
+  --glass-danger-border: #c98e9a6b;
+  --glass-danger-ink: #ffc9cb;
 }
 
 .content.ride { display: flex; flex-direction: column; gap: 12px; padding-top: 6px; }
@@ -39,7 +48,7 @@
 .cell.tap:active { background: rgba(255,255,255,.03); }
 .cell .swap-ic { position: absolute; top: 9px; right: 10px; color: var(--ink-3t); opacity: .9; }
 .cell.flash { animation: flash .9s ease-out; }
-@keyframes flash { 0% { background: rgba(86,99,255,.22); } 100% { background: transparent; } }
+@keyframes flash { 0% { background: var(--sel-fill); } 100% { background: transparent; } }
 
 /* ---------- hero chart card (LivePowerChart generalised) ---------- */
 .hero { border-radius: var(--r-lg); border: 1px solid var(--chart-border); background: var(--chart-surface);
@@ -69,7 +78,7 @@
   border: 1px solid var(--chart-grid); border-radius: 14px; padding: 4px; }
 .chip { min-height: 44px; border: 0; border-radius: 10px; background: transparent; color: var(--ink-2);
   font-family: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; white-space: nowrap; }
-.chip.on { background: var(--indigo); color: #fff; box-shadow: 0 6px 14px -8px rgba(46,61,255,.8); }
+.chip.on { background: var(--sel-fill); color: var(--sel-ink); box-shadow: inset 0 0 0 1px var(--sel-border); }
 
 /* ---------- C · pager ---------- */
 .pager { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin: 0 -13px; }
@@ -93,10 +102,10 @@
 .grid.three .cell:not(:nth-child(3n+1)) { border-left-width: 1px; }
 .grid.three .cell:nth-child(n+4) { border-top-width: 1px; }
 .grid.three .cell .num { font-size: 21px; }
-.cell.featured { background: linear-gradient(0deg, rgba(46,61,255,.16), rgba(46,61,255,.16)); box-shadow: inset 0 0 0 1.5px var(--indigo-soft); }
-.cell.featured .lbl { color: var(--indigo-text); }
-.cell .tick { position: absolute; top: 8px; right: 8px; width: 18px; height: 18px; border-radius: 50%; background: var(--indigo);
-  color: #fff; display: grid; place-items: center; }
+.cell.featured { background: var(--sel-fill); box-shadow: inset 0 0 0 1px var(--sel-border); }
+.cell.featured .lbl { color: var(--sel-ink); }
+.cell .tick { position: absolute; top: 8px; right: 8px; width: 18px; height: 18px; border-radius: 50%; background: transparent;
+  color: var(--sel-ink); display: grid; place-items: center; }
 .grid.three .cell:first-child { border-top-left-radius: var(--r-lg); }
 .grid.three .cell:nth-child(3) { border-top-right-radius: var(--r-lg); }
 .grid.three .cell:nth-child(4) { border-bottom-left-radius: var(--r-lg); }
@@ -109,7 +118,12 @@
 .device-chip .e { font-size: 10.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--ink-3t); }
 .device-chip .n { font-size: 13px; font-weight: 700; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-.control-row > .btn { min-height: 54px; font-size: 15px; border-radius: var(--r-lg); }
 
 /* after the first load, re-renders (switching the featured metric) must not replay the entrance reveal */
 .ride.settled .reveal { animation: none; opacity: 1; transform: none; }
+
+/* Ride controls as shipped (RideControls + noir ActionButton): glass pills, 56 pt, Pause wider than Finish */
+.control-row { gap: 9px; }
+.control-row > .btn { min-height: 56px; border-radius: 999px; font-size: 14px; font-weight: 700; box-shadow: none; }
+.control-row > .btn-primary { flex: 1.28; background: var(--glass-primary); border-color: var(--glass-primary-border); color: var(--ink); }
+.control-row > .btn-danger { flex: 1; background: var(--glass-danger); border-color: var(--glass-danger-border); color: var(--glass-danger-ink); }
