@@ -34,9 +34,15 @@ export const useAppPreferencesStore = create<AppPreferencesStore>((set, get) => 
     });
   },
 
+  // The rider leaves onboarding even if the write fails; they will only see
+  // it again on the next launch.
   completeOnboarding: async () => {
-    await markOnboardingCompleted();
     set({ onboardingCompleted: true });
+    try {
+      await markOnboardingCompleted();
+    } catch (err: unknown) {
+      console.error('[appPreferencesStore] Failed to save onboarding completion:', err);
+    }
   },
 
   // The switch happens mid-ride, so the screen follows the rider at once; a

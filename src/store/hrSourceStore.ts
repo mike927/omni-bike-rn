@@ -21,8 +21,14 @@ export const useHrSourceStore = create<HrSourceStore>((set, get) => ({
     set({ primary, hydrated: true });
   },
 
+  // Callers fire and forget; a failed write only means the choice is not
+  // remembered after a restart.
   setPrimary: async (source: HrSource) => {
     set({ primary: source });
-    await setPrimaryHrSource(source);
+    try {
+      await setPrimaryHrSource(source);
+    } catch (err: unknown) {
+      console.error('[hrSourceStore] Failed to save the heart rate source:', err);
+    }
   },
 }));

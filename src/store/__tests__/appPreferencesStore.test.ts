@@ -1,5 +1,9 @@
 import { useAppPreferencesStore } from '../appPreferencesStore';
-import { loadAppPreferences, setFeaturedMetric } from '../../services/preferences/appPreferencesStorage';
+import {
+  loadAppPreferences,
+  markOnboardingCompleted,
+  setFeaturedMetric,
+} from '../../services/preferences/appPreferencesStorage';
 
 jest.mock('../../services/preferences/appPreferencesStorage', () => ({
   ...jest.requireActual('../../services/preferences/appPreferencesStorage'),
@@ -10,6 +14,7 @@ jest.mock('../../services/preferences/appPreferencesStorage', () => ({
 
 const mockLoad = loadAppPreferences as jest.Mock;
 const mockSetFeatured = setFeaturedMetric as jest.Mock;
+const mockMarkOnboarding = markOnboardingCompleted as jest.Mock;
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -42,5 +47,15 @@ describe('appPreferencesStore featured metric', () => {
     mockSetFeatured.mockRejectedValue(new Error('disk full'));
     await useAppPreferencesStore.getState().setFeaturedMetric('cadence');
     expect(useAppPreferencesStore.getState().featuredMetric).toBe('cadence');
+  });
+});
+
+describe('appPreferencesStore onboarding', () => {
+  it('lets the rider out of onboarding even when saving it fails', async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    mockMarkOnboarding.mockRejectedValue(new Error('database is locked'));
+
+    await expect(useAppPreferencesStore.getState().completeOnboarding()).resolves.toBeUndefined();
+    expect(useAppPreferencesStore.getState().onboardingCompleted).toBe(true);
   });
 });

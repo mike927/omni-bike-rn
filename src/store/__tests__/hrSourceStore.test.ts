@@ -64,6 +64,14 @@ describe('setPrimary', () => {
     expect(mockSet).toHaveBeenCalledWith('watch');
   });
 
+  it('keeps the new source when saving it fails, without rejecting', async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    mockSet.mockRejectedValue(new Error('database is locked'));
+
+    await expect(useHrSourceStore.getState().setPrimary('watch')).resolves.toBeUndefined();
+    expect(useHrSourceStore.getState().primary).toBe('watch');
+  });
+
   it('updates state for each source value', async () => {
     for (const source of ['watch', 'bluetooth'] as const) {
       await useHrSourceStore.getState().setPrimary(source);

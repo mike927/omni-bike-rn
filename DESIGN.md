@@ -87,6 +87,11 @@ How it reaches every screen:
   `@expo-google-fonts/manrope` into the app as one family, `Manrope`. A style sets `fontWeight` and
   never names a face (`Manrope_700Bold` is wrong). Adding a weight means adding its face to
   `MANROPE_FACES` and rebuilding the native app.
+- **The iOS project is tracked, so the plugin's output is applied by hand.** Prebuild would replace
+  `ios/` (and the Watch target with it), so a new face also goes into
+  `ios/omnibikern.xcodeproj/project.pbxproj` (file reference, `Resources` group, the app target's
+  Resources build phase) and `UIAppFonts` in `ios/omnibikern/Info.plist`, the same entries the plugin
+  generates.
 - **One token.** `noirFont.family` in `src/ui/theme.ts`; `noirTypography` styles include it.
 - **One component.** Import `Text` and `TextInput` from `src/ui/components/Text`, never from
   `react-native`. They apply the family and layer the caller's style on top, because React Native
@@ -358,8 +363,10 @@ is the system gesture (the ride is global and keeps running).
   the ride and returns Home, but raises an `Alert` saying the ride will be offered again if the app
   reopens within a day, or will otherwise show up in ride history, so the leftover is never a surprise.
 - **Live metric window** uses the latest 60 active seconds of the session's per-metric trend
-  (`recentTrends`) through `useMetricTrend`. A second with no reading is a gap (`null`), never 0: power
-  from `hasBikePower`, cadence and speed from `hasBikeTelemetry`, heart rate from the resolved reading.
+  (`recentTrends`) through `useLatestReadings`. A second with no reading is a gap (`null`), never 0:
+  power from `hasBikePower`, cadence from `hasBikeCadence`, speed from `hasBikeSpeed`, heart rate from
+  the resolved reading. The trend's latest second is also the reading every slot shows, so a missing
+  one reads `--`, never a fabricated `0`.
 - The phase → label/controls/callout mapping is a pure, unit-tested view-model
   (`deriveTrainingView`, mirroring `homeViewModel`).
 
