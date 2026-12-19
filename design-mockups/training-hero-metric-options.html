@@ -83,6 +83,14 @@
         states: [['', 'Default · Power'], ['?hero=cadence', 'After tapping Cadence']],
       },
       {
+        id: 'BG', tab: 'B', name: 'Metric chips · Liquid Glass', file: 'screen-04-training-hero-B-glass.html', rec: true,
+        desc: 'The chosen direction B, restyled for iOS 26 Liquid Glass. The metric picker and Pause / Finish float as a glass layer; the live readings are plain content underneath, with the featured number at 76 pt and no card around the chart.',
+        pro: 'Follows Apple\'s rule: glass only for the fixed navigation and control layer, never for content. A glass lens slides (with a small stretch) to the chosen metric. Tints are the app\'s noirGlass tones, so it stays muted.',
+        con: 'Real refraction needs native glass (expo-glass-effect GlassView on iOS 26); the browser can only approximate it with blur and a specular rim. Android and older iOS fall back to a solid tint.',
+        tryIt: 'Tap a metric in the glass picker at the top.',
+        states: [['', 'Default · Power'], ['?hero=cadence', 'After tapping Cadence'], ['?hero=hr&hr=none', 'Heart rate featured, no signal']],
+      },
+      {
         id: 'C', name: 'Paged hero', file: 'screen-04-training-hero-C-pager.html',
         desc: 'The chart card is a pager: swipe it sideways, or tap the arrows or dots. The current page is named next to the dots.',
         pro: 'Familiar from bike computers; the card stays clean.',
@@ -91,7 +99,7 @@
         states: [['', 'Default · Power'], ['?hero=hr', 'After one swipe to Heart rate']],
       },
       {
-        id: 'D', name: 'Magnifier', file: 'screen-04-training-hero-D-magnifier.html', rec: true,
+        id: 'D', name: 'Magnifier', file: 'screen-04-training-hero-D-magnifier.html',
         desc: 'Every metric keeps a fixed tile in a 3×2 grid (Elapsed moves to its own strip). Tap a tile and the chart card magnifies it; the tile gets a check. Nothing else moves.',
         pro: 'Stable positions, one tap, the selection reads like a radio group, Power and Heart rate are peers in the grid.',
         con: 'The featured value shows twice (card and tile); tiles are a bit narrower.',
@@ -124,13 +132,13 @@
     }
 
     function show(id) {
-      const v = VARIANTS.find((x) => x.id === id) || VARIANTS[0];
+      const v = VARIANTS.find((x) => x.id === id) || VARIANTS.find((x) => x.rec);
       document.getElementById('tabs').innerHTML = VARIANTS.map(
-        (x) => `<a href="#${x.id}" class="${x.id === v.id ? 'on' : ''}"><span class="l">${x.id}</span>${x.name}${x.rec ? ' <span class="rec">rec.</span>' : ''}</a>`,
+        (x) => `<a href="#${x.id}" class="${x.id === v.id ? 'on' : ''}"><span class="l">${x.tab || x.id}</span>${x.name}${x.rec ? ' <span class="rec">chosen</span>' : ''}</a>`,
       ).join('');
       document.getElementById('info').innerHTML = `
-        <h2><span class="l">${v.id}</span>${v.name}</h2>
-        ${v.rec ? '<span class="badge">Recommended</span>' : ''}
+        <h2><span class="l">${v.tab || v.id}</span>${v.name}</h2>
+        ${v.rec ? '<span class="badge">Chosen</span>' : ''}
         <p class="desc">${esc(v.desc)}</p>
         <h3 class="pro">For</h3><p class="small">${esc(v.pro)}</p>
         <h3 class="con">Against</h3><p class="small">${esc(v.con)}</p>
@@ -147,7 +155,7 @@
           </div>`)
         .join('');
       for (const iframe of phones.querySelectorAll('iframe')) iframe.addEventListener('load', () => frameOnly(iframe));
-      document.title = `Omni Bike · Training · Featured metric ${v.id} · ${v.name}`;
+      document.title = `Omni Bike · Training · Featured metric ${v.tab || v.id} · ${v.name}`;
     }
 
     function step(delta) {
@@ -164,7 +172,7 @@
     });
     window.addEventListener('hashchange', () => show(location.hash.slice(1)));
     window.addEventListener('resize', fit);
-    show(location.hash.slice(1) || 'A');
+    show(location.hash.slice(1) || 'BG');
   </script>
 </body>
 </html>

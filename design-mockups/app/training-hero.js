@@ -111,9 +111,8 @@
     return { lo, hi: Math.max(top, lo + 2 * m.step) };
   }
 
-  function chartSvg(key) {
+  function chartSvg(key, H = 128) {
     const W = 300,
-      H = 128,
       inset = 4;
     const { lo, hi } = scaleFor(key);
     const step = (W - 2 * inset) / (WINDOW - 1);
@@ -139,15 +138,15 @@
     return `<span class="cap">${hi}</span><span class="cap">${(lo + hi) / 2}</span><span class="cap">${lo}</span>`;
   }
 
-  function chartBlock(key) {
+  function chartBlock(key, h = 128) {
     if (key === 'hr' && noHr) {
-      return `<div class="empty-note">No heart rate signal</div>`;
+      return `<div class="empty-note" style="height:${h}px">No heart rate signal</div>`;
     }
     return `
       <div class="chart" aria-hidden="true">
-        <div class="axis" data-axis="${key}">${axisHtml(key)}</div>
+        <div class="axis" style="height:${h}px" data-axis="${key}">${axisHtml(key)}</div>
         <div class="plot">
-          <svg viewBox="0 0 300 128" preserveAspectRatio="none" data-chart="${key}">${chartSvg(key)}</svg>
+          <svg viewBox="0 0 300 ${h}" style="height:${h}px" preserveAspectRatio="none" data-chart="${key}" data-h="${h}">${chartSvg(key, h)}</svg>
           <div class="time-axis"><span class="cap">−60 s</span><span class="cap">Now</span></div>
         </div>
       </div>`;
@@ -256,6 +255,48 @@
         el.addEventListener('click', () => state.feature(el.dataset.feature) && state.render());
     },
 
+    // B · Liquid Glass: the metric picker and ride controls float as a glass layer over the
+    // scrolling content (Apple: glass for the navigation layer only, never for content).
+    BG(root, state) {
+      const { slots } = state;
+      const picker = document.querySelector('[data-glass-picker]');
+      if (!picker.dataset.built) {
+        picker.dataset.built = '1';
+        picker.innerHTML =
+          '<span class="lens" aria-hidden="true"></span>' +
+          HERO_ORDER.map(
+            (k) => `<button type="button" class="seg" data-feature="${k}">${METRICS[k].label}</button>`,
+          ).join('');
+        for (const el of picker.querySelectorAll('[data-feature]'))
+          el.addEventListener('click', () => {
+            if (!state.feature(el.dataset.feature)) return;
+            picker.classList.add('stretch'); // the lens stretches while it travels, like a drop
+            setTimeout(() => picker.classList.remove('stretch'), 240);
+            state.render();
+          });
+      }
+      picker.style.setProperty('--i', HERO_ORDER.indexOf(slots.hero));
+      for (const el of picker.querySelectorAll('[data-feature]')) {
+        const on = el.dataset.feature === slots.hero;
+        el.classList.toggle('on', on);
+        el.setAttribute('aria-pressed', String(on));
+      }
+
+      const m = METRICS[slots.hero];
+      const opts = (k) => ({ flash: state.flashed === k });
+      root.innerHTML = `
+        <div class="lg-readings reveal d1">${cell('elapsed')}${cell(slots.reading, opts(slots.reading))}</div>
+        <section class="lg-hero reveal d2">
+          <div class="fade">
+            <div class="lg-hero-top"><span class="lg-lbl">${m.label}</span><span class="cap">Last 60 sec</span></div>
+            <div class="lg-val"><span class="lg-num" data-num="${slots.hero}">${fmt(slots.hero)}</span><span class="lg-unit">${m.unit}</span></div>
+            ${chartBlock(slots.hero, 168)}
+          </div>
+        </section>
+        <div class="panel grid lg-grid reveal d3">${slots.grid.map((k) => cell(k, opts(k))).join('')}</div>
+        <div class="reveal d4">${devicesHtml()}</div>`;
+    },
+
     // C · Paged hero: swipe the hero (or tap a dot / arrow); readings swap behind it.
     C(root, state) {
       const { slots } = state;
@@ -344,7 +385,8 @@
       const key = el.dataset.num;
       el.textContent = key === 'elapsed' ? fmtElapsed(live.elapsed) : fmt(key);
     }
-    for (const el of root.querySelectorAll('[data-chart]')) el.innerHTML = chartSvg(el.dataset.chart);
+    for (const el of root.querySelectorAll('[data-chart]'))
+      el.innerHTML = chartSvg(el.dataset.chart, Number(el.dataset.h) || 128);
     for (const el of root.querySelectorAll('[data-axis]')) el.innerHTML = axisHtml(el.dataset.axis);
   }
 
