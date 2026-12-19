@@ -252,7 +252,8 @@ Home follows the Training glass language (mockup
   `Manage`: the Smart Bike and **only the heart-rate source the next ride will use**
   (`deriveHrChip` from `effectivePrimary`: Apple Watch, the saved strap, or a muted
   `No sensor yet`). Each shows an outline icon in `chartInk` (muted `ink3`), the name, and a noir
-  `StatusPill`. Picking between sources stays in Settings.
+  `StatusPill` on its own row (a half-width chip is too narrow for both). Picking between sources
+  stays in Settings.
 - **Latest ride** (`LatestRideRow`) - one tappable panel row: date, `km · time · kcal` in `ink3`,
   and a `RowChevron`; `No rides yet` panel before the first ride.
 - **Start** floats in glass above the tab bar (`ActionButton` primary, full width; `Resume Ride`
@@ -392,13 +393,15 @@ stores rather than only the final instantaneous reading.
   `Energy` (kcal) in one hairline-divided panel.
 - **Power through the ride** (`MetricPlot`, the plot of the live chart) - the whole ride's power
   averaged into at most 60 points, `chartInk` line and fill, a dashed reference line at the ride's
-  average, `Start` / moving-time axis labels, `Avg N W` caption. Shown only when samples exist.
+  average, `Start` / moving-time axis labels, `Avg N W` caption. Shown only when samples exist and at
+  least one second has power; a ride the bike never measured power for reads `--`, with no chart.
 - **Your effort** - one 2×2 `SecondaryMetricsGrid`: `Avg power`, `Avg heart rate`, `Avg speed`,
   `Avg cadence`, each with a quiet `Max …` detail line in `ink3`. No mint, no filled icons.
 - **Share this ride** (`ShareRows`) - one panel with a row per provider: the provider glyph
   (FontAwesome5 `strava`, Ionicons `heart-outline`; `mintSoft` once uploaded, `chartInk`
   otherwise, never brand colours), name, a status line and a compact outline action. The pure
-  `deriveShareRow` maps the upload state: `Not uploaded yet` + `Upload`, `Uploading…` (disabled),
+  `deriveShareRow` maps the upload state: `Not uploaded yet` + `Upload`, `Uploading…` (disabled while
+  this screen uploads; a stored `uploading` row keeps a `Check` action so it can be refreshed),
   `Uploaded` (no action), `Upload failed` + `Retry`, `Upload interrupted` + `Check`, and
   `Not available right now` with a disabled `Upload` while Strava is switched off. Action labels
   name the provider for screen readers (`Retry Strava`, `Check Apple Health`). The longer notices
