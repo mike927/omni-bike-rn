@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Omni Bike · Training · Featured metric: 4 directions</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&display=swap');
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"Hanken Grotesk",sans-serif;background:radial-gradient(130% 90% at 50% -10%,#11151d 0%,#0a0d12 55%,#07090d 100%);color:#eef1f6;min-height:100vh;padding:46px 30px 80px;-webkit-font-smoothing:antialiased}
+  code{font-size:.92em;color:#bcc7ff}
+  .head{max-width:1340px;margin:0 auto 30px}
+  .head h1{font-size:27px;font-weight:800;letter-spacing:-.02em}
+  .head p{color:#9aa3b2;margin-top:9px;font-size:14.5px;line-height:1.55;max-width:900px}
+  .rules{margin-top:16px;display:flex;flex-wrap:wrap;gap:10px}
+  .rules span{font-size:12.5px;font-weight:600;color:#9aa3b2;background:#161b24;border:1px solid #232a35;border-radius:999px;padding:6px 13px}
+  .grid{max-width:1340px;margin:0 auto;display:grid;grid-template-columns:1fr;gap:42px}
+  @media(min-width:1300px){.grid{grid-template-columns:1fr 1fr;gap:46px 34px}}
+  .opt{display:flex;flex-direction:column;gap:16px}
+  .opt.rec{grid-column:1/-1;background:rgba(46,61,255,.06);border:1px solid rgba(86,99,255,.35);border-radius:28px;padding:20px}
+  .tag{display:flex;align-items:center;gap:10px}
+  .letter{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:rgba(86,99,255,.16);color:#8c96ff;font-weight:800;font-size:15px}
+  .tag h2{font-size:18px;font-weight:800;letter-spacing:-.01em}
+  .badge{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#4fd8c8;background:rgba(16,181,164,.12);border:1px solid rgba(16,181,164,.3);border-radius:999px;padding:4px 10px}
+  .desc{color:#9aa3b2;font-size:13.5px;line-height:1.5;max-width:620px}
+  .pc{display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:12.5px;line-height:1.5;color:#9aa3b2;max-width:640px}
+  .pc b{display:block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:3px}
+  .pc .pro b{color:#4fd8c8}.pc .con b{color:#ff8a93}
+  .phones{display:flex;gap:18px;flex-wrap:wrap}
+  .phone{display:flex;flex-direction:column;gap:8px}
+  .framewrap{width:281px;height:608px;overflow:hidden;border-radius:38px;box-shadow:0 30px 70px -28px rgba(0,0,0,.8)}
+  iframe{width:468px;height:1013px;border:0;transform:scale(.6);transform-origin:top left}
+  .state{font-size:12px;font-weight:700;color:#828b9c;letter-spacing:.03em;padding-left:6px}
+  .state a{color:#8c96ff;text-decoration:none;margin-left:6px;font-weight:600}
+</style>
+</head>
+<body>
+  <div class="head">
+    <h1>Training · choosing the featured metric mid-ride (4 directions)</h1>
+    <p>Today the big chart card always shows Power. Each direction below lets the rider put Heart rate, Cadence or Speed there instead, and differs only in <b>how</b> they pick it. Every frame is live and clickable; open one full-size with the link under it. Built on the shipped layout (Elapsed + Heart rate row, 60 s chart, 2×2 grid, device chips, pinned Pause / Finish).</p>
+    <div class="rules">
+      <span>Featured: Power · Heart rate · Cadence · Speed</span>
+      <span>Distance and Energy only climb, so they stay small</span>
+      <span>Power never leaves the screen</span>
+      <span>Choice remembered for the next ride (default Power)</span>
+      <span>One tap, ≥44 pt targets, no gesture-only path</span>
+    </div>
+  </div>
+
+  <div class="grid">
+    <section class="opt">
+      <div class="tag"><div class="letter">A</div><h2>Tap to swap</h2></div>
+      <p class="desc">Every live reading is a button with a small swap icon. A tap trades it with the chart card, and the reading that left the card lands where the tapped one was.</p>
+      <div class="pc"><div class="pro"><b>For</b>No extra chrome; the biggest targets are the readings themselves.</div><div class="con"><b>Against</b>Tiles move on every swap, so muscle memory for "where is cadence" breaks.</div></div>
+      <div class="phones">
+        <div class="phone"><div class="framewrap"><iframe src="app/screen-04-training-hero-A-tap-swap.html" scrolling="no"></iframe></div><div class="state">Default · Power<a href="app/screen-04-training-hero-A-tap-swap.html" target="_blank">open</a></div></div>
+        <div class="phone"><div class="framewrap"><iframe src="app/screen-04-training-hero-A-tap-swap.html?hero=hr" scrolling="no"></iframe></div><div class="state">After tapping Heart rate</div></div>
+      </div>
+    </section>
+
+    <section class="opt">
+      <div class="tag"><div class="letter">B</div><h2>Metric chips</h2></div>
+      <p class="desc">A segmented control on top of the chart card names all four choices and highlights the current one. The demoted metric takes the place of the promoted one below.</p>
+      <div class="pc"><div class="pro"><b>For</b>Most explicit: every option and the current choice are always visible.</div><div class="con"><b>Against</b>Adds a row of chrome; tiles still move; chip labels are tight at 4 options.</div></div>
+      <div class="phones">
+        <div class="phone"><div class="framewrap"><iframe src="app/screen-04-training-hero-B-chips.html" scrolling="no"></iframe></div><div class="state">Default · Power<a href="app/screen-04-training-hero-B-chips.html" target="_blank">open</a></div></div>
+        <div class="phone"><div class="framewrap"><iframe src="app/screen-04-training-hero-B-chips.html?hero=cadence" scrolling="no"></iframe></div><div class="state">After tapping Cadence</div></div>
+      </div>
+    </section>
+
+    <section class="opt">
+      <div class="tag"><div class="letter">C</div><h2>Paged hero</h2></div>
+      <p class="desc">The chart card is a pager: swipe it sideways, or tap the arrows or dots. The current page is named next to the dots.</p>
+      <div class="pc"><div class="pro"><b>For</b>Familiar from bike computers; card stays clean.</div><div class="con"><b>Against</b>Sideways swipe competes with the iOS back swipe and the vertical scroll; only one option visible at a time; order of swaps scatters the tiles.</div></div>
+      <div class="phones">
+        <div class="phone"><div class="framewrap"><iframe src="app/screen-04-training-hero-C-pager.html" scrolling="no"></iframe></div><div class="state">Default · Power<a href="app/screen-04-training-hero-C-pager.html" target="_blank">open</a></div></div>
+        <div class="phone"><div class="framewrap"><iframe src="app/screen-04-training-hero-C-pager.html?hero=hr" scrolling="no"></iframe></div><div class="state">After one swipe → Heart rate</div></div>
+      </div>
+    </section>
+
+    <section class="opt rec">
+      <div class="tag"><div class="letter">D</div><h2>Magnifier</h2><span class="badge">Recommended</span></div>
+      <p class="desc">Every metric keeps a fixed tile in a 3×2 grid (Elapsed moves to its own strip). Tap a tile and the chart card magnifies it; the tile gets a check. Nothing else moves.</p>
+      <div class="pc"><div class="pro"><b>For</b>Stable positions, one tap, selection reads like a radio group, Power and Heart rate are peers in the grid.</div><div class="con"><b>Against</b>The featured value shows twice (card + tile); tiles are a bit narrower.</div></div>
+      <div class="phones">
+        <div class="phone"><div class="framewrap"><iframe src="app/screen-04-training-hero-D-magnifier.html" scrolling="no"></iframe></div><div class="state">Default · Power<a href="app/screen-04-training-hero-D-magnifier.html" target="_blank">open</a></div></div>
+        <div class="phone"><div class="framewrap"><iframe src="app/screen-04-training-hero-D-magnifier.html?hero=hr" scrolling="no"></iframe></div><div class="state">After tapping Heart rate</div></div>
+        <div class="phone"><div class="framewrap"><iframe src="app/screen-04-training-hero-D-magnifier.html?hero=hr&amp;hr=none" scrolling="no"></iframe></div><div class="state">Heart rate featured, no signal</div></div>
+      </div>
+    </section>
+  </div>
+</body>
+</html>
