@@ -13,7 +13,6 @@
 
 .content.ride { display: flex; flex-direction: column; gap: 12px; padding-top: 6px; }
 
-.nav-phase { justify-self: end; padding-right: 6px; font-size: 12px; font-weight: 700; color: var(--mint-soft); }
 
 /* ---------- panels (noirSurface.panel) ---------- */
 .panel { background: var(--card); border: 1px solid var(--hairline); border-radius: var(--r-lg); }
@@ -68,7 +67,7 @@
 /* ---------- B · chips ---------- */
 .chips { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; background: rgba(11,14,19,.45);
   border: 1px solid var(--chart-grid); border-radius: 14px; padding: 4px; }
-.chip { min-height: 40px; border: 0; border-radius: 10px; background: transparent; color: var(--ink-2);
+.chip { min-height: 44px; border: 0; border-radius: 10px; background: transparent; color: var(--ink-2);
   font-family: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; white-space: nowrap; }
 .chip.on { background: var(--indigo); color: #fff; box-shadow: 0 6px 14px -8px rgba(46,61,255,.8); }
 
@@ -78,12 +77,12 @@
 .page { flex: 0 0 100%; scroll-snap-align: start; padding: 0 13px; display: flex; flex-direction: column; gap: 6px; }
 .pager-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 2px; }
 .dots { display: flex; gap: 6px; align-items: center; }
-.dot-btn { border: 0; background: none; padding: 8px 2px; cursor: pointer; display: flex; align-items: center; gap: 6px;
+.dot-btn { border: 0; background: none; padding: 0 3px; min-height: 44px; cursor: pointer; display: flex; align-items: center; gap: 6px;
   font-family: inherit; font-size: 11.5px; font-weight: 700; color: var(--ink-3t); }
 .dot-btn i { width: 7px; height: 7px; border-radius: 50%; background: var(--chart-grid); display: block; transition: width .2s ease; }
 .dot-btn.on { color: var(--chart-ink); }
 .dot-btn.on i { width: 18px; border-radius: 4px; background: var(--chart-ink); }
-.arrow { width: 44px; height: 36px; border-radius: 12px; border: 1px solid var(--chart-grid); background: rgba(11,14,19,.35);
+.arrow { width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--chart-grid); background: rgba(11,14,19,.35);
   color: var(--chart-ink); display: grid; place-items: center; cursor: pointer; }
 
 /* ---------- D · magnifier ---------- */
