@@ -31,14 +31,16 @@ describe('deriveShareRow', () => {
     expect(row.action).toEqual({ label: 'Upload', accessibilityLabel: 'Upload to Strava', disabled: true });
   });
 
-  it('disables the action while an upload runs, from this tap or a stored row', () => {
-    for (const row of [
-      deriveShareRow({ ...base, isUploading: true }),
-      deriveShareRow({ ...base, upload: upload('uploading') }),
-    ]) {
-      expect(row.status).toBe('Uploading…');
-      expect(row.action?.disabled).toBe(true);
-    }
+  it('disables the action while this screen runs an upload', () => {
+    const row = deriveShareRow({ ...base, isUploading: true });
+    expect(row.status).toBe('Uploading…');
+    expect(row.action?.disabled).toBe(true);
+  });
+
+  it('keeps a stored uploading row tappable so it can be refreshed or found interrupted', () => {
+    const row = deriveShareRow({ ...base, upload: upload('uploading') });
+    expect(row.status).toBe('Uploading…');
+    expect(row.action).toEqual({ label: 'Check', accessibilityLabel: 'Check Strava', disabled: false });
   });
 
   it('has nothing left to do once the ride is uploaded', () => {

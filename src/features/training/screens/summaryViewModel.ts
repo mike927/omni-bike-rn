@@ -95,7 +95,11 @@ function buildGearLabel(session: PersistedTrainingSession): string | null {
 
 export function deriveSummaryView({ session, samples }: SummaryViewInput): SummaryViewModel {
   const metrics = samples.map((s) => s.metrics);
-  const powers = metrics.map((m) => m.power);
+  // Persisted samples store an unsent power as 0 and carry no presence flag, so a single
+  // second cannot tell a coast from a missing reading. A ride where no second ever had power
+  // is one the bike never measured: it reads "--" and draws no chart, not a flat 0 W line.
+  const recordedPowers = metrics.map((m) => m.power);
+  const powers = recordedPowers.some((watts) => watts > 0) ? recordedPowers : [];
   const speeds = metrics.map((m) => m.speed);
   const cadences = metrics.map((m) => m.cadence);
   const heartRates = metrics.map((m) => m.heartRate).filter((hr): hr is number => hr !== null);

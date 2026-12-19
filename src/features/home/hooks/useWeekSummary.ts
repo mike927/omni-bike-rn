@@ -1,22 +1,35 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
+import { AppState } from 'react-native';
 
 import { getFinishedSessions } from '../../../services/db/trainingSessionRepository';
 import { deriveWeekSummary, type WeekSummary } from '../weekSummary';
 
-/** This week's rides, read again every time Home comes into focus (a ride just finished, a day turned). */
+function readWeek(): WeekSummary {
+  try {
+    return deriveWeekSummary(getFinishedSessions(), new Date());
+  } catch (err: unknown) {
+    // Never crash Home on a failed read: show an empty week instead.
+    console.error('[useWeekSummary] Failed to read this week’s rides:', err);
+    return deriveWeekSummary([], new Date());
+  }
+}
+
+/**
+ * This week's rides, read again whenever Home comes into focus (a ride just finished) and
+ * whenever the app returns to the foreground while Home is focused (the week may have turned
+ * overnight).
+ */
 export function useWeekSummary(): WeekSummary {
   const [summary, setSummary] = useState<WeekSummary>(() => deriveWeekSummary([], new Date()));
 
   useFocusEffect(
     useCallback(() => {
-      try {
-        setSummary(deriveWeekSummary(getFinishedSessions(), new Date()));
-      } catch (err: unknown) {
-        // Never crash Home on a failed read: show an empty week instead.
-        console.error('[useWeekSummary] Failed to read this week’s rides:', err);
-        setSummary(deriveWeekSummary([], new Date()));
-      }
+      setSummary(readWeek());
+      const subscription = AppState.addEventListener('change', (state) => {
+        if (state === 'active') setSummary(readWeek());
+      });
+      return () => subscription.remove();
     }, []),
   );
 

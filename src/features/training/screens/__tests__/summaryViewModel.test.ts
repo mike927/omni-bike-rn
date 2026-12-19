@@ -91,6 +91,23 @@ describe('deriveSummaryView', () => {
     expect(vm.effort.find((e) => e.key === 'power')?.value).toBe('210');
   });
 
+  it('treats a ride with no power in any second as unmeasured, not 0 W', () => {
+    const samples = [sample(0, 140, 30, 90, 0), sample(0, 150, 31, 92, 1)];
+    const vm = deriveSummaryView({ session: baseSession, samples });
+    const power = vm.effort.find((e) => e.key === 'power');
+    expect(power?.value).toBe('--');
+    expect(power?.peakLabel).toBeNull();
+    expect(vm.powerTrend).toEqual([]);
+    expect(vm.powerAverage).toBeNull();
+  });
+
+  it('keeps real zero-watt seconds of a ride that did measure power', () => {
+    const samples = [sample(0, 140, 30, 90, 0), sample(200, 150, 31, 92, 1)];
+    const vm = deriveSummaryView({ session: baseSession, samples });
+    expect(vm.effort.find((e) => e.key === 'power')?.value).toBe('100');
+    expect(vm.powerAverage).toBe(100);
+  });
+
   it('downsamples a long power series to 60 averaged buckets', () => {
     const powers = Array.from({ length: 600 }, (_, i) => i);
     expect(downsamplePower(powers)).toHaveLength(60);

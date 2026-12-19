@@ -35,7 +35,7 @@ export function deriveShareRow({ providerLabel, upload, isUploading, available }
       action: { label: 'Upload', accessibilityLabel: `Upload to ${providerLabel}`, disabled: true },
     };
   }
-  if (isUploading || upload?.uploadState === 'uploading') {
+  if (isUploading) {
     return {
       status: 'Uploading…',
       tone: 'muted',
@@ -43,6 +43,15 @@ export function deriveShareRow({ providerLabel, upload, isUploading, available }
     };
   }
   switch (upload?.uploadState) {
+    // A stored `uploading` row with no upload running here may be one this screen started
+    // before it was reopened, or one the app lost track of. It stays tappable: the tap lets
+    // the orchestrator refresh the row, or turn an orphan into `interrupted` and ask.
+    case 'uploading':
+      return {
+        status: 'Uploading…',
+        tone: 'muted',
+        action: { label: 'Check', accessibilityLabel: `Check ${providerLabel}`, disabled: false },
+      };
     case 'uploaded':
       return { status: 'Uploaded', tone: 'done', action: null };
     // An interrupted attempt is not a failure: the ride may already be there, so the
