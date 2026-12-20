@@ -1,0 +1,35 @@
+# Lint, test and CI tooling only: Expo and React Native packages move with the Expo SDK (`npx expo install`).
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3
+    allow:
+      - dependency-name: "eslint*"
+      - dependency-name: "prettier"
+      - dependency-name: "lint-staged"
+      - dependency-name: "typescript"
+      - dependency-name: "jest"
+      - dependency-name: "@types/jest"
+      - dependency-name: "@testing-library/*"
+    ignore:
+      # Majors blocked by peer ranges, recorded in docs/tech-stack.md.
+      - dependency-name: "eslint"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "eslint-plugin-unicorn"
+        update-types: ["version-update:semver-major"]
+      # Moves with the Expo SDK.
+      - dependency-name: "eslint-config-expo"
+      - dependency-name: "jest"
+        update-types: ["version-update:semver-major"]
+    groups:
+      lint-and-test-tooling:
+        patterns: ["*"]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
