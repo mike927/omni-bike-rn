@@ -38,6 +38,13 @@ test('every way of launching an iOS prebuild is recognised', () => {
     'npx expo \\\n prebuild',
     'npx expo prebuild -p android -p ios',
     'npx expo prebuild --clean # -p android',
+    'time npx expo prebuild',
+    'nohup npx expo prebuild',
+    'echo ios | xargs npx expo prebuild -p',
+    'node_modules/.bin/expo prebuild',
+    'npx -p expo expo prebuild',
+    'bash -lc "npx expo prebuild"',
+    'zsh -ec "expo prebuild --clean"',
   ];
 
   for (const command of iosPrebuilds) {
