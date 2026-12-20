@@ -10,15 +10,6 @@
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "Write|Edit",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/agent-guards/instruction-file-edit.mjs\""
-          }
-        ]
-      },
-      {
         "matcher": "Bash",
         "hooks": [
           {
@@ -37,6 +28,7 @@
       "Bash(git push:*)",
       "Bash(gh pr create:*)"
     ],
-    "ask": ["Bash(gh pr merge:*)"]
+    "ask": ["Bash(gh pr merge:*)"],
+    "deny": ["Read(./.env)", "Read(./.env.*)"]
   }
 }

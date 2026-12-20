@@ -47,3 +47,6 @@ yarn-error.*
 
 # Git-ignored AI runtime state
 ai/local/
+
+# Strava secrets
+.env

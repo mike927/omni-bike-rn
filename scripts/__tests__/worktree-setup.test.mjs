@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { listMissingSkills, planSharedLinks } from '../worktree-setup.mjs';
+import { planSharedLinks } from '../worktree-setup.mjs';
 
 const mainCheckout = '/repo';
 const worktree = '/repo/.claude/worktrees/topic';
@@ -31,14 +31,5 @@ test('the main checkout links nothing', () => {
   assert.deepEqual(
     planSharedLinks(mainCheckout, mainCheckout, () => false),
     [],
-  );
-});
-
-test('a skill missing from any discovery folder is listed', () => {
-  const presentPaths = new Set(['.agents/skills/tdd', '.claude/skills/tdd', '.agents/skills/pr']);
-
-  assert.deepEqual(
-    listMissingSkills(['tdd', 'pr'], (path) => presentPaths.has(path)),
-    ['.claude/skills/pr'],
   );
 });

@@ -37,6 +37,7 @@
     "metro:menu": "node scripts/metro.mjs menu",
     "metro:status": "node scripts/metro.mjs status",
     "worktree:setup": "node scripts/worktree-setup.mjs",
+    "ios:pods": "cd ios && LANG=en_US.UTF-8 pod install --no-repo-update",
     "review": "node scripts/review.mjs",
     "check:dependencies": "node scripts/check-dependencies.mjs",
     "check:native-config": "node scripts/check-native-config.mjs",

@@ -13,7 +13,7 @@ A rule lives in the first layer that can hold it, written once; every other file
 | Core           | what every session needs and only judgement enforces                             | `AGENTS.md`                                                                     |
 | Conventions    | judgement for one kind of work, reached from the `AGENTS.md` router              | `docs/agents/*.md`, `REVIEW.md`, `DESIGN.md`, `docs/domain-model.md`            |
 | Skills         | procedures; they point to rules, never restate them                              | `skills-lock.json`, `ai/skills/`                                                |
-| Adapters       | how one tool does a generic step                                                 | `CLAUDE.md`, `CODEX.md`, `GEMINI.md`                                            |
+| Adapters       | how one tool does a generic step                                                 | `CLAUDE.md`, `CODEX.md`                                                         |
 | State          | facts about one topic                                                            | `.scratch/<slug>/`, `ROADMAP.md`                                                |
 
 A tool's own memory never holds a project rule: another tool would not see it.
@@ -34,14 +34,14 @@ A tool's own memory never holds a project rule: another tool would not see it.
 
 ## Guards
 
-| Rule                                                       | All tools              | Claude Code                                                      | Codex                                                                                                                                          |
-| ---------------------------------------------------------- | ---------------------- | ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| No commit on `main`                                        | `.githooks/pre-commit` |                                                                  |                                                                                                                                                |
-| Only the user merges                                       |                        | `permissions.ask` on `gh pr merge`                               | `forbidden` in `.codex/rules/pr-merge.rules`                                                                                                   |
-| No `expo prebuild` for iOS                                 |                        | hook `scripts/agent-guards/expo-prebuild.mjs` (Android allowed)  | `forbidden` in `.codex/rules/expo-prebuild.rules` (all platforms; Android builds run on EAS; misses a versioned `expo@<x>` or an `env` prefix) |
-| Instruction-file edits follow `writing-agent-instructions` |                        | hook `scripts/agent-guards/instruction-file-edit.mjs` (reminder) |                                                                                                                                                |
+| Rule                 | All tools              | Claude Code                                   | Codex                                             |
+| -------------------- | ---------------------- | --------------------------------------------- | ------------------------------------------------- |
+| No commit on `main`  | `.githooks/pre-commit` |                                               |                                                   |
+| Only the user merges |                        | `permissions.ask` on `gh pr merge`            | `forbidden` in `.codex/rules/pr-merge.rules`      |
+| No `expo prebuild`   |                        | hook `scripts/agent-guards/expo-prebuild.mjs` | `forbidden` in `.codex/rules/expo-prebuild.rules` |
+| Never read `.env`    |                        | `permissions.deny` on `Read(./.env)`          | none: the sandbox can read it                     |
 
-The Claude prebuild hook reads a command as the shell does (quotes, escapes, substitutions, heredocs, `sh -c`, `eval`) and stops ordinary runs; text in quotes or a quoted heredoc is data. It misses a command assembled from variables or piped into a shell. `ios/` is tracked: `git checkout HEAD -- ios` restores it.
+Both prebuild guards stop ordinary runs; `sh -c`, `eval` or an `env`-prefixed or versioned command can slip past. `ios/` is tracked: `git checkout HEAD -- ios` restores it.
 
 A new guard is a new row, filled for every tool in the same change, with a test in `scripts/__tests__/`. Check a Codex rule with `npx codex execpolicy check --rules <file> -- <command>`.
 

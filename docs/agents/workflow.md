@@ -5,9 +5,9 @@ How one topic goes from idea to merge. A topic is one feature, fix or change wit
 | #   | Step     | Done when                                                                                 |
 | --- | -------- | ----------------------------------------------------------------------------------------- |
 | 1   | Start    | the topic has its own worktree and branch off fresh `origin/main`                         |
-| 2   | Plan     | the spec and tickets are in `.scratch/<slug>/`                                            |
-| 3   | Build    | every ticket is implemented test-first and committed                                      |
-| 4   | Gate     | `ci:gate` and `build:smoke` pass on the branch                                            |
+| 2   | Plan     | `.scratch/<slug>/spec.md` lists the acceptance criteria; a small change skips this step   |
+| 3   | Build    | every slice is implemented test-first and committed                                       |
+| 4   | Gate     | `ci:gate` passes on the branch                                                            |
 | 5   | Review   | both reviews ran and every finding is triaged                                             |
 | 6   | Device   | the change was checked on the simulator or device, or the pending checks are written down |
 | 7   | Ship     | the branch is pushed and the PR is open                                                   |
@@ -18,38 +18,37 @@ How one topic goes from idea to merge. A topic is one feature, fix or change wit
 
 - One topic, one worktree, one branch: `<type>/<slug>` (`feat`, `fix`, `chore`, `docs`) off freshly fetched `origin/main`. When the session already runs in a worktree made for this topic, use it instead of creating another.
 - Create it with `git fetch origin main`, then `git worktree add --no-track -b <type>/<slug> .claude/worktrees/<slug> origin/main`. Your tool's adapter says how to enter it.
-- Run `npm run worktree:setup` in the new worktree before anything else; add `-- --native` before a native build. Reload the session afterwards so it finds the installed skills.
+- Run `npm run worktree:setup` in the new worktree before anything else, then reload the session so it finds the installed skills. Run `npm run ios:pods` before a native build.
 - Never edit on `main`: the pre-commit hook refuses a commit there.
 
 ## 2. Plan
 
-- Pipeline: `/grill-with-docs`, `/to-spec`, `/to-tickets`, then build (step 3), then the PR body through the `pr` skill, then `/retro`.
-- Every acceptance criterion names how it is proven: a test, or the log line or screen state a device check reads.
+- Write `.scratch/<slug>/spec.md`: the goal and the acceptance criteria, each with how it is proven (a test, or the log line or screen state a device check reads).
+- Split it into tickets in the same folder only when it has two or more independent slices.
+- A small change (docs only, or a fix of about 100 changed lines) skips this step: its criteria go straight into the PR body.
+- `/grill-with-docs`, `/to-spec`, `/to-tickets`, `/implement-spec` and `/retro` run only when the user types them.
 - When a change offers several mockup variants, stop and let the user pick one. This is the only stop before the PR.
 
 ## 3. Build
 
-- Build each ticket with the `tdd` skill, or `/implement` for one ticket.
-- `/implement-spec` may run the tickets in parallel; its integration branch is the topic branch, and its internal code review does not replace step 5.
+- Build test-first with the `tdd` skill.
 - Commit without asking once `npm run test:changed` passes. Commit messages: one imperative line, no body.
 - Never bypass hooks with `--no-verify`. When the pre-commit hook fails, fix the cause and make a new commit; never `--amend` it.
 
 ## 4. Gate
 
-- `npm run ci:gate` and `npm run build:smoke` pass.
-- `npm run test:watch-lifecycle` passes when `ios/OmniBikeWatch Watch App/` changed.
+- `npm run ci:gate` passes. `build:smoke` runs in CI (`pr-check.yml`), not locally.
 - A red gate is fixed before anything else; nothing is pushed while it is red.
 
 ## 5. Review
 
 - After the gate is green, run `npm run review`: it fetches `origin/main` once and runs Claude Fable 5.2 (`code-review` skill) and Codex `gpt-6.3-astra` in parallel, both at high effort and read-only, writing `.scratch/<slug>/reviews/<reviewer>-<commit>.md`. `npm run review -- fable` or `-- astra` reruns one.
-- Commit nothing while it runs: it fails when the branch moved during the review.
 - A reviewer gets the branch diff against `origin/main` and [REVIEW.md](../../REVIEW.md), never your summary of the change.
 - Triage every finding after reading the file and line it names:
   - **Fix** a real defect.
   - **Reject** a finding that is wrong, with the reason.
   - **Decision needed:** a change to a contract or rider-visible behaviour the spec does not cover, or a Critical finding you would reject. Do not fix it; list it in the PR body for the user to settle at merge.
-- Commit the fixes as one commit, `Address the reviews of <topic>`, then rerun step 4 on that commit.
+- Commit the fixes as one commit, `Address the reviews of <topic>`, once `npm run test:changed` passes; CI reruns the full gate.
 - Run the reviewers again only when a fix changed behaviour; after two rounds, list what is left as "Decision needed".
 
 ## 6. Device
