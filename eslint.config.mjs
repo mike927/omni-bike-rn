@@ -1,6 +1,6 @@
 import expoConfig from 'eslint-config-expo/flat.js';
 import jestPlugin from 'eslint-plugin-jest';
-import prettier from 'eslint-plugin-prettier/recommended';
+import eslintConfigPrettier from 'eslint-config-prettier/flat';
 import promisePlugin from 'eslint-plugin-promise';
 import sonarjs from 'eslint-plugin-sonarjs';
 import testingLibrary from 'eslint-plugin-testing-library';
@@ -221,20 +221,6 @@ export default [
     },
   },
 
-  // ── Layer 5: Prettier (as ESLint module, not standalone) ──
-  prettier,
-  {
-    rules: {
-      'prettier/prettier': [
-        'error',
-        {
-          printWidth: 120,
-          tabWidth: 2,
-          singleQuote: true,
-          bracketSameLine: true,
-          trailingComma: 'all',
-        },
-      ],
-    },
-  },
+  // ── Layer 5: turn off the rules Prettier owns; Prettier itself runs on its own (.prettierrc.json) ──
+  eslintConfigPrettier,
 ];
