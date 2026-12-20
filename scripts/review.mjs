@@ -25,8 +25,10 @@ const writingGitFlags = ['Bash(*--output*)', 'Bash(*--ext-diff*)', 'Bash(*--text
 export function buildReviewCommand(reviewer, branch) {
   if (reviewer === 'astra') {
     return {
-      command: 'codex',
+      command: 'npx',
       commandArgs: [
+        '--yes',
+        '@openai/codex@latest',
         'exec',
         'review',
         '--base',

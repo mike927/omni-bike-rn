@@ -6,8 +6,15 @@ import { buildReviewCommand } from '../review.mjs';
 test('Astra reviews against origin/main on gpt-6.3-astra at high effort', () => {
   const { command, commandArgs } = buildReviewCommand('astra', 'chore/topic');
 
-  assert.equal(command, 'codex');
-  assert.deepEqual(commandArgs.slice(0, 4), ['exec', 'review', '--base', 'origin/main']);
+  assert.equal(command, 'npx');
+  assert.deepEqual(commandArgs.slice(0, 6), [
+    '--yes',
+    '@openai/codex@latest',
+    'exec',
+    'review',
+    '--base',
+    'origin/main',
+  ]);
   assert.ok(commandArgs.includes('gpt-6.3-astra'));
   assert.ok(commandArgs.includes('model_reasoning_effort="high"'));
 });

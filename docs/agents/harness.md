@@ -41,7 +41,7 @@ A tool's own memory never holds a project rule: another tool would not see it.
 | No `expo prebuild` for iOS                                 |                        | hook `scripts/agent-guards/expo-prebuild.mjs` (Android allowed)  | `forbidden` in `.codex/rules/expo-prebuild.rules` (all platforms; Android builds run on EAS) |
 | Instruction-file edits follow `writing-agent-instructions` |                        | hook `scripts/agent-guards/instruction-file-edit.mjs` (reminder) |                                                                                              |
 
-A new guard is a new row, filled for every tool in the same change, with a test in `scripts/__tests__/`. Check a Codex rule with `codex execpolicy check --rules <file> <command>`.
+A new guard is a new row, filled for every tool in the same change, with a test in `scripts/__tests__/`. Check a Codex rule with `npx @openai/codex execpolicy check --rules <file> -- <command>`.
 
 ## Skills
 
