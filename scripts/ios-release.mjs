@@ -1,4 +1,3 @@
-/* eslint sonarjs/no-os-command-from-path: off -- These developer commands intentionally use the active toolchain on PATH. */
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {

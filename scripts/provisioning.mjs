@@ -1,4 +1,3 @@
-/* eslint sonarjs/no-os-command-from-path: off -- `security` is the macOS tool that decodes signed profiles. */
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 

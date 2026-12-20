@@ -1,8 +1,8 @@
-# Every PR merge goes to an approval prompt.
+# Only the user merges a PR.
 prefix_rule(
     pattern = ["gh", "pr", "merge"],
-    decision = "prompt",
-    justification = "The user merges every PR; approve this merge.",
+    decision = "forbidden",
+    justification = "The user merges every PR: tell them it is ready to merge.",
     match = ["gh pr merge", "gh pr merge 137 --squash"],
     not_match = ["gh pr view 137", "gh pr create"],
 )

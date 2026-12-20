@@ -1,13 +1,10 @@
 # CODEX.md
 
-Primary contract is `AGENTS.md`. This file covers Codex-specific project notes only.
+How Codex does the generic steps. `AGENTS.md` sends you here; the rules live there and in the files it routes to.
 
-## Merge
-
-- Get the user's yes in chat before `gh pr merge`; the configured auto reviewer can approve the `.codex/rules/pr-merge.rules` prompt.
-
-## Plugins
-
-Install and enable Codex plugins through official Codex plugin mechanisms only.
-
-Do not use `.codex/config.toml` to fake curated plugin installation or enablement; use an official repo-scoped plugin mechanism if Codex adds one.
+| Step                   | In Codex                                                                                                                                                 |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Enter a topic worktree | start Codex in the worktree's directory with `--add-dir <main checkout>/.scratch`, so the shared `.scratch/` is writable from the sandbox.               |
+| Merge                  | `gh pr merge` is forbidden (`.codex/rules/pr-merge.rules`): tell the user the PR is ready to merge.                                                      |
+| Ask Claude for advice  | the `claude-advisor` MCP server (`.codex/config.toml`): send the branch diff, the smallest unchanged context that traces it, and the checks already run. |
+| Plugins                | install and enable them through official Codex plugin mechanisms only, never by editing `.codex/config.toml`.                                            |

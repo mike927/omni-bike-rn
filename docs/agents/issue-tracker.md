@@ -1,6 +1,6 @@
 # Issue tracker: Local Markdown
 
-Issues and specs for this repo live as markdown files in `.scratch/` (gitignored, local to this machine).
+Issues and specs for this repo live as markdown files in `.scratch/` (gitignored, local to this machine). It lives in the main checkout; `npm run worktree:setup` links it into a worktree, so every path stays `.scratch/<slug>/`.
 
 ## Conventions
 

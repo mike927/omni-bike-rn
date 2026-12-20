@@ -1,4 +1,3 @@
-/* eslint sonarjs/no-os-command-from-path: off -- These developer commands intentionally use the active toolchain on PATH. */
 // The iOS project is tracked and never regenerated (prebuild would replace
 // ios/, Watch target included), so whatever a config plugin adds to the native
 // project has to be copied in by hand. This check fails when the tracked files

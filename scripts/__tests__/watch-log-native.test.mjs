@@ -1,4 +1,3 @@
-/* eslint sonarjs/no-os-command-from-path: off -- Native logger checks use the installed Swift toolchain. */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
