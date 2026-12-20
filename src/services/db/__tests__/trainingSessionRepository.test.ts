@@ -103,6 +103,7 @@ describe('trainingSessionRepository', () => {
         resistance: 8,
         distance: 510,
       },
+      hasPower: true,
     });
 
     expect(database.withTransactionSync).toHaveBeenCalledTimes(1);
@@ -130,12 +131,38 @@ describe('trainingSessionRepository', () => {
         resistance: 8,
         distance: 510,
       },
+      hasPower: true,
     });
 
     const inserted = boundColumns(database.runSync.mock.calls[0]);
     // The bike's own odometer read 510 m; the ride was 10 m long.
     expect(inserted.distance_meters).toBe(510);
     expect(inserted.session_distance_meters).toBe(10);
+  });
+
+  it('stores whether the bike sent power that second, so a coast is not a missing reading', () => {
+    const database = buildDatabase();
+    const sample = (sequence: number, hasPower: boolean) => ({
+      sessionId: 'session-1',
+      sampleId: `sample-${sequence}`,
+      sequence,
+      recordedAtMs: 200 + sequence,
+      elapsedSeconds: sequence + 1,
+      totalDistanceMeters: 10,
+      totalCaloriesKcal: 1.5,
+      currentMetrics: { speed: 20, cadence: 0, power: 0, heartRate: null, resistance: null, distance: null },
+      hasPower,
+    });
+
+    appendSample(sample(0, true));
+    appendSample(sample(1, false));
+
+    const coasting = boundColumns(database.runSync.mock.calls[0]);
+    const unmeasured = boundColumns(database.runSync.mock.calls[2]);
+    expect(coasting.power_watts).toBe(0);
+    expect(coasting.has_power).toBe(1);
+    expect(unmeasured.power_watts).toBe(0);
+    expect(unmeasured.has_power).toBe(0);
   });
 
   it('updates session status for pause and resume transitions', () => {
@@ -400,6 +427,7 @@ describe('trainingSessionRepository', () => {
         resistanceLevel: 5,
         distanceMeters: 100,
         sessionDistanceMeters: 40,
+        hasPower: 1,
       },
     ]);
 
@@ -419,9 +447,36 @@ describe('trainingSessionRepository', () => {
           distance: 100,
         },
         sessionDistanceMeters: 40,
+        hasPower: true,
       },
     ]);
     expect(database.getAllSync.mock.calls[0]?.[0]).toContain('session_distance_meters AS sessionDistanceMeters');
+    expect(database.getAllSync.mock.calls[0]?.[0]).toContain('has_power AS hasPower');
+  });
+
+  it('reads a second the bike left unmeasured as hasPower false', () => {
+    const database = buildDatabase();
+    database.getAllSync.mockReturnValue([
+      {
+        id: 'sample-1',
+        sessionId: 'session-1',
+        sequence: 0,
+        recordedAtMs: 100,
+        elapsedSeconds: 1,
+        speedKmh: 20,
+        cadenceRpm: 80,
+        powerWatts: 0,
+        heartRateBpm: null,
+        resistanceLevel: null,
+        distanceMeters: null,
+        sessionDistanceMeters: 5,
+        hasPower: 0,
+      },
+    ]);
+
+    const [sample] = getSamplesBySessionId('session-1');
+
+    expect(sample?.hasPower).toBe(false);
   });
 
   it('leaves the normalized distance absent on a legacy sample row rather than reading it as zero', () => {
@@ -440,6 +495,7 @@ describe('trainingSessionRepository', () => {
         resistanceLevel: 5,
         distanceMeters: 100,
         sessionDistanceMeters: null,
+        hasPower: null,
       },
     ]);
 
@@ -448,6 +504,8 @@ describe('trainingSessionRepository', () => {
     expect(sample).toBeDefined();
     expect(sample?.sessionDistanceMeters).toBeUndefined();
     expect(Object.hasOwn(sample ?? {}, 'sessionDistanceMeters')).toBe(false);
+    // A legacy row kept no power presence at all: absent, never a guessed false.
+    expect(Object.hasOwn(sample ?? {}, 'hasPower')).toBe(false);
   });
 
   it('returns -1 when a session has no persisted samples yet', () => {

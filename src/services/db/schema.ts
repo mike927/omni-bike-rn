@@ -72,6 +72,10 @@ export const trainingSessionSamplesTable = sqliteTable(
     // Workout-relative cumulative distance. Nullable: rows written before this
     // column existed kept only the raw `distance_meters` counter.
     sessionDistanceMeters: real('session_distance_meters'),
+    // Whether the bike sent power that second (1) or not (0), so a coasting
+    // 0 W and a missing reading stay apart. Nullable: rows written before this
+    // column existed stored an unsent power as a plain 0.
+    hasPower: integer('has_power', { mode: 'boolean' }),
   },
   (table) => [
     index('training_session_samples_session_recorded_at_idx').on(table.sessionId, table.recordedAtMs),

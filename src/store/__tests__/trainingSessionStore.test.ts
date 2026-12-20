@@ -18,6 +18,7 @@ describe('trainingSessionStore', () => {
       lastWatchActiveKcal: null,
       lastCalorieSourceMode: 'none',
       recentTrends: { power: [], heartRate: [], cadence: [], speed: [] },
+      hasBikePower: false,
       currentMetrics: {
         speed: 0,
         cadence: 0,
@@ -91,6 +92,28 @@ describe('trainingSessionStore', () => {
     expect(recentTrends.heartRate).toEqual([140, 141, null]);
     expect(recentTrends.cadence).toEqual([90, 0, null]);
     expect(recentTrends.speed).toEqual([30.5, 0, null]);
+  });
+
+  it('carries whether the last tick had a power reading, so a 0 W coast is not a dropout', () => {
+    const store = useTrainingSessionStore.getState();
+    store.start();
+
+    store.tick(makeTickInput({ power: 0 }, { hasBikePower: true }));
+    expect(useTrainingSessionStore.getState().hasBikePower).toBe(true);
+
+    store.tick(makeTickInput({ power: 0 }));
+    expect(useTrainingSessionStore.getState().hasBikePower).toBe(false);
+
+    store.tick(makeTickInput({ power: 180 }, { hasBikePower: true }));
+    store.pause();
+    store.restore({
+      elapsedSeconds: 3,
+      totalDistance: 0,
+      totalCalories: 0,
+      currentMetrics: makeSample({ power: 180 }),
+    });
+    // A restored ride has had no tick yet, so nothing says the snapshot's power is live.
+    expect(useTrainingSessionStore.getState().hasBikePower).toBe(false);
   });
 
   it('starts every trend empty again after a restore', () => {
@@ -284,6 +307,7 @@ describe('trainingSessionStore', () => {
       expect(state.watchCaloriesOffset).toBeNull();
       expect(state.lastWatchActiveKcal).toBeNull();
       expect(state.lastCalorieSourceMode).toBe('none');
+      expect(state.hasBikePower).toBe(false);
       expect(state.currentMetrics).toEqual({
         speed: 0,
         cadence: 0,
