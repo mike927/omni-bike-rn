@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, writeFileSync, realpathSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync, realpathSync } from 'node:fs';
 import { execFileSync, spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { readDeviceInfo, runDeviceCommand } from './apple-device.mjs';
@@ -121,6 +121,7 @@ function inspectDevice(target, device) {
 function captureHealthLog(device) {
   const logPath = path.join(outputDirectory, 'phone-health.log');
   process.stderr.write(`Capturing ${device}: Documents/health.log\n`);
+  rmSync(logPath, { force: true });
   try {
     runDeviceCommand([
       'device',
@@ -137,15 +138,15 @@ function captureHealthLog(device) {
       '--destination',
       logPath,
     ]);
+    return {
+      captured: true,
+      path: path.relative(projectRoot, logPath),
+      ...parseHealthLog(readFileSync(logPath, 'utf8')),
+    };
   } catch (error) {
     const reason = (error.stderr?.toString() || error.message).trim().split('\n')[0];
     return { captured: false, reason };
   }
-  return {
-    captured: true,
-    path: path.relative(projectRoot, logPath),
-    ...parseHealthLog(readFileSync(logPath, 'utf8')),
-  };
 }
 
 function inspectBuiltPair() {
@@ -225,7 +226,9 @@ process.stdout.write(
       ? `reason=${healthAccess.reason} request=${healthAccess.request}`
       : health?.captured
         ? 'no snapshot in health.log'
-        : 'no health.log (the installed build may predate it)'
+        : health
+          ? `not captured: ${health.reason} (a build without the log has no health.log)`
+          : 'not captured: the iPhone was not reachable'
   }\n`,
 );
 process.stdout.write(`Report: ${path.join(outputDirectory, 'summary.json')}\n`);

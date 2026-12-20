@@ -3,9 +3,12 @@ import HealthKit
 
 // Documents/health.log keeps HealthKit access snapshots across launches (unlike wc.log, which
 // restarts every launch), so a grant that changes between two launches stays visible.
-// `npm run watch:diagnose` copies it from the iPhone.
+// `npm run watch:diagnose` copies it from the iPhone. It is a deliberate exception to the
+// dev-only rule in src/services/diagnostics/appleHealthDiagnostics.ts: the grant reset only shows
+// on Release installs. It holds permission states only, never health values, and is excluded
+// from device backups.
 fileprivate enum HealthFileLog {
-  private static let maxBytes: UInt64 = 256 * 1024
+  private static let maxBytes = 256 * 1024
   private static let queue = DispatchQueue(label: "app.omnibike.healthlog")
   private static let url = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
     .appendingPathComponent("health.log")
@@ -15,22 +18,42 @@ fileprivate enum HealthFileLog {
     return f
   }()
 
-  static func write(_ line: String) {
-    let now = Date()
+  // `at` is when the state was observed, which can precede the write by a HealthKit callback.
+  static func write(_ line: String, at observed: Date = Date()) {
     queue.async {
-      guard let data = "[\(formatter.string(from: now))] \(line)\n".data(using: .utf8) else { return }
-      let size = (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? UInt64) ?? 0
-      if size > maxBytes {
-        try? FileManager.default.removeItem(at: url)
-      }
-      if let handle = try? FileHandle(forWritingTo: url) {
-        handle.seekToEndOfFile()
-        handle.write(data)
-        try? handle.close()
-      } else {
-        try? data.write(to: url)
+      guard let data = "[\(formatter.string(from: observed))] \(line)\n".data(using: .utf8) else { return }
+      trimIfNeeded()
+      do {
+        if FileManager.default.fileExists(atPath: url.path) {
+          let handle = try FileHandle(forWritingTo: url)
+          defer { try? handle.close() }
+          try handle.seekToEnd()
+          try handle.write(contentsOf: data)
+        } else {
+          try data.write(to: url)
+        }
+        excludeFromBackup()
+      } catch {
+        NSLog("[HK-iPhone] health.log write failed: %@", error.localizedDescription)
       }
     }
+  }
+
+  // Keeps the newest half at a line boundary, so the previous launch survives a rollover.
+  private static func trimIfNeeded() {
+    let size = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+    guard size > maxBytes, let contents = try? Data(contentsOf: url) else { return }
+    let tail = contents.suffix(maxBytes / 2)
+    guard let newline = tail.firstIndex(of: UInt8(ascii: "\n")) else { return }
+    try? tail[tail.index(after: newline)...].write(to: url, options: .atomic)
+    excludeFromBackup()
+  }
+
+  private static func excludeFromBackup() {
+    var values = URLResourceValues()
+    values.isExcludedFromBackup = true
+    var target = url
+    try? target.setResourceValues(values)
   }
 }
 
@@ -71,8 +94,9 @@ public class AppleHealthWorkoutModule: Module {
   // One line per snapshot: why it was taken, whether iOS would show the permission sheet
   // (shouldRequest) or considers every type answered (unnecessary), and each write status.
   private func logAccess(_ reason: String) {
+    let observed = Date()
     guard HKHealthStore.isHealthDataAvailable() else {
-      HealthFileLog.write("[HK-iPhone] access reason=\(reason) unavailable")
+      HealthFileLog.write("[HK-iPhone] access reason=\(reason) request=unavailable", at: observed)
       return
     }
     let statuses = writeTypes
@@ -81,7 +105,7 @@ public class AppleHealthWorkoutModule: Module {
       .joined(separator: " ")
     healthStore.getRequestStatusForAuthorization(toShare: writeTypes, read: readTypes) { status, error in
       let request = error == nil ? Self.requestName(status) : "error"
-      HealthFileLog.write("[HK-iPhone] access reason=\(reason) request=\(request) \(statuses)")
+      HealthFileLog.write("[HK-iPhone] access reason=\(reason) request=\(request) \(statuses)", at: observed)
     }
   }
 
