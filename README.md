@@ -73,5 +73,4 @@ Expo SDK 57 makes prebuild clean by default, so even a bare `expo prebuild` is u
 
 ## Development Standards
 
-- Branches: `feature/*`, `bugfix/*`, `hotfix/*`
-- Commits: Conventional Commits, for example `feat: add BLE metronome engine`
+Branches, commits, reviews and shipping follow [the workflow](docs/agents/workflow.md).
