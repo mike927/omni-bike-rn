@@ -25,6 +25,9 @@ SDK 58 security migration is under review; see [dependency review](audits/2026-1
 - TypeScript 7 is outside the installed `@typescript-eslint/typescript-estree` peer range (`<6.1`). TypeScript 6 is the latest compatible major.
 - ESLint 10 is outside the peer ranges of `eslint-plugin-react` 7.37.5 and `eslint-plugin-import` 2.32.0, both pulled in by `eslint-config-expo` 58 and both their latest releases (checked 2026-12-20). ESLint 9.39.5 and Unicorn 65.0.1 are the latest compatible versions (Unicorn 66+ requires ESLint 10).
 - Babel 8 is outside Expo's Babel 7 toolchain requirements.
+- Two npm `overrides` remain, both for dev and build tooling advisories; remove each once its trigger lands (checked 2026-12-20, removing both adds 13 moderate findings):
+  - `@esbuild-kit/core-utils` → `esbuild ^0.25`: `drizzle-kit` 0.31.11 (latest) still depends on the deprecated `@esbuild-kit/esm-loader`.
+  - `minimatch@>=9 <11` → `^11`: `@expo/fingerprint` (Expo SDK matrix) and Jest's `test-exclude` still require `minimatch` 10.
 - Drizzle, BLE PLX and react-native-health were already on their latest stable releases. No database schema or migration changed.
 - RNTL 14 replaces the legacy React test renderer and makes rendering/events async. Tests await those operations. ESLint now enforces async `fireEvent`/`userEvent`, replacing the DOM preset's incorrect synchronous-event rule. Existing assertions remain in place.
 - Expo's new React Compiler diagnostics (`refs`, `immutability`, `purity`, `set-state-in-effect`) are not enabled as part of this dependency upgrade; adopting the compiler and redesigning the affected native ref patterns is separate work. Existing Hooks checks remain enabled. The new stylistic SonarJS parameterized-test rule is also disabled.
