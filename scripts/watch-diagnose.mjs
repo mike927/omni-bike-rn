@@ -40,7 +40,6 @@ if (relativeOutput !== '..' && !relativeOutput.startsWith(`..${path.sep}`) && !p
   const generatedPaths = ['phone.log', 'watch.log', 'summary.json'].map((name) => path.join(outputDirectory, name));
   const unignoredPath = generatedPaths.find(
     (filename) =>
-      // eslint-disable-next-line sonarjs/no-os-command-from-path -- Git resolves this repository's output ignore rules.
       spawnSync('git', ['check-ignore', '--quiet', '--', filename], {
         cwd: projectRoot,
         stdio: 'ignore',

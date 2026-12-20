@@ -201,6 +201,14 @@ export default [
     },
   },
 
+  // ── Layer 4c: Developer tooling runs the active toolchain on PATH ──
+  {
+    files: ['scripts/**/*.mjs'],
+    rules: {
+      'sonarjs/no-os-command-from-path': 'off',
+    },
+  },
+
   // ── Layer 4: General best practices ──
   {
     rules: {

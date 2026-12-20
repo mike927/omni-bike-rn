@@ -1,4 +1,3 @@
-/* eslint sonarjs/no-os-command-from-path: off -- The fixture supplies a controlled npm executable. */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, existsSync } from 'node:fs';
