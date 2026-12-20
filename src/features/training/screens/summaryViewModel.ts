@@ -53,6 +53,7 @@ function maxOf(values: readonly number[]): number | null {
 }
 
 export interface PowerReading {
+  /** Zero-based start of the second the reading covers: 0 is the ride's first second. */
   readonly elapsedSeconds: number;
   readonly power: number;
 }
@@ -65,12 +66,15 @@ export interface PowerReading {
  * number, which falls back to 0 without a reading, so such rows count only when one of
  * them had power above 0; otherwise the bike never measured them and they are left out
  * too. The rule is per row, so a ride recorded across the upgrade reads each part right.
+ *
+ * A sample is stored once its second has ended, so its `elapsedSeconds` counts from 1; the
+ * reading covers the second that started one earlier.
  */
 function measuredPowerReadings(samples: readonly PersistedTrainingSample[]): PowerReading[] {
   const legacyMeasured = samples.some((sample) => sample.hasPower === undefined && sample.metrics.power > 0);
   return samples
     .filter((sample) => sample.hasPower ?? legacyMeasured)
-    .map((sample) => ({ elapsedSeconds: sample.elapsedSeconds, power: sample.metrics.power }));
+    .map((sample) => ({ elapsedSeconds: Math.max(0, sample.elapsedSeconds - 1), power: sample.metrics.power }));
 }
 
 /**

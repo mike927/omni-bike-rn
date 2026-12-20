@@ -30,7 +30,8 @@ function sample(
     sessionId: 's1',
     sequence: seq,
     recordedAtMs: seq * 1000,
-    elapsedSeconds: seq,
+    // The recorder stores a second once it has ended, so the first sample reads 1.
+    elapsedSeconds: seq + 1,
     metrics: { speed, cadence, power, heartRate, resistance: null, distance: null },
     ...(hasPower === undefined ? {} : { hasPower }),
   };
@@ -121,6 +122,15 @@ describe('deriveSummaryView', () => {
     expect(powerStat(vm)?.peakLabel).toBe('200 W');
     expect(vm.powerAverage).toBe(100);
     expect(vm.powerTrend).toEqual([200, null, null, 0]);
+  });
+
+  it('keeps a dropout at the very end of the ride as a gap in the last slice', () => {
+    // 120 s ride, power through the 118th second, none in the last two.
+    const samples = Array.from({ length: 120 }, (_, i) => powerSecond(i, 200, i < 118));
+    const vm = deriveSummaryView({ session: { ...baseSession, elapsedSeconds: 120 }, samples });
+    expect(vm.powerTrend).toHaveLength(60);
+    expect(vm.powerTrend.at(-2)).toBe(200);
+    expect(vm.powerTrend.at(-1)).toBeNull();
   });
 
   it('reads a ride the bike never sent power for as unmeasured, even with seconds stored', () => {
