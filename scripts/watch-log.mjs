@@ -46,3 +46,25 @@ export function parseWatchLog(contents, target) {
     reachable: reachability ? reachability[1] === 'true' : companionMatch ? companionMatch[5] === 'true' : null,
   };
 }
+
+// Documents/health.log on the iPhone (AppleHealthWorkoutModule): appended across launches, so
+// earlier launches stay in the file; the summary keeps only the latest access snapshot.
+export function parseHealthLog(contents) {
+  const lines = contents.split('\n');
+  const accessLine = lines.findLast((line) => line.includes('[HK-iPhone] access '));
+  const fields = accessLine
+    ? Object.fromEntries(
+        accessLine
+          .split(' ')
+          .filter((token) => token.includes('='))
+          .map((token) => token.split('=', 2)),
+      )
+    : null;
+  const lastAccess = fields
+    ? (({ reason, request, ...statuses }) => ({ reason, request, statuses, line: accessLine }))(fields)
+    : null;
+  return {
+    launches: lines.filter((line) => line.includes('[HK-iPhone] launch')).length,
+    lastAccess,
+  };
+}

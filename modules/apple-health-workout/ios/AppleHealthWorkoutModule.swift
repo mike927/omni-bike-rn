@@ -1,6 +1,39 @@
 import ExpoModulesCore
 import HealthKit
 
+// Documents/health.log keeps HealthKit access snapshots across launches (unlike wc.log, which
+// restarts every launch), so a grant that changes between two launches stays visible.
+// `npm run watch:diagnose` copies it from the iPhone.
+fileprivate enum HealthFileLog {
+  private static let maxBytes: UInt64 = 256 * 1024
+  private static let queue = DispatchQueue(label: "app.omnibike.healthlog")
+  private static let url = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+    .appendingPathComponent("health.log")
+  private static let formatter: ISO8601DateFormatter = {
+    let f = ISO8601DateFormatter()
+    f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+    return f
+  }()
+
+  static func write(_ line: String) {
+    let now = Date()
+    queue.async {
+      guard let data = "[\(formatter.string(from: now))] \(line)\n".data(using: .utf8) else { return }
+      let size = (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? UInt64) ?? 0
+      if size > maxBytes {
+        try? FileManager.default.removeItem(at: url)
+      }
+      if let handle = try? FileHandle(forWritingTo: url) {
+        handle.seekToEndOfFile()
+        handle.write(data)
+        try? handle.close()
+      } else {
+        try? data.write(to: url)
+      }
+    }
+  }
+}
+
 public class AppleHealthWorkoutModule: Module {
   private let healthStore = HKHealthStore()
   private var writeTypes: Set<HKSampleType> {
@@ -35,8 +68,56 @@ public class AppleHealthWorkoutModule: Module {
     return f
   }()
 
+  // One line per snapshot: why it was taken, whether iOS would show the permission sheet
+  // (shouldRequest) or considers every type answered (unnecessary), and each write status.
+  private func logAccess(_ reason: String) {
+    guard HKHealthStore.isHealthDataAvailable() else {
+      HealthFileLog.write("[HK-iPhone] access reason=\(reason) unavailable")
+      return
+    }
+    let statuses = writeTypes
+      .map { "\(Self.shortName($0))=\(Self.statusName(self.healthStore.authorizationStatus(for: $0)))" }
+      .sorted()
+      .joined(separator: " ")
+    healthStore.getRequestStatusForAuthorization(toShare: writeTypes, read: readTypes) { status, error in
+      let request = error == nil ? Self.requestName(status) : "error"
+      HealthFileLog.write("[HK-iPhone] access reason=\(reason) request=\(request) \(statuses)")
+    }
+  }
+
+  private static func shortName(_ type: HKSampleType) -> String {
+    type is HKWorkoutType ? "Workout" : type.identifier.replacingOccurrences(of: "HKQuantityTypeIdentifier", with: "")
+  }
+
+  private static func statusName(_ status: HKAuthorizationStatus) -> String {
+    switch status {
+    case .sharingAuthorized: return "authorized"
+    case .sharingDenied: return "denied"
+    case .notDetermined: return "notDetermined"
+    @unknown default: return "unknown"
+    }
+  }
+
+  private static func requestName(_ status: HKAuthorizationRequestStatus) -> String {
+    switch status {
+    case .shouldRequest: return "shouldRequest"
+    case .unnecessary: return "unnecessary"
+    case .unknown: return "unknown"
+    @unknown default: return "unknown"
+    }
+  }
+
   public func definition() -> ModuleDefinition {
     Name("AppleHealthWorkout")
+
+    OnCreate {
+      HealthFileLog.write("[HK-iPhone] launch")
+      self.logAccess("launch")
+    }
+
+    OnAppBecomesActive {
+      self.logAccess("active")
+    }
 
     AsyncFunction("getBiologicalSex") { () throws -> String? in
       switch try self.healthStore.biologicalSex().biologicalSex {
@@ -74,7 +155,10 @@ public class AppleHealthWorkoutModule: Module {
         return
       }
 
+      self.logAccess("before-request")
       self.healthStore.requestAuthorization(toShare: self.writeTypes, read: self.readTypes) { success, error in
+        HealthFileLog.write("[HK-iPhone] request completed success=\(success) error=\(error?.localizedDescription ?? "nil")")
+        self.logAccess("after-request")
         if let error {
           promise.reject("ERR_AUTH_FAILED", error.localizedDescription)
           return

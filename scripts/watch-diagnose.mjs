@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync, realpathSync } from
 import { execFileSync, spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { readDeviceInfo, runDeviceCommand } from './apple-device.mjs';
-import { parseWatchLog, WATCH_BUNDLE_IDS } from './watch-log.mjs';
+import { parseHealthLog, parseWatchLog, WATCH_BUNDLE_IDS } from './watch-log.mjs';
 import { validateEvidence } from './verification.mjs';
 import { compareCompanionBundles, embeddedWatchPath } from './watch-build.mjs';
 
@@ -37,7 +37,9 @@ while (!existsSync(existingAncestor)) {
 const outputDirectory = path.join(realpathSync(existingAncestor), ...missingSegments);
 const relativeOutput = path.relative(projectRoot, outputDirectory);
 if (relativeOutput !== '..' && !relativeOutput.startsWith(`..${path.sep}`) && !path.isAbsolute(relativeOutput)) {
-  const generatedPaths = ['phone.log', 'watch.log', 'summary.json'].map((name) => path.join(outputDirectory, name));
+  const generatedPaths = ['phone.log', 'phone-health.log', 'watch.log', 'summary.json'].map((name) =>
+    path.join(outputDirectory, name),
+  );
   const unignoredPath = generatedPaths.find(
     (filename) =>
       // eslint-disable-next-line sonarjs/no-os-command-from-path -- Git resolves this repository's output ignore rules.
@@ -109,8 +111,41 @@ function inspectDevice(target, device) {
       capturedAt: new Date().toISOString(),
     };
   });
+  if (target === 'phone' && inspection.transport === 'reachable') inspection.health = captureHealthLog(device);
   if (inspection.errors.length) inspection.transport = 'partial';
   return inspection;
+}
+
+// Builds from before the HealthKit access log have no health.log; a failed copy is recorded
+// here only, so it never changes transport or the release verdicts.
+function captureHealthLog(device) {
+  const logPath = path.join(outputDirectory, 'phone-health.log');
+  process.stderr.write(`Capturing ${device}: Documents/health.log\n`);
+  try {
+    runDeviceCommand([
+      'device',
+      'copy',
+      'from',
+      '--device',
+      device,
+      '--domain-type',
+      'appDataContainer',
+      '--domain-identifier',
+      WATCH_BUNDLE_IDS.phone,
+      '--source',
+      'Documents/health.log',
+      '--destination',
+      logPath,
+    ]);
+  } catch (error) {
+    const reason = (error.stderr?.toString() || error.message).trim().split('\n')[0];
+    return { captured: false, reason };
+  }
+  return {
+    captured: true,
+    path: path.relative(projectRoot, logPath),
+    ...parseHealthLog(readFileSync(logPath, 'utf8')),
+  };
 }
 
 function inspectBuiltPair() {
@@ -181,6 +216,17 @@ for (const [target, inspection] of Object.entries(inspections)) {
 }
 process.stdout.write(
   `Companion (last native log): ${verdict}; live reachability (last native log): ${summary.reachable ?? 'unknown'}\n`,
+);
+const health = inspections.phone.health;
+const healthAccess = health?.lastAccess;
+process.stdout.write(
+  `Health access (iPhone, last snapshot): ${
+    healthAccess
+      ? `reason=${healthAccess.reason} request=${healthAccess.request}`
+      : health?.captured
+        ? 'no snapshot in health.log'
+        : 'no health.log (the installed build may predate it)'
+  }\n`,
 );
 process.stdout.write(`Report: ${path.join(outputDirectory, 'summary.json')}\n`);
 process.exitCode = verdict === 'inconclusive' ? 2 : verdict === 'companion-unavailable' ? 1 : 0;
