@@ -10,6 +10,7 @@ import {
   loadProfileFromAppleHealth,
   readWriteAuthorizationStatuses,
   saveWorkout,
+  subscribeToAuthorizationRequests,
 } from '../appleHealthAdapter';
 import { AppleHealthWorkout } from 'apple-health-workout';
 import type { PersistedTrainingSample, PersistedTrainingSession } from '../../../types/sessionPersistence';
@@ -165,6 +166,24 @@ describe('initWithWritePermissions', () => {
     mockAppleHealthAvailable = false;
     await expect(initWithWritePermissions()).rejects.toThrow('Apple Health is only available on iOS.');
     expect(mockRequestAuth).not.toHaveBeenCalled();
+  });
+});
+
+describe('subscribeToAuthorizationRequests', () => {
+  it('tells listeners when a request settles, whether it succeeds or fails', async () => {
+    const listener = jest.fn();
+    const unsubscribe = subscribeToAuthorizationRequests(listener);
+
+    await initWithWritePermissions();
+    expect(listener).toHaveBeenCalledTimes(1);
+
+    mockRequestAuth.mockRejectedValueOnce(new Error('auth denied'));
+    await expect(initWithWritePermissions({ refresh: true })).rejects.toThrow('auth denied');
+    expect(listener).toHaveBeenCalledTimes(2);
+
+    unsubscribe();
+    await initWithWritePermissions({ refresh: true });
+    expect(listener).toHaveBeenCalledTimes(2);
   });
 });
 

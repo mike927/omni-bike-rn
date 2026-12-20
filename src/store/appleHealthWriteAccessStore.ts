@@ -1,6 +1,9 @@
 import { create } from 'zustand';
 
-import { readWriteAuthorizationStatuses } from '../services/health/appleHealthAdapter';
+import {
+  readWriteAuthorizationStatuses,
+  subscribeToAuthorizationRequests,
+} from '../services/health/appleHealthAdapter';
 import type { WriteStatuses } from '../services/health/appleHealthWriteAccess';
 
 /**
@@ -17,3 +20,6 @@ export const useAppleHealthWriteAccessStore = create<AppleHealthWriteAccessStore
   statuses: null,
   refresh: () => set({ statuses: readWriteAuthorizationStatuses() }),
 }));
+
+// Every settled HealthKit request, whoever made it, re-reads the grants.
+subscribeToAuthorizationRequests(() => useAppleHealthWriteAccessStore.getState().refresh());

@@ -4,17 +4,16 @@ import {
   initWithWritePermissions,
   readWriteAuthorizationStatuses,
 } from '../../../../services/health/appleHealthAdapter';
-import { useEffectivePrimary } from '../../../../services/hr/useEffectiveHrSource';
 import { useAppleHealthConnectionStore } from '../../../../store/appleHealthConnectionStore';
 import { useAppleHealthWriteAccessStore } from '../../../../store/appleHealthWriteAccessStore';
+import { useDeviceConnectionStore } from '../../../../store/deviceConnectionStore';
 import { useAppleHealthConnection } from '../useAppleHealthConnection';
 
 jest.mock('../../../../services/health/appleHealthAdapter', () => ({
   initWithWritePermissions: jest.fn(),
   readWriteAuthorizationStatuses: jest.fn(),
+  subscribeToAuthorizationRequests: jest.fn(),
 }));
-
-jest.mock('../../../../services/hr/useEffectiveHrSource', () => ({ useEffectivePrimary: jest.fn() }));
 
 const mockSetConnected = jest.fn();
 const mockSetDisconnected = jest.fn();
@@ -49,7 +48,7 @@ function mockConnected(connected: boolean) {
 beforeEach(() => {
   jest.clearAllMocks();
   mockConnected(false);
-  (useEffectivePrimary as jest.Mock).mockReturnValue('watch');
+  useDeviceConnectionStore.setState({ watchAvailability: 'connected' });
   mockReadStatuses.mockReturnValue(GRANTED);
   useAppleHealthWriteAccessStore.setState({ statuses: null });
 });
@@ -84,8 +83,8 @@ describe('useAppleHealthConnection', () => {
       });
     });
 
-    it('does not count Heart Rate without a heart-rate source', async () => {
-      (useEffectivePrimary as jest.Mock).mockReturnValue(null);
+    it('does not count Heart Rate without a paired Watch or a saved strap', async () => {
+      useDeviceConnectionStore.setState({ watchAvailability: 'unavailable' });
       mockConnected(true);
       useAppleHealthWriteAccessStore.setState({ statuses: HR_DENIED });
       const { result } = await renderHook(() => useAppleHealthConnection());

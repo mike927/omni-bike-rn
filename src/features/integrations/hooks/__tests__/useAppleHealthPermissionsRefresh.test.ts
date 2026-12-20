@@ -12,6 +12,7 @@ import { useAppleHealthPermissionsRefresh } from '../useAppleHealthPermissionsRe
 jest.mock('../../../../services/health/appleHealthAdapter', () => ({
   initWithWritePermissions: jest.fn(),
   readWriteAuthorizationStatuses: jest.fn(),
+  subscribeToAuthorizationRequests: jest.fn(),
 }));
 
 jest.mock('../../../../store/appleHealthConnectionStore', () => ({

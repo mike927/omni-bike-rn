@@ -7,9 +7,10 @@ import {
   deriveWriteAccess,
   writeAccessRecoveryMessage,
 } from '../../../services/health/appleHealthWriteAccess';
-import { useEffectivePrimary } from '../../../services/hr/useEffectiveHrSource';
 import { useAppleHealthConnectionStore } from '../../../store/appleHealthConnectionStore';
 import { useAppleHealthWriteAccessStore } from '../../../store/appleHealthWriteAccessStore';
+import { useDeviceConnectionStore } from '../../../store/deviceConnectionStore';
+import { useSavedGearStore } from '../../../store/savedGearStore';
 import type { UseAppleHealthConnectionResult } from './useAppleHealthConnectionTypes';
 
 export type { AppleHealthConnectResult, UseAppleHealthConnectionResult } from './useAppleHealthConnectionTypes';
@@ -20,7 +21,11 @@ export function useAppleHealthConnection(): UseAppleHealthConnectionResult {
   const setDisconnected = useAppleHealthConnectionStore((s) => s.setDisconnected);
   const statuses = useAppleHealthWriteAccessStore((s) => s.statuses);
   const refreshStatuses = useAppleHealthWriteAccessStore((s) => s.refresh);
-  const required = coreWriteTypes({ heartRate: useEffectivePrimary() !== null });
+  // Heart Rate counts only with a real source: a saved strap, or a paired Watch with the
+  // companion installed. Watch candidacy alone is true on every iPhone.
+  const savedHrSource = useSavedGearStore((s) => s.savedHrSource);
+  const watchAvailability = useDeviceConnectionStore((s) => s.watchAvailability);
+  const required = coreWriteTypes({ heartRate: savedHrSource !== null || watchAvailability === 'connected' });
 
   const [isLoading, setIsLoading] = useState(false);
 

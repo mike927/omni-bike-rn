@@ -123,6 +123,19 @@ async function requestHealthKitAuthorization(): Promise<void> {
   }
 }
 
+// Whoever shows the current write grants listens here, so a request from any caller
+// (launch, a tap, an export) updates them as soon as the sheet closes.
+const authorizationRequestListeners = new Set<() => void>();
+
+export function subscribeToAuthorizationRequests(listener: () => void): () => void {
+  authorizationRequestListeners.add(listener);
+  return () => authorizationRequestListeners.delete(listener);
+}
+
+function notifyAuthorizationRequestSettled(): void {
+  for (const listener of authorizationRequestListeners) listener();
+}
+
 // Startup and profile sync share a request, even after the sheet closes.
 // Export can request again if a write permission is still undetermined.
 let authorizationRequest: Promise<void> | 'requested' | null = null;
@@ -138,7 +151,8 @@ export async function initWithWritePermissions({ refresh = false } = {}): Promis
     .catch((error: unknown) => {
       authorizationRequest = null;
       throw error;
-    });
+    })
+    .finally(notifyAuthorizationRequestSettled);
   return authorizationRequest;
 }
 
