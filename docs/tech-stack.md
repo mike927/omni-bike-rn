@@ -23,7 +23,7 @@ SDK 58 security migration is under review; see [dependency review](audits/2026-1
 - The Expo 58.0.23 update includes the companion-package patch versions recommended by its bundled matrix. `EXPO_OFFLINE=1 npm exec -- expo install --check` reports that dependencies are up to date; the configured Jest exclusions remain intentional.
 - React DOM 19.2.3 and Gesture Handler 2.32 satisfy Expo Router's transitive peer dependencies; `@react-native/metro-config` 0.86.3 satisfies Worklets. The old `legacy-peer-deps` setting is removed. Both clean `npm ci` and `npm ls --all` succeed without bypasses.
 - TypeScript 7 is outside the installed `@typescript-eslint/typescript-estree` peer range (`<6.1`). TypeScript 6 is the latest compatible major.
-- ESLint 10 is outside `eslint-plugin-react`'s supported peer range. ESLint 9 and Unicorn 65 are the latest compatible majors (Unicorn 66+ requires ESLint 10).
+- ESLint 10 is outside the peer ranges of `eslint-plugin-react` 7.37.5 and `eslint-plugin-import` 2.32.0, both pulled in by `eslint-config-expo` 58 and both their latest releases (checked 2026-12-20). ESLint 9.39.5 and Unicorn 65.0.1 are the latest compatible versions (Unicorn 66+ requires ESLint 10).
 - Babel 8 is outside Expo's Babel 7 toolchain requirements.
 - Drizzle, BLE PLX and react-native-health were already on their latest stable releases. No database schema or migration changed.
 - RNTL 14 replaces the legacy React test renderer and makes rendering/events async. Tests await those operations. ESLint now enforces async `fireEvent`/`userEvent`, replacing the DOM preset's incorrect synchronous-event rule. Existing assertions remain in place.
