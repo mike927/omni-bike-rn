@@ -10,21 +10,11 @@
     "PreToolUse": [
       {
         "matcher": "Write|Edit",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "f=$(jq -r '.tool_input.file_path // empty' 2>/dev/null); case \"$(basename \"$f\")\" in AGENTS.md|CLAUDE.md|GEMINI.md|CODEX.md) jq -n '{hookSpecificOutput:{hookEventName:\"PreToolUse\",additionalContext:\"You are editing a harness instruction file. REQUIRED: follow the writing-agent-instructions skill — terse imperative directives, one rule per line, no inline rationale (route the why to a commit or ADR), match the existing voice, cut any line that does not change agent behavior.\"}}' ;; esac"
-          }
-        ]
+        "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/scripts/agent-guards/instruction-file-edit.mjs\"" }]
       },
       {
         "matcher": "Bash",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "c=$(jq -r '.tool_input.command // empty' 2>/dev/null); if printf '%s' \"$c\" | grep -Eq '(^|[;&|(])[[:space:]]*((npx|bunx|yarn|pnpm)[[:space:]]+)?expo[[:space:]]+prebuild' && ! printf '%s' \"$c\" | grep -Eq '(--platform|-p)[[:space:]]+android'; then jq -n --arg r \"expo prebuild replaces ios/, Watch target included. Copy the config plugin's iOS output into the tracked project by hand; npm run check:native-config lists what is missing.\" '{hookSpecificOutput:{hookEventName:\"PreToolUse\",permissionDecision:\"deny\",permissionDecisionReason:$r}}'; fi"
-          }
-        ]
+        "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/scripts/agent-guards/expo-prebuild.mjs\"" }]
       }
     ]
   },

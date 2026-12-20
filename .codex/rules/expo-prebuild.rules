@@ -1,0 +1,16 @@
+# expo prebuild replaces ios/, Watch target included.
+prefix_rule(
+    pattern = [["npx", "bunx"], "expo", "prebuild"],
+    decision = "forbidden",
+    justification = "expo prebuild replaces ios/, Watch target included. Copy the config plugin's iOS output into the tracked project by hand; npm run check:native-config lists what is missing. Android builds run on EAS.",
+    match = ["npx expo prebuild", "npx expo prebuild --clean"],
+    not_match = ["npx expo start"],
+)
+
+prefix_rule(
+    pattern = ["expo", "prebuild"],
+    decision = "forbidden",
+    justification = "expo prebuild replaces ios/, Watch target included. Copy the config plugin's iOS output into the tracked project by hand; npm run check:native-config lists what is missing. Android builds run on EAS.",
+    match = ["expo prebuild"],
+    not_match = ["expo start"],
+)
