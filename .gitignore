@@ -39,10 +39,9 @@ yarn-error.*
 CODEX.local.md
 .claude/worktrees/
 .antigravitycli/
-.geminiignore
 ai/local/
 docs/superpowers/
-.scratch/
+.scratch
 
 # Managed agent skills
 /.agents/skills/*
