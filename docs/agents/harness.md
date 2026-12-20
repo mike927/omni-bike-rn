@@ -34,14 +34,14 @@ A tool's own memory never holds a project rule: another tool would not see it.
 
 ## Guards
 
-| Rule                                                       | All tools              | Claude Code                                                      | Codex                                                                                        |
-| ---------------------------------------------------------- | ---------------------- | ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| No commit on `main`                                        | `.githooks/pre-commit` |                                                                  |                                                                                              |
-| Only the user merges                                       |                        | `permissions.ask` on `gh pr merge`                               | `forbidden` in `.codex/rules/pr-merge.rules`                                                 |
-| No `expo prebuild` for iOS                                 |                        | hook `scripts/agent-guards/expo-prebuild.mjs` (Android allowed)  | `forbidden` in `.codex/rules/expo-prebuild.rules` (all platforms; Android builds run on EAS) |
-| Instruction-file edits follow `writing-agent-instructions` |                        | hook `scripts/agent-guards/instruction-file-edit.mjs` (reminder) |                                                                                              |
+| Rule                                                       | All tools              | Claude Code                                                      | Codex                                                                                                                                          |
+| ---------------------------------------------------------- | ---------------------- | ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| No commit on `main`                                        | `.githooks/pre-commit` |                                                                  |                                                                                                                                                |
+| Only the user merges                                       |                        | `permissions.ask` on `gh pr merge`                               | `forbidden` in `.codex/rules/pr-merge.rules`                                                                                                   |
+| No `expo prebuild` for iOS                                 |                        | hook `scripts/agent-guards/expo-prebuild.mjs` (Android allowed)  | `forbidden` in `.codex/rules/expo-prebuild.rules` (all platforms; Android builds run on EAS; misses a versioned `expo@<x>` or an `env` prefix) |
+| Instruction-file edits follow `writing-agent-instructions` |                        | hook `scripts/agent-guards/instruction-file-edit.mjs` (reminder) |                                                                                                                                                |
 
-A new guard is a new row, filled for every tool in the same change, with a test in `scripts/__tests__/`. Check a Codex rule with `npx @openai/codex execpolicy check --rules <file> -- <command>`.
+A new guard is a new row, filled for every tool in the same change, with a test in `scripts/__tests__/`. Check a Codex rule with `npx codex execpolicy check --rules <file> -- <command>`.
 
 ## Skills
 

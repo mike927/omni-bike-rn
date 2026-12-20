@@ -4,26 +4,29 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 
-import { describeOwner, parseCwd } from '../metro.mjs';
+import { describeMetros } from '../metro.mjs';
 
-test('the cwd is read from lsof field output', () => {
-  assert.equal(parseCwd('p4242\nfcwd\nn/Users/dev/omni-bike-rn'), '/Users/dev/omni-bike-rn');
-  assert.equal(parseCwd(''), null);
+const checkout = mkdtempSync(join(tmpdir(), 'this-'));
+const otherCheckout = mkdtempSync(join(tmpdir(), 'other-'));
+
+test('the Metro serving this checkout is found on any port', () => {
+  const metros = describeMetros({ 8081: otherCheckout, 8082: checkout }, checkout);
+
+  assert.equal(metros.ownPort, '8082');
+  assert.match(metros.summary, /RCT_METRO_PORT=8082/);
 });
 
-test('a Metro started in this checkout serves it', () => {
-  const checkout = mkdtempSync(join(tmpdir(), 'metro-'));
+test('Metros of other checkouts are listed and left running', () => {
+  const metros = describeMetros({ 8081: otherCheckout }, checkout);
 
-  assert.equal(describeOwner(checkout, checkout).servesThisCheckout, true);
+  assert.equal(metros.ownPort, null);
+  assert.match(metros.summary, new RegExp(`:8081 serves ${otherCheckout}; leave them running`));
 });
 
-test('a Metro from another checkout is reported with the way to start an own one', () => {
-  const owner = describeOwner(mkdtempSync(join(tmpdir(), 'other-')), mkdtempSync(join(tmpdir(), 'this-')));
-
-  assert.equal(owner.servesThisCheckout, false);
-  assert.match(owner.summary, /Leave it running/);
+test('a Metro whose project folder was deleted is another checkout, not a crash', () => {
+  assert.equal(describeMetros({ 8081: '/gone/worktree' }, checkout).ownPort, null);
 });
 
-test('no Metro is not this checkout', () => {
-  assert.equal(describeOwner(null, '/repo').servesThisCheckout, false);
+test('no Metro at all asks to start one', () => {
+  assert.match(describeMetros({}, checkout).summary, /^No Metro serves this checkout\. Start one/);
 });

@@ -47,7 +47,7 @@ Codex: read [CODEX.md](CODEX.md) before the first step.
 
 - Run scripts through `npm run <name>`; `package.json` lists them. `ci:gate` is the full gate; `db:generate` / `db:check` handle Drizzle migrations.
 - **Tests:** `npm run test:changed` runs the tests affected since `origin/main`. Green means "changed tests pass", not "all"; the full suite is `ci:gate`'s job.
-- **Metro:** run `npm run metro:status` first and reuse a Metro only when it serves this checkout. Never stop a Metro another checkout started: start this checkout's own with `npm start -- --port <free port>` and pass the same port to `metro:reload` / `metro:menu` as `RCT_METRO_PORT`.
+- **Metro:** run `npm run metro:status` first: it finds the Metro serving this checkout on ports 8081-8090. Reuse that one; never stop a Metro another checkout started. With none, start this checkout's own with `npm start -- --port <free port>`. `metro:reload` / `metro:menu` reach only this checkout's Metro.
 - **Watch lifecycle:** `npm run test:watch-lifecycle` runs on the Mac only, outside `ci:gate`. Run it after any change that touches the Watch lifecycle.
 - **Builds:** `npm run ios` when `xcrun devicectl list devices` shows an iPhone, otherwise `npm run ios:sim`. A Release build without Metro: `npm run ios:release`.
 - **Roadmap:** keep the states in `ROADMAP.md` (`[ ] [~] [x] [-]`) current; open questions go to its Future Considerations section.

@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { test } from 'node:test';
 
+import { isIosPrebuild } from '../agent-guards/expo-prebuild.mjs';
+
 function runGuard(guardName, toolInput) {
   const guardRun = spawnSync(process.execPath, [`scripts/agent-guards/${guardName}.mjs`], {
     input: JSON.stringify({ tool_input: toolInput }),
@@ -14,28 +16,48 @@ function runGuard(guardName, toolInput) {
 }
 
 test('an iOS prebuild is denied with the way to apply plugin output by hand', () => {
+  const guardOutput = runGuard('expo-prebuild', { command: 'npx expo prebuild --clean' });
+
+  assert.equal(guardOutput?.permissionDecision, 'deny');
+  assert.match(guardOutput.permissionDecisionReason, /check:native-config/);
+});
+
+test('every way of launching an iOS prebuild is recognised', () => {
   const iosPrebuilds = [
     'npx expo prebuild',
-    'npx expo prebuild --clean',
-    'npm test && expo prebuild -p ios',
-    'echo start\nnpx expo prebuild',
-    'echo $(npx expo prebuild)',
-    'npx expo prebuild --clean; echo --platform android',
+    'expo prebuild -p ios',
+    'npm test && expo prebuild',
     'npm test & npx expo prebuild',
-    'env CI=1 npx expo@58 prebuild',
+    'echo start\nnpx expo prebuild',
+    'echo "$(npx expo prebuild)"',
+    'echo $(npx expo prebuild)',
+    'env CI=1 npx --yes expo@58 prebuild',
+    'pnpm exec expo prebuild',
+    'npm exec expo prebuild',
     'sh -c "npx expo prebuild"',
+    'npx expo \\\n prebuild',
+    'npx expo prebuild -p android -p ios',
+    'npx expo prebuild --clean # -p android',
   ];
 
   for (const command of iosPrebuilds) {
-    const guardOutput = runGuard('expo-prebuild', { command });
-
-    assert.equal(guardOutput?.permissionDecision, 'deny', command);
-    assert.match(guardOutput.permissionDecisionReason, /check:native-config/);
+    assert.equal(isIosPrebuild(command), true, command);
   }
 });
 
-test('an Android-only prebuild and unrelated commands pass', () => {
-  for (const command of ['npx expo prebuild --platform android', 'npx expo start', 'npm run lint']) {
+test('an Android-only prebuild and commands that only mention prebuild pass', () => {
+  const allowedCommands = [
+    'npx expo prebuild --platform android',
+    'npx expo prebuild --platform=android',
+    'npx expo start',
+    'git commit -m "Deny expo prebuild wherever it appears"',
+    'git commit -m "Guard (Claude) against expo prebuild"',
+    'grep -rn "expo prebuild" docs',
+    'gh pr create --body "Never run expo prebuild"',
+  ];
+
+  for (const command of allowedCommands) {
+    assert.equal(isIosPrebuild(command), false, command);
     assert.equal(runGuard('expo-prebuild', { command }), null, command);
   }
 });

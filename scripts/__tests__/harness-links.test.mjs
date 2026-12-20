@@ -13,7 +13,7 @@ function listHarnessFiles() {
     encoding: 'utf8',
   }).split('\n');
 
-  return trackedFiles.filter((trackedFile) => harnessFilePattern.test(trackedFile));
+  return trackedFiles.filter((trackedFile) => harnessFilePattern.test(trackedFile) && existsSync(trackedFile));
 }
 
 function isLocalTarget(target) {

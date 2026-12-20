@@ -1,16 +1,41 @@
-# expo prebuild replaces ios/, Watch target included.
+# expo prebuild replaces ios/, Watch target included. Android builds run on EAS.
+# Prefix rules cannot match a versioned expo@<x> or an env-prefixed command; the Claude hook covers those.
 prefix_rule(
-    pattern = [["npx", "bunx"], "expo", "prebuild"],
+    pattern = ["expo", "prebuild"],
     decision = "forbidden",
-    justification = "expo prebuild replaces ios/, Watch target included. Copy the config plugin's iOS output into the tracked project by hand; npm run check:native-config lists what is missing. Android builds run on EAS.",
-    match = ["npx expo prebuild", "npx expo prebuild --clean"],
+    justification = "expo prebuild replaces ios/, Watch target included. Copy the config plugin's iOS output into the tracked project by hand; npm run check:native-config lists what is missing.",
+    match = ["expo prebuild", "expo prebuild -p ios"],
+    not_match = ["expo start"],
+)
+
+prefix_rule(
+    pattern = [["npx", "bunx"], ["expo", "expo@latest"], "prebuild"],
+    decision = "forbidden",
+    justification = "expo prebuild replaces ios/, Watch target included. Copy the config plugin's iOS output into the tracked project by hand; npm run check:native-config lists what is missing.",
+    match = ["npx expo prebuild", "bunx expo@latest prebuild"],
     not_match = ["npx expo start"],
 )
 
 prefix_rule(
-    pattern = ["expo", "prebuild"],
+    pattern = [["npx", "bunx"], ["--yes", "-y"], ["expo", "expo@latest"], "prebuild"],
     decision = "forbidden",
-    justification = "expo prebuild replaces ios/, Watch target included. Copy the config plugin's iOS output into the tracked project by hand; npm run check:native-config lists what is missing. Android builds run on EAS.",
-    match = ["expo prebuild"],
-    not_match = ["expo start"],
+    justification = "expo prebuild replaces ios/, Watch target included. Copy the config plugin's iOS output into the tracked project by hand; npm run check:native-config lists what is missing.",
+    match = ["npx --yes expo prebuild", "npx -y expo prebuild --clean"],
+    not_match = ["npx --yes expo start"],
+)
+
+prefix_rule(
+    pattern = [["yarn", "pnpm"], "expo", "prebuild"],
+    decision = "forbidden",
+    justification = "expo prebuild replaces ios/, Watch target included. Copy the config plugin's iOS output into the tracked project by hand; npm run check:native-config lists what is missing.",
+    match = ["yarn expo prebuild", "pnpm expo prebuild"],
+    not_match = ["pnpm expo start"],
+)
+
+prefix_rule(
+    pattern = [["pnpm", "npm"], "exec", "expo", "prebuild"],
+    decision = "forbidden",
+    justification = "expo prebuild replaces ios/, Watch target included. Copy the config plugin's iOS output into the tracked project by hand; npm run check:native-config lists what is missing.",
+    match = ["pnpm exec expo prebuild", "npm exec expo prebuild"],
+    not_match = ["npm exec expo start"],
 )

@@ -1,12 +1,16 @@
+// Makes a fresh topic worktree usable: shared .scratch and .env, dependencies matching the lockfile, installed
+// agent skills, and with --native the CocoaPods install.
+import { createHash } from 'node:crypto';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, lstatSync, mkdirSync, symlinkSync } from 'node:fs';
+import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const sharedPaths = ['.env', '.scratch'];
-const wantsNative = process.argv.includes('--native');
+const skillDiscoveryRoots = ['.agents/skills', '.claude/skills'];
+const lockfileMarker = join('node_modules', '.worktree-setup-lockfile-hash');
 
-function gitPath(...gitArgs) {
+function readGit(...gitArgs) {
   return execFileSync('git', gitArgs, { encoding: 'utf8' }).trim();
 }
 
@@ -31,6 +35,27 @@ export function planSharedLinks(mainCheckout, worktree, isPresentAt) {
     .map((sharedPath) => ({ target: join(mainCheckout, sharedPath), link: join(worktree, sharedPath) }));
 }
 
+export function listMissingSkills(expectedSkillNames, isPresentAt) {
+  return skillDiscoveryRoots.flatMap((discoveryRoot) =>
+    expectedSkillNames
+      .map((skillName) => join(discoveryRoot, skillName))
+      .filter((skillPath) => !isPresentAt(skillPath)),
+  );
+}
+
+function listExpectedSkills() {
+  const lockedSkillNames = Object.keys(JSON.parse(readFileSync('skills-lock.json', 'utf8')).skills);
+  const customSkillNames = readdirSync('ai/skills').filter((skillName) =>
+    existsSync(join('ai/skills', skillName, 'SKILL.md')),
+  );
+
+  return [...lockedSkillNames, ...customSkillNames];
+}
+
+function hashLockfile() {
+  return createHash('sha256').update(readFileSync('package-lock.json')).digest('hex');
+}
+
 function run(command, commandArgs, options = {}) {
   process.stdout.write(`$ ${command} ${commandArgs.join(' ')}\n`);
   const commandRun = spawnSync(command, commandArgs, { stdio: 'inherit', ...options });
@@ -40,28 +65,55 @@ function run(command, commandArgs, options = {}) {
   }
 }
 
-function main() {
-  const worktree = gitPath('rev-parse', '--show-toplevel');
-  const mainCheckout = dirname(gitPath('rev-parse', '--path-format=absolute', '--git-common-dir'));
-
+function linkSharedPaths(mainCheckout, worktree) {
   mkdirSync(join(mainCheckout, '.scratch'), { recursive: true });
+
+  if (resolve(mainCheckout) !== resolve(worktree) && isPresent('.scratch') && !lstatSync('.scratch').isSymbolicLink()) {
+    console.warn(`.scratch is a real folder here, not the shared one in ${mainCheckout}: move its files there.`);
+  }
 
   for (const { target, link } of planSharedLinks(mainCheckout, worktree, isPresent)) {
     symlinkSync(target, link);
     process.stdout.write(`Linked ${link} -> ${target}\n`);
   }
+}
 
-  const dependencyCheck = spawnSync('npm', ['ls', '--depth=0'], { cwd: worktree, stdio: 'ignore' });
+function installDependencies() {
+  const lockfileHash = hashLockfile();
+  const installedHash = existsSync(lockfileMarker) ? readFileSync(lockfileMarker, 'utf8') : null;
 
-  if (!existsSync(join(worktree, 'node_modules')) || dependencyCheck.status !== 0) {
-    run('npm', ['ci'], { cwd: worktree });
+  if (installedHash !== lockfileHash) {
+    run('npm', ['ci']);
+    writeFileSync(lockfileMarker, lockfileHash);
+  }
+}
+
+function ensureSkills() {
+  const expectedSkills = listExpectedSkills();
+
+  if (listMissingSkills(expectedSkills, existsSync).length) {
+    run('npm', ['run', 'skills:install']);
   }
 
-  if (wantsNative) {
-    run('pod', ['install', '--no-repo-update'], {
-      cwd: join(worktree, 'ios'),
-      env: { ...process.env, LANG: 'en_US.UTF-8' },
-    });
+  const missingSkills = listMissingSkills(expectedSkills, existsSync);
+
+  if (missingSkills.length) {
+    console.error(`Skills are still missing: ${missingSkills.join(', ')}`);
+    process.exit(1);
+  }
+}
+
+function main() {
+  const worktree = readGit('rev-parse', '--show-toplevel');
+  const mainCheckout = dirname(readGit('rev-parse', '--path-format=absolute', '--git-common-dir'));
+
+  process.chdir(worktree);
+  linkSharedPaths(mainCheckout, worktree);
+  installDependencies();
+  ensureSkills();
+
+  if (process.argv.includes('--native')) {
+    run('pod', ['install', '--no-repo-update'], { cwd: 'ios', env: { ...process.env, LANG: 'en_US.UTF-8' } });
   }
 
   process.stdout.write('Worktree ready. Reload the agent session so it finds the installed skills.\n');

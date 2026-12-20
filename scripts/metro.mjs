@@ -1,49 +1,65 @@
-// Drives Metro without its TTY: `status` reports which checkout it serves; `reload` and `menu` send the
-// broadcasts of Metro's `r` and `m` keys, only to a Metro this checkout started.
+// Drives Metro without its TTY: `status` finds the Metro that serves this checkout; `reload` and `menu` send
+// the broadcasts of Metro's `r` and `m` keys, only to that Metro.
 import { execFileSync } from 'node:child_process';
 import { realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-const port = process.env.RCT_METRO_PORT ?? '8081';
+const candidatePorts = process.env.RCT_METRO_PORT
+  ? [process.env.RCT_METRO_PORT]
+  : Array.from({ length: 10 }, (_, offset) => String(8081 + offset));
 const broadcastsByCommand = { reload: 'reload', menu: 'devMenu' };
 
-function readOutput(command, commandArgs) {
+function resolveReal(path) {
   try {
-    return execFileSync(command, commandArgs, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    return realpathSync(path);
   } catch {
-    return '';
+    return path;
   }
 }
 
-export function parseCwd(lsofFields) {
-  const cwdLine = lsofFields.split('\n').find((fieldLine) => fieldLine.startsWith('n'));
+export function findOwnPort(projectRootsByPort, checkout) {
+  const ownEntry = Object.entries(projectRootsByPort).find(
+    ([, projectRoot]) => resolveReal(projectRoot) === resolveReal(checkout),
+  );
 
-  return cwdLine ? cwdLine.slice(1) : null;
+  return ownEntry ? ownEntry[0] : null;
 }
 
-export function describeOwner(metroCwd, checkout) {
-  if (!metroCwd) {
-    return { servesThisCheckout: false, summary: `No Metro listens on :${port}.` };
+export function describeMetros(projectRootsByPort, checkout) {
+  const ownPort = findOwnPort(projectRootsByPort, checkout);
+
+  if (ownPort) {
+    return { ownPort, summary: `Metro on :${ownPort} serves this checkout. Use RCT_METRO_PORT=${ownPort}.` };
   }
 
-  if (realpathSync(metroCwd) === realpathSync(checkout)) {
-    return { servesThisCheckout: true, summary: `Metro on :${port} serves this checkout.` };
-  }
+  const otherMetros = Object.entries(projectRootsByPort).map(([port, projectRoot]) => `:${port} serves ${projectRoot}`);
+  const others = otherMetros.length ? ` (${otherMetros.join('; ')}; leave them running)` : '';
 
   return {
-    servesThisCheckout: false,
-    summary: `Metro on :${port} serves ${metroCwd}, not this checkout. Leave it running; start this checkout's own with npm start -- --port <free port> and set RCT_METRO_PORT to that port.`,
+    ownPort: null,
+    summary: `No Metro serves this checkout${others}. Start one with npm start -- --port <free port>.`,
   };
 }
 
-function findMetroOwner() {
-  const metroPid = readOutput('lsof', ['-nP', `-iTCP:${port}`, '-sTCP:LISTEN', '-t']).split('\n')[0];
-  const metroCwd = metroPid ? parseCwd(readOutput('lsof', ['-a', '-p', metroPid, '-d', 'cwd', '-Fn'])) : null;
+async function readProjectRoot(port) {
+  try {
+    const response = await fetch(`http://localhost:${port}/status`, { signal: AbortSignal.timeout(1000) });
 
-  return describeOwner(metroCwd, readOutput('git', ['rev-parse', '--show-toplevel']) || process.cwd());
+    return response.headers.get('x-react-native-project-root');
+  } catch {
+    return null;
+  }
 }
 
-function sendBroadcast(method) {
+async function findMetros() {
+  const projectRoots = await Promise.all(candidatePorts.map(readProjectRoot));
+
+  return Object.fromEntries(
+    candidatePorts.map((port, index) => [port, projectRoots[index]]).filter(([, projectRoot]) => projectRoot),
+  );
+}
+
+function sendBroadcast(port, method) {
   const socket = new WebSocket(`ws://localhost:${port}/message`);
   const timeout = setTimeout(() => {
     console.error(`Metro did not answer on :${port}`);
@@ -64,28 +80,24 @@ function sendBroadcast(method) {
   });
 }
 
-function main() {
+async function main() {
   const command = process.argv[2];
-  const owner = findMetroOwner();
-
-  if (command === 'status') {
-    process.stdout.write(`${owner.summary}\n`);
-    process.exit(owner.servesThisCheckout ? 0 : 1);
-  }
-
   const broadcast = broadcastsByCommand[command];
 
-  if (!broadcast) {
+  if (command !== 'status' && !broadcast) {
     console.error(`Usage: node scripts/metro.mjs <status|${Object.keys(broadcastsByCommand).join('|')}>`);
     process.exit(1);
   }
 
-  if (!owner.servesThisCheckout) {
-    console.error(owner.summary);
-    process.exit(1);
+  const checkout = execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
+  const metros = describeMetros(await findMetros(), checkout);
+
+  if (command === 'status' || !metros.ownPort) {
+    (metros.ownPort ? process.stdout : process.stderr).write(`${metros.summary}\n`);
+    process.exit(metros.ownPort ? 0 : 1);
   }
 
-  sendBroadcast(broadcast);
+  sendBroadcast(metros.ownPort, broadcast);
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) main();
+if (process.argv[1] === fileURLToPath(import.meta.url)) await main();

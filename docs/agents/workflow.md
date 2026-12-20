@@ -42,7 +42,8 @@ How one topic goes from idea to merge. A topic is one feature, fix or change wit
 
 ## 5. Review
 
-- Run both reviewers on the branch after the gate is green, in parallel: `npm run review:fable` (Claude Fable 5.2, high effort, `code-review` skill) and `npm run review:astra` (Codex `gpt-6.3-astra`, high effort). Each writes its report under `logs/reviews/`.
+- After the gate is green, run `npm run review`: it fetches `origin/main` once and runs Claude Fable 5.2 (`code-review` skill) and Codex `gpt-6.3-astra` in parallel, both at high effort and read-only, writing `.scratch/<slug>/reviews/<reviewer>-<commit>.md`. `npm run review -- fable` or `-- astra` reruns one.
+- Commit nothing while it runs: it fails when the branch moved during the review.
 - A reviewer gets the branch diff against `origin/main` and [REVIEW.md](../../REVIEW.md), never your summary of the change.
 - Triage every finding after reading the file and line it names:
   - **Fix** a real defect.
@@ -69,5 +70,5 @@ How one topic goes from idea to merge. A topic is one feature, fix or change wit
 
 ## 9. Clean up
 
-- After the merge, once the topic's commits are on `origin/main`, remove its worktree and delete its local branch. GitHub deletes the remote branch.
+- After the merge, once `gh pr view <branch> --json state,headRefOid` shows `MERGED` and `headRefOid` equals the local branch tip, remove the topic's worktree and delete its local branch with `git branch -D` (a squash merge leaves it unmerged). GitHub deletes the remote branch.
 - Then fast-forward the main checkout's `main`.
