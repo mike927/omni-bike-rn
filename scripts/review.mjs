@@ -20,6 +20,8 @@ const readOnlyClaudeTools = [
   'Bash(git rev-parse:*)',
 ];
 
+const writingGitFlags = ['Bash(*--output*)', 'Bash(*--ext-diff*)', 'Bash(*--textconv*)', 'Bash(*-o *)'];
+
 export function buildReviewCommand(reviewer, branch, reportPath) {
   if (reviewer === 'astra') {
     return {
@@ -50,6 +52,8 @@ export function buildReviewCommand(reviewer, branch, reportPath) {
         'high',
         '--allowedTools',
         readOnlyClaudeTools.join(','),
+        '--disallowedTools',
+        writingGitFlags.join(','),
         `/code-review high ${branch}\n\n${instructions}`,
       ],
     };

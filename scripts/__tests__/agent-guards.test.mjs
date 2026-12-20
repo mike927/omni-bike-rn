@@ -14,7 +14,16 @@ function runGuard(guardName, toolInput) {
 }
 
 test('an iOS prebuild is denied with the way to apply plugin output by hand', () => {
-  for (const command of ['npx expo prebuild', 'npx expo prebuild --clean', 'npm test && expo prebuild -p ios']) {
+  const iosPrebuilds = [
+    'npx expo prebuild',
+    'npx expo prebuild --clean',
+    'npm test && expo prebuild -p ios',
+    'echo start\nnpx expo prebuild',
+    'echo $(npx expo prebuild)',
+    'npx expo prebuild --clean; echo --platform android',
+  ];
+
+  for (const command of iosPrebuilds) {
     const guardOutput = runGuard('expo-prebuild', { command });
 
     assert.equal(guardOutput?.permissionDecision, 'deny', command);
