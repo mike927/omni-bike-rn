@@ -21,6 +21,9 @@ test('an iOS prebuild is denied with the way to apply plugin output by hand', ()
     'echo start\nnpx expo prebuild',
     'echo $(npx expo prebuild)',
     'npx expo prebuild --clean; echo --platform android',
+    'npm test & npx expo prebuild',
+    'env CI=1 npx expo@58 prebuild',
+    'sh -c "npx expo prebuild"',
   ];
 
   for (const command of iosPrebuilds) {
