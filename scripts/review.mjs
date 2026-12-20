@@ -22,7 +22,7 @@ const readOnlyClaudeTools = [
 
 const writingGitFlags = ['Bash(*--output*)', 'Bash(*--ext-diff*)', 'Bash(*--textconv*)', 'Bash(*-o *)'];
 
-export function buildReviewCommand(reviewer, branch, reportPath) {
+export function buildReviewCommand(reviewer, branch) {
   if (reviewer === 'astra') {
     return {
       command: 'codex',
@@ -35,8 +35,6 @@ export function buildReviewCommand(reviewer, branch, reportPath) {
         'gpt-6.3-astra',
         '-c',
         'model_reasoning_effort="high"',
-        '-o',
-        reportPath,
       ],
     };
   }
@@ -46,6 +44,7 @@ export function buildReviewCommand(reviewer, branch, reportPath) {
       command: 'claude',
       commandArgs: [
         '-p',
+        `/code-review high ${branch}\n\n${instructions}`,
         '--model',
         'claude-fable-5-2',
         '--effort',
@@ -54,7 +53,6 @@ export function buildReviewCommand(reviewer, branch, reportPath) {
         readOnlyClaudeTools.join(','),
         '--disallowedTools',
         writingGitFlags.join(','),
-        `/code-review high ${branch}\n\n${instructions}`,
       ],
     };
   }
@@ -72,7 +70,7 @@ function main() {
   const reviewedCommit = readGit('rev-parse', '--short', 'HEAD');
   const reportDirectory = join('logs', 'reviews');
   const reportPath = join(reportDirectory, `${branch.replaceAll('/', '-')}-${reviewer}-${reviewedCommit}.md`);
-  const reviewCommand = buildReviewCommand(reviewer, branch, reportPath);
+  const reviewCommand = buildReviewCommand(reviewer, branch);
 
   if (!reviewCommand) {
     console.error('Usage: node scripts/review.mjs <fable|astra>');
@@ -88,12 +86,17 @@ function main() {
     maxBuffer: 64 * 1024 * 1024,
   });
 
-  if (reviewer === 'fable') {
-    writeFileSync(reportPath, reviewRun.stdout ?? '');
+  const report = reviewRun.stdout?.trim() ?? '';
+
+  if (reviewRun.status !== 0 || !report) {
+    console.error(
+      `${reviewer} review failed (exit ${reviewRun.status ?? 'none'}, ${report.length} characters of report)`,
+    );
+    process.exit(1);
   }
 
+  writeFileSync(reportPath, `${report}\n`);
   process.stdout.write(`${reviewer} reviewed ${branch} at ${reviewedCommit}: ${reportPath}\n`);
-  process.exit(reviewRun.status ?? 1);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) main();
