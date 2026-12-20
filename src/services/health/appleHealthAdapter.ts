@@ -14,6 +14,14 @@ import { impliedActiveSeconds, toWorkoutEvents } from './workoutPauseEvents';
 import type { PersistedTrainingSample, PersistedTrainingSession } from '../../types/sessionPersistence';
 import { toMifflinInputs, type BiologicalSex, type UserProfileField } from '../../types/userProfile';
 import { useUserProfileStore } from '../../store/userProfileStore';
+import {
+  HEALTHKIT_NOT_DETERMINED,
+  HEALTHKIT_SHARING_DENIED,
+  WRITE_TYPE_LABELS,
+  writeAccessRecoveryMessage,
+  type WriteStatuses,
+  type WriteTypeIdentifier,
+} from './appleHealthWriteAccess';
 
 interface HealthKitErrorObject {
   message?: string;
@@ -66,10 +74,8 @@ function normalizeHealthKitError(error: unknown, fallbackMessage: string): Error
 }
 
 const HEALTHKIT_STATUS_LABELS = ['NotDetermined', 'SharingDenied', 'SharingAuthorized'] as const;
-const HEALTHKIT_NOT_DETERMINED = 0;
-const HEALTHKIT_SHARING_DENIED = 1;
 
-function readWriteStatuses(context: string): Record<string, number> | null {
+function readWriteStatuses(context: string): WriteStatuses | null {
   try {
     return AppleHealthWorkout.getWriteAuthorizationStatus();
   } catch (error: unknown) {
@@ -134,6 +140,15 @@ export async function initWithWritePermissions({ refresh = false } = {}): Promis
       throw error;
     });
   return authorizationRequest;
+}
+
+/**
+ * The current native write status of every type the app saves, or `null` when Apple
+ * Health is unavailable or the read fails. Never presents a sheet.
+ */
+export function readWriteAuthorizationStatuses(): WriteStatuses | null {
+  if (!isAppleHealthWorkoutAvailable) return null;
+  return readWriteStatuses('status-snapshot');
 }
 
 // Test seam: reset the memoized init promise so each test starts from a
@@ -226,19 +241,21 @@ async function ensureWorkoutWriteAccess(workout: SaveCyclingWorkoutOptions, star
     samples.some(({ timestampMs }) => timestampMs >= startMs && timestampMs <= endMs);
   const required = (
     [
-      ['HKWorkoutTypeIdentifier', 'Workouts', true],
-      ['HKQuantityTypeIdentifierActiveEnergyBurned', 'Active Energy', workout.activeEnergyKcal > 0],
-      ['HKQuantityTypeIdentifierBasalEnergyBurned', 'Resting Energy', workout.basalEnergyKcal > 0],
-      ['HKQuantityTypeIdentifierDistanceCycling', 'Cycling Distance', workout.totalDistanceMeters > 0],
-      ['HKQuantityTypeIdentifierHeartRate', 'Heart Rate', hasSamples(workout.heartRateSamples)],
-      ['HKQuantityTypeIdentifierCyclingPower', 'Cycling Power', hasSamples(workout.cyclingPowerSamples)],
-      ['HKQuantityTypeIdentifierCyclingCadence', 'Cycling Cadence', hasSamples(workout.cyclingCadenceSamples)],
-      ['HKQuantityTypeIdentifierCyclingSpeed', 'Cycling Speed', hasSamples(workout.cyclingSpeedSamples)],
-    ] as const
-  ).filter(([, , needed]) => needed);
+      ['HKWorkoutTypeIdentifier', true],
+      ['HKQuantityTypeIdentifierActiveEnergyBurned', workout.activeEnergyKcal > 0],
+      ['HKQuantityTypeIdentifierBasalEnergyBurned', workout.basalEnergyKcal > 0],
+      ['HKQuantityTypeIdentifierDistanceCycling', workout.totalDistanceMeters > 0],
+      ['HKQuantityTypeIdentifierHeartRate', hasSamples(workout.heartRateSamples)],
+      ['HKQuantityTypeIdentifierCyclingPower', hasSamples(workout.cyclingPowerSamples)],
+      ['HKQuantityTypeIdentifierCyclingCadence', hasSamples(workout.cyclingCadenceSamples)],
+      ['HKQuantityTypeIdentifierCyclingSpeed', hasSamples(workout.cyclingSpeedSamples)],
+    ] as const satisfies readonly (readonly [WriteTypeIdentifier, boolean])[]
+  )
+    .filter(([, needed]) => needed)
+    .map(([identifier]) => identifier);
   const initial = readWriteStatuses('before-export');
   if (!initial) return;
-  const needsRequest = required.some(([identifier]) => initial[identifier] === HEALTHKIT_NOT_DETERMINED);
+  const needsRequest = required.some((identifier) => initial[identifier] === HEALTHKIT_NOT_DETERMINED);
   if (needsRequest) {
     await initWithWritePermissions({ refresh: true });
   }
@@ -246,12 +263,12 @@ async function ensureWorkoutWriteAccess(workout: SaveCyclingWorkoutOptions, star
   if (!statuses) return;
 
   const labelsFor = (status: number) =>
-    required.filter(([identifier]) => statuses[identifier] === status).map(([, label]) => label);
+    required.filter((identifier) => statuses[identifier] === status).map((identifier) => WRITE_TYPE_LABELS[identifier]);
   const denied = labelsFor(HEALTHKIT_SHARING_DENIED);
   const pending = labelsFor(HEALTHKIT_NOT_DETERMINED);
   const messages = [];
   if (denied.length) {
-    messages.push(`Allow Omni Bike to write ${denied.join(', ')} in the iPhone Health app, then retry.`);
+    messages.push(`${writeAccessRecoveryMessage(denied)} Then retry.`);
   }
   if (pending.length) {
     messages.push(`Permission still pending for ${pending.join(', ')}. Retry the export to request access.`);

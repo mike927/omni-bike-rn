@@ -32,7 +32,9 @@ describe('useOnboardingRows', () => {
     });
     (useAutoReconnect as jest.Mock).mockReturnValue({ bikeReconnectState: 'idle', hrReconnectState: 'idle' });
     (useWatchHrControls as jest.Mock).mockReturnValue({ effectivePrimary: 'watch' });
-    (useAppleHealthConnection as jest.Mock).mockReturnValue({ isConnected: false });
+    (useAppleHealthConnection as jest.Mock).mockReturnValue({
+      integration: { status: 'notConnected', hint: null },
+    });
   }
 
   it('feeds live statuses into the rows', async () => {

@@ -1,30 +1,45 @@
 import { useEffect, useRef } from 'react';
+import { AppState } from 'react-native';
 
 import { initWithWritePermissions } from '../../../services/health/appleHealthAdapter';
 import { useAppleHealthConnectionStore } from '../../../store/appleHealthConnectionStore';
+import { useAppleHealthWriteAccessStore } from '../../../store/appleHealthWriteAccessStore';
 
 /**
- * Re-requests HealthKit authorization on app start when Apple Health is
- * persisted as connected. iOS suppresses the permission sheet for already-
- * decided types, so this is a no-op in the common case — but when a new
- * permission has been added (e.g. BasalEnergyBurned), existing users get the
- * sheet for the new entry on next launch instead of silently continuing with
- * Active = Total exports.
+ * Keeps the Apple Health write-grant snapshot current while Apple Health is connected.
+ *
+ * On app start it re-requests HealthKit authorization once. iOS suppresses the sheet
+ * for already-decided types, so this is a no-op in the common case, but a new or reset
+ * permission (a new write type, or Change Access in the Health app) gets its sheet on
+ * the next launch. Every return to the foreground then re-reads the grants without
+ * prompting, so a change made in the Health app shows up without a relaunch.
  *
  * Mount once at the app root.
  */
 export function useAppleHealthPermissionsRefresh(): void {
   const hydrated = useAppleHealthConnectionStore((s) => s.hydrated);
   const connected = useAppleHealthConnectionStore((s) => s.connected);
+  const refreshStatuses = useAppleHealthWriteAccessStore((s) => s.refresh);
   const refreshedRef = useRef(false);
 
   useEffect(() => {
     if (!hydrated || !connected || refreshedRef.current) return;
     refreshedRef.current = true;
-    void initWithWritePermissions().catch((error: unknown) => {
-      // Swallow — this is a best-effort refresh, not the initial connect flow.
-      // The user stays connected. Export checks the write permissions for the ride.
-      console.error('[useAppleHealthPermissionsRefresh] refresh failed:', error);
+    refreshStatuses();
+    void initWithWritePermissions()
+      .then(refreshStatuses)
+      .catch((error: unknown) => {
+        // Swallow: this is a best-effort refresh, not the initial connect flow.
+        // The user stays connected. Export checks the write permissions for the ride.
+        console.error('[useAppleHealthPermissionsRefresh] refresh failed:', error);
+      });
+  }, [hydrated, connected, refreshStatuses]);
+
+  useEffect(() => {
+    if (!hydrated || !connected) return;
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') refreshStatuses();
     });
-  }, [hydrated, connected]);
+    return () => subscription.remove();
+  }, [hydrated, connected, refreshStatuses]);
 }

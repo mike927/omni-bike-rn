@@ -1,26 +1,42 @@
 import { useState } from 'react';
 
 import { initWithWritePermissions } from '../../../services/health/appleHealthAdapter';
+import {
+  coreWriteTypes,
+  deriveAppleHealthIntegration,
+  deriveWriteAccess,
+  writeAccessRecoveryMessage,
+} from '../../../services/health/appleHealthWriteAccess';
+import { useEffectivePrimary } from '../../../services/hr/useEffectiveHrSource';
 import { useAppleHealthConnectionStore } from '../../../store/appleHealthConnectionStore';
+import { useAppleHealthWriteAccessStore } from '../../../store/appleHealthWriteAccessStore';
 import type { UseAppleHealthConnectionResult } from './useAppleHealthConnectionTypes';
 
-export type { UseAppleHealthConnectionResult } from './useAppleHealthConnectionTypes';
+export type { AppleHealthConnectResult, UseAppleHealthConnectionResult } from './useAppleHealthConnectionTypes';
 
 export function useAppleHealthConnection(): UseAppleHealthConnectionResult {
   const connected = useAppleHealthConnectionStore((s) => s.connected);
   const setConnected = useAppleHealthConnectionStore((s) => s.setConnected);
   const setDisconnected = useAppleHealthConnectionStore((s) => s.setDisconnected);
+  const statuses = useAppleHealthWriteAccessStore((s) => s.statuses);
+  const refreshStatuses = useAppleHealthWriteAccessStore((s) => s.refresh);
+  const required = coreWriteTypes({ heartRate: useEffectivePrimary() !== null });
 
   const [isLoading, setIsLoading] = useState(false);
 
   const connect = async () => {
     setIsLoading(true);
     try {
-      // The local flag records the user's integration choice. Export checks the
-      // current write grants for the types that the selected ride uses.
-      await initWithWritePermissions();
+      // A tap always asks iOS again: an undecided type gets its sheet, a decided one
+      // returns at once. The local flag records the rider's choice either way; export
+      // still checks the grants each ride needs.
+      await initWithWritePermissions({ refresh: true });
       await setConnected();
-      return { success: true };
+      refreshStatuses();
+      const access = deriveWriteAccess(useAppleHealthWriteAccessStore.getState().statuses, required);
+      return access.kind === 'denied'
+        ? { success: true, recoveryMessage: writeAccessRecoveryMessage(access.labels) }
+        : { success: true };
     } catch (err: unknown) {
       const errorMessage = err instanceof Error ? err.message : 'Failed to connect to Apple Health.';
       return { success: false, errorMessage };
@@ -42,5 +58,11 @@ export function useAppleHealthConnection(): UseAppleHealthConnectionResult {
     }
   };
 
-  return { isConnected: connected, isLoading, connect, disconnect };
+  return {
+    isConnected: connected,
+    isLoading,
+    integration: deriveAppleHealthIntegration(connected, deriveWriteAccess(statuses, required)),
+    connect,
+    disconnect,
+  };
 }

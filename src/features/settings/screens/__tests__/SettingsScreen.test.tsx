@@ -2,6 +2,8 @@ import { render, fireEvent, within, act } from '@testing-library/react-native';
 import { Alert } from 'react-native';
 
 import { SettingsScreen } from '../SettingsScreen';
+import { useAppleHealthConnectionStore } from '../../../../store/appleHealthConnectionStore';
+import { useAppleHealthWriteAccessStore } from '../../../../store/appleHealthWriteAccessStore';
 import { useSavedGearStore } from '../../../../store/savedGearStore';
 import type { HrSource } from '../../../../services/hr/hrSource';
 import type { WatchAvailability } from '../../../../types/watch';
@@ -166,6 +168,26 @@ describe('SettingsScreen', () => {
     expect(
       within(getByRole('button', { name: 'Connect Apple Health' })).getByText('Connect', { exact: true }),
     ).toBeVisible();
+  });
+
+  it('shows missing Apple Health write access with a fix and keeps Disconnect', async () => {
+    useAppleHealthConnectionStore.setState({ connected: true, hydrated: true });
+    useAppleHealthWriteAccessStore.setState({
+      statuses: {
+        HKWorkoutTypeIdentifier: 2,
+        HKQuantityTypeIdentifierActiveEnergyBurned: 1,
+        HKQuantityTypeIdentifierHeartRate: 1,
+      },
+    });
+    const { getByRole, getByText } = await render(<SettingsScreen />);
+
+    expect(getByText('Access needed')).toBeVisible();
+    expect(getByText('Turn on Active Energy, Heart Rate in Health')).toBeVisible();
+    expect(getByRole('button', { name: 'Fix Apple Health access' })).toBeEnabled();
+    expect(getByRole('button', { name: 'Disconnect' })).toBeEnabled();
+
+    useAppleHealthConnectionStore.setState({ connected: false });
+    useAppleHealthWriteAccessStore.setState({ statuses: null });
   });
 
   it('keeps Strava visible and unavailable while Apple Health can still be connected', async () => {
