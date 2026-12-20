@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 
-import { describeMetros } from '../metro.mjs';
+import { decodeProjectRoot, describeMetros } from '../metro.mjs';
 
 const checkout = mkdtempSync(join(tmpdir(), 'this-'));
 const otherCheckout = mkdtempSync(join(tmpdir(), 'other-'));
@@ -29,4 +29,9 @@ test('a Metro whose project folder was deleted is another checkout, not a crash'
 
 test('no Metro at all asks to start one', () => {
   assert.match(describeMetros({}, checkout).summary, /^No Metro serves this checkout\. Start one/);
+});
+
+test('a project root with spaces is decoded from the Metro header', () => {
+  assert.equal(decodeProjectRoot('/Users/x/My%20Drive/omni-bike-rn'), '/Users/x/My Drive/omni-bike-rn');
+  assert.equal(decodeProjectRoot(null), null);
 });

@@ -38,6 +38,8 @@ export function buildReviewCommand(reviewer, branch) {
         'gpt-6.3-astra',
         '-c',
         'model_reasoning_effort="high"',
+        '-c',
+        'sandbox_mode="read-only"',
       ],
     };
   }
@@ -47,7 +49,9 @@ export function buildReviewCommand(reviewer, branch) {
       command: 'claude',
       commandArgs: [
         '-p',
-        `/code-review high ${branch}\n\n${instructions}`,
+        `/code-review high ${branch}`,
+        '--append-system-prompt',
+        instructions,
         '--model',
         'claude-fable-5-2',
         '--effort',
@@ -87,6 +91,9 @@ function runReviewer(reviewer, branch) {
     let report = '';
     let errorOutput = '';
 
+    reviewProcess.stdout.setEncoding('utf8');
+    reviewProcess.stderr.setEncoding('utf8');
+
     reviewProcess.stdout.on('data', (chunk) => {
       report += chunk;
     });
@@ -112,6 +119,11 @@ async function main() {
 
   const branch = readGit('rev-parse', '--abbrev-ref', 'HEAD');
   const stateBefore = readWorkingState();
+
+  if (stateBefore.changes) {
+    console.error('Commit or discard every change first: a review covers one commit.');
+    process.exit(1);
+  }
   const reportDirectory = join('.scratch', topicSlug(branch), 'reviews');
 
   readGit('fetch', 'origin', 'main', '--quiet');
@@ -119,7 +131,7 @@ async function main() {
 
   const reviewResults = await Promise.all(requestedReviewers.map((reviewer) => runReviewer(reviewer, branch)));
   const stateAfter = readWorkingState();
-  const branchMoved = stateAfter.commit !== stateBefore.commit || stateAfter.changes !== stateBefore.changes;
+  const branchMoved = stateAfter.commit !== stateBefore.commit || stateAfter.changes !== '';
   const reviewedCommit = stateBefore.commit.slice(0, 7);
 
   for (const { reviewer, report, failure } of reviewResults) {

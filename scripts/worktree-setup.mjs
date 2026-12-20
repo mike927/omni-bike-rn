@@ -2,7 +2,16 @@
 // agent skills, and with --native the CocoaPods install.
 import { createHash } from 'node:crypto';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -68,13 +77,24 @@ function run(command, commandArgs, options = {}) {
 function linkSharedPaths(mainCheckout, worktree) {
   mkdirSync(join(mainCheckout, '.scratch'), { recursive: true });
 
-  if (resolve(mainCheckout) !== resolve(worktree) && isPresent('.scratch') && !lstatSync('.scratch').isSymbolicLink()) {
-    console.warn(`.scratch is a real folder here, not the shared one in ${mainCheckout}: move its files there.`);
-  }
-
   for (const { target, link } of planSharedLinks(mainCheckout, worktree, isPresent)) {
     symlinkSync(target, link);
     process.stdout.write(`Linked ${link} -> ${target}\n`);
+  }
+}
+
+// Worktree removal deletes ignored files, so specs and reviews must live in the main checkout's .scratch.
+function verifySharedScratch(mainCheckout, worktree) {
+  const scratch = join(worktree, '.scratch');
+  const sharedScratch = join(mainCheckout, '.scratch');
+
+  if (resolve(mainCheckout) === resolve(worktree)) {
+    return;
+  }
+
+  if (!lstatSync(scratch).isSymbolicLink() || realpathSync(scratch) !== realpathSync(sharedScratch)) {
+    console.error(`${scratch} is not a link to ${sharedScratch}: move its files there, delete it and rerun.`);
+    process.exit(1);
   }
 }
 
@@ -109,6 +129,7 @@ function main() {
 
   process.chdir(worktree);
   linkSharedPaths(mainCheckout, worktree);
+  verifySharedScratch(mainCheckout, worktree);
   installDependencies();
   ensureSkills();
 

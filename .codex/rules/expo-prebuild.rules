@@ -39,3 +39,11 @@ prefix_rule(
     match = ["pnpm exec expo prebuild", "npm exec expo prebuild"],
     not_match = ["npm exec expo start"],
 )
+
+prefix_rule(
+    pattern = ["npm", "exec", "--", "expo", "prebuild"],
+    decision = "forbidden",
+    justification = "expo prebuild replaces ios/, Watch target included. Copy the config plugin's iOS output into the tracked project by hand; npm run check:native-config lists what is missing.",
+    match = ["npm exec -- expo prebuild"],
+    not_match = ["npm exec -- expo start"],
+)

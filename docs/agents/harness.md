@@ -41,6 +41,8 @@ A tool's own memory never holds a project rule: another tool would not see it.
 | No `expo prebuild` for iOS                                 |                        | hook `scripts/agent-guards/expo-prebuild.mjs` (Android allowed)  | `forbidden` in `.codex/rules/expo-prebuild.rules` (all platforms; Android builds run on EAS; misses a versioned `expo@<x>` or an `env` prefix) |
 | Instruction-file edits follow `writing-agent-instructions` |                        | hook `scripts/agent-guards/instruction-file-edit.mjs` (reminder) |                                                                                                                                                |
 
+The Claude prebuild hook reads a command as the shell does (quotes, escapes, substitutions, heredocs, `sh -c`, `eval`) and stops ordinary runs; text in quotes or a quoted heredoc is data. It misses a command assembled from variables or piped into a shell. `ios/` is tracked: `git checkout HEAD -- ios` restores it.
+
 A new guard is a new row, filled for every tool in the same change, with a test in `scripts/__tests__/`. Check a Codex rule with `npx codex execpolicy check --rules <file> -- <command>`.
 
 ## Skills

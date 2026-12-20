@@ -10,6 +10,7 @@ test('Astra runs the pinned local Codex against origin/main on gpt-6.3-astra at 
   assert.deepEqual(commandArgs.slice(0, 6), ['--no-install', 'codex', 'exec', 'review', '--base', 'origin/main']);
   assert.ok(commandArgs.includes('gpt-6.3-astra'));
   assert.ok(commandArgs.includes('model_reasoning_effort="high"'));
+  assert.ok(commandArgs.includes('sandbox_mode="read-only"'));
 });
 
 test('Fable gets the code-review prompt first and runs read-only', () => {
@@ -17,8 +18,9 @@ test('Fable gets the code-review prompt first and runs read-only', () => {
 
   assert.equal(command, 'claude');
   assert.equal(commandArgs[0], '-p');
-  assert.match(commandArgs[1], /^\/code-review high chore\/topic/);
-  assert.deepEqual(commandArgs.slice(2, 8), [
+  assert.equal(commandArgs[1], '/code-review high chore/topic');
+  assert.equal(commandArgs[2], '--append-system-prompt');
+  assert.deepEqual(commandArgs.slice(4, 10), [
     '--model',
     'claude-fable-5-2',
     '--effort',

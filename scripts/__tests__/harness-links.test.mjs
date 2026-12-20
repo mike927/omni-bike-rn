@@ -4,7 +4,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 
-const harnessFilePattern = /^(AGENTS|CLAUDE|CODEX|GEMINI|REVIEW)\.md$|^docs\/agents\/.+\.md$|^ai\/skills\/.+\.md$/;
+const harnessFilePattern =
+  /^(AGENTS|CLAUDE|CODEX|GEMINI|REVIEW|DESIGN)\.md$|^docs\/(agents\/.+|domain-model)\.md$|^ai\/skills\/.+\.md$/;
 const markdownLink = /\]\(([^)\s]+)\)/g;
 const importLine = /^@(\S+)$/gm;
 

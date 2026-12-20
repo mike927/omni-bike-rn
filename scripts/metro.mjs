@@ -41,11 +41,20 @@ export function describeMetros(projectRootsByPort, checkout) {
   };
 }
 
+// Expo sends the project root through encodeURI, so a path with spaces arrives as %20.
+export function decodeProjectRoot(header) {
+  try {
+    return header ? decodeURI(header) : null;
+  } catch {
+    return header;
+  }
+}
+
 async function readProjectRoot(port) {
   try {
     const response = await fetch(`http://localhost:${port}/status`, { signal: AbortSignal.timeout(1000) });
 
-    return response.headers.get('x-react-native-project-root');
+    return decodeProjectRoot(response.headers.get('x-react-native-project-root'));
   } catch {
     return null;
   }
