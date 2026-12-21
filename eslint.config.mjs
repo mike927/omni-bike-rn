@@ -66,6 +66,8 @@ export default [
       '@typescript-eslint/no-empty-object-type': 'warn',
       '@typescript-eslint/consistent-type-assertions': 'warn',
       '@typescript-eslint/switch-exhaustiveness-check': 'error',
+      '@typescript-eslint/only-throw-error': 'error',
+      '@typescript-eslint/prefer-readonly': 'error',
 
       // ── Code Quality ──
       '@typescript-eslint/no-shadow': 'error',

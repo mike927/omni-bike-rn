@@ -68,14 +68,14 @@ export class ZiproRaveAdapter implements BikeAdapter {
     this.clearMetricSubscriptions();
 
     if (this.device) {
-      let disconnectError: unknown = null;
+      let disconnectFailure: { error: unknown } | null = null;
 
       await this.waitForPendingControlCommands();
 
       try {
         await bleManager.cancelDeviceConnection(this.deviceId);
-      } catch (err) {
-        disconnectError = err;
+      } catch (error) {
+        disconnectFailure = { error };
       }
 
       try {
@@ -85,8 +85,8 @@ export class ZiproRaveAdapter implements BikeAdapter {
         this.hasControl = false;
       }
 
-      if (disconnectError && !isExpectedBleDisconnectError(disconnectError)) {
-        throw disconnectError;
+      if (disconnectFailure && !isExpectedBleDisconnectError(disconnectFailure.error)) {
+        throw disconnectFailure.error;
       }
     } else {
       this.hasControl = false;
