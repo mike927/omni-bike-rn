@@ -16,7 +16,7 @@ export function GlassScreenHeader({ title, onBack, trailing }: GlassScreenHeader
   return (
     <View style={styles.header}>
       <View style={styles.side}>
-        {onBack && (
+        {onBack ? (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Go back"
@@ -25,7 +25,7 @@ export function GlassScreenHeader({ title, onBack, trailing }: GlassScreenHeader
             <GlassBackground />
             <Ionicons name="chevron-back" size={22} color={noir.ink} />
           </Pressable>
-        )}
+        ) : null}
       </View>
       <Text accessibilityRole="header" style={styles.title}>
         {title}

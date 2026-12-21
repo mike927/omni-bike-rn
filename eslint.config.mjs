@@ -88,6 +88,14 @@ export default [
     },
   },
 
+  // ── Layer 2a: React Native renders a leaked 0 or '' as a crash, so JSX branches on a boolean ──
+  {
+    files: ['**/*.tsx'],
+    rules: {
+      'react/jsx-no-leaked-render': 'error',
+    },
+  },
+
   // ── Layer 2b: Promise hygiene for app/service code ──
   {
     ...promisePlugin.configs['flat/recommended'],
@@ -253,6 +261,20 @@ export default [
       'no-var': 'error',
       'prefer-const': 'error',
       'no-duplicate-imports': 'error',
+    },
+  },
+
+  // ── Pending: hits in files that open PRs edit; fix each when its PR merges, then delete its entry ──
+  {
+    files: ['src/features/settings/screens/SettingsScreen.tsx'], // #143
+    rules: {
+      'react/jsx-no-leaked-render': 'off',
+    },
+  },
+  {
+    files: ['src/features/training/components/LiveMetricChart.tsx'], // #141
+    rules: {
+      'react/jsx-no-leaked-render': 'off',
     },
   },
 
