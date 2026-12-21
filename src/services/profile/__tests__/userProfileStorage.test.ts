@@ -24,6 +24,10 @@ beforeEach(() => {
   mockSetItem.mockResolvedValue(undefined);
 });
 
+afterEach(() => {
+  jest.restoreAllMocks();
+});
+
 describe('loadUserProfile', () => {
   it('returns empty profile when nothing stored', async () => {
     mockGetItem.mockResolvedValue(null);
@@ -42,11 +46,10 @@ describe('loadUserProfile', () => {
   });
 
   it('returns empty profile when the stored record is unparseable', async () => {
-    const consoleError = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    jest.spyOn(console, 'error').mockImplementation(() => undefined);
     mockGetItem.mockResolvedValue('{not json');
     const profile = await loadUserProfile();
     expect(profile).toEqual({ sex: null, dateOfBirth: null, weightKg: null, heightCm: null, sources: {} });
-    consoleError.mockRestore();
   });
 
   it('coerces missing fields to null and missing sources to empty object', async () => {

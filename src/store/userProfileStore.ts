@@ -38,15 +38,22 @@ function applyFieldUpdate<F extends UserProfileField>(
   return { ...profile, [field]: value, sources: nextSources };
 }
 
+// One read at a time: overlapping edits wait on the same read and then apply in the
+// order they were made.
+let loadInFlight: Promise<void> | null = null;
+
 /** Throws when the stored record cannot be read, so no write starts from the placeholder. */
 async function ensureLoaded(
   get: StoreApi<UserProfileStore>['getState'],
   set: StoreApi<UserProfileStore>['setState'],
 ): Promise<void> {
   if (get().loaded) return;
-  const profile = await loadUserProfile();
-  // A concurrent write may have loaded and edited the profile meanwhile.
-  if (!get().loaded) set({ profile, loaded: true });
+  loadInFlight ??= loadUserProfile()
+    .then((profile) => set({ profile, loaded: true }))
+    .finally(() => {
+      loadInFlight = null;
+    });
+  await loadInFlight;
 }
 
 export const useUserProfileStore = create<UserProfileStore>((set, get) => ({

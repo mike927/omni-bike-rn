@@ -73,6 +73,30 @@ describe('a failed read of the stored profile', () => {
     expect(mockSetItem).toHaveBeenCalledWith('omni:userProfile', JSON.stringify(expected));
     expect(useUserProfileStore.getState().profile).toEqual(expected);
   });
+
+  it('applies overlapping edits in the order they were made', async () => {
+    mockGetItem.mockRejectedValueOnce(new Error('storage failure'));
+    await useUserProfileStore.getState().hydrate();
+    const pendingRead: { finish?: (raw: string) => void } = {};
+    mockGetItem.mockReturnValue(
+      new Promise<string>((resolve) => {
+        pendingRead.finish = resolve;
+      }),
+    );
+
+    const first = useUserProfileStore.getState().setManual('sex', 'male');
+    const second = useUserProfileStore.getState().setManual('sex', 'female');
+    const third = useUserProfileStore.getState().setManual('weightKg', 75);
+    pendingRead.finish?.(JSON.stringify(stored));
+    await Promise.all([first, second, third]);
+
+    expect(mockGetItem).toHaveBeenCalledTimes(2);
+    const profile = useUserProfileStore.getState().profile;
+    expect(profile.sex).toBe('female');
+    expect(profile.weightKg).toBe(75);
+    expect(profile.heightCm).toBe(168);
+    expect(mockSetItem).toHaveBeenLastCalledWith('omni:userProfile', JSON.stringify(profile));
+  });
 });
 
 describe('an unparseable stored profile', () => {
