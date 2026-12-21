@@ -8,16 +8,17 @@ Indoor cycling companion app: React Native / Expo, TypeScript, Drizzle + expo-sq
 
 ## Where rules live
 
-| Before                                                                     | Read                                                                                |
-| -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| starting, building, reviewing or shipping a topic                          | [workflow](docs/agents/workflow.md)                                                 |
-| touching HR, rides, BLE, Watch lifecycle, persistence, uploads or app boot | [domain contracts](docs/domain-model.md)                                            |
-| touching UI, design tokens or status labels                                | [DESIGN.md](DESIGN.md)                                                              |
-| reviewing a diff                                                           | [REVIEW.md](REVIEW.md)                                                              |
-| writing a spec or ticket                                                   | [issue tracker](docs/agents/issue-tracker.md), [domain docs](docs/agents/domain.md) |
-| a dependency change, a Release build or Watch connection recovery          | [verification](docs/development-verification.md)                                    |
-| an on-device or manual check                                               | skill `manual-test-handoff`                                                         |
-| changing a rule, skill, guard or tool adapter                              | [harness](docs/agents/harness.md)                                                   |
+| Before                                                                     | Read                                                                                 |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| starting, building, reviewing or shipping a topic                          | [workflow](docs/agents/workflow.md)                                                  |
+| writing or reviewing code                                                  | [architecture](docs/agents/architecture.md), [code style](docs/agents/code-style.md) |
+| touching HR, rides, BLE, Watch lifecycle, persistence, uploads or app boot | [domain contracts](docs/domain-model.md)                                             |
+| touching UI, design tokens or status labels                                | [DESIGN.md](DESIGN.md)                                                               |
+| reviewing a diff                                                           | [REVIEW.md](REVIEW.md)                                                               |
+| writing a spec or ticket                                                   | [issue tracker](docs/agents/issue-tracker.md), [domain docs](docs/agents/domain.md)  |
+| a dependency change, a Release build or Watch connection recovery          | [verification](docs/development-verification.md)                                     |
+| an on-device or manual check                                               | skill `manual-test-handoff`                                                          |
+| changing a rule, skill, guard or tool adapter                              | [harness](docs/agents/harness.md)                                                    |
 
 Codex: read [CODEX.md](CODEX.md) before the first step.
 
