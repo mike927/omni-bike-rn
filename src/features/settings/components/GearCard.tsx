@@ -64,7 +64,7 @@ function GearCardChevron({
       style={styles.chevron}
       testID={testID}
       onPress={(e) => {
-        e?.stopPropagation?.();
+        e.stopPropagation();
         onToggle?.();
       }}
       hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}

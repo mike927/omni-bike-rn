@@ -298,18 +298,6 @@ export default [
       '@typescript-eslint/no-unnecessary-condition': 'off',
     },
   },
-  {
-    files: ['src/features/home/screens/HomeScreen.tsx', 'src/features/settings/components/GearCard.tsx'], // #141
-    rules: {
-      '@typescript-eslint/no-unnecessary-condition': 'off',
-    },
-  },
-  {
-    files: ['src/features/training/components/LiveMetricChart.tsx'], // #141
-    rules: {
-      'react/jsx-no-leaked-render': 'off',
-    },
-  },
 
   // ── Layer 5: turn off the rules Prettier owns; Prettier itself runs on its own (.prettierrc.json) ──
   eslintConfigPrettier,
