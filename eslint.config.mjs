@@ -201,11 +201,43 @@ export default [
     },
   },
 
+  // ── Layer 4d: Architecture layers (docs/agents/architecture.md) ──
+  {
+    files: ['src/**/*.{ts,tsx}', 'app/**/*.{ts,tsx}'],
+    rules: {
+      'import/no-restricted-paths': [
+        'error',
+        {
+          basePath: import.meta.dirname,
+          zones: [
+            { target: './src', from: './app', message: 'Routes in app/ import src/, never the other way.' },
+            { target: './src/features', from: './src/bootstrap', message: 'Only app/ mounts the boot hook.' },
+            {
+              target: ['./src/services', './src/store'],
+              from: ['./src/features', './src/ui', './src/bootstrap'],
+              message: 'Services and stores never reach up into features, UI or boot.',
+            },
+            {
+              target: './src/ui',
+              from: './src',
+              except: ['./ui', './types'],
+              message: 'The design system imports only src/ui and src/types.',
+            },
+            { target: './src/types', from: './src', except: ['./types'], message: 'Shared types import nothing.' },
+            { target: './src/config', from: './src', except: ['./config'], message: 'Config imports nothing.' },
+          ],
+        },
+      ],
+      'import/no-cycle': ['error', { ignoreExternal: true }],
+    },
+  },
+
   // ── Layer 4c: Developer tooling runs the active toolchain on PATH ──
   {
     files: ['scripts/**/*.mjs'],
     rules: {
       'sonarjs/no-os-command-from-path': 'off',
+      'unicorn/prefer-node-protocol': 'error',
     },
   },
 
