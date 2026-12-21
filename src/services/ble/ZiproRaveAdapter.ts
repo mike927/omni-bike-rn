@@ -304,7 +304,8 @@ export class ZiproRaveAdapter implements BikeAdapter {
       if (status === BikeStatus.Reset) {
         await this.requestControlIfNeeded();
       }
-      await this.writeControlCommand(ftmsControlCommand(status));
+      const command = ftmsControlCommand(status);
+      await this.writeControlCommand(command);
     } catch (err) {
       if (isExpectedBleDisconnectError(err)) {
         if (status === BikeStatus.Reset) {

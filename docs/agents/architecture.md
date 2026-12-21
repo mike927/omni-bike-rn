@@ -8,19 +8,19 @@ Where code lives and which way imports point. Read it before adding a file or an
 app/                  routes: render one screen, read route params
   |
   v
-src/bootstrap/        app boot: hydration, providers, global lifecycle hooks
+src/bootstrap/        boot: hydration, providers, global lifecycle hooks
   |
   v
 src/features/<name>/  screens, components, hooks, controllers of one feature
-  |
-  v
-src/services/  <-->  src/store/      domain logic, I/O    |  zustand state
-  |
-  v
-src/ui/  src/types/  src/config/   design system | shared types | build switches
+  |                        |
+  v                        v
+src/services/ <--> src/store/       src/ui/  src/config/
+  |                                    |
+  v                                    v
+src/types/  <--------------------------+
 ```
 
-An arrow is an allowed import direction; nothing imports upward. `modules/` (native Expo modules) is imported by services and features; `ios/` holds the native iOS app and the Watch app.
+An arrow is an allowed import direction, and it skips layers (a feature imports `src/types/` directly); nothing imports upward. The table is exact. `modules/` (native Expo modules) is imported by services and features; `ios/` holds the native iOS app and the Watch app.
 
 | Folder                   | Holds                                                          | Imports from `src/`                                |
 | ------------------------ | -------------------------------------------------------------- | -------------------------------------------------- |
@@ -28,12 +28,12 @@ An arrow is an allowed import direction; nothing imports upward. `modules/` (nat
 | `src/bootstrap/`         | `useAppInitialization` and the boot state                      | features, services, store, types                   |
 | `src/features/<name>/`   | one feature's screens, components, hooks, controllers          | other features, services, store, ui, types, config |
 | `src/services/<domain>/` | BLE, HR, Watch, health, export, storage, db, pure domain logic | services, store, types                             |
-| `src/store/`             | zustand stores; they load and save through service storage     | services, types                                    |
+| `src/store/`             | zustand stores; they load and save through service storage     | services, store, types                             |
 | `src/ui/`                | design tokens (`theme.ts`), shared components, layout, tab bar | ui, types                                          |
 | `src/types/`             | types and constants shared by two or more layers               | types                                              |
 | `src/config/`            | build-time switches (`featureFlags`)                           | nothing                                            |
 
-ESLint enforces these directions and bans import cycles (`eslint.config.mjs`, "Architecture layers"); [lint-boundaries.test.mjs](../../scripts/__tests__/lint-boundaries.test.mjs) proves each zone still fails on a violation. Not enforced, and allowed: features importing each other, services and stores importing each other, features importing `modules/` directly.
+ESLint enforces the last column and bans import cycles (`eslint.config.mjs`, "Architecture layers"); [lint-boundaries.test.mjs](../../scripts/__tests__/lint-boundaries.test.mjs) proves each zone still fails on a violation. Not enforced, and allowed: features importing each other, services and stores importing each other, features importing `modules/` directly.
 
 ## Where a new file goes
 

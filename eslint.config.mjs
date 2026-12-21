@@ -239,9 +239,14 @@ export default [
             { target: './src', from: './app', message: 'Routes in app/ import src/, never the other way.' },
             { target: './src/features', from: './src/bootstrap', message: 'Only app/ mounts the boot hook.' },
             {
+              target: './src/bootstrap',
+              from: ['./src/ui', './src/config'],
+              message: 'Boot wires features, services and stores; it renders nothing.',
+            },
+            {
               target: ['./src/services', './src/store'],
-              from: ['./src/features', './src/ui', './src/bootstrap'],
-              message: 'Services and stores never reach up into features, UI or boot.',
+              from: ['./src/features', './src/ui', './src/bootstrap', './src/config'],
+              message: 'Services and stores import only services, stores and shared types.',
             },
             {
               target: './src/ui',

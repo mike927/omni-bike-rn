@@ -1,13 +1,11 @@
 import assert from 'node:assert/strict';
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { test } from 'node:test';
+import { describe, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import { ESLint } from 'eslint';
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const probeName = `lintProbe${process.pid}`;
 
 // Import rules need no type information, so the probes skip the type-aware parser setup.
 const withoutTypeInformation = {
@@ -15,28 +13,15 @@ const withoutTypeInformation = {
   languageOptions: { parserOptions: { project: false } },
 };
 
-async function lintProbes(ruleId, probes) {
-  const probePaths = probes.map((probe) => join(repoRoot, probe.path));
+async function reportedRules(ruleId, probe) {
+  const eslint = new ESLint({
+    cwd: repoRoot,
+    overrideConfig: withoutTypeInformation,
+    ruleFilter: (rule) => rule.ruleId === ruleId,
+  });
+  const lintResults = await eslint.lintText(probe.source, { filePath: join(repoRoot, probe.path) });
 
-  try {
-    for (const [index, probe] of probes.entries()) {
-      mkdirSync(dirname(probePaths[index]), { recursive: true });
-      writeFileSync(probePaths[index], probe.source);
-    }
-
-    const eslint = new ESLint({
-      cwd: repoRoot,
-      overrideConfig: withoutTypeInformation,
-      ruleFilter: (rule) => rule.ruleId === ruleId,
-    });
-    const lintResults = await eslint.lintFiles(probePaths);
-
-    return lintResults.flatMap((lintResult) => lintResult.messages.map((message) => message.ruleId));
-  } finally {
-    for (const probePath of probePaths) {
-      rmSync(probePath, { force: true });
-    }
-  }
+  return lintResults.flatMap((lintResult) => lintResult.messages.map((message) => message.ruleId));
 }
 
 function importProbe(path, importedPath) {
@@ -44,44 +29,62 @@ function importProbe(path, importedPath) {
 }
 
 const forbiddenImports = [
-  { zone: 'src never imports app', probe: importProbe(`src/utils/${probeName}.ts`, '../../app/_layout') },
+  { importer: 'src/', probe: importProbe('src/utils/lintProbe.ts', '../../app/_layout'), imported: 'app/' },
   {
-    zone: 'features never import bootstrap',
-    probe: importProbe(`src/features/${probeName}.ts`, '../bootstrap/useAppInitialization'),
+    importer: 'features',
+    probe: importProbe('src/features/lintProbe.ts', '../bootstrap/useAppInitialization'),
+    imported: 'bootstrap',
   },
   {
-    zone: 'services never import features',
-    probe: importProbe(`src/services/${probeName}.ts`, '../features/training/sessionController'),
+    importer: 'bootstrap',
+    probe: importProbe('src/bootstrap/lintProbe.ts', '../ui/theme'),
+    imported: 'ui',
   },
-  { zone: 'store never imports ui', probe: importProbe(`src/store/${probeName}.ts`, '../ui/theme') },
-  { zone: 'ui imports only ui and types', probe: importProbe(`src/ui/${probeName}.ts`, '../services/hr/hrSource') },
-  { zone: 'types import only types', probe: importProbe(`src/types/${probeName}.ts`, '../ui/theme') },
-  { zone: 'config imports only config', probe: importProbe(`src/config/${probeName}.ts`, '../types/training') },
+  {
+    importer: 'bootstrap',
+    probe: importProbe('src/bootstrap/lintProbe.ts', '../config/featureFlags'),
+    imported: 'config',
+  },
+  {
+    importer: 'services',
+    probe: importProbe('src/services/lintProbe.ts', '../features/training/sessionController'),
+    imported: 'features',
+  },
+  {
+    importer: 'services',
+    probe: importProbe('src/services/lintProbe.ts', '../config/featureFlags'),
+    imported: 'config',
+  },
+  { importer: 'store', probe: importProbe('src/store/lintProbe.ts', '../ui/theme'), imported: 'ui' },
+  { importer: 'ui', probe: importProbe('src/ui/lintProbe.ts', '../services/hr/hrSource'), imported: 'services' },
+  { importer: 'types', probe: importProbe('src/types/lintProbe.ts', '../ui/theme'), imported: 'ui' },
+  { importer: 'config', probe: importProbe('src/config/lintProbe.ts', '../types/training'), imported: 'types' },
 ];
 
-for (const { zone, probe } of forbiddenImports) {
-  test(`layer boundary: ${zone}`, async () => {
-    assert.deepEqual(await lintProbes('import/no-restricted-paths', [probe]), ['import/no-restricted-paths']);
+describe('eslint.config.mjs', () => {
+  for (const { importer, probe, imported } of forbiddenImports) {
+    test(`reports a layer violation when ${importer} imports ${imported}`, async () => {
+      assert.deepEqual(await reportedRules('import/no-restricted-paths', probe), ['import/no-restricted-paths']);
+    });
+  }
+
+  test('reports nothing when ui imports types', async () => {
+    const uiImportsTypes = importProbe('src/ui/lintProbe.ts', '../types/deviceStatus');
+
+    assert.deepEqual(await reportedRules('import/no-restricted-paths', uiImportsTypes), []);
   });
-}
 
-test('layer boundary: an allowed import passes', async () => {
-  const uiImportsTypes = importProbe(`src/ui/${probeName}.ts`, '../types/deviceStatus');
+  test('reports a cycle when a module imports one that imports it back', async () => {
+    const uuidsImportingTheirAdapter = importProbe('src/services/ble/bleUuids.ts', './ZiproRaveAdapter');
 
-  assert.deepEqual(await lintProbes('import/no-restricted-paths', [uiImportsTypes]), []);
-});
+    assert.deepEqual(await reportedRules('import/no-cycle', uuidsImportingTheirAdapter), ['import/no-cycle']);
+  });
 
-test('two modules that import each other are a cycle', async () => {
-  const cycle = [
-    importProbe(`src/utils/${probeName}A.ts`, `./${probeName}B`),
-    importProbe(`src/utils/${probeName}B.ts`, `./${probeName}A`),
-  ];
+  test('reports a bare built-in when a script imports one without node:', async () => {
+    const bareBuiltin = { path: 'scripts/lintProbe.mjs', source: "import fs from 'fs';\n\nexport { fs };\n" };
 
-  assert.deepEqual(await lintProbes('import/no-cycle', cycle), ['import/no-cycle', 'import/no-cycle']);
-});
-
-test('a script imports a Node built-in with the node: prefix', async () => {
-  const bareBuiltin = { path: `scripts/${probeName}.mjs`, source: "import fs from 'fs';\n\nexport { fs };\n" };
-
-  assert.deepEqual(await lintProbes('unicorn/prefer-node-protocol', [bareBuiltin]), ['unicorn/prefer-node-protocol']);
+    assert.deepEqual(await reportedRules('unicorn/prefer-node-protocol', bareBuiltin), [
+      'unicorn/prefer-node-protocol',
+    ]);
+  });
 });
