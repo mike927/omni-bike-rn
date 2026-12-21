@@ -246,7 +246,7 @@ export async function reconcileWatchContact(): Promise<void> {
   checkingWatchContact = true;
   try {
     const reply = await queryWatchRide();
-    if (pendingWatchStart || generation !== watchStartGeneration) return;
+    if (generation !== watchStartGeneration) return;
     const { link } = useWatchRideLink.getState();
     if (reply.attemptId && reply.attemptId === link?.attemptId && reply.rideId === link.rideId) {
       if (reply.status === 'active') confirmActiveWatchRide(link.attemptId);

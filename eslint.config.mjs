@@ -68,6 +68,20 @@ export default [
       '@typescript-eslint/switch-exhaustiveness-check': 'error',
       '@typescript-eslint/only-throw-error': 'error',
       '@typescript-eslint/prefer-readonly': 'error',
+      // Only numbers must be compared explicitly: 0 is a real reading (docs/domain-model.md "Missing reading").
+      '@typescript-eslint/strict-boolean-expressions': [
+        'error',
+        {
+          allowString: true,
+          allowNumber: false,
+          allowNullableObject: true,
+          allowNullableBoolean: true,
+          allowNullableString: true,
+          allowNullableNumber: false,
+          allowNullableEnum: true,
+          allowAny: true,
+        },
+      ],
 
       // ── Code Quality ──
       '@typescript-eslint/no-shadow': 'error',
@@ -269,6 +283,12 @@ export default [
     files: ['src/features/settings/screens/SettingsScreen.tsx'], // #143
     rules: {
       'react/jsx-no-leaked-render': 'off',
+    },
+  },
+  {
+    files: ['src/features/settings/components/IntegrationRow.tsx', 'src/services/health/appleHealthAdapter.ts'], // #143
+    rules: {
+      '@typescript-eslint/strict-boolean-expressions': 'off',
     },
   },
   {
