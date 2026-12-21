@@ -2,6 +2,7 @@ import { WatchConnectivity, type WatchRideReply } from 'watch-connectivity';
 import { announceWatchRide, prepareWatchRide, waitForWatchRideOnReconnect } from '../watchRideStart';
 
 jest.mock('watch-connectivity', () => ({
+  isWatchConnectivityAvailable: true,
   WatchConnectivity: {
     activate: jest.fn().mockResolvedValue(undefined),
     requestRide: jest.fn(),

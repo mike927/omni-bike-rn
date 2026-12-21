@@ -105,11 +105,7 @@ export function useProviderBikeLinking(
       setAvailableGear(gear);
       setPotentialMatches(nextPotentialMatches);
 
-      if (linkedGearStillExists) {
-        setSelectedGearId(currentLink?.providerGearId ?? null);
-      } else {
-        setSelectedGearId(null);
-      }
+      setSelectedGearId(linkedGearStillExists ? currentLink.providerGearId : null);
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Failed to load provider gear.';
       setAvailableGear([]);

@@ -68,6 +68,7 @@ export default [
       '@typescript-eslint/switch-exhaustiveness-check': 'error',
       '@typescript-eslint/only-throw-error': 'error',
       '@typescript-eslint/prefer-readonly': 'error',
+      '@typescript-eslint/no-unnecessary-condition': 'error',
       // Only numbers must be compared explicitly: 0 is a real reading (docs/domain-model.md "Missing reading").
       '@typescript-eslint/strict-boolean-expressions': [
         'error',
@@ -289,6 +290,18 @@ export default [
     files: ['src/features/settings/components/IntegrationRow.tsx', 'src/services/health/appleHealthAdapter.ts'], // #143
     rules: {
       '@typescript-eslint/strict-boolean-expressions': 'off',
+    },
+  },
+  {
+    files: ['src/features/onboarding/hooks/useOnboardingRows.ts'], // #143
+    rules: {
+      '@typescript-eslint/no-unnecessary-condition': 'off',
+    },
+  },
+  {
+    files: ['src/features/home/screens/HomeScreen.tsx', 'src/features/settings/components/GearCard.tsx'], // #141
+    rules: {
+      '@typescript-eslint/no-unnecessary-condition': 'off',
     },
   },
   {

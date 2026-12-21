@@ -8,7 +8,7 @@ export async function loadUserProfile(): Promise<UserProfile> {
   try {
     const raw = await Storage.getItem(STORAGE_KEY);
     if (!raw) return { ...EMPTY_USER_PROFILE, sources: {} };
-    const parsed = JSON.parse(raw) as UserProfile;
+    const parsed = JSON.parse(raw) as Partial<UserProfile>;
     return {
       sex: parsed.sex ?? null,
       dateOfBirth: parsed.dateOfBirth ?? null,

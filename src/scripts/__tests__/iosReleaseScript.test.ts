@@ -443,7 +443,7 @@ describe('iOS standalone release scripts', () => {
     expect(result.stderr).toContain('The Watch (TEST-WATCH-UDID) is not in the provisioning profile');
     expect(result.stderr).toContain('platform=watchOS,id=TEST-WATCH-UDID');
     expect(result.invocations).toEqual([]);
-    expect(result.receipt?.launches).toEqual({});
+    expect(result.receipt.launches).toEqual({});
   });
 
   test('rejects a saved build after the source changes', () => {
