@@ -25,6 +25,8 @@ Active development roadmap. Update states as work progresses.
 - [~] Let the rider pick the featured metric (Power, Heart rate, Cadence, Speed) with a glass picker that supports press-hold-scrub. Verify the gesture, small-iPhone fit and large Dynamic Type on a physical iPhone.
 - [ ] Haptic tick while scrubbing the featured-metric picker (needs `expo-haptics`).
 - [~] Switch the phone app's typeface to Manrope (chosen in the featured-metric mockups); the Watch stays on the system font. Verify on a physical iPhone.
+- [~] Restyle Summary (Recap: 64 pt distance, whole-ride power chart, one effort panel, share rows) and Home (This week headline, gear chips, floating Start) in the Training glass language. Verify both on a physical iPhone.
+- [ ] Carry the Training glass language to History, Settings, User Profile, Onboarding and Provider Gear Link.
 
 ## Dependency security remediation — November 2026
 

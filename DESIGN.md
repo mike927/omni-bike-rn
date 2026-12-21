@@ -204,7 +204,7 @@ fill).
   states render a static dot.
 - a11y: the label text carries the status for screen readers; the dot is decorative. Callers may
   pass `accessibilityLabel` for extra context (e.g. the device name).
-- **One chip everywhere.** Used by the Home Smart Bike + Heart Rate cards (via `SourceRow`), the
+- **One chip everywhere.** Used by the Home gear chips, the
   Settings `GearCard` / `SwipeableGearRow` (on a swipeable row it yields to the inline **Connect** chip
   while the device is disconnected, returning once `Ready`), and the Training `ConnectionFooter`
   (Smart Bike + Heart Rate rows). Never
@@ -237,22 +237,30 @@ Rate card always shows the **Bluetooth HR** row and the **Apple Watch** row when
 platform option — so the source actually in effect is never invisible. Readiness is independent
 of source selection: an unselected Watch can still be `Ready`.
 
-## Home Device Card (`DeviceCard`)
+## Home (`HomeScreen`)
 
-The noir-first pattern for representing a device on the Home screen (`src/features/home/components/DeviceCard.tsx`).
-Each card shows: a **rounded icon box** (Ionicons glyph, `indigoSoft` tint), the device **name** in
-primary ink (bold, single line, ellipsized), a **kind** sub-label (`ink3`, e.g. `Smart Bike`,
-`Heart rate · Selected` or `Heart rate · Not selected`), and a right-pinned `StatusPill` with `scheme="noir"`. When the device
-is not set up or not the effective source, the card is **muted**: the icon box and name shift to
-`ink3`/`noir.iconBox` (`#1d222b`) to signal it is present but not selected. The selected HR source
-has an indigo border, tint and name. Readiness pills are never dimmed by selection. The section
-is titled **Your gear** (not all saved devices are necessarily connected).
-Selection subtitles wrap on narrow screens; never truncate the `Selected` / `Not selected` cue.
+Home follows the Training glass language (mockup
+`design-mockups/app/screen-restyle-home-B-this-week.html`, **Direction B "This week"**):
 
-Resolver-driven visibility (same rules as `SourceRow`):
-- **Apple Watch** card is rendered only when the Watch is a platform option (`watchAvailable` from
-  `useWatchHrControls`).
-- Smart Bike and Bluetooth HR cards are always present (muted when not saved).
+- **Week headline** (`WeekHero`) - no card: a chart-ink `This week` label row with the range
+  caption (`Dec 14 - 20`, a plain hyphen; both months across a month boundary), the week's
+  distance at 64 pt + `km`, a `3 rides · 2h 06m` line, and one bar per day, Monday first. Ridden
+  days are `chartInk` bars scaled to the longest day, today's letter is `chartInk`, future days use
+  `noir.hairline`. The pure `deriveWeekSummary(sessions, now)` counts a ride on its local start
+  day; `useWeekSummary` reads it again on every focus.
+- **Gear chips** (`GearChip`) - two half-width `noirSurface.panel` tiles under **Your gear** +
+  `Manage`: the Smart Bike and **only the heart-rate source the next ride will use**
+  (`deriveHrChip` from `effectivePrimary`: Apple Watch, the saved strap, or a muted
+  `No sensor yet`). Each shows an outline icon in `chartInk` (muted `ink3`), the name, and a noir
+  `StatusPill` on its own row (a half-width chip is too narrow for both). Picking between sources
+  stays in Settings.
+- **Latest ride** (`LatestRideRow`) - one tappable panel row: date, `km · time · kcal` in `ink3`,
+  and a `RowChevron`; `No rides yet` panel before the first ride.
+- **Start** floats in glass above the tab bar (`ActionButton` primary, full width; `Resume Ride`
+  during a ride; neutral `Set up your Smart Bike` with no bike). While Start is disabled, a short
+  note on a `noir.bgVeil` pill says why (`<bike> not connected`, `Reconnecting <bike>…`), and the
+  Watch-started ride's `Open Training to start the ride.` sits in the same place. The scroll
+  content pads by the action's measured height so the last row clears it.
 
 ## Gear / HR-Source Tiles
 
@@ -261,7 +269,7 @@ Pattern for device & HR-source rows in Settings → "My Gear" — the icon-led *
 (`src/features/settings/components/SwipeableGearRow.tsx`, the same visual wrapped in a swipe row) for
 rows that also manage a device. Rendered in Calm Noir under flat section labels
 (`SectionLabel` / `Eyebrow`, no `SectionCard` box). One tile per device (never list a device twice).
-Each tile shows a **leading Ionicons icon box** (mirroring Home's `DeviceCard`), the device **name**,
+Each tile shows a **leading Ionicons icon box** (as Home's gear chips do), the device **name**,
 a **`kind`** sub-label, and a right-pinned **`StatusPill`** (`scheme="noir"`). The selected HR
 source's kind reads **Heart rate · Selected**; other sources read **Heart rate · Not selected**.
 Selection is a separate cue alongside the accent styling, never a readiness status. The
@@ -373,22 +381,32 @@ is the system gesture (the ride is global and keeps running).
 ## Training summary
 
 The ride-finished screen (`src/features/training/screens/TrainingSummaryScreen.tsx`, mockup
-`design-mockups/app/screen-05-training-summary-A-finisher.html`) is Calm Noir,
-**Direction A — "Finisher"**. Pushed screen: `headerShown: false`, its own `SafeAreaView` over
-`noir.bg`, in-screen back chevron + `Summary` title, and a **pinned bottom bar** hosting
-`Discard` (danger) + `Save`/`Done` (primary). It surfaces per-second sample data the DB already
+`design-mockups/app/screen-restyle-summary-A-recap.html`) follows the Training glass language,
+**Direction A "Recap"**. Pushed screen: `headerShown: false`, its own `SafeAreaView` over
+`noir.bg`, the glass `Summary` header, and a **pinned opaque bottom bar** (no hairline) hosting
+`Discard` (danger) + `Save`/`Done` (primary). It surfaces the per-second samples the DB already
 stores rather than only the final instantaneous reading.
 
-- **Ride-complete hero** (`RideCompleteHero`) — a `noirSurface.hero` card with a mint checkmark in an icon tile,
-  `RIDE COMPLETE` eyebrow, the big **distance** headline, and a pill sub-row (date · moving time ·
-  calories).
-- **Effort tiles** (`EffortStatTile`, 2×2) — **averages** for Power · HR · Speed · Cadence, each
-  with a mint `Max …` **peak** sub-line. Power tile = indigo lightning, HR tile = mint heart.
-- **Power trend** — the whole ride's power, downsampled to ≤12 averaged buckets, drawn with the
-  `PowerTrend` bars (shown only when samples exist).
-- **Share row** — compact combined `Strava` + `Apple Health` `ActionButton`s (`scheme="noir"`),
-  preserving the upload state machine (ready → uploading → `✓` / `Retry`), plus a `Recorded on …`
-  gear caption from the session's bike/HR snapshots.
+- **Headline** (`MetricHeadline`, shared with the live chart) - no card: chart-ink
+  `Ride complete` label row with the date caption, then the **distance** at 64 pt + `km`.
+- **Readings panel** (`SecondaryMetricsGrid`) - `Time` (`HH:MM:SS`, as the Training timer) and
+  `Energy` (kcal) in one hairline-divided panel.
+- **Power through the ride** (`MetricPlot`, the plot of the live chart) - the whole ride's power
+  in at most 60 equal slices of ride time (by each sample's elapsed second, so unstored seconds
+  stay a gap), `chartInk` line and fill, a dashed reference line at the ride's
+  average, `Start` / moving-time axis labels, `Avg N W` caption. Shown only when samples exist and at
+  least one second has power; a ride the bike never measured power for reads `--`, with no chart.
+- **Your effort** - one 2×2 `SecondaryMetricsGrid`: `Avg power`, `Avg heart rate`, `Avg speed`,
+  `Avg cadence`, each with a quiet `Max …` detail line in `ink3`. No mint, no filled icons.
+- **Share this ride** (`ShareRows`) - one panel with a row per provider: the provider glyph
+  (FontAwesome5 `strava`, Ionicons `heart-outline`; `mintSoft` once uploaded, `chartInk`
+  otherwise, never brand colours), name, a status line and a compact outline action. The pure
+  `deriveShareRow` maps the upload state: `Not uploaded yet` + `Upload`, `Uploading…` (disabled while
+  this screen uploads; a stored `uploading` row keeps a `Check` action so it can be refreshed),
+  `Uploaded` (no action), `Upload failed` + `Retry`, `Upload interrupted` + `Check`, and
+  `Not available right now` with a disabled `Upload` while Strava is switched off. Action labels
+  name the provider for screen readers (`Retry Strava`, `Check Apple Health`). The longer notices
+  stay as captions under the panel, followed by the `Recorded on …` gear caption.
 - **Interrupted upload**: an attempt the app lost track of (process killed mid-upload) reads
   `Check <Provider>` over the caption `<Provider> upload was interrupted. Check <Provider> before
   uploading this ride again.` Tapping it opens the `Upload Interrupted` prompt with `Not Now`,
@@ -403,7 +421,8 @@ stores rather than only the final instantaneous reading.
   again.`), so the reason is not lost after the transient `Upload Failed` alert closes; the
   interruption framing stays in place because only the retry's own failure is a known fact, not
   the provider's outcome.
-- Averages/peaks/trend/gear are a pure, unit-tested view-model (`deriveSummaryView`). The
+- Averages/peaks/trend/gear are a pure, unit-tested view-model (`deriveSummaryView`); the chart's
+  reference line uses the same mean as `Avg power`. The
   final-snapshot fallback applies **only when no samples were persisted**; with samples present the
   screen trusts them (so a ride with no HR source reads `--`, not a stale final reading).
 

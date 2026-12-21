@@ -98,6 +98,16 @@ jest.mock('../../../training/hooks/useInterruptedSession', () => ({
   useInterruptedSession: () => mockInterruptedSessionHook(),
 }));
 
+jest.mock('../../hooks/useWeekSummary', () => ({
+  useWeekSummary: () => ({
+    rangeLabel: 'Dec 14 - 20',
+    rideCount: 0,
+    totalDistanceMeters: 0,
+    totalDurationSeconds: 0,
+    days: [],
+  }),
+}));
+
 jest.mock('../../../gear/hooks/useWatchHrControls', () => ({
   useWatchHrControls: () => mockWatchHrControls,
 }));
@@ -143,33 +153,50 @@ describe('HomeScreen', () => {
   });
 
   it.each([
-    ['watch', 'connected', 'Selected', 'Check Watch'],
-    ['bluetooth', 'connected', 'Not selected', 'Check Watch'],
-    ['watch', 'unavailable', 'Selected', 'Unavailable'],
-    ['bluetooth', 'unavailable', 'Not selected', 'Unavailable'],
-  ] as const)('separates Watch readiness from selection (%s, %s)', async (primary, availability, selection, status) => {
-    Object.assign(mockWatchHrControls, { effectivePrimary: primary });
-    Object.assign(mockConnection, { watchAvailability: availability });
-    const { getByTestId, getByText } = await render(<HomeScreen />);
-    const card = within(getByTestId('device-watch'));
-    expect(card.getByText(`Heart rate · ${selection}`)).toBeTruthy();
-    expect(card.getByText(status)).toBeTruthy();
-    expect(getByText('Your gear')).toBeTruthy();
-  });
+    ['connected', 'Check Watch'],
+    ['unavailable', 'Unavailable'],
+  ] as const)(
+    'shows the Apple Watch chip with its readiness when it is the source (%s)',
+    async (availability, status) => {
+      Object.assign(mockWatchHrControls, { effectivePrimary: 'watch' });
+      Object.assign(mockConnection, { watchAvailability: availability });
+      const { getByTestId, getByText } = await render(<HomeScreen />);
+      const chip = within(getByTestId('device-hr-watch'));
+      expect(chip.getByText('Apple Watch')).toBeTruthy();
+      expect(chip.getByText(status)).toBeTruthy();
+      expect(getByText('Your gear')).toBeTruthy();
+    },
+  );
 
   it.each([
-    ['bluetooth', true, 'Selected', 'Ready'],
-    ['watch', true, 'Not selected', 'Ready'],
-    ['bluetooth', false, 'Selected', 'Unavailable'],
-    ['watch', false, 'Not selected', 'Unavailable'],
-  ] as const)('separates strap readiness from selection (%s, %s)', async (primary, connected, selection, status) => {
-    Object.assign(mockWatchHrControls, { effectivePrimary: primary });
+    [true, 'Ready'],
+    [false, 'Unavailable'],
+  ] as const)(
+    'shows the strap chip with its readiness when it is the source (connected %s)',
+    async (connected, status) => {
+      Object.assign(mockWatchHrControls, { effectivePrimary: 'bluetooth' });
+      Object.assign(mockSavedGear, { savedHrSource: { id: 'hr-1', name: 'Polar H10', type: 'hr' } });
+      Object.assign(mockConnection, { hrConnected: connected });
+      const { getByTestId } = await render(<HomeScreen />);
+      const chip = within(getByTestId('device-hr-bluetooth'));
+      expect(chip.getByText('Polar H10')).toBeTruthy();
+      expect(chip.getByText(status)).toBeTruthy();
+    },
+  );
+
+  it('shows only the selected heart-rate source, never the other one', async () => {
+    Object.assign(mockWatchHrControls, { effectivePrimary: 'watch' });
     Object.assign(mockSavedGear, { savedHrSource: { id: 'hr-1', name: 'Polar H10', type: 'hr' } });
-    Object.assign(mockConnection, { hrConnected: connected });
+    const { queryByText, queryByTestId } = await render(<HomeScreen />);
+    expect(queryByText('Polar H10')).toBeNull();
+    expect(queryByTestId('device-hr-bluetooth')).toBeNull();
+  });
+
+  it('shows a muted "No sensor yet" chip when no heart-rate source is set up', async () => {
     const { getByTestId } = await render(<HomeScreen />);
-    const card = within(getByTestId('device-hr'));
-    expect(card.getByText(`Heart rate · ${selection}`)).toBeTruthy();
-    expect(card.getByText(status)).toBeTruthy();
+    const chip = within(getByTestId('device-hr-none'));
+    expect(chip.getByText('No sensor yet')).toBeTruthy();
+    expect(chip.getByText('Not set up')).toBeTruthy();
   });
 
   it('shows Start Ride and navigates to training when bike connected and idle', async () => {
@@ -178,9 +205,9 @@ describe('HomeScreen', () => {
     });
     Object.assign(mockConnection, { bikeConnected: true });
 
-    const { getByTestId, getByText } = await render(<HomeScreen />);
+    const { getByText } = await render(<HomeScreen />);
     expect(getByText('Start Ride')).toBeTruthy();
-    await fireEvent.press(getByTestId('ride-hero'));
+    await fireEvent.press(getByText('Start Ride'));
     expect(mockPush).toHaveBeenCalledWith('/training');
   });
 
@@ -206,22 +233,10 @@ describe('HomeScreen', () => {
     expect(getByText('Resume Ride')).toBeTruthy();
   });
 
-  it('renders the Apple Watch device card only when the watch is available', async () => {
-    Object.assign(mockWatchHrControls, { watchAvailable: true });
-    const { getByTestId } = await render(<HomeScreen />);
-    expect(getByTestId('device-watch')).toBeTruthy();
-  });
-
-  it('omits the Apple Watch device card when the watch is not available', async () => {
-    Object.assign(mockWatchHrControls, { watchAvailable: false });
-    const { queryByTestId } = await render(<HomeScreen />);
-    expect(queryByTestId('device-watch')).toBeNull();
-  });
-
-  it('renders bike and HR device cards', async () => {
+  it('renders the bike chip and one heart-rate chip', async () => {
     const { getByTestId } = await render(<HomeScreen />);
     expect(getByTestId('device-bike')).toBeTruthy();
-    expect(getByTestId('device-hr')).toBeTruthy();
+    expect(getByTestId('device-hr-none')).toBeTruthy();
   });
 
   it('shows saved bike name in the bike device card', async () => {
@@ -232,7 +247,8 @@ describe('HomeScreen', () => {
     expect(getByText('Zipro Rave')).toBeTruthy();
   });
 
-  it('shows saved HR source name in the HR device card', async () => {
+  it('shows saved HR source name in the HR chip when it is the source', async () => {
+    Object.assign(mockWatchHrControls, { effectivePrimary: 'bluetooth' });
     Object.assign(mockSavedGear, {
       savedHrSource: { id: 'hr-1', name: 'Polar H10', type: 'hr' },
     });
@@ -264,7 +280,7 @@ describe('HomeScreen', () => {
     });
 
     const { getByLabelText } = await render(<HomeScreen />);
-    await fireEvent.press(getByLabelText('View summary'));
+    await fireEvent.press(getByLabelText(/^View summary/));
     expect(mockPush).toHaveBeenCalledWith(buildTrainingSummaryRoute('s1', SAVED_SESSION_TRAINING_SUMMARY_SOURCE, '/'));
   });
 
@@ -309,18 +325,21 @@ describe('HomeScreen', () => {
     expect(queryByText('Resume interrupted ride')).toBeNull();
   });
 
-  describe('Apple Watch HR device card', () => {
-    it('shows the Apple Watch card when the watch is available and is the effective primary', async () => {
-      Object.assign(mockConnection, { watchAvailability: 'connected' });
-      Object.assign(mockWatchHrControls, { watchAvailable: true, primary: 'watch', effectivePrimary: 'watch' });
-      const { getByTestId } = await render(<HomeScreen />);
-      expect(getByTestId('device-watch')).toBeTruthy();
-    });
+  it('disables Start and says why while the saved bike is not connected', async () => {
+    Object.assign(mockSavedGear, { savedBike: { id: 'b1', name: 'Zipro Rave', type: 'bike' } });
+    const { getByRole, getByText } = await render(<HomeScreen />);
+    expect(getByRole('button', { name: 'Start Ride' })).toBeDisabled();
+    expect(getByText('Zipro Rave not connected')).toBeTruthy();
+  });
 
-    it('omits the Apple Watch row entirely when the Watch is not available', async () => {
-      Object.assign(mockWatchHrControls, { watchAvailable: false, primary: null, effectivePrimary: null });
-      const { queryByTestId } = await render(<HomeScreen />);
-      expect(queryByTestId('device-watch')).toBeNull();
-    });
+  it('opens gear setup from the setup action when no bike is saved', async () => {
+    const { getByText } = await render(<HomeScreen />);
+    await fireEvent.press(getByText('Set up your Smart Bike'));
+    expect(mockPush).toHaveBeenCalledWith('/gear-setup');
+  });
+
+  it('shows this week on Home', async () => {
+    const { getByTestId } = await render(<HomeScreen />);
+    expect(within(getByTestId('week-hero')).getByText('This week')).toBeTruthy();
   });
 });

@@ -11,7 +11,7 @@ import { gearSelectionLabel } from '../../../ui/gearSelectionLabel';
 // GearCard — icon-led Calm Noir card for bike + HR-source tiles.
 // Ports the in-file SettingsScreen `GearTile`, preserving every prop, testID,
 // and a11y behavior; restyles to the dark theme and adds a leading icon box +
-// kind sub-label, mirroring home's DeviceCard.
+// kind sub-label, as Home's gear chips do.
 // ---------------------------------------------------------------------------
 
 export interface GearCardProps {

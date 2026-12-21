@@ -545,6 +545,22 @@ export function getSessionById(sessionId: string): PersistedTrainingSession | nu
   return row ? mapSessionRow(row) : null;
 }
 
+/** Finished rides that started in `[fromMs, toMs)`, newest first: a bounded read for Home's week. */
+export function getFinishedSessionsStartedBetween(fromMs: number, toMs: number): PersistedTrainingSession[] {
+  const database = getSQLiteDatabase();
+  const rows = database.getAllSync<PersistedTrainingSessionRow>(
+    `SELECT ${SESSION_SELECT_COLUMNS}
+     FROM training_sessions
+     WHERE status = ? AND started_at_ms >= ? AND started_at_ms < ?
+     ORDER BY started_at_ms DESC`,
+    'finished',
+    fromMs,
+    toMs,
+  );
+
+  return rows.map(mapSessionRow);
+}
+
 export function getLatestFinishedSession(): PersistedTrainingSession | null {
   const database = getSQLiteDatabase();
   const row = database.getFirstSync<PersistedTrainingSessionRow>(

@@ -1,5 +1,5 @@
 import { TrainingPhase } from '../../../../types/training';
-import { deriveHeader, deriveRideHero } from '../homeViewModel';
+import { deriveHeader, deriveHrChip, deriveRideHero } from '../homeViewModel';
 
 const base = {
   phase: TrainingPhase.Idle,
@@ -56,5 +56,43 @@ describe('deriveHeader', () => {
 
   it('ready tone when gear connected', () => {
     expect(deriveHeader({ hasSavedBike: true, bikeConnected: true }).greeting).toBe('Ready to ride?');
+  });
+});
+
+describe('deriveHrChip', () => {
+  const statuses = { bluetoothStatus: 'ready', watchStatus: 'watchAvailable' } as const;
+
+  it('shows the Apple Watch when it is the source, even with a strap saved', () => {
+    expect(deriveHrChip({ ...statuses, effectivePrimary: 'watch', savedHrName: 'Polar H10' })).toEqual({
+      source: 'watch',
+      icon: 'watch-outline',
+      name: 'Apple Watch',
+      status: 'watchAvailable',
+      muted: false,
+    });
+  });
+
+  it('shows the saved strap when it is the source', () => {
+    expect(deriveHrChip({ ...statuses, effectivePrimary: 'bluetooth', savedHrName: 'Polar H10' })).toEqual({
+      source: 'bluetooth',
+      icon: 'heart-outline',
+      name: 'Polar H10',
+      status: 'ready',
+      muted: false,
+    });
+  });
+
+  it('shows a muted placeholder when no source is set up', () => {
+    for (const input of [
+      { ...statuses, effectivePrimary: null, savedHrName: null },
+      { ...statuses, effectivePrimary: 'bluetooth', savedHrName: null },
+    ] as const) {
+      expect(deriveHrChip(input)).toMatchObject({
+        source: 'none',
+        name: 'No sensor yet',
+        status: 'notSetUp',
+        muted: true,
+      });
+    }
   });
 });

@@ -20,6 +20,7 @@ export function SecondaryMetricsGrid({ metrics }: SecondaryMetricsGridProps) {
             <Text style={styles.value}>{metric.value}</Text>
             <Text style={styles.unit}>{metric.unit}</Text>
           </View>
+          {metric.detail ? <Text style={styles.detail}>{metric.detail}</Text> : null}
         </View>
       ))}
     </View>
@@ -56,4 +57,5 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   unit: { color: noir.ink2, fontSize: 12, fontWeight: '600' },
+  detail: { color: noir.ink3, fontSize: 12, fontWeight: '600' },
 });

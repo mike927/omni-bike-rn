@@ -27,10 +27,14 @@ import type {
 } from '../../../types/sessionPersistence';
 import { featureFlags } from '../../../config/featureFlags';
 import { ActionButton } from '../../../ui/components/ActionButton';
-import { noir, noirSurface } from '../../../ui/theme';
-import { EffortStatTile } from '../components/EffortStatTile';
-import { PowerTrend } from '../components/PowerTrend';
-import { RideCompleteHero } from '../components/RideCompleteHero';
+import { noir, noirLayout, noirSurface } from '../../../ui/theme';
+import { FontAwesome5, Ionicons } from '@expo/vector-icons';
+import { chartScale } from '../components/LiveMetricChart';
+import { MetricHeadline } from '../components/MetricHeadline';
+import { MetricPlot } from '../components/MetricPlot';
+import { SecondaryMetricsGrid } from '../components/SecondaryMetricsGrid';
+import { ShareRows, type ShareRowItem } from '../components/ShareRows';
+import { deriveShareRow } from './shareRowModel';
 import { deriveSummaryView } from './summaryViewModel';
 import { isAppleHealthSupported } from '../../../services/health/isAppleHealthSupported';
 
@@ -43,16 +47,6 @@ interface TrainingSummaryScreenProps {
   sessionId: string;
   source: TrainingSummarySource;
   returnTo: string | null;
-}
-
-function uploadButtonLabel(providerName: string, upload: PersistedProviderUpload | null, isUploading: boolean): string {
-  if (isUploading || upload?.uploadState === 'uploading') return 'Uploading…';
-  // An interrupted attempt is not a failure: the ride may already be there, so the
-  // button invites a check rather than promising another send.
-  if (upload?.uploadState === 'interrupted') return `Check ${providerName}`;
-  if (upload?.uploadState === 'failed') return `Retry ${providerName}`;
-  if (upload?.uploadState === 'uploaded') return `${providerName} ✓`;
-  return providerName;
 }
 
 function uploadNotice(upload: PersistedProviderUpload | null, providerLabel: string): string | null {
@@ -237,6 +231,22 @@ export function TrainingSummaryScreen({ sessionId, source, returnTo }: Readonly<
     }
   };
 
+  // `Check` on a row stored as `uploading`: read the row again first. If the attempt has since
+  // settled (uploaded, failed, interrupted), only show that, so a failed attempt is never
+  // resent without an explicit Retry; an attempt still marked `uploading` goes to the
+  // orchestrator, which reports it in progress or turns an orphan into `interrupted`.
+  const checkStoredUpload = (
+    providerId: string,
+    setUpload: (upload: PersistedProviderUpload | null) => void,
+    upload: () => Promise<void>,
+  ) => {
+    const fresh = getProviderUpload(sessionId, providerId);
+    setUpload(fresh);
+    if (fresh?.uploadState === 'uploading') {
+      void upload();
+    }
+  };
+
   const handleUploadToAppleHealth = async () => {
     if (!useAppleHealthConnectionStore.getState().connected) {
       Alert.alert('Apple Health Not Connected', 'Connect Apple Health in Settings to save workouts there.', [
@@ -325,46 +335,74 @@ export function TrainingSummaryScreen({ sessionId, source, returnTo }: Readonly<
   }
 
   const vm = deriveSummaryView({ session, samples });
+  const powerAverageLabel = vm.effort.find((stat) => stat.key === 'power')?.value ?? '--';
 
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={styles.safeArea}>
       {header}
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <RideCompleteHero hero={vm.hero} />
-
-        <Text style={styles.sectionLabel}>Your Effort</Text>
-        <View style={styles.statGrid}>
-          {vm.effort.map((stat) => (
-            <View key={stat.key} style={styles.statCell}>
-              <EffortStatTile
-                label={stat.label}
-                value={stat.value}
-                unit={stat.unit}
-                peakLabel={stat.peakLabel}
-                accent={stat.accent}
-              />
-            </View>
-          ))}
+        <View accessible accessibilityLabel={`Ride complete, ${vm.hero.distance} kilometres, ${vm.hero.dateLabel}`}>
+          <MetricHeadline
+            icon="checkmark-circle-outline"
+            label="Ride complete"
+            caption={vm.hero.dateLabel}
+            value={vm.hero.distance}
+            unit={vm.hero.distanceUnit}
+          />
         </View>
+        <SecondaryMetricsGrid
+          metrics={[
+            { key: 'time', label: 'Time', value: vm.hero.elapsed, unit: '' },
+            { key: 'energy', label: 'Energy', value: vm.hero.energy, unit: 'kcal' },
+          ]}
+        />
 
         {vm.powerTrend.length > 0 ? (
-          <>
-            <Text style={styles.sectionLabel}>Power Through The Ride</Text>
-            <View style={styles.trendCard}>
-              <Text style={styles.trendTitle}>Power</Text>
-              <PowerTrend samples={vm.powerTrend} />
-            </View>
-          </>
+          <View style={styles.trend}>
+            <MetricHeadline
+              icon="flash-outline"
+              label="Power through the ride"
+              caption={`Avg ${powerAverageLabel} W`}
+            />
+            <MetricPlot
+              samples={vm.powerTrend}
+              scale={chartScale(
+                'power',
+                vm.powerTrend.filter((watts) => watts !== null),
+              )}
+              timeLabels={['Start', vm.hero.movingLabel]}
+              reference={vm.powerAverage}
+            />
+          </View>
         ) : null}
+
+        <Text style={styles.sectionLabel}>Your effort</Text>
+        <SecondaryMetricsGrid
+          metrics={vm.effort.map((stat) => ({
+            key: stat.key,
+            label: stat.label,
+            value: stat.value,
+            unit: stat.unit,
+            detail: stat.peakLabel ? `Max ${stat.peakLabel}` : undefined,
+          }))}
+        />
 
         <RideShareActions
           stravaUpload={providerUpload}
           isUploadingToStrava={isUploading}
-          onUploadToStrava={handleUploadToStrava}
+          onUploadToStrava={
+            providerUpload?.uploadState === 'uploading'
+              ? () => checkStoredUpload(STRAVA_PROVIDER_ID, setProviderUpload, handleUploadToStrava)
+              : handleUploadToStrava
+          }
           appleHealthSupported={appleHealthSupported}
           appleHealthUpload={appleHealthUpload}
           isUploadingToAppleHealth={isUploadingAppleHealth}
-          onUploadToAppleHealth={handleUploadToAppleHealth}
+          onUploadToAppleHealth={
+            appleHealthUpload?.uploadState === 'uploading'
+              ? () => checkStoredUpload(APPLE_HEALTH_PROVIDER_ID, setAppleHealthUpload, handleUploadToAppleHealth)
+              : handleUploadToAppleHealth
+          }
         />
         {vm.gearLabel ? <Text style={styles.gearCaption}>Recorded on {vm.gearLabel}</Text> : null}
       </ScrollView>
@@ -392,11 +430,16 @@ export function TrainingSummaryScreen({ sessionId, source, returnTo }: Readonly<
 interface RideShareActionsProps {
   readonly stravaUpload: PersistedProviderUpload | null;
   readonly isUploadingToStrava: boolean;
-  readonly onUploadToStrava: () => Promise<void>;
+  readonly onUploadToStrava: () => void | Promise<void>;
   readonly appleHealthSupported: boolean;
   readonly appleHealthUpload: PersistedProviderUpload | null;
   readonly isUploadingToAppleHealth: boolean;
-  readonly onUploadToAppleHealth: () => Promise<void>;
+  readonly onUploadToAppleHealth: () => void | Promise<void>;
+}
+
+/** Synced rides lit in mint, the rest in chart ink (brand colours are never used). */
+function providerIconColor(upload: PersistedProviderUpload | null): string {
+  return upload?.uploadState === 'uploaded' ? noir.mintSoft : noir.chartInk;
 }
 
 function RideShareActions({
@@ -412,38 +455,39 @@ function RideShareActions({
   const stravaNotice = stravaEnabled ? uploadNotice(stravaUpload, STRAVA_PROVIDER_LABEL) : null;
   const appleNotice = uploadNotice(appleHealthUpload, APPLE_HEALTH_PROVIDER_LABEL);
 
+  const rows: ShareRowItem[] = [
+    {
+      key: 'strava',
+      name: STRAVA_PROVIDER_LABEL,
+      icon: <FontAwesome5 name="strava" size={17} color={providerIconColor(stravaUpload)} />,
+      view: deriveShareRow({
+        providerLabel: STRAVA_PROVIDER_LABEL,
+        upload: stravaUpload,
+        isUploading: isUploadingToStrava,
+        available: stravaEnabled,
+      }),
+      onPress: onUploadToStrava,
+    },
+  ];
+  if (appleHealthSupported) {
+    rows.push({
+      key: 'apple-health',
+      name: APPLE_HEALTH_PROVIDER_LABEL,
+      icon: <Ionicons name="heart-outline" size={18} color={providerIconColor(appleHealthUpload)} />,
+      view: deriveShareRow({
+        providerLabel: APPLE_HEALTH_PROVIDER_LABEL,
+        upload: appleHealthUpload,
+        isUploading: isUploadingToAppleHealth,
+        available: true,
+      }),
+      onPress: onUploadToAppleHealth,
+    });
+  }
+
   return (
     <>
-      <Text style={styles.sectionLabel}>Share This Ride</Text>
-      <View style={styles.shareRow}>
-        <View style={styles.shareBtn}>
-          <ActionButton
-            scheme="noir"
-            variant={stravaEnabled ? 'secondary' : 'ghost'}
-            fullWidth
-            label={
-              stravaEnabled
-                ? uploadButtonLabel(STRAVA_PROVIDER_LABEL, stravaUpload, isUploadingToStrava)
-                : STRAVA_PROVIDER_LABEL
-            }
-            disabled={!stravaEnabled || isUploadingToStrava || stravaUpload?.uploadState === 'uploaded'}
-            accessibilityHint={stravaEnabled ? undefined : 'Strava is currently unavailable.'}
-            onPress={onUploadToStrava}
-          />
-        </View>
-        {appleHealthSupported ? (
-          <View style={styles.shareBtn}>
-            <ActionButton
-              scheme="noir"
-              variant="secondary"
-              fullWidth
-              label={uploadButtonLabel(APPLE_HEALTH_PROVIDER_LABEL, appleHealthUpload, isUploadingToAppleHealth)}
-              disabled={isUploadingToAppleHealth || appleHealthUpload?.uploadState === 'uploaded'}
-              onPress={onUploadToAppleHealth}
-            />
-          </View>
-        ) : null}
-      </View>
+      <Text style={styles.sectionLabel}>Share this ride</Text>
+      <ShareRows rows={rows} />
       {stravaNotice ? <Text style={styles.failedCaption}>{stravaNotice}</Text> : null}
       {appleHealthSupported && appleNotice ? <Text style={styles.failedCaption}>{appleNotice}</Text> : null}
     </>
@@ -452,28 +496,17 @@ function RideShareActions({
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: noir.bg },
-  content: { paddingHorizontal: 22, paddingTop: 6, paddingBottom: 24 },
+  content: { paddingHorizontal: noirLayout.screenGutter, paddingTop: 6, paddingBottom: 24, gap: 12 },
   sectionLabel: {
     color: noir.ink,
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: '700',
-    marginTop: 18,
-    marginBottom: 10,
+    marginTop: 10,
     marginLeft: 4,
   },
-  statGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 9 },
-  statCell: { width: '48%', flexGrow: 1 },
-  trendCard: {
-    ...noirSurface.panel,
-    paddingHorizontal: 16,
-    paddingVertical: 13,
-    gap: 10,
-  },
-  trendTitle: { color: noir.ink, fontSize: 13, fontWeight: '700' },
-  shareRow: { flexDirection: 'row', gap: 10 },
-  shareBtn: { flex: 1 },
-  failedCaption: { color: noir.dangerSoft, fontSize: 12.5, fontWeight: '600', marginTop: 10, marginLeft: 4 },
-  gearCaption: { color: noir.ink3, fontSize: 12.5, fontWeight: '500', marginTop: 10, marginLeft: 4 },
+  trend: { gap: 8, marginTop: 6 },
+  failedCaption: { color: noir.dangerSoft, fontSize: 12.5, fontWeight: '600', marginLeft: 4 },
+  gearCaption: { color: noir.ink3, fontSize: 12.5, fontWeight: '500', textAlign: 'center' },
   placeholderWrap: { flex: 1, paddingHorizontal: 22, paddingTop: 6 },
   placeholderCard: {
     ...noirSurface.panel,
@@ -483,11 +516,9 @@ const styles = StyleSheet.create({
   notFoundTitle: { color: noir.ink, fontSize: 16, fontWeight: '800' },
   bodyText: { color: noir.ink2, fontSize: 14, lineHeight: 22 },
   actionBar: {
-    paddingHorizontal: 22,
-    paddingTop: 12,
+    paddingHorizontal: noirLayout.screenGutter,
+    paddingTop: 8,
     backgroundColor: noir.bg,
-    borderTopWidth: 1,
-    borderTopColor: noir.hairline,
   },
   actionRow: { flexDirection: 'row', gap: 10 },
   actionBtn: { flex: 1 },
