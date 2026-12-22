@@ -8,7 +8,9 @@ import {
   getLatestWeightKg,
   initWithWritePermissions,
   loadProfileFromAppleHealth,
+  readWriteAuthorizationStatuses,
   saveWorkout,
+  subscribeToAuthorizationRequests,
 } from '../appleHealthAdapter';
 import { AppleHealthWorkout } from 'apple-health-workout';
 import type { PersistedTrainingSample, PersistedTrainingSession } from '../../../types/sessionPersistence';
@@ -167,6 +169,41 @@ describe('initWithWritePermissions', () => {
   });
 });
 
+describe('subscribeToAuthorizationRequests', () => {
+  it('tells listeners when a request settles, whether it succeeds or fails', async () => {
+    const listener = jest.fn();
+    const unsubscribe = subscribeToAuthorizationRequests(listener);
+
+    await initWithWritePermissions();
+    expect(listener).toHaveBeenCalledTimes(1);
+
+    mockRequestAuth.mockRejectedValueOnce(new Error('auth denied'));
+    await expect(initWithWritePermissions({ refresh: true })).rejects.toThrow('auth denied');
+    expect(listener).toHaveBeenCalledTimes(2);
+
+    unsubscribe();
+    await initWithWritePermissions({ refresh: true });
+    expect(listener).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('readWriteAuthorizationStatuses', () => {
+  it('reads the native write statuses without requesting', () => {
+    expect(readWriteAuthorizationStatuses()).toEqual(AUTHORIZED_WRITE_TYPES);
+    expect(mockRequestAuth).not.toHaveBeenCalled();
+  });
+
+  it('returns null when the read fails or Apple Health is unavailable', () => {
+    mockWriteStatus.mockImplementationOnce(() => {
+      throw new Error('Status unavailable');
+    });
+    expect(readWriteAuthorizationStatuses()).toBeNull();
+
+    mockAppleHealthAvailable = false;
+    expect(readWriteAuthorizationStatuses()).toBeNull();
+  });
+});
+
 describe('saveWorkout', () => {
   it('requests an undetermined write grant again and names ride data still blocked after the sheet closes', async () => {
     await initWithWritePermissions();
@@ -184,7 +221,9 @@ describe('saveWorkout', () => {
     });
 
     await expect(saveWorkout(SESSION, [buildSample(0, { heartRate: 120 })])).rejects.toThrow(
-      'Allow Omni Bike to write Active Energy, Heart Rate in the iPhone Health app, then retry.',
+      "Omni Bike can't save Active Energy, Heart Rate to Apple Health. " +
+        'In the Health app, tap your profile, then Apps → Omni Bike, and turn them on under write access. ' +
+        "If they aren't listed, tap Change Access there, then reopen Omni Bike and allow them. Then retry.",
     );
     expect(mockRequestAuth).toHaveBeenCalledTimes(2);
     expect(mockSaveCyclingWorkout).not.toHaveBeenCalled();
@@ -219,7 +258,7 @@ describe('saveWorkout', () => {
     });
 
     await expect(saveWorkout(SESSION, [buildSample(0)])).rejects.toThrow(
-      'Allow Omni Bike to write Resting Energy, Cycling Power, Cycling Cadence, Cycling Speed in the iPhone Health app, then retry.',
+      "Omni Bike can't save Resting Energy, Cycling Power, Cycling Cadence, Cycling Speed to Apple Health.",
     );
     expect(mockRequestAuth).not.toHaveBeenCalled();
     expect(mockSaveCyclingWorkout).not.toHaveBeenCalled();

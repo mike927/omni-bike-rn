@@ -50,6 +50,8 @@ export function OnboardingScreen() {
         const result = await connectAppleHealth();
         if (!result.success) {
           Alert.alert('Connection Failed', result.errorMessage ?? 'Could not connect to Apple Health.');
+        } else if (result.recoveryMessage) {
+          Alert.alert('Apple Health Access', result.recoveryMessage);
         }
         return;
       }

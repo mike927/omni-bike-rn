@@ -179,7 +179,10 @@ In-workout the HR tile resolves `paused → ready → connecting → noSignal` (
 `hrStatus.ts`); idle readiness uses the live reports for each source (Watch Health access and companion presence,
 BLE strap link, bike FTMS link). Integration links (**Strava**, **Apple Health**) use
 **Connected / Not connected** — a separate account-linking domain, deliberately NOT part of this
-device vocabulary.
+device vocabulary. Apple Health adds a third state, **Access needed**, when it is connected but
+iOS withholds a core write grant: the label takes the `action` tone (amber, a step to take), the
+onboarding row is not ready, and Settings swaps Disconnect for **Fix** and shows a one-line hint
+with Disconnect beneath it.
 
 ## Status Pill (`StatusPill`)
 

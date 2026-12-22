@@ -38,7 +38,7 @@ export function useOnboardingRows(): OnboardingRows {
   const { savedBike, savedHrSource } = useSavedGear();
   const { effectivePrimary } = useWatchHrControls();
   const watchHealthAccess = useWatchRideLink((state) => state.access);
-  const { isConnected: appleHealthConnected } = useAppleHealthConnection();
+  const { integration: appleHealth } = useAppleHealthConnection();
   const profile = useUserProfileStore((s) => s.profile);
 
   const inputs = {
@@ -61,7 +61,7 @@ export function useOnboardingRows(): OnboardingRows {
       connected: hrConnected,
       reconnect: hrReconnectState,
     }),
-    appleHealthConnected,
+    appleHealth,
     profileAccuracy: deriveProfileView(profile, Date.now()).accuracy,
   };
 
