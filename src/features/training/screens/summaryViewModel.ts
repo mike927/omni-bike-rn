@@ -1,3 +1,4 @@
+import { samplesWithMeasuredPower } from '../../../services/training/measuredPower';
 import type { PersistedTrainingSample, PersistedTrainingSession } from '../../../types/sessionPersistence';
 import { formatCompactDuration, formatDuration, formatHistoryDate } from '../../../ui/formatters';
 
@@ -59,22 +60,14 @@ export interface PowerReading {
 }
 
 /**
- * The seconds of the ride the bike actually measured power for, 0 W coasts included.
- *
- * A row says so itself through `hasPower`: `true` keeps its reading even at 0 W, `false`
- * is a dropout and is left out. A row written before that flag existed kept only the
- * number, which falls back to 0 without a reading, so such rows count only when one of
- * them had power above 0; otherwise the bike never measured them and they are left out
- * too. The rule is per row, so a ride recorded across the upgrade reads each part right.
- *
  * A sample is stored once its second has ended, so its `elapsedSeconds` counts from 1; the
  * reading covers the second that started one earlier.
  */
 function measuredPowerReadings(samples: readonly PersistedTrainingSample[]): PowerReading[] {
-  const legacyMeasured = samples.some((sample) => sample.hasPower === undefined && sample.metrics.power > 0);
-  return samples
-    .filter((sample) => sample.hasPower ?? legacyMeasured)
-    .map((sample) => ({ elapsedSeconds: sample.elapsedSeconds - 1, power: sample.metrics.power }));
+  return samplesWithMeasuredPower(samples).map((sample) => ({
+    elapsedSeconds: sample.elapsedSeconds - 1,
+    power: sample.metrics.power,
+  }));
 }
 
 /**

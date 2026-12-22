@@ -1,4 +1,5 @@
 import { resolveWorkoutDistancePoints } from '../resolveWorkoutDistancePoints';
+import { samplesWithMeasuredPower } from '../../training/measuredPower';
 import type { PersistedTrainingSession, PersistedTrainingSample } from '../../../types/sessionPersistence';
 
 function msToIso(ms: number): string {
@@ -18,7 +19,7 @@ function escapeXml(value: string): string {
     .replaceAll("'", '&apos;');
 }
 
-function buildTrackpoint(sample: PersistedTrainingSample, distanceMeters: number): string {
+function buildTrackpoint(sample: PersistedTrainingSample, distanceMeters: number, hasPower: boolean): string {
   const hrSection =
     sample.metrics.heartRate === null
       ? ''
@@ -26,6 +27,10 @@ function buildTrackpoint(sample: PersistedTrainingSample, distanceMeters: number
         <HeartRateBpm>
           <Value>${sample.metrics.heartRate}</Value>
         </HeartRateBpm>`;
+  const wattsSection = hasPower
+    ? `
+            <ns3:Watts>${sample.metrics.power}</ns3:Watts>`
+    : '';
 
   return `
       <Trackpoint>
@@ -34,8 +39,7 @@ function buildTrackpoint(sample: PersistedTrainingSample, distanceMeters: number
         <Cadence>${Math.min(sample.metrics.cadence, 254)}</Cadence>${hrSection}
         <Extensions>
           <ns3:TPX>
-            <ns3:Speed>${kmhToMs(sample.metrics.speed).toFixed(3)}</ns3:Speed>
-            <ns3:Watts>${sample.metrics.power}</ns3:Watts>
+            <ns3:Speed>${kmhToMs(sample.metrics.speed).toFixed(3)}</ns3:Speed>${wattsSection}
           </ns3:TPX>
         </Extensions>
       </Trackpoint>`;
@@ -50,10 +54,11 @@ function buildTrackpoint(sample: PersistedTrainingSample, distanceMeters: number
  */
 export function serializeSessionToTcx(session: PersistedTrainingSession, samples: PersistedTrainingSample[]): string {
   const startTime = escapeXml(msToIso(session.startedAtMs));
+  const withPower = new Set(samplesWithMeasuredPower(samples));
   // Workout-relative, never the trainer's own odometer: the lap total below is
   // normalized, and a track measured on a different origin would contradict it.
   const trackpoints = resolveWorkoutDistancePoints(session, samples)
-    .map((point) => buildTrackpoint(point.sample, point.distanceMeters))
+    .map((point) => buildTrackpoint(point.sample, point.distanceMeters, withPower.has(point.sample)))
     .join('');
 
   return `<?xml version="1.0" encoding="UTF-8"?>

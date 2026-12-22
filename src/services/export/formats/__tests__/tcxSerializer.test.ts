@@ -132,6 +132,24 @@ describe('serializeSessionToTcx', () => {
       expect(xml).toContain('<ns3:Watts>200</ns3:Watts>');
     });
 
+    it('leaves Watts out of a second without a power reading and keeps a measured 0 W', () => {
+      const second = (power: number, hasPower: boolean) =>
+        makeSample({ metrics: { ...makeSample().metrics, power }, hasPower });
+      const xml = serializeSessionToTcx(BASE_SESSION, [second(200, true), second(0, false), second(0, true)]);
+      const trackpoints = xml.split('<Trackpoint>').slice(1);
+
+      expect(trackpoints).toHaveLength(3);
+      expect(trackpoints[0]).toContain('<ns3:Watts>200</ns3:Watts>');
+      expect(trackpoints[1]).not.toContain('Watts');
+      expect(trackpoints[1]).toContain('<ns3:Speed>');
+      expect(trackpoints[2]).toContain('<ns3:Watts>0</ns3:Watts>');
+    });
+
+    it('leaves Watts out of a legacy ride that never had power above 0 W', () => {
+      const xml = serializeSessionToTcx(BASE_SESSION, [makeSample({ metrics: { ...makeSample().metrics, power: 0 } })]);
+      expect(xml).not.toContain('Watts');
+    });
+
     it('includes HeartRateBpm when heartRate is non-null', () => {
       const sample = makeSample({ metrics: { ...makeSample().metrics, heartRate: 155 } });
       const xml = serializeSessionToTcx(BASE_SESSION, [sample]);

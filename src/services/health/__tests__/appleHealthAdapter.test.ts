@@ -87,6 +87,7 @@ interface SampleOverrides {
   power?: number;
   cadence?: number;
   speed?: number;
+  hasPower?: boolean;
 }
 
 function buildSample(index: number, overrides: SampleOverrides = {}): PersistedTrainingSample {
@@ -104,6 +105,7 @@ function buildSample(index: number, overrides: SampleOverrides = {}): PersistedT
       resistance: null,
       distance: null,
     },
+    ...(overrides.hasPower === undefined ? {} : { hasPower: overrides.hasPower }),
   };
 }
 
@@ -257,7 +259,7 @@ describe('saveWorkout', () => {
       HKQuantityTypeIdentifierCyclingSpeed: 1,
     });
 
-    await expect(saveWorkout(SESSION, [buildSample(0)])).rejects.toThrow(
+    await expect(saveWorkout(SESSION, [buildSample(0, { hasPower: true })])).rejects.toThrow(
       "Omni Bike can't save Resting Energy, Cycling Power, Cycling Cadence, Cycling Speed to Apple Health.",
     );
     expect(mockRequestAuth).not.toHaveBeenCalled();
@@ -347,6 +349,32 @@ describe('saveWorkout', () => {
     expect(payload.cyclingSpeedSamples).toHaveLength(4);
     expect(payload.cyclingSpeedSamples[0]).toEqual({ value: 10, timestampMs: SESSION.startedAtMs });
     expect(payload.cyclingSpeedSamples[3].value).toBeCloseTo(40 / 3.6, 10);
+  });
+
+  it('writes no Cycling Power sample for a second without a power reading and keeps a measured 0 W', async () => {
+    mockSaveCyclingWorkout.mockResolvedValue('workout-uuid-1');
+
+    await saveWorkout(SESSION, [
+      buildSample(0, { power: 200, hasPower: true }),
+      buildSample(1, { hasPower: false }),
+      buildSample(2, { hasPower: true }),
+    ]);
+
+    const payload = mockSaveCyclingWorkout.mock.calls[0][0];
+    expect(payload.cyclingPowerSamples).toEqual([
+      { value: 200, timestampMs: SESSION.startedAtMs },
+      { value: 0, timestampMs: SESSION.startedAtMs + 2000 },
+    ]);
+    expect(payload.cyclingSpeedSamples).toHaveLength(3);
+  });
+
+  it('saves a ride without power even when Health denies Cycling Power', async () => {
+    mockWriteStatus.mockReturnValue({ ...AUTHORIZED_WRITE_TYPES, HKQuantityTypeIdentifierCyclingPower: 1 });
+    mockSaveCyclingWorkout.mockResolvedValueOnce('workout-uuid');
+
+    await expect(saveWorkout(SESSION, [buildSample(0, { hasPower: false })])).resolves.toEqual({
+      workoutId: 'workout-uuid',
+    });
   });
 
   it('falls back to startedAtMs + elapsedSeconds when endedAtMs is null', async () => {
