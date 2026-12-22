@@ -172,7 +172,7 @@ export const useTrainingSessionStore = create<TrainingSessionStore>((set, get) =
 
     set({
       ...advanceSession(session, input),
-      hasBikePower: input.hasBikePower && Number.isFinite(input.metrics.power),
+      hasBikePower: input.hasBikePower,
       recentTrends: advanceTrends(session.recentTrends, input),
     });
   },

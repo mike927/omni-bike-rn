@@ -74,7 +74,7 @@ function measuredPowerReadings(samples: readonly PersistedTrainingSample[]): Pow
   const legacyMeasured = samples.some((sample) => sample.hasPower === undefined && sample.metrics.power > 0);
   return samples
     .filter((sample) => sample.hasPower ?? legacyMeasured)
-    .map((sample) => ({ elapsedSeconds: Math.max(0, sample.elapsedSeconds - 1), power: sample.metrics.power }));
+    .map((sample) => ({ elapsedSeconds: sample.elapsedSeconds - 1, power: sample.metrics.power }));
 }
 
 /**
