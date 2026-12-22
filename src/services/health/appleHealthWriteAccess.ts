@@ -50,9 +50,9 @@ export function deriveWriteAccess(
   const labelsWith = (status: number) =>
     required.filter((identifier) => statuses[identifier] === status).map((identifier) => WRITE_TYPE_LABELS[identifier]);
   const denied = labelsWith(HEALTHKIT_SHARING_DENIED);
-  if (denied.length) return { kind: 'denied', labels: denied };
+  if (denied.length > 0) return { kind: 'denied', labels: denied };
   const pending = labelsWith(HEALTHKIT_NOT_DETERMINED);
-  if (pending.length) return { kind: 'needsRequest', labels: pending };
+  if (pending.length > 0) return { kind: 'needsRequest', labels: pending };
   return { kind: 'granted' };
 }
 

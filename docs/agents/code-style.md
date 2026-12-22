@@ -34,7 +34,7 @@ How code is written here, for what ESLint and `tsc` cannot check. Read it before
 ## Errors
 
 - Handle a caught error at the owner of the operation, or rethrow it. An empty `catch` carries a comment saying why the failure is safe to ignore.
-- Turn off a lint rule only on the line that needs it: `// eslint-disable-next-line <rule> -- <reason>`. Never disable a rule for a whole file; the one exception is the "Pending" block in `eslint.config.mjs`, for hits in a file an open PR edits, each entry naming that PR and deleted when it merges.
+- Turn off a lint rule only on the line that needs it: `// eslint-disable-next-line <rule> -- <reason>`. Never disable a rule for a whole file.
 
 ## Tests
 

@@ -44,7 +44,7 @@ export function IntegrationRow({
 
   return (
     <View style={styles.card} testID={testID}>
-      {children ? (
+      {Boolean(children) ? (
         <>
           {row}
           <View style={styles.hairline} />

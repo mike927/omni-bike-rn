@@ -40,7 +40,7 @@ function assertAppleHealthAvailable(): void {
 }
 
 function formatHealthKitErrorMessage(error: HealthKitErrorLike, fallbackMessage: string): string {
-  if (!error) {
+  if (error === null || error === undefined || error === '') {
     return fallbackMessage;
   }
 
@@ -142,7 +142,7 @@ let authorizationRequest: Promise<void> | 'requested' | null = null;
 
 export async function initWithWritePermissions({ refresh = false } = {}): Promise<void> {
   assertAppleHealthAvailable();
-  if (authorizationRequest && authorizationRequest !== 'requested') return authorizationRequest;
+  if (authorizationRequest !== null && authorizationRequest !== 'requested') return authorizationRequest;
   if (authorizationRequest === 'requested' && !refresh) return;
   authorizationRequest = requestHealthKitAuthorization()
     .then(() => {
@@ -281,13 +281,13 @@ async function ensureWorkoutWriteAccess(workout: SaveCyclingWorkoutOptions, star
   const denied = labelsFor(HEALTHKIT_SHARING_DENIED);
   const pending = labelsFor(HEALTHKIT_NOT_DETERMINED);
   const messages = [];
-  if (denied.length) {
+  if (denied.length > 0) {
     messages.push(`${writeAccessRecoveryMessage(denied)} Then retry.`);
   }
-  if (pending.length) {
+  if (pending.length > 0) {
     messages.push(`Permission still pending for ${pending.join(', ')}. Retry the export to request access.`);
   }
-  if (messages.length) throw new Error(messages.join(' '));
+  if (messages.length > 0) throw new Error(messages.join(' '));
 }
 
 export async function saveWorkout(
