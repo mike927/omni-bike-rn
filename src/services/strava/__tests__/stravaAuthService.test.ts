@@ -84,10 +84,8 @@ beforeEach(() => {
   linkingMock.removeCount = 0;
   mockDismissBrowser.mockResolvedValue(undefined);
 
-  jest.spyOn(Linking, 'addEventListener').mockImplementation((type, handler) => {
-    if (type === 'url') {
-      linkingMock.handler = handler as UrlEventHandler;
-    }
+  jest.spyOn(Linking, 'addEventListener').mockImplementation((_type, handler) => {
+    linkingMock.handler = handler as UrlEventHandler;
     return {
       remove: () => {
         linkingMock.removeCount += 1;

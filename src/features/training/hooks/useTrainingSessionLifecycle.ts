@@ -71,7 +71,7 @@ export function useTrainingSessionLifecycle(): void {
       if (
         latestBikeMetrics?.status &&
         (latestBikeMetrics.status !== previous.latestBikeMetrics?.status ||
-          latestBikeMetrics.statusEventSequence !== previous.latestBikeMetrics?.statusEventSequence)
+          latestBikeMetrics.statusEventSequence !== previous.latestBikeMetrics.statusEventSequence)
       ) {
         syncSessionFromBikeStatus(latestBikeMetrics.status);
       }

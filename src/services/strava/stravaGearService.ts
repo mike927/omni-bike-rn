@@ -19,7 +19,7 @@ function mapGearTypeToStravaField(gearType: GearType): 'bikes' {
   switch (gearType) {
     case 'bike':
       return 'bikes';
-    default:
+    case 'hr':
       throw new Error(`[stravaGearService] Unsupported gear type: "${gearType}".`);
   }
 }

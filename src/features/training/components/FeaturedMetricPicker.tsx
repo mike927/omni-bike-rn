@@ -174,7 +174,9 @@ export function FeaturedMetricPicker({ value, onSelect, reduceMotion }: Featured
       onPanResponderTerminationRequest: () => false,
       onPanResponderGrant: (_, { x0, moveX }) => {
         gesture.current.scrubbing = true;
-        if (!gesture.current.lifted) liftAt(moveX || x0);
+        // moveX stays 0 until the finger moves, so a fresh touch lifts at its start point.
+        const touchX = moveX === 0 ? x0 : moveX;
+        if (!gesture.current.lifted) liftAt(touchX);
       },
       onPanResponderMove: (_, { moveX }) => followFinger(moveX, false),
       onPanResponderRelease: () => settle(gesture.current.underIndex),

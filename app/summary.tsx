@@ -8,7 +8,7 @@ import { TrainingSummaryScreen } from '../src/features/training/screens/Training
 
 export default function SummaryRoute() {
   const { sessionId, source, returnTo } = useLocalSearchParams<{
-    sessionId: string;
+    sessionId?: string;
     source?: string | string[];
     returnTo?: string | string[];
   }>();

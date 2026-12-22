@@ -1,8 +1,9 @@
 # Review rules
 
 Judgement calls a reviewer checks on every diff: the branch against `origin/main`, committed or
-not. The domain contracts in [docs/domain-model.md](docs/domain-model.md) apply too; mechanical
-rules live in ESLint and `npm run ci:gate`. How reviews run and are triaged:
+not. The domain contracts in [docs/domain-model.md](docs/domain-model.md), the
+[architecture](docs/agents/architecture.md) and the [code style](docs/agents/code-style.md) apply
+too; mechanical rules live in ESLint and `npm run ci:gate`. How reviews run and are triaged:
 [workflow](docs/agents/workflow.md) step 5.
 
 - **The spec is met.** Every acceptance criterion of the topic's spec or ticket is covered, or the

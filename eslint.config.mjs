@@ -65,6 +65,24 @@ export default [
       '@typescript-eslint/array-type': ['warn', { default: 'array' }],
       '@typescript-eslint/no-empty-object-type': 'warn',
       '@typescript-eslint/consistent-type-assertions': 'warn',
+      '@typescript-eslint/switch-exhaustiveness-check': 'error',
+      '@typescript-eslint/only-throw-error': 'error',
+      '@typescript-eslint/prefer-readonly': 'error',
+      '@typescript-eslint/no-unnecessary-condition': 'error',
+      // Only numbers must be compared explicitly: 0 is a real reading (docs/domain-model.md "Missing reading").
+      '@typescript-eslint/strict-boolean-expressions': [
+        'error',
+        {
+          allowString: true,
+          allowNumber: false,
+          allowNullableObject: true,
+          allowNullableBoolean: true,
+          allowNullableString: true,
+          allowNullableNumber: false,
+          allowNullableEnum: true,
+          allowAny: true,
+        },
+      ],
 
       // ── Code Quality ──
       '@typescript-eslint/no-shadow': 'error',
@@ -82,6 +100,14 @@ export default [
       'no-shadow': 'off',
       'no-redeclare': 'off',
       'no-unused-vars': 'off',
+    },
+  },
+
+  // ── Layer 2a: React Native renders a leaked 0 or '' as a crash, so JSX branches on a boolean ──
+  {
+    files: ['**/*.tsx'],
+    rules: {
+      'react/jsx-no-leaked-render': 'error',
     },
   },
 
@@ -201,11 +227,48 @@ export default [
     },
   },
 
+  // ── Layer 4d: Architecture layers (docs/agents/architecture.md) ──
+  {
+    files: ['src/**/*.{ts,tsx}', 'app/**/*.{ts,tsx}'],
+    rules: {
+      'import/no-restricted-paths': [
+        'error',
+        {
+          basePath: import.meta.dirname,
+          zones: [
+            { target: './src', from: './app', message: 'Routes in app/ import src/, never the other way.' },
+            { target: './src/features', from: './src/bootstrap', message: 'Only app/ mounts the boot hook.' },
+            {
+              target: './src/bootstrap',
+              from: ['./src/ui', './src/config'],
+              message: 'Boot wires features, services and stores; it renders nothing.',
+            },
+            {
+              target: ['./src/services', './src/store'],
+              from: ['./src/features', './src/ui', './src/bootstrap', './src/config'],
+              message: 'Services and stores import only services, stores and shared types.',
+            },
+            {
+              target: './src/ui',
+              from: './src',
+              except: ['./ui', './types'],
+              message: 'The design system imports only src/ui and src/types.',
+            },
+            { target: './src/types', from: './src', except: ['./types'], message: 'Shared types import nothing.' },
+            { target: './src/config', from: './src', except: ['./config'], message: 'Config imports nothing.' },
+          ],
+        },
+      ],
+      'import/no-cycle': ['error', { ignoreExternal: true }],
+    },
+  },
+
   // ── Layer 4c: Developer tooling runs the active toolchain on PATH ──
   {
     files: ['scripts/**/*.mjs'],
     rules: {
       'sonarjs/no-os-command-from-path': 'off',
+      'unicorn/prefer-node-protocol': 'error',
     },
   },
 
@@ -218,6 +281,26 @@ export default [
       'no-var': 'error',
       'prefer-const': 'error',
       'no-duplicate-imports': 'error',
+    },
+  },
+
+  // ── Pending: hits in files that open PRs edit; fix each when its PR merges, then delete its entry ──
+  {
+    files: ['src/features/settings/screens/SettingsScreen.tsx'], // #143
+    rules: {
+      'react/jsx-no-leaked-render': 'off',
+    },
+  },
+  {
+    files: ['src/features/settings/components/IntegrationRow.tsx', 'src/services/health/appleHealthAdapter.ts'], // #143
+    rules: {
+      '@typescript-eslint/strict-boolean-expressions': 'off',
+    },
+  },
+  {
+    files: ['src/features/onboarding/hooks/useOnboardingRows.ts'], // #143
+    rules: {
+      '@typescript-eslint/no-unnecessary-condition': 'off',
     },
   },
 

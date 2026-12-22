@@ -121,6 +121,28 @@ describe('ZiproRaveAdapter', () => {
       jest.useRealTimers();
     });
 
+    it('rethrows an unexpected cancel failure once the bike is released', async () => {
+      const cancelFailure = new Error('Bluetooth stack busy');
+      (bleManager.connectToDevice as jest.Mock).mockResolvedValue(createMockDevice());
+      (bleManager.cancelDeviceConnection as jest.Mock).mockRejectedValueOnce(cancelFailure);
+
+      await adapter.connect();
+
+      await expect(adapter.disconnect()).rejects.toBe(cancelFailure);
+      expect(() => adapter.subscribeToMetrics(jest.fn())).toThrow();
+    });
+
+    it('resolves when cancelling reports the bike already disconnected', async () => {
+      (bleManager.connectToDevice as jest.Mock).mockResolvedValue(createMockDevice());
+      (bleManager.cancelDeviceConnection as jest.Mock).mockRejectedValueOnce(
+        new Error('Device test-bike-123 was disconnected'),
+      );
+
+      await adapter.connect();
+
+      await expect(adapter.disconnect()).resolves.toBeUndefined();
+    });
+
     it('should not cancel device connection if not connected', async () => {
       await adapter.disconnect();
       expect(bleManager.cancelDeviceConnection).not.toHaveBeenCalled();

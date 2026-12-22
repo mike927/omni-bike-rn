@@ -80,7 +80,7 @@ export function normalizeDistanceStep(
   const nextInitialDistance = shouldRebaseDistance ? reading.distance - totalDistance : initialDistance;
 
   return {
-    totalDistance: reading.distance - (nextInitialDistance ?? reading.distance),
+    totalDistance: reading.distance - nextInitialDistance,
     initialDistance: nextInitialDistance,
     lastBikeDistance: reading.distance,
   };
@@ -125,7 +125,7 @@ function advanceCalories(state: SessionAccumulator, input: TrainingTickInput): C
     const nextWatchCaloriesOffset = shouldRebaseWatchCalories ? totalCalories - watchActiveKcal : watchCaloriesOffset;
 
     return {
-      totalCalories: watchActiveKcal + (nextWatchCaloriesOffset ?? 0),
+      totalCalories: watchActiveKcal + nextWatchCaloriesOffset,
       bikeCaloriesOffset: null,
       lastBikeTotalEnergyKcal: null,
       watchCaloriesOffset: nextWatchCaloriesOffset,
@@ -184,7 +184,7 @@ function advanceCalories(state: SessionAccumulator, input: TrainingTickInput): C
   const nextBikeCaloriesOffset = shouldRebaseBikeCalories ? totalCalories - bikeTotalEnergyKcal : bikeCaloriesOffset;
 
   return {
-    totalCalories: bikeTotalEnergyKcal + (nextBikeCaloriesOffset ?? 0),
+    totalCalories: bikeTotalEnergyKcal + nextBikeCaloriesOffset,
     bikeCaloriesOffset: nextBikeCaloriesOffset,
     lastBikeTotalEnergyKcal: bikeTotalEnergyKcal,
     watchCaloriesOffset: null,

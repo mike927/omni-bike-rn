@@ -95,7 +95,7 @@ it('starts a new Watch workout with fresh heart rate after finishing and reconne
         return { status: 'confirmed', attemptId, bpm: startedAttempts.length === 1 ? 132 : 145 };
       case 'active':
         return { status: 'active', attemptId, rideId };
-      default:
+      case 'query':
         return { status: 'ended' };
     }
   });
