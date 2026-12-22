@@ -7,7 +7,7 @@ import path from 'node:path';
 import { spawnSync, execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { captureSource, validateEvidence } from '../verification.mjs';
-import { parseWatchLog } from '../watch-log.mjs';
+import { parseHealthLog, parseWatchLog } from '../watch-log.mjs';
 import { compareCompanionBundles } from '../watch-build.mjs';
 
 const script = fileURLToPath(new URL('../watch-diagnose.mjs', import.meta.url));
@@ -32,10 +32,45 @@ test('a later activation snapshot supersedes an earlier reachability callback', 
   assert.equal(parseWatchLog(contents, 'phone').reachable, false);
 });
 
+test('the last HealthKit access snapshot survives earlier launches in the same log', () => {
+  const contents =
+    '[2026-12-20T14:30:00.000Z] [HK-iPhone] launch\n' +
+    '[2026-12-20T14:30:00.100Z] [HK-iPhone] access reason=launch request=unnecessary ActiveEnergyBurned=denied HeartRate=denied\n' +
+    '[2026-12-20T14:33:54.000Z] [HK-iPhone] launch\n' +
+    '[2026-12-20T14:33:54.100Z] [HK-iPhone] access reason=launch request=shouldRequest ActiveEnergyBurned=notDetermined HeartRate=notDetermined\n';
+  const health = parseHealthLog(contents);
+  assert.equal(health.launches, 2);
+  assert.equal(health.lastAccess.reason, 'launch');
+  assert.equal(health.lastAccess.request, 'shouldRequest');
+  assert.deepEqual(health.lastAccess.statuses, { ActiveEnergyBurned: 'notDetermined', HeartRate: 'notDetermined' });
+  assert.equal(parseHealthLog('').lastAccess, null);
+});
+
+test('the newest observation wins when a HealthKit callback writes an older snapshot last', () => {
+  const contents =
+    '[2026-12-20T14:30:00.200Z] [HK-iPhone] access reason=after-request request=unnecessary HeartRate=authorized\n' +
+    '[2026-12-20T14:30:00.100Z] [HK-iPhone] access reason=before-request request=shouldRequest HeartRate=notDetermined\n';
+  const health = parseHealthLog(contents);
+  assert.equal(health.lastAccess.reason, 'after-request');
+  assert.equal(health.lastAccess.statuses.HeartRate, 'authorized');
+});
+
+test('a device without Health data keeps an explicit unavailable snapshot', () => {
+  const health = parseHealthLog('[2026-12-20T14:30:00.000Z] [HK-iPhone] access reason=launch request=unavailable\n');
+  assert.equal(health.lastAccess.request, 'unavailable');
+  assert.deepEqual(health.lastAccess.statuses, {});
+});
+
 function diagnoseFixture(
   installed,
   verify,
-  { watchOffline = false, withReceipt = false, lockStateFailure = false, output = 'report' } = {},
+  {
+    watchOffline = false,
+    withReceipt = false,
+    lockStateFailure = false,
+    output = 'report',
+    healthLog = '[2026-12-20T14:30:00.000Z] [HK-iPhone] launch\n[2026-12-20T14:30:00.100Z] [HK-iPhone] access reason=launch request=unnecessary HeartRate=denied Workout=authorized\n',
+  } = {},
 ) {
   const root = mkdtempSync(path.join(tmpdir(), 'omni-watch-diagnose-'));
   try {
@@ -50,7 +85,12 @@ const args = process.argv.slice(2);
 const device = args[args.indexOf('--device') + 1];
 if (device === 'WATCH' && ${watchOffline}) { process.stderr.write('Connection reset by peer (CoreDeviceError error 4000)'); process.exit(1); }
 if (device === 'WATCH' && args.includes('lockState') && ${lockStateFailure}) { process.stderr.write('Command timeout of 15.0 seconds exceeded'); process.exit(2); }
-if (args.includes('copy')) {
+if (args.includes('copy') && args.includes('Documents/health.log')) {
+  const healthLog = ${JSON.stringify(healthLog)};
+  if (healthLog === null) { process.stderr.write('The file could not be found (CoreDeviceError error 7002)'); process.exit(1); }
+  if (healthLog === 'no-file') process.exit(0);
+  fs.writeFileSync(args[args.indexOf('--destination') + 1], healthLog);
+} else if (args.includes('copy')) {
   const contents = device === 'PHONE'
     ? '=== iPhone WC log started 2026-11-04 21:15:08 +0000 ===\\n[WC-iPhone] OnCreate: registering workoutSessionMirroringStartHandler\\n[WC-iPhone] resolveActivation: error=nil state=2 reachable=false\\n[WC-iPhone] emitCompanionState available=${installed} paired=true installed=${installed} activationState=2 reachable=false\\n'
     : '=== Watch WC log started 2026-11-04 21:15:07 +0000 ===\\n[WC-Watch] applicationDidFinishLaunching\\n[WC-Watch] activationDidCompleteWith state=2 error=nil reachable=false\\n';
@@ -218,4 +258,47 @@ test('an external output directory preserves receipt freshness', () => {
   } finally {
     rmSync(external, { recursive: true, force: true });
   }
+});
+
+test('captures the iPhone HealthKit access log next to the WatchConnectivity logs', () => {
+  diagnoseFixture(true, (root, execution) => {
+    assert.equal(execution.status, 0, execution.stderr);
+    const report = JSON.parse(readFileSync(path.join(root, 'report/summary.json'), 'utf8'));
+    assert.equal(report.devices.phone.health.captured, true);
+    assert.equal(report.devices.phone.health.launches, 1);
+    assert.equal(report.devices.phone.health.lastAccess.statuses.HeartRate, 'denied');
+    assert.equal(report.devices.phone.health.lastAccess.statuses.Workout, 'authorized');
+    assert.equal(existsSync(path.join(root, 'report/phone-health.log')), true);
+    assert.match(execution.stdout, /Health access \(iPhone, last snapshot\): reason=launch request=unnecessary/);
+  });
+});
+
+test('a build without the HealthKit access log keeps the device and release verdicts unchanged', () => {
+  diagnoseFixture(
+    true,
+    (root, execution) => {
+      assert.equal(execution.status, 0, execution.stderr);
+      const report = JSON.parse(readFileSync(path.join(root, 'report/summary.json'), 'utf8'));
+      assert.equal(report.devices.phone.transport, 'reachable');
+      assert.deepEqual(report.devices.phone.errors, []);
+      assert.equal(report.devices.phone.health.captured, false);
+      const receipt = JSON.parse(readFileSync(path.join(root, 'logs/release.json'), 'utf8'));
+      assert.equal(validateEvidence(root, receipt).releaseVerified, true);
+    },
+    { withReceipt: true, healthLog: null },
+  );
+});
+
+test('a copy that leaves no HealthKit access log is reported without aborting the run', () => {
+  diagnoseFixture(
+    true,
+    (root, execution) => {
+      assert.equal(execution.status, 0, execution.stderr);
+      const report = JSON.parse(readFileSync(path.join(root, 'report/summary.json'), 'utf8'));
+      assert.equal(report.devices.phone.health.captured, false);
+      assert.match(execution.stdout, /Health access \(iPhone, last snapshot\): not captured: /);
+      assert.equal(report.devices.watch.log.startupVerified, true);
+    },
+    { healthLog: 'no-file' },
+  );
 });
