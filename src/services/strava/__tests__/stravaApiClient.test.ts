@@ -15,7 +15,7 @@ const ACCESS_TOKEN = 'test-access-token';
 const UPLOAD_ID = 12345;
 
 class MockFormData {
-  private entries: [string, unknown][] = [];
+  private readonly entries: [string, unknown][] = [];
   append(key: string, value: unknown) {
     this.entries.push([key, value]);
   }

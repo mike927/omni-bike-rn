@@ -68,7 +68,8 @@ export function deriveShareRow({ providerLabel, upload, isUploading, available }
         tone: 'attention',
         action: { label: 'Retry', accessibilityLabel: `Retry ${providerLabel}`, disabled: false },
       };
-    default:
+    case 'ready':
+    case undefined:
       return {
         status: 'Not uploaded yet',
         tone: 'muted',

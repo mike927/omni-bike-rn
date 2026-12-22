@@ -95,7 +95,7 @@ export function TrainingDashboardScreen() {
     activeHrSource,
     reading,
     primaryHrSource: effectiveHrSource,
-    watchAvailability: watchAvailability ?? 'unavailable',
+    watchAvailability,
     watchHealthAccess,
     withoutHeartRate,
     savedHrName,

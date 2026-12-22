@@ -77,7 +77,7 @@ export function HomeScreen() {
       : 'notSetUp',
     watchStatus: hrSourceIdleReadiness({
       source: 'watch',
-      watchAvailability: watchAvailability ?? 'unavailable',
+      watchAvailability,
       watchHealthAccess,
       hrConnected,
     }),

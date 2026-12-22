@@ -113,10 +113,10 @@ export function ActionButton({
         disabled ? styles.disabled : null,
         pressed && !blocksPress ? styles.pressed : null,
       ]}>
-      {usesGlass && <GlassBackground tone={glassTone} />}
+      {usesGlass ? <GlassBackground tone={glassTone} /> : null}
       {icon !== undefined && <Ionicons name={icon} size={17} color={labelColor} accessible={false} />}
       <Text style={[styles.label, { color: labelColor }, size === 'sm' && styles.labelSm]}>{label}</Text>
-      {busy && <BusyDots color={labelColor} testID="action-button-busy-dots" />}
+      {busy ? <BusyDots color={labelColor} testID="action-button-busy-dots" /> : null}
     </Pressable>
   );
 }

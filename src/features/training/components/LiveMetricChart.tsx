@@ -78,11 +78,11 @@ export function LiveMetricChart({ metric, samples }: LiveMetricChartProps) {
           markLatest
         />
         {/* Outside the hidden plot so a screen reader hears why it is empty. */}
-        {onlyGaps && (
+        {onlyGaps ? (
           <View style={styles.empty}>
             <Text style={styles.emptyText}>{metric.emptyLabel}</Text>
           </View>
-        )}
+        ) : null}
       </View>
     </View>
   );

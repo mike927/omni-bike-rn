@@ -214,7 +214,7 @@ export function GearSetupScreen({ target }: Readonly<GearSetupScreenProps>) {
                 deviceId={device.id}
                 target={target}
                 state={rowState}
-                disabled={isBusy && rowState === 'idle'}
+                disabled={rowState === 'idle' && isBusy}
                 errorMessage={
                   rowState === 'error' && validationError ? INCOMPATIBILITY_MESSAGES[validationError] : null
                 }
