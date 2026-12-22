@@ -406,7 +406,7 @@ function StravaIntegration({ savedBike }: { readonly savedBike: SavedDevice | nu
       icon={<FontAwesome5 name="strava" size={20} color={stravaEnabled ? '#FC4C02' : noir.ink3} />}
       name="Strava"
       brandDotColor={stravaEnabled ? '#fc4c02' : undefined}
-      connected={stravaEnabled && stravaConnected}
+      connected={stravaEnabled ? stravaConnected : false}
       statusLabel={stravaEnabled ? stravaStatusLabel : 'Unavailable'}
       unavailable={!stravaEnabled}
       action={stravaAction}>

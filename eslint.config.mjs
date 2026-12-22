@@ -284,26 +284,6 @@ export default [
     },
   },
 
-  // ── Pending: hits in files that open PRs edit; fix each when its PR merges, then delete its entry ──
-  {
-    files: ['src/features/settings/screens/SettingsScreen.tsx'], // #143
-    rules: {
-      'react/jsx-no-leaked-render': 'off',
-    },
-  },
-  {
-    files: ['src/features/settings/components/IntegrationRow.tsx', 'src/services/health/appleHealthAdapter.ts'], // #143
-    rules: {
-      '@typescript-eslint/strict-boolean-expressions': 'off',
-    },
-  },
-  {
-    files: ['src/features/onboarding/hooks/useOnboardingRows.ts'], // #143
-    rules: {
-      '@typescript-eslint/no-unnecessary-condition': 'off',
-    },
-  },
-
   // ── Layer 5: turn off the rules Prettier owns; Prettier itself runs on its own (.prettierrc.json) ──
   eslintConfigPrettier,
 ];

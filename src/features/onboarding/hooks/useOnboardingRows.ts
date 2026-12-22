@@ -51,7 +51,7 @@ export function useOnboardingRows(): OnboardingRows {
     effectiveHrSource: effectivePrimary,
     watchStatus: hrSourceIdleReadiness({
       source: 'watch',
-      watchAvailability: watchAvailability ?? 'unavailable',
+      watchAvailability,
       watchHealthAccess,
       hrConnected,
     }),
