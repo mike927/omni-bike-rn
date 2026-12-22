@@ -56,6 +56,7 @@ interface PersistedTrainingSampleRow {
   resistanceLevel: number | null;
   distanceMeters: number | null;
   sessionDistanceMeters: number | null;
+  hasPower: number | null;
 }
 
 interface LastSampleSequenceRow {
@@ -80,6 +81,9 @@ function mapSampleRow(row: PersistedTrainingSampleRow): PersistedTrainingSample 
     // NULL means the row predates the column, which is not the same as a ride
     // that had covered 0 m at this second. Keep the two apart.
     ...(typeof row.sessionDistanceMeters === 'number' ? { sessionDistanceMeters: row.sessionDistanceMeters } : {}),
+    // NULL means the row predates the column and kept no presence at all, which
+    // is not the same as a second the bike is known to have left unmeasured.
+    ...(typeof row.hasPower === 'number' ? { hasPower: row.hasPower !== 0 } : {}),
   };
 }
 
@@ -243,8 +247,9 @@ export function appendSample(input: AppendSampleInput): void {
         heart_rate_bpm,
         resistance_level,
         distance_meters,
-        session_distance_meters
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        session_distance_meters,
+        has_power
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       input.sampleId,
       input.sessionId,
       input.sequence,
@@ -257,6 +262,7 @@ export function appendSample(input: AppendSampleInput): void {
       input.currentMetrics.resistance,
       input.currentMetrics.distance,
       input.totalDistanceMeters,
+      input.hasPower ? 1 : 0,
     );
 
     database.runSync(
@@ -603,7 +609,8 @@ export function getSamplesBySessionId(sessionId: string): PersistedTrainingSampl
        heart_rate_bpm AS heartRateBpm,
        resistance_level AS resistanceLevel,
        distance_meters AS distanceMeters,
-       session_distance_meters AS sessionDistanceMeters
+       session_distance_meters AS sessionDistanceMeters,
+       has_power AS hasPower
      FROM training_session_samples
      WHERE session_id = ?
      ORDER BY sequence ASC`,

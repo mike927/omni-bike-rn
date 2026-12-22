@@ -144,9 +144,8 @@ export class MetronomeEngine {
     const resistance = bikeMetrics?.resistance ?? null;
     const distance = bikeMetrics?.distance ?? null;
     const bikeTotalEnergyKcal = bikeMetrics?.totalEnergyKcal ?? null;
-    // `MetricSnapshot.power` is a plain number shared with DB persistence, TCX
-    // export and the dashboard, so "no reading" still renders as 0 there. The
-    // flag is what carries the absence to the calorie tiers.
+    // `MetricSnapshot.power` is a plain number, so "no reading" is 0 there. The
+    // flag carries the absence to the calorie tiers, the trends and the stored sample.
     const power = bikePower ?? 0;
     const hasBikePower = bikePower !== null;
     const hasBikeSpeed = freshBikeMetrics?.speed !== undefined;

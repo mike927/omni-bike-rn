@@ -31,6 +31,12 @@ export interface TrainingSessionStore {
   totalDistance: number; // meters
   totalCalories: number; // kcal
   currentMetrics: MetricSnapshot;
+  /**
+   * Whether `currentMetrics.power` is a real reading from the last tick. The
+   * snapshot falls back to 0 without one, so this flag is what the sample
+   * recorder persists to keep a coasting 0 W apart from a missing reading.
+   */
+  hasBikePower: boolean;
   /** The last {@link TREND_SECONDS} seconds of each featured metric, gaps as null. */
   recentTrends: MetricTrends;
   initialDistance: number | null;
@@ -102,6 +108,7 @@ export const useTrainingSessionStore = create<TrainingSessionStore>((set, get) =
   lastWatchActiveKcal: null,
   lastCalorieSourceMode: 'none',
   currentMetrics: { ...INITIAL_METRICS, distance: null },
+  hasBikePower: false,
   recentTrends: EMPTY_TRENDS,
 
   // ── Transitions ────────────────────────────────────────
@@ -135,6 +142,7 @@ export const useTrainingSessionStore = create<TrainingSessionStore>((set, get) =
       lastWatchActiveKcal: null,
       lastCalorieSourceMode: 'none',
       currentMetrics: { ...INITIAL_METRICS, distance: null },
+      hasBikePower: false,
       recentTrends: EMPTY_TRENDS,
     }),
 
@@ -146,6 +154,7 @@ export const useTrainingSessionStore = create<TrainingSessionStore>((set, get) =
       totalDistance: input.totalDistance,
       totalCalories: input.totalCalories,
       currentMetrics: input.currentMetrics,
+      hasBikePower: false,
       recentTrends: EMPTY_TRENDS,
       initialDistance: null,
       bikeCaloriesOffset: null,
@@ -163,6 +172,7 @@ export const useTrainingSessionStore = create<TrainingSessionStore>((set, get) =
 
     set({
       ...advanceSession(session, input),
+      hasBikePower: input.hasBikePower,
       recentTrends: advanceTrends(session.recentTrends, input),
     });
   },

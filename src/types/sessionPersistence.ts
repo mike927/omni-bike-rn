@@ -84,6 +84,16 @@ export interface PersistedTrainingSample {
    * history was kept", and only then may a consumer reconstruct one.
    */
   sessionDistanceMeters?: number;
+  /**
+   * Whether the bike sent power this second. `metrics.power` is a plain number
+   * that falls back to 0 without a reading, so only this flag tells a coasting
+   * rider's real 0 W from a second the bike never measured.
+   *
+   * Absent (undefined) only on rows written before the column existed, which is
+   * not the same as `false`: those rows kept no presence at all, and a consumer
+   * may only guess from the values themselves.
+   */
+  hasPower?: boolean;
 }
 
 export interface PersistedProviderUpload {
@@ -123,6 +133,8 @@ export interface AppendSampleInput extends PersistedTrainingSummary {
   sampleId: string;
   sequence: number;
   recordedAtMs: number;
+  /** Whether `currentMetrics.power` is a real reading this second. */
+  hasPower: boolean;
 }
 
 export interface UpdateSessionStatusInput {

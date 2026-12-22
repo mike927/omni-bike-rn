@@ -72,6 +72,7 @@ describe('useTrainingSessionPersistence', () => {
       lastWatchActiveKcal: null,
       lastCalorieSourceMode: 'none',
       currentMetrics: { speed: 0, cadence: 0, power: 0, heartRate: null, resistance: null, distance: null },
+      hasBikePower: false,
     });
     useSavedGearStore.setState({
       savedBike: { id: 'bike-1', name: 'Zipro Rave', type: 'bike' },
@@ -129,6 +130,37 @@ describe('useTrainingSessionPersistence', () => {
     await waitFor(() => {
       expect(mockAppendSample).toHaveBeenCalledTimes(1);
     });
+  });
+
+  it('records per second whether the bike sent power, keeping a coast apart from a dropout', async () => {
+    await renderHook(() => useTrainingSessionPersistence());
+
+    await act(() => {
+      useTrainingSessionStore.getState().start();
+    });
+
+    await waitFor(() => {
+      expect(mockCreateDraftSession).toHaveBeenCalledTimes(1);
+    });
+
+    const coasting = { ...sample, power: 0 };
+    await act(() => {
+      useTrainingSessionStore.getState().tick({ ...tickInput, metrics: coasting, hasBikePower: true });
+      useTrainingSessionStore.getState().tick({ ...tickInput, metrics: coasting, hasBikePower: false });
+    });
+
+    await waitFor(() => {
+      expect(mockAppendSample).toHaveBeenCalledTimes(2);
+    });
+
+    expect(mockAppendSample).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({ hasPower: true, currentMetrics: expect.objectContaining({ power: 0 }) }),
+    );
+    expect(mockAppendSample).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({ hasPower: false, currentMetrics: expect.objectContaining({ power: 0 }) }),
+    );
   });
 
   it('does not create a duplicate draft when resuming', async () => {

@@ -396,9 +396,11 @@ stores rather than only the final instantaneous reading.
   `Energy` (kcal) in one hairline-divided panel.
 - **Power through the ride** (`MetricPlot`, the plot of the live chart) - the whole ride's power
   in at most 60 equal slices of ride time (by each sample's elapsed second, so unstored seconds
-  stay a gap), `chartInk` line and fill, a dashed reference line at the ride's
-  average, `Start` / moving-time axis labels, `Avg N W` caption. Shown only when samples exist and at
-  least one second has power; a ride the bike never measured power for reads `--`, with no chart.
+  and seconds the bike sent no power for stay a gap; a measured 0 W stays on the baseline),
+  `chartInk` line and fill, a dashed reference line at the ride's
+  average, `Start` / moving-time axis labels, `Avg N W` caption. Shown only when at least one
+  second has a power reading; a ride the bike never measured power for reads `--`, with no chart.
+  Avg and Max power leave unmeasured seconds out.
 - **Your effort** - one 2×2 `SecondaryMetricsGrid`: `Avg power`, `Avg heart rate`, `Avg speed`,
   `Avg cadence`, each with a quiet `Max …` detail line in `ink3`. No mint, no filled icons.
 - **Share this ride** (`ShareRows`) - one panel with a row per provider: the provider glyph

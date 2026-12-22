@@ -389,6 +389,7 @@ export function useTrainingSessionPersistence(isEnabled = true): void {
               totalDistanceMeters: state.totalDistance,
               totalCaloriesKcal: state.totalCalories,
               currentMetrics: state.currentMetrics,
+              hasPower: state.hasBikePower,
             });
           },
           (error) => {

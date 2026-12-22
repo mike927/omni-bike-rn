@@ -23,16 +23,25 @@ function sample(
   speed: number,
   cadence: number,
   seq: number,
+  hasPower?: boolean,
 ): PersistedTrainingSample {
   return {
     id: `x${seq}`,
     sessionId: 's1',
     sequence: seq,
     recordedAtMs: seq * 1000,
-    elapsedSeconds: seq,
+    // The recorder stores a second once it has ended, so the first sample reads 1.
+    elapsedSeconds: seq + 1,
     metrics: { speed, cadence, power, heartRate, resistance: null, distance: null },
+    ...(hasPower === undefined ? {} : { hasPower }),
   };
 }
+
+function powerSecond(seq: number, power: number, hasPower?: boolean): PersistedTrainingSample {
+  return sample(power, 150, 30, 90, seq, hasPower);
+}
+
+const powerStat = (vm: ReturnType<typeof deriveSummaryView>) => vm.effort.find((e) => e.key === 'power');
 
 describe('deriveSummaryView', () => {
   it('builds the hero from session totals', () => {
@@ -91,7 +100,57 @@ describe('deriveSummaryView', () => {
     expect(vm.effort.find((e) => e.key === 'power')?.value).toBe('210');
   });
 
-  it('treats a ride with no power in any second as unmeasured, not 0 W', () => {
+  it('reads a ride the bike measured at a steady 0 W as 0 W, not as unmeasured', () => {
+    const samples = [powerSecond(0, 0, true), powerSecond(1, 0, true), powerSecond(2, 0, true)];
+    const vm = deriveSummaryView({ session: { ...baseSession, elapsedSeconds: 3 }, samples });
+    expect(powerStat(vm)?.value).toBe('0');
+    expect(powerStat(vm)?.peakLabel).toBe('0 W');
+    expect(vm.powerAverage).toBe(0);
+    expect(vm.powerTrend).toEqual([0, 0, 0]);
+  });
+
+  it('leaves seconds without a power reading out of Avg and Max and draws them as gaps', () => {
+    const samples = [
+      powerSecond(0, 200, true),
+      powerSecond(1, 0, false),
+      powerSecond(2, 0, false),
+      powerSecond(3, 0, true), // a coast: a real reading
+    ];
+    const vm = deriveSummaryView({ session: { ...baseSession, elapsedSeconds: 4 }, samples });
+    expect(powerStat(vm)?.value).toBe('100');
+    expect(powerStat(vm)?.peakLabel).toBe('200 W');
+    expect(vm.powerAverage).toBe(100);
+    expect(vm.powerTrend).toEqual([200, null, null, 0]);
+  });
+
+  it('keeps a dropout at the very end of the ride as a gap in the last slice', () => {
+    // 120 s ride, power through the 118th second, none in the last two.
+    const samples = Array.from({ length: 120 }, (_, i) => powerSecond(i, 200, i < 118));
+    const vm = deriveSummaryView({ session: { ...baseSession, elapsedSeconds: 120 }, samples });
+    expect(vm.powerTrend).toHaveLength(60);
+    expect(vm.powerTrend.at(-2)).toBe(200);
+    expect(vm.powerTrend.at(-1)).toBeNull();
+  });
+
+  it('reads a ride the bike never sent power for as unmeasured, even with seconds stored', () => {
+    const samples = [powerSecond(0, 0, false), powerSecond(1, 0, false)];
+    const vm = deriveSummaryView({ session: baseSession, samples });
+    expect(powerStat(vm)?.value).toBe('--');
+    expect(powerStat(vm)?.peakLabel).toBeNull();
+    expect(vm.powerTrend).toEqual([]);
+    expect(vm.powerAverage).toBeNull();
+  });
+
+  it('reads legacy rows from before the presence flag by the old rule, row by row', () => {
+    // Recorded before the upgrade with no second above 0 W: never measured, so left out.
+    // Resumed after it: those seconds say themselves whether the bike sent power.
+    const samples = [powerSecond(0, 0), powerSecond(1, 0), powerSecond(2, 0, true), powerSecond(3, 120, true)];
+    const vm = deriveSummaryView({ session: { ...baseSession, elapsedSeconds: 4 }, samples });
+    expect(powerStat(vm)?.value).toBe('60');
+    expect(vm.powerTrend).toEqual([null, null, 0, 120]);
+  });
+
+  it('treats a legacy ride with no power in any second as unmeasured, not 0 W', () => {
     const samples = [sample(0, 140, 30, 90, 0), sample(0, 150, 31, 92, 1)];
     const vm = deriveSummaryView({ session: baseSession, samples });
     const power = vm.effort.find((e) => e.key === 'power');
@@ -101,7 +160,7 @@ describe('deriveSummaryView', () => {
     expect(vm.powerAverage).toBeNull();
   });
 
-  it('keeps real zero-watt seconds of a ride that did measure power', () => {
+  it('keeps zero-watt seconds of a legacy ride that did measure power', () => {
     const samples = [sample(0, 140, 30, 90, 0), sample(200, 150, 31, 92, 1)];
     const vm = deriveSummaryView({ session: baseSession, samples });
     expect(vm.effort.find((e) => e.key === 'power')?.value).toBe('100');

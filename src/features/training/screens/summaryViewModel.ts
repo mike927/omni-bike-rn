@@ -1,3 +1,4 @@
+import { samplesWithMeasuredPower } from '../../../services/training/measuredPower';
 import type { PersistedTrainingSample, PersistedTrainingSession } from '../../../types/sessionPersistence';
 import { formatCompactDuration, formatDuration, formatHistoryDate } from '../../../ui/formatters';
 
@@ -25,7 +26,8 @@ export interface SummaryViewModel {
   readonly effort: readonly EffortStat[];
   /**
    * The ride's power from start to finish in at most `POWER_TREND_BUCKETS` equal slices of
-   * ride time, each the mean of its seconds; `null` where no sample was stored (a gap).
+   * ride time, each the mean of its measured seconds; `null` where no second was stored or
+   * the bike sent no power (a gap).
    */
   readonly powerTrend: readonly (number | null)[];
   /** The mean the Avg power figure is rounded from, for the chart's reference line. */
@@ -52,13 +54,22 @@ function maxOf(values: readonly number[]): number | null {
 }
 
 export interface PowerReading {
+  /** Zero-based start of the second the reading covers: 0 is the ride's first second. */
   readonly elapsedSeconds: number;
   readonly power: number;
 }
 
+function measuredPowerReadings(samples: readonly PersistedTrainingSample[]): PowerReading[] {
+  return samplesWithMeasuredPower(samples).map((sample) => ({
+    // A sample is stored once its second has ended, so it counts from 1.
+    elapsedSeconds: sample.elapsedSeconds - 1,
+    power: sample.metrics.power,
+  }));
+}
+
 /**
- * Places each reading by its ride time, so seconds that were never stored stay a gap
- * instead of pulling later effort earlier. `durationSeconds` is the ride's length; a
+ * Places each reading by its ride time, so seconds that were never stored or never
+ * measured stay a gap instead of pulling later effort earlier. `durationSeconds` is the ride's length; a
  * reading past it (a late write) lands in the last slice.
  */
 export function downsamplePower(
@@ -118,12 +129,11 @@ function buildGearLabel(session: PersistedTrainingSession): string | null {
 
 export function deriveSummaryView({ session, samples }: SummaryViewInput): SummaryViewModel {
   const metrics = samples.map((s) => s.metrics);
-  // Persisted samples store an unsent power as 0 and carry no presence flag, so a single
-  // second cannot tell a coast from a missing reading. A ride where no second ever had power
-  // is one the bike never measured: it reads "--" and draws no chart, not a flat 0 W line.
-  const recordedPowers = metrics.map((m) => m.power);
-  const hasPower = recordedPowers.some((watts) => watts > 0);
-  const powers = hasPower ? recordedPowers : [];
+  // Only measured seconds count: a dropout is a gap in the chart and stays out of Avg and
+  // Max, a coast is a real 0 W. A ride with no measured second reads "--" and draws no
+  // chart, not a flat 0 W line.
+  const powerReadings = measuredPowerReadings(samples);
+  const powers = powerReadings.map((reading) => reading.power);
   const speeds = metrics.map((m) => m.speed);
   const cadences = metrics.map((m) => m.cadence);
   const heartRates = metrics.map((m) => m.heartRate).filter((hr): hr is number => hr !== null);
@@ -149,12 +159,7 @@ export function deriveSummaryView({ session, samples }: SummaryViewInput): Summa
       effortStat('speed', 'Avg speed', 'km/h', speeds, round1, final?.speed ?? null),
       effortStat('cadence', 'Avg cadence', 'rpm', cadences, round0, final?.cadence ?? null),
     ],
-    powerTrend: hasPower
-      ? downsamplePower(
-          samples.map((sample) => ({ elapsedSeconds: sample.elapsedSeconds, power: sample.metrics.power })),
-          session.elapsedSeconds,
-        )
-      : [],
+    powerTrend: downsamplePower(powerReadings, session.elapsedSeconds),
     powerAverage: meanOf(powers),
     gearLabel: buildGearLabel(session),
   };
