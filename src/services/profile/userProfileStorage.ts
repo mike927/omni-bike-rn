@@ -4,10 +4,18 @@ import { EMPTY_USER_PROFILE, type UserProfile } from '../../types/userProfile';
 
 const STORAGE_KEY = 'omni:userProfile';
 
+/**
+ * Reads the stored profile. A missing or unparseable record reads as the empty
+ * profile; a failed storage read throws, because the caller writes the whole
+ * record back and must not write defaults over a profile it never saw.
+ */
 export async function loadUserProfile(): Promise<UserProfile> {
+  return parseUserProfile(await Storage.getItem(STORAGE_KEY));
+}
+
+function parseUserProfile(raw: string | null): UserProfile {
+  if (!raw) return { ...EMPTY_USER_PROFILE, sources: {} };
   try {
-    const raw = await Storage.getItem(STORAGE_KEY);
-    if (!raw) return { ...EMPTY_USER_PROFILE, sources: {} };
     const parsed = JSON.parse(raw) as Partial<UserProfile>;
     return {
       sex: parsed.sex ?? null,
@@ -17,7 +25,8 @@ export async function loadUserProfile(): Promise<UserProfile> {
       sources: parsed.sources ?? {},
     };
   } catch (err: unknown) {
-    console.error('[userProfileStorage] Failed to load profile:', err);
+    // A corrupt record holds nothing left to keep, so it starts from defaults.
+    console.error('[userProfileStorage] Stored profile is unparseable:', err);
     return { ...EMPTY_USER_PROFILE, sources: {} };
   }
 }
