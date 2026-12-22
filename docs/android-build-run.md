@@ -55,8 +55,7 @@ npm run eas:build:android:dev   # → ... --profile development
 ```
 
 EAS auto-generates the Android keystore on first build. When it finishes you get an install
-URL/QR. **Gotcha:** EAS runs `npm ci` (strict on peer deps) — the React 19 conflict errors the
-*Install dependencies* phase unless `.npmrc` contains `legacy-peer-deps=true` (it does; keep it).
+URL/QR. EAS runs a plain `npm ci`; peer dependencies resolve without `legacy-peer-deps`, so don't add it.
 
 ### Manual build via GitHub Actions
 
