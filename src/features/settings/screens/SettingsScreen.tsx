@@ -30,6 +30,8 @@ import { ProfileCard } from '../components/ProfileCard';
 import { IntegrationRow } from '../components/IntegrationRow';
 import { LinkedBikeBlock } from '../components/LinkedBikeBlock';
 import { isAppleHealthSupported } from '../../../services/health/isAppleHealthSupported';
+import type { AppleHealthIntegration } from '../../../services/health/appleHealthWriteAccess';
+import { Text } from '../../../ui/components/Text';
 
 const HR_ICON = { bluetooth: 'heart', watch: 'watch' } as const;
 
@@ -61,7 +63,7 @@ export function SettingsScreen() {
   const { effectivePrimary, setPrimary, availableSources } = useWatchHrControls();
   const { savedBike, savedHrSource, forgetBike, forgetHr } = useSavedGear();
   const {
-    isConnected: appleHealthConnected,
+    integration: appleHealth,
     isLoading: appleHealthLoading,
     connect: connectAppleHealth,
     disconnect: disconnectAppleHealth,
@@ -72,6 +74,8 @@ export function SettingsScreen() {
     const result = await connectAppleHealth();
     if (!result.success) {
       Alert.alert('Connection Failed', result.errorMessage ?? 'Could not connect to Apple Health.');
+    } else if (result.recoveryMessage) {
+      Alert.alert('Apple Health Access', result.recoveryMessage);
     }
   };
 
@@ -221,7 +225,7 @@ export function SettingsScreen() {
         <SectionLabel title="Integrations" />
         <IntegrationsSection
           savedBike={savedBike}
-          appleHealthConnected={appleHealthConnected}
+          appleHealth={appleHealth}
           appleHealthLoading={appleHealthLoading}
           onAppleHealthConnect={() => void handleAppleHealthConnect()}
           onAppleHealthDisconnect={() => void handleAppleHealthDisconnect()}
@@ -238,7 +242,7 @@ export function SettingsScreen() {
 
 interface IntegrationsSectionProps {
   readonly savedBike: SavedDevice | null;
-  readonly appleHealthConnected: boolean;
+  readonly appleHealth: AppleHealthIntegration;
   readonly appleHealthLoading: boolean;
   readonly onAppleHealthConnect: () => void;
   readonly onAppleHealthDisconnect: () => void;
@@ -247,13 +251,13 @@ interface IntegrationsSectionProps {
 
 function IntegrationsSection({
   savedBike,
-  appleHealthConnected,
+  appleHealth,
   appleHealthLoading,
   onAppleHealthConnect,
   onAppleHealthDisconnect,
   appleHealthSupported,
 }: IntegrationsSectionProps) {
-  const appleHealthAction = appleHealthConnected ? (
+  const disconnectButton = (
     <ActionButton
       label="Disconnect"
       variant="danger"
@@ -262,7 +266,8 @@ function IntegrationsSection({
       disabled={appleHealthLoading}
       onPress={onAppleHealthDisconnect}
     />
-  ) : (
+  );
+  const connectButton = (
     <ActionButton
       label={appleHealthLoading ? 'Connecting...' : 'Connect'}
       accessibilityLabel={appleHealthLoading ? 'Connecting to Apple Health' : 'Connect Apple Health'}
@@ -273,6 +278,29 @@ function IntegrationsSection({
       onPress={onAppleHealthConnect}
     />
   );
+  // Missing write access moves Disconnect below the hint; the row's action becomes the
+  // fix, which asks iOS again and explains the Health app step when that is not enough.
+  const fixButton = (
+    <ActionButton
+      label="Fix"
+      accessibilityLabel="Fix Apple Health access"
+      variant="secondary"
+      scheme="noir"
+      size="sm"
+      disabled={appleHealthLoading}
+      onPress={onAppleHealthConnect}
+    />
+  );
+  const appleHealthStatusLabel = {
+    notConnected: 'Not connected',
+    connected: 'Connected',
+    accessNeeded: 'Access needed',
+  }[appleHealth.status];
+  const appleHealthAction = {
+    notConnected: connectButton,
+    connected: disconnectButton,
+    accessNeeded: fixButton,
+  }[appleHealth.status];
 
   return (
     <>
@@ -282,10 +310,17 @@ function IntegrationsSection({
         <IntegrationRow
           icon={<Ionicons name="heart" size={22} color={noir.ink3} />}
           name="Apple Health"
-          connected={appleHealthConnected}
-          statusLabel={appleHealthConnected ? 'Connected' : 'Not connected'}
-          action={appleHealthAction}
-        />
+          connected={appleHealth.status === 'connected'}
+          needsAction={appleHealth.status === 'accessNeeded'}
+          statusLabel={appleHealthStatusLabel}
+          action={appleHealthAction}>
+          {appleHealth.status === 'accessNeeded' ? (
+            <View style={styles.integrationHintRow}>
+              <Text style={styles.integrationHint}>{appleHealth.hint}</Text>
+              {disconnectButton}
+            </View>
+          ) : null}
+        </IntegrationRow>
       ) : null}
     </>
   );
@@ -371,7 +406,7 @@ function StravaIntegration({ savedBike }: { readonly savedBike: SavedDevice | nu
       icon={<FontAwesome5 name="strava" size={20} color={stravaEnabled ? '#FC4C02' : noir.ink3} />}
       name="Strava"
       brandDotColor={stravaEnabled ? '#fc4c02' : undefined}
-      connected={stravaEnabled && stravaConnected}
+      connected={stravaEnabled ? stravaConnected : false}
       statusLabel={stravaEnabled ? stravaStatusLabel : 'Unavailable'}
       unavailable={!stravaEnabled}
       action={stravaAction}>
@@ -412,4 +447,6 @@ const styles = StyleSheet.create({
   },
   divider: { height: 1, backgroundColor: noir.hairline, marginVertical: 4 },
   gearList: { gap: 10 },
+  integrationHintRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  integrationHint: { flex: 1, color: noir.ink2, fontSize: 13, lineHeight: 18 },
 });

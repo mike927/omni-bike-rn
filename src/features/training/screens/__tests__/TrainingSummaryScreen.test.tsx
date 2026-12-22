@@ -1,5 +1,5 @@
 import { Alert } from 'react-native';
-import { fireEvent, render, waitFor } from '@testing-library/react-native';
+import { fireEvent, render, waitFor, within } from '@testing-library/react-native';
 
 import {
   POST_FINISH_TRAINING_SUMMARY_SOURCE,
@@ -112,13 +112,43 @@ describe('TrainingSummaryScreen', () => {
       <TrainingSummaryScreen sessionId="session-1" source={POST_FINISH_TRAINING_SUMMARY_SOURCE} returnTo="/" />,
     );
 
-    expect(getByText('RIDE COMPLETE')).toBeTruthy();
-    expect(getByText('Your Effort')).toBeTruthy();
-    expect(getByText('AVG POWER')).toBeTruthy();
+    expect(getByText('Ride complete')).toBeTruthy();
+    expect(getByText('Your effort')).toBeTruthy();
+    expect(getByText('Avg power')).toBeTruthy();
     expect(getByText('200')).toBeTruthy(); // falls back to final power when no samples
     expect(getByText('Save')).toBeTruthy();
     expect(getByText('Strava')).toBeTruthy();
     expect(getByText('Apple Health')).toBeTruthy();
+  });
+
+  it('charts power through the ride with its average and lists each maximum', async () => {
+    mockGetSamplesBySessionId.mockReturnValue(
+      [140, 160].map((power, sequence) => ({
+        id: `x${sequence}`,
+        sessionId: 'session-1',
+        sequence,
+        recordedAtMs: sequence * 1000,
+        elapsedSeconds: sequence,
+        metrics: { speed: 25, cadence: 85, power, heartRate: 130, resistance: null, distance: null },
+      })),
+    );
+
+    const { getByText } = await render(
+      <TrainingSummaryScreen sessionId="session-1" source={POST_FINISH_TRAINING_SUMMARY_SOURCE} returnTo="/" />,
+    );
+
+    expect(getByText('Power through the ride')).toBeTruthy();
+    expect(getByText('Avg 150 W')).toBeTruthy();
+    expect(getByText('Max 160 W')).toBeTruthy();
+    expect(getByText('00:02:00')).toBeTruthy();
+  });
+
+  it('leaves the power chart out when the ride stored no samples', async () => {
+    const { queryByText } = await render(
+      <TrainingSummaryScreen sessionId="session-1" source={POST_FINISH_TRAINING_SUMMARY_SOURCE} returnTo="/" />,
+    );
+
+    expect(queryByText('Power through the ride')).toBeNull();
   });
 
   it('deletes the session after confirming discard', async () => {
@@ -207,10 +237,10 @@ describe('TrainingSummaryScreen', () => {
     const { getByRole } = await render(
       <TrainingSummaryScreen sessionId="session-1" source={POST_FINISH_TRAINING_SUMMARY_SOURCE} returnTo="/" />,
     );
-    const strava = getByRole('button', { name: 'Strava' });
+    const strava = getByRole('button', { name: 'Upload to Strava' });
 
     expect(strava).toBeDisabled();
-    expect(getByRole('button', { name: 'Apple Health' })).toBeEnabled();
+    expect(getByRole('button', { name: 'Upload to Apple Health' })).toBeEnabled();
     await fireEvent.press(strava);
     expect(mockUploadSessionToProvider).not.toHaveBeenCalled();
   });
@@ -234,7 +264,7 @@ describe('TrainingSummaryScreen', () => {
     });
 
     const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(jest.fn());
-    const { getByText } = await render(
+    const { getByLabelText, getByTestId } = await render(
       <TrainingSummaryScreen
         sessionId="session-1"
         source={SAVED_SESSION_TRAINING_SUMMARY_SOURCE}
@@ -242,12 +272,12 @@ describe('TrainingSummaryScreen', () => {
       />,
     );
 
-    await fireEvent.press(getByText('Strava'));
+    await fireEvent.press(getByLabelText('Upload to Strava'));
 
     await waitFor(() => {
       expect(mockUploadSessionToProvider).toHaveBeenCalledWith('session-1', 'strava');
     });
-    expect(getByText('Strava ✓')).toBeTruthy();
+    expect(within(getByTestId('share-strava')).getByText('Uploaded')).toBeTruthy();
     expect(alertSpy).toHaveBeenCalledWith('Upload Complete', 'This workout was uploaded to Strava.');
 
     alertSpy.mockRestore();
@@ -257,7 +287,7 @@ describe('TrainingSummaryScreen', () => {
     mockStravaGetState.mockReturnValue({ connected: false });
     const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(jest.fn());
 
-    const { getByText } = await render(
+    const { getByLabelText } = await render(
       <TrainingSummaryScreen
         sessionId="session-1"
         source={SAVED_SESSION_TRAINING_SUMMARY_SOURCE}
@@ -265,7 +295,7 @@ describe('TrainingSummaryScreen', () => {
       />,
     );
 
-    await fireEvent.press(getByText('Strava'));
+    await fireEvent.press(getByLabelText('Upload to Strava'));
 
     await waitFor(() => {
       expect(alertSpy).toHaveBeenCalledWith('Strava Not Connected', expect.any(String), expect.any(Array));
@@ -299,7 +329,7 @@ describe('TrainingSummaryScreen', () => {
     });
 
     const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(jest.fn());
-    const { getByText } = await render(
+    const { getByLabelText, getByTestId } = await render(
       <TrainingSummaryScreen
         sessionId="session-1"
         source={SAVED_SESSION_TRAINING_SUMMARY_SOURCE}
@@ -307,12 +337,12 @@ describe('TrainingSummaryScreen', () => {
       />,
     );
 
-    await fireEvent.press(getByText('Apple Health'));
+    await fireEvent.press(getByLabelText('Upload to Apple Health'));
 
     await waitFor(() => {
       expect(mockUploadSessionToProvider).toHaveBeenCalledWith('session-1', 'apple_health');
     });
-    expect(getByText('Apple Health ✓')).toBeTruthy();
+    expect(within(getByTestId('share-apple-health')).getByText('Uploaded')).toBeTruthy();
     expect(alertSpy).toHaveBeenCalledWith('Saved to Apple Health', 'This workout was saved to Apple Health.');
 
     alertSpy.mockRestore();
@@ -322,7 +352,7 @@ describe('TrainingSummaryScreen', () => {
     mockAppleHealthGetState.mockReturnValue({ connected: false });
     const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(jest.fn());
 
-    const { getByText } = await render(
+    const { getByLabelText } = await render(
       <TrainingSummaryScreen
         sessionId="session-1"
         source={SAVED_SESSION_TRAINING_SUMMARY_SOURCE}
@@ -330,7 +360,7 @@ describe('TrainingSummaryScreen', () => {
       />,
     );
 
-    await fireEvent.press(getByText('Apple Health'));
+    await fireEvent.press(getByLabelText('Upload to Apple Health'));
 
     await waitFor(() => {
       expect(alertSpy).toHaveBeenCalledWith('Apple Health Not Connected', expect.any(String), expect.any(Array));
@@ -352,7 +382,7 @@ describe('TrainingSummaryScreen', () => {
       updatedAtMs: 200,
     });
 
-    const { getByText } = await render(
+    const { getByText, getByLabelText } = await render(
       <TrainingSummaryScreen
         sessionId="session-1"
         source={SAVED_SESSION_TRAINING_SUMMARY_SOURCE}
@@ -360,7 +390,7 @@ describe('TrainingSummaryScreen', () => {
       />,
     );
 
-    expect(getByText('Retry Strava')).toBeTruthy();
+    expect(getByLabelText('Retry Strava')).toBeTruthy();
     expect(getByText('Strava upload failed: Rate limited')).toBeTruthy();
   });
 
@@ -380,7 +410,7 @@ describe('TrainingSummaryScreen', () => {
         : null,
     );
 
-    const { getByText } = await render(
+    const { getByText, getByLabelText } = await render(
       <TrainingSummaryScreen
         sessionId="session-1"
         source={SAVED_SESSION_TRAINING_SUMMARY_SOURCE}
@@ -388,8 +418,40 @@ describe('TrainingSummaryScreen', () => {
       />,
     );
 
-    expect(getByText('Retry Apple Health')).toBeTruthy();
+    expect(getByLabelText('Retry Apple Health')).toBeTruthy();
     expect(getByText('Apple Health upload failed: HealthKit denied')).toBeTruthy();
+  });
+
+  it('re-reads a stored uploading row on Check and never resends an attempt that has since failed', async () => {
+    const stored = {
+      id: 'upload-1',
+      sessionId: 'session-1',
+      providerId: 'strava',
+      uploadState: 'uploading' as const,
+      externalId: null,
+      errorMessage: null,
+      createdAtMs: 100,
+      updatedAtMs: 200,
+    };
+    mockGetProviderUpload.mockImplementation((_sessionId: string, providerId: string) =>
+      providerId === 'strava' ? stored : null,
+    );
+
+    const { getByLabelText } = await render(
+      <TrainingSummaryScreen
+        sessionId="session-1"
+        source={SAVED_SESSION_TRAINING_SUMMARY_SOURCE}
+        returnTo="/history"
+      />,
+    );
+
+    mockGetProviderUpload.mockImplementation((_sessionId: string, providerId: string) =>
+      providerId === 'strava' ? { ...stored, uploadState: 'failed', errorMessage: 'Rate limited' } : null,
+    );
+    await fireEvent.press(getByLabelText('Check Strava'));
+
+    expect(mockUploadSessionToProvider).not.toHaveBeenCalled();
+    expect(getByLabelText('Retry Strava')).toBeTruthy();
   });
 
   const INTERRUPTED_STRAVA_UPLOAD = {
@@ -421,7 +483,7 @@ describe('TrainingSummaryScreen', () => {
   it('shows an unresolved state when the last Strava upload was interrupted', async () => {
     arrangeInterruptedStravaUpload();
 
-    const { getByText } = await render(
+    const { getByText, getByLabelText } = await render(
       <TrainingSummaryScreen
         sessionId="session-1"
         source={SAVED_SESSION_TRAINING_SUMMARY_SOURCE}
@@ -429,7 +491,7 @@ describe('TrainingSummaryScreen', () => {
       />,
     );
 
-    expect(getByText('Check Strava')).toBeTruthy();
+    expect(getByLabelText('Check Strava')).toBeTruthy();
     expect(getByText('Strava upload was interrupted. Check Strava before uploading this ride again.')).toBeTruthy();
   });
 
@@ -444,7 +506,7 @@ describe('TrainingSummaryScreen', () => {
       needsInterruptionDecision: true,
     });
 
-    const { getByText } = await render(
+    const { getByText, getByLabelText } = await render(
       <TrainingSummaryScreen
         sessionId="session-1"
         source={SAVED_SESSION_TRAINING_SUMMARY_SOURCE}
@@ -454,7 +516,7 @@ describe('TrainingSummaryScreen', () => {
 
     // Still "Check Strava", still framed as interrupted (never a plain "Retry"): the reason
     // the retry failed is a known fact about our own attempt, not about what Strava holds.
-    expect(getByText('Check Strava')).toBeTruthy();
+    expect(getByLabelText('Check Strava')).toBeTruthy();
     expect(
       getByText(
         'Strava upload was interrupted. The retry failed: Network request failed. Check Strava before uploading this ride again.',
@@ -466,7 +528,7 @@ describe('TrainingSummaryScreen', () => {
     arrangeInterruptedStravaUpload();
     const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(jest.fn());
 
-    const { getByText } = await render(
+    const { getByLabelText } = await render(
       <TrainingSummaryScreen
         sessionId="session-1"
         source={SAVED_SESSION_TRAINING_SUMMARY_SOURCE}
@@ -474,7 +536,7 @@ describe('TrainingSummaryScreen', () => {
       />,
     );
 
-    await fireEvent.press(getByText('Check Strava'));
+    await fireEvent.press(getByLabelText('Check Strava'));
 
     await waitFor(() => {
       expect(alertSpy).toHaveBeenCalledWith(
@@ -495,7 +557,7 @@ describe('TrainingSummaryScreen', () => {
       buttons?.[1]?.onPress?.();
     });
 
-    const { getByText } = await render(
+    const { getByLabelText } = await render(
       <TrainingSummaryScreen
         sessionId="session-1"
         source={SAVED_SESSION_TRAINING_SUMMARY_SOURCE}
@@ -503,7 +565,7 @@ describe('TrainingSummaryScreen', () => {
       />,
     );
 
-    await fireEvent.press(getByText('Check Strava'));
+    await fireEvent.press(getByLabelText('Check Strava'));
 
     await waitFor(() => {
       expect(mockAcknowledgeInterruptedUpload).toHaveBeenCalledWith('session-1', 'strava');
@@ -519,7 +581,7 @@ describe('TrainingSummaryScreen', () => {
       if (title === 'Upload Interrupted') buttons?.[2]?.onPress?.();
     });
 
-    const { getByText } = await render(
+    const { getByLabelText } = await render(
       <TrainingSummaryScreen
         sessionId="session-1"
         source={SAVED_SESSION_TRAINING_SUMMARY_SOURCE}
@@ -527,7 +589,7 @@ describe('TrainingSummaryScreen', () => {
       />,
     );
 
-    await fireEvent.press(getByText('Check Strava'));
+    await fireEvent.press(getByLabelText('Check Strava'));
 
     await waitFor(() => {
       expect(mockResendInterruptedUpload).toHaveBeenCalledWith('session-1', 'strava');
@@ -566,7 +628,7 @@ describe('TrainingSummaryScreen', () => {
   it('shows an unresolved state when the last Apple Health upload was interrupted', async () => {
     arrangeInterruptedAppleHealthUpload();
 
-    const { getByText } = await render(
+    const { getByText, getByLabelText } = await render(
       <TrainingSummaryScreen
         sessionId="session-1"
         source={SAVED_SESSION_TRAINING_SUMMARY_SOURCE}
@@ -574,7 +636,7 @@ describe('TrainingSummaryScreen', () => {
       />,
     );
 
-    expect(getByText('Check Apple Health')).toBeTruthy();
+    expect(getByLabelText('Check Apple Health')).toBeTruthy();
     expect(
       getByText('Apple Health upload was interrupted. Check Apple Health before uploading this ride again.'),
     ).toBeTruthy();
@@ -584,7 +646,7 @@ describe('TrainingSummaryScreen', () => {
     arrangeInterruptedAppleHealthUpload();
     const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(jest.fn());
 
-    const { getByText } = await render(
+    const { getByLabelText } = await render(
       <TrainingSummaryScreen
         sessionId="session-1"
         source={SAVED_SESSION_TRAINING_SUMMARY_SOURCE}
@@ -592,7 +654,7 @@ describe('TrainingSummaryScreen', () => {
       />,
     );
 
-    await fireEvent.press(getByText('Check Apple Health'));
+    await fireEvent.press(getByLabelText('Check Apple Health'));
 
     await waitFor(() => {
       expect(alertSpy).toHaveBeenCalledWith(
@@ -618,7 +680,7 @@ describe('TrainingSummaryScreen', () => {
       if (title === 'Upload Interrupted') buttons?.[2]?.onPress?.();
     });
 
-    const { getByText } = await render(
+    const { getByLabelText } = await render(
       <TrainingSummaryScreen
         sessionId="session-1"
         source={SAVED_SESSION_TRAINING_SUMMARY_SOURCE}
@@ -626,7 +688,7 @@ describe('TrainingSummaryScreen', () => {
       />,
     );
 
-    await fireEvent.press(getByText('Check Apple Health'));
+    await fireEvent.press(getByLabelText('Check Apple Health'));
 
     await waitFor(() => {
       expect(mockResendInterruptedUpload).toHaveBeenCalledWith('session-1', 'apple_health');
@@ -647,7 +709,7 @@ describe('TrainingSummaryScreen', () => {
       if (title === 'Upload Interrupted') buttons?.[1]?.onPress?.();
     });
 
-    const { getByText } = await render(
+    const { getByLabelText } = await render(
       <TrainingSummaryScreen
         sessionId="session-1"
         source={SAVED_SESSION_TRAINING_SUMMARY_SOURCE}
@@ -655,7 +717,7 @@ describe('TrainingSummaryScreen', () => {
       />,
     );
 
-    await fireEvent.press(getByText('Check Strava'));
+    await fireEvent.press(getByLabelText('Check Strava'));
 
     await waitFor(() => {
       expect(alertSpy).toHaveBeenCalledWith('Upload Not Updated', 'This upload is no longer waiting on a decision.');
@@ -676,7 +738,7 @@ describe('TrainingSummaryScreen', () => {
       if (title === 'Upload Interrupted') buttons?.[2]?.onPress?.();
     });
 
-    const { getByText } = await render(
+    const { getByLabelText } = await render(
       <TrainingSummaryScreen
         sessionId="session-1"
         source={SAVED_SESSION_TRAINING_SUMMARY_SOURCE}
@@ -684,7 +746,7 @@ describe('TrainingSummaryScreen', () => {
       />,
     );
 
-    await fireEvent.press(getByText('Check Strava'));
+    await fireEvent.press(getByLabelText('Check Strava'));
 
     await waitFor(() => {
       expect(alertSpy).toHaveBeenCalledWith(

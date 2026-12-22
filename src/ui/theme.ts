@@ -64,6 +64,8 @@ export const noir = {
   chartBorder: '#3b466b',
   chartGrid: '#38425b',
   chartInk: '#bcc7ff',
+  // The background at 88 %: behind a short note that floats over scrolling content.
+  bgVeil: 'rgba(11, 14, 19, 0.88)',
 } as const;
 
 /**

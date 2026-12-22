@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Omni Bike · Restyle in the Training glass language: Summary and Home</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&display=swap');
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{--s:.9}
+  body{font-family:"Hanken Grotesk",sans-serif;background:radial-gradient(130% 90% at 50% -10%,#11151d 0%,#0a0d12 55%,#07090d 100%);color:#eef1f6;min-height:100vh;-webkit-font-smoothing:antialiased}
+
+  /* one variant per page: sticky switcher on top */
+  .bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:18px;padding:14px 28px;background:rgba(10,13,18,.88);backdrop-filter:blur(14px);border-bottom:1px solid #1d232d}
+  .bar h1{font-size:15px;font-weight:800;letter-spacing:-.01em;white-space:nowrap}
+  .tabs{display:flex;gap:6px;flex-wrap:wrap}
+  .tabs a{display:flex;align-items:center;gap:8px;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid #232a35;color:#9aa3b2;text-decoration:none;font-size:13.5px;font-weight:700}
+  .tabs a .l{width:22px;height:22px;border-radius:7px;display:grid;place-items:center;background:#1b2234;color:#9aa3b2;font-size:12px}
+  .tabs a.on{background:#a5adfa2e;border-color:#c7ccff42;color:#d8deff}
+  .tabs a.on .l{background:#3b438f;color:#eef1f6}
+  .tabs a .rec{font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:#4fd8c8}
+  .pager{margin-left:auto;display:flex;gap:6px}
+  .pager button{width:40px;height:40px;border-radius:12px;border:1px solid #232a35;background:#161b24;color:#d8deff;font:inherit;font-size:16px;cursor:pointer}
+
+  .page{display:grid;grid-template-columns:minmax(260px,330px) 1fr;gap:40px;align-items:start;padding:28px 28px 48px;max-width:1700px;margin:0 auto}
+  @media(max-width:1100px){.page{grid-template-columns:1fr}}
+  .info h2{font-size:28px;font-weight:800;letter-spacing:-.02em;display:flex;align-items:center;gap:12px}
+  .info h2 .l{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:#3b438f;font-size:17px}
+  .badge{display:inline-block;margin-top:12px;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#4fd8c8;background:rgba(16,181,164,.12);border:1px solid rgba(16,181,164,.3);border-radius:999px;padding:4px 10px}
+  .info .desc{margin-top:14px;color:#c3c9d4;font-size:15px;line-height:1.55}
+  .info h3{margin-top:22px;font-size:11px;font-weight:800;letter-spacing:.07em;text-transform:uppercase}
+  .info .pro{color:#4fd8c8}.info .con{color:#f4818d}.info .try{color:#9aa3b2}
+  .info p.small{margin-top:6px;color:#9aa3b2;font-size:14px;line-height:1.5}
+  .rules{margin-top:26px;padding-top:18px;border-top:1px solid #1d232d;display:flex;flex-direction:column;gap:7px}
+  .rules span{font-size:12.5px;color:#828b9c;line-height:1.4}
+
+  .phones{display:flex;gap:28px;flex-wrap:wrap}
+  .phone{display:flex;flex-direction:column;gap:12px}
+  .frame{width:calc(390px * var(--s));height:calc(844px * var(--s));border-radius:calc(56px * var(--s));overflow:hidden;box-shadow:0 30px 70px -28px rgba(0,0,0,.85)}
+  .frame iframe{width:390px;height:844px;border:0;transform:scale(var(--s));transform-origin:top left;display:block}
+  .state{font-size:13px;font-weight:700;color:#9aa3b2;padding-left:8px}
+  .state a{color:#a5adfa;text-decoration:none;margin-left:8px;font-weight:600}
+  .fontpick{display:flex;align-items:center;gap:8px;margin-left:auto}
+  .fontpick span{font-size:12px;font-weight:700;color:#828b9c;letter-spacing:.04em;text-transform:uppercase}
+  .fontpick select{min-height:40px;padding:0 12px;border-radius:12px;border:1px solid #232a35;background:#161b24;color:#d8deff;font:inherit;font-size:13.5px;font-weight:700}
+  .fontpick + .pager{margin-left:0}
+</style>
+<script src="app/mockup-font.js"></script>
+</head>
+<body>
+  <div class="bar">
+    <h1>Restyle · Training glass language</h1>
+    <nav class="tabs" id="tabs"></nav>
+    <div class="pager">
+      <button type="button" id="prev" aria-label="Previous direction">‹</button>
+      <button type="button" id="next" aria-label="Next direction">›</button>
+    </div>
+  </div>
+
+  <main class="page">
+    <section class="info" id="info"></section>
+    <section class="phones" id="phones"></section>
+  </main>
+
+  <script>
+    const RULES = [
+      'Reference: Training B · Liquid Glass (shipped in #139). Every direction takes these rules from it:',
+      'Glass only for the fixed control layer (back, tab bar, primary actions); content scrolls under it and never sits on glass.',
+      'The headline number sits on the background, 64 pt, with no card around it.',
+      'Related readings share one panel split by hairlines, instead of a card per item.',
+      'Labels are sentence case ("Avg power", "Your gear"), not uppercase. Accents are the muted chart ink; values stay white; mint is left for status only.',
+      'Icons are outlines (Lucide, sourced as-is). Status pills keep the app vocabulary.',
+      'Keys ← → switch directions. Phones are clickable where noted.',
+    ];
+    const VARIANTS = [
+      {
+        id: 'SA', tab: 'S·A', name: 'Summary · Recap', file: 'screen-restyle-summary-A-recap.html',
+        desc: 'Today\'s Summary content, translated. The ride distance becomes the 64 pt headline with "Ride complete" over it, time and energy share one panel, the power trend becomes the Training chart over the whole ride (with a dashed average), and the four effort cards become one 2×2 panel. Share and Discard / Done keep their roles; the actions float in glass like Pause / Finish.',
+        pro: 'Closest to today: same sections in the same order, only the look changes. Needs no new data.',
+        con: 'Only power gets a chart; heart rate, cadence and speed are numbers only.',
+        tryIt: 'Scroll the phone to see Share this ride under the floating actions.',
+        states: [['', 'Ride with heart rate'], ['?hr=none', 'Ride without heart rate']],
+      },
+      {
+        id: 'SB', tab: 'S·B', name: 'Summary · Replay', file: 'screen-restyle-summary-B-replay.html',
+        desc: 'The Training screen, replayed after the ride. The same glass metric picker sits under the header; the picked metric\'s ride average is the headline, with its maximum and a whole-ride chart. Distance, time and energy sit in one panel on top, the other three metrics in one panel below.',
+        pro: 'Same control and layout as the ride itself, so it reads as one family. Every metric gets its chart.',
+        con: 'Needs whole-ride series for heart rate, cadence and speed (samples hold them, the summary view model only averages power today). Distance loses its headline spot.',
+        tryIt: 'Tap Heart rate, Cadence or Speed in the glass picker.',
+        states: [['', 'Power picked'], ['?metric=cadence', 'Cadence picked'], ['?metric=hr&hr=none', 'Heart rate picked, ride without it']],
+      },
+      {
+        id: 'HA', tab: 'H·A', name: 'Home · Plain hero', file: 'screen-restyle-home-A-plain-hero.html',
+        desc: 'Today\'s Home, translated. The Start card loses its card: a chart-ink label, the gear line and a full-width glass Start Ride button. The three gear cards become one grouped panel, and the latest ride gets a small power line over a time, distance and energy panel.',
+        pro: 'Same structure and states as today (setup, ready, resume); a direct port of each component.',
+        con: 'No headline number; Start Ride scrolls away with the content.',
+        tryIt: 'Compare the two states.',
+        states: [['', 'Ready to ride'], ['?state=setup', 'No bike yet']],
+      },
+      {
+        id: 'HB', tab: 'H·B', name: 'Home · This week', file: 'screen-restyle-home-B-this-week.html',
+        desc: 'The week becomes the headline: 64 pt distance, ride count and time, and one bar per day. Gear shrinks to the two chips the Training screen shows before a ride, the latest ride to one row. Start Ride leaves the content and floats in glass above the tab bar, like Pause / Finish.',
+        pro: 'Home gets a number worth looking at, and Start stays in reach wherever you scroll. Picks up the deferred weekly section.',
+        con: 'Needs a weekly aggregate (new query). Two chips show only the selected heart rate source, not the Watch row.',
+        tryIt: 'Compare the two states.',
+        states: [['', 'Ready to ride'], ['?state=setup', 'No bike yet']],
+      },
+    ];
+
+    const esc = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+
+    let phoneCount = 2;
+    function fit() {
+      const byHeight = (window.innerHeight - 68 - 28 - 60) / 844;
+      const side = window.innerWidth > 1100 ? 330 + 40 : 0;
+      const byWidth = (window.innerWidth - 56 - 24 - side - 28 * (phoneCount - 1)) / (390 * phoneCount);
+      const s = Math.max(0.6, Math.min(1, byHeight, byWidth));
+      document.documentElement.style.setProperty('--s', s.toFixed(3));
+    }
+
+    function frameOnly(iframe) {
+      try {
+        const doc = iframe.contentDocument;
+        const style = doc.createElement('style');
+        style.textContent = 'body{padding:0;min-height:0;display:block;background:none}.caption{display:none}.device{border-radius:56px}';
+        doc.head.appendChild(style);
+      } catch (e) { /* cross-origin (file://): leave the page as it is */ }
+    }
+
+    function show(id) {
+      const v = VARIANTS.find((x) => x.id === id) || VARIANTS[0];
+      document.getElementById('tabs').innerHTML = VARIANTS.map(
+        (x) => `<a href="#${x.id}" class="${x.id === v.id ? 'on' : ''}"><span class="l" style="width:auto;padding:0 6px">${x.tab}</span>${x.name}</a>`,
+      ).join('');
+      document.getElementById('info').innerHTML = `
+        <h2><span class="l" style="width:auto;padding:0 8px">${v.tab}</span>${v.name}</h2>
+        <p class="desc">${esc(v.desc)}</p>
+        <h3 class="pro">For</h3><p class="small">${esc(v.pro)}</p>
+        <h3 class="con">Against</h3><p class="small">${esc(v.con)}</p>
+        <h3 class="try">Try it</h3><p class="small">${esc(v.tryIt)}</p>
+        <div class="rules">${RULES.map((r) => `<span>${esc(r)}</span>`).join('')}</div>`;
+      phoneCount = v.states.length;
+      fit();
+      const phones = document.getElementById('phones');
+      phones.innerHTML = v.states
+        .map(([q, label]) => `
+          <div class="phone">
+            <div class="frame"><iframe src="app/${v.file}${q}" title="${v.name}: ${label}"></iframe></div>
+            <div class="state">${label}<a href="app/${v.file}${q}" target="_blank">open</a></div>
+          </div>`)
+        .join('');
+      for (const iframe of phones.querySelectorAll('iframe')) iframe.addEventListener('load', () => frameOnly(iframe));
+      document.title = `Omni Bike · Restyle · ${v.name}`;
+    }
+
+    function step(delta) {
+      const i = VARIANTS.findIndex((x) => `#${x.id}` === location.hash);
+      const next = VARIANTS[((i < 0 ? 0 : i) + delta + VARIANTS.length) % VARIANTS.length];
+      location.hash = next.id;
+    }
+
+    document.getElementById('prev').addEventListener('click', () => step(-1));
+    document.getElementById('next').addEventListener('click', () => step(1));
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft') step(-1);
+      if (e.key === 'ArrowRight') step(1);
+    });
+    window.addEventListener('hashchange', () => show(location.hash.slice(1)));
+    window.addEventListener('resize', fit);
+    show(location.hash.slice(1) || 'SA');
+  </script>
+</body>
+</html>

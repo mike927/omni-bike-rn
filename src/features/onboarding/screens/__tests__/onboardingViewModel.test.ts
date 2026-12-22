@@ -12,7 +12,7 @@ const baseInputs: OnboardingRowInputs = {
   watchStatus: 'unavailable',
   savedStrapName: null,
   strapStatus: 'notSetUp',
-  appleHealthConnected: false,
+  appleHealth: { status: 'notConnected', hint: null },
   profileAccuracy: { label: 'Set up', tone: 'inactive', caption: 'Add sex, birth date & weight for HR calories' },
 };
 
@@ -115,10 +115,21 @@ describe('onboardingViewModel', () => {
       pill: { kind: 'tone', tone: 'inactive', label: 'Not connected' },
       ready: false,
     });
-    expect(deriveOnboardingRow('health', { ...baseInputs, appleHealthConnected: true })).toMatchObject({
+    expect(
+      deriveOnboardingRow('health', { ...baseInputs, appleHealth: { status: 'connected', hint: null } }),
+    ).toMatchObject({
       kind: 'Rides are saved as workouts',
       pill: { kind: 'tone', tone: 'good', label: 'Connected' },
       ready: true,
+    });
+  });
+
+  it('apple health with missing write access asks for a step and is not ready', () => {
+    const appleHealth = { status: 'accessNeeded', hint: 'Turn on Heart Rate in Health' } as const;
+    expect(deriveOnboardingRow('health', { ...baseInputs, appleHealth })).toMatchObject({
+      kind: 'Turn on Heart Rate in Health',
+      pill: { kind: 'tone', tone: 'action', label: 'Access needed' },
+      ready: false,
     });
   });
 

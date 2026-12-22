@@ -1,4 +1,3 @@
-/* eslint sonarjs/no-os-command-from-path: off -- These developer commands intentionally use the active Xcode toolchain. */
 import { execFileSync } from 'node:child_process';
 
 export function isTransientDeviceTransportError(error) {

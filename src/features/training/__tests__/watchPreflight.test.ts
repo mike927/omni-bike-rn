@@ -4,6 +4,7 @@ import { getEffectiveHrSource } from '../../../services/hr/useEffectiveHrSource'
 import {
   announceWatchRide,
   prepareWatchRide,
+  queryWatchRide,
   stopWatchRideAttempt,
   WatchRideCheckError,
   type PreparedWatchRide,
@@ -15,6 +16,7 @@ import { TrainingPhase } from '../../../types/training';
 import {
   cancelWatchStart,
   onPhoneBackgrounded,
+  reconcileWatchContact,
   resumeSession,
   RIDE_START_HEART_RATE_WAIT_MS,
   startSession,
@@ -27,7 +29,9 @@ jest.mock('../../../services/watch/watchRideStart', () => ({
   WatchRideCheckError: jest.requireActual('../../../services/watch/watchRideStart').WatchRideCheckError,
   announceWatchRide: jest.fn().mockResolvedValue(undefined),
   prepareWatchRide: jest.fn(),
+  queryWatchRide: jest.fn(),
   stopWatchRideAttempt: jest.fn(),
+  useWatchRideLink: { getState: () => ({ link: null }) },
 }));
 
 const setControlState = jest.fn().mockResolvedValue(undefined);
@@ -266,4 +270,34 @@ it('resumes a restored ride after the wait and leaves restoring', async () => {
   expect(useTrainingSessionStore.getState().phase).toBe(TrainingPhase.Active);
   expect(useWatchStartState.getState().restoring).toBe(false);
   expect(setControlState).toHaveBeenCalledWith(BikeStatus.Started);
+});
+
+it('ignores a Watch contact reply when a ride start began while it waited', async () => {
+  watchThatNeverAnswers();
+  const contact: { reply?: (attemptId: string) => void } = {};
+  jest.mocked(queryWatchRide).mockImplementation(
+    () =>
+      new Promise((resolve) => {
+        contact.reply = (attemptId) => resolve({ status: 'active', attemptId, rideId: 'ride-from-before' });
+      }),
+  );
+
+  const reconcile = reconcileWatchContact();
+  startSession();
+  contact.reply?.('attempt-from-before');
+  await reconcile;
+
+  expect(stopWatchRideAttempt).not.toHaveBeenCalledWith('attempt-from-before');
+});
+
+it('stops an unlinked Watch attempt that the contact check finds', async () => {
+  jest.mocked(queryWatchRide).mockResolvedValue({
+    status: 'active',
+    attemptId: 'attempt-from-before',
+    rideId: 'ride-from-before',
+  });
+
+  await reconcileWatchContact();
+
+  expect(stopWatchRideAttempt).toHaveBeenCalledWith('attempt-from-before');
 });

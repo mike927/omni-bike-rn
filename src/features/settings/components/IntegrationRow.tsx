@@ -1,12 +1,14 @@
 import { StyleSheet, View } from 'react-native';
 import { Text } from '../../../ui/components/Text';
-import { noir, noirSurface } from '../../../ui/theme';
+import { noir, noirPillTones, noirSurface } from '../../../ui/theme';
 
 export interface IntegrationRowProps {
   readonly icon: React.ReactNode;
   readonly name: string;
   readonly statusLabel: string;
   readonly connected: boolean;
+  /** The rider has a step to take (the `action` tone); wins over `connected`. */
+  readonly needsAction?: boolean;
   readonly unavailable?: boolean;
   readonly action: React.ReactNode;
   readonly brandDotColor?: string;
@@ -19,6 +21,7 @@ export function IntegrationRow({
   name,
   statusLabel,
   connected,
+  needsAction = false,
   unavailable = false,
   action,
   brandDotColor,
@@ -33,7 +36,7 @@ export function IntegrationRow({
           <Text style={[styles.name, unavailable && styles.unavailableName]}>{name}</Text>
           {brandDotColor ? <View style={[styles.brandDot, { backgroundColor: brandDotColor }]} /> : null}
         </View>
-        <Text style={[styles.status, { color: connected ? noir.mintSoft : noir.ink3 }]}>{statusLabel}</Text>
+        <Text style={[styles.status, { color: statusColor(connected, needsAction) }]}>{statusLabel}</Text>
       </View>
       <View>{action}</View>
     </View>
@@ -41,7 +44,7 @@ export function IntegrationRow({
 
   return (
     <View style={styles.card} testID={testID}>
-      {children ? (
+      {Boolean(children) ? (
         <>
           {row}
           <View style={styles.hairline} />
@@ -52,6 +55,11 @@ export function IntegrationRow({
       )}
     </View>
   );
+}
+
+function statusColor(connected: boolean, needsAction: boolean): string {
+  if (needsAction) return noirPillTones.action.fg;
+  return connected ? noir.mintSoft : noir.ink3;
 }
 
 const styles = StyleSheet.create({

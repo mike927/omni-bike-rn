@@ -2,6 +2,7 @@ import type { DeviceStatus, DeviceStatusTone } from '../../../types/deviceStatus
 import type { HrSource } from '../../../services/hr/hrSource';
 import { gearSelectionLabel } from '../../../ui/gearSelectionLabel';
 import type { ProfileAccuracy } from '../../settings/screens/userProfileViewModel';
+import type { AppleHealthIntegration } from '../../../services/health/appleHealthWriteAccess';
 
 export type OnboardingRowId = 'bike' | 'hr' | 'health' | 'profile';
 
@@ -29,7 +30,7 @@ export interface OnboardingRowInputs {
   readonly watchStatus: DeviceStatus; // hrSourceIdleReadiness({ source: 'watch', ... })
   readonly savedStrapName: string | null;
   readonly strapStatus: DeviceStatus; // bleDeviceStatus for the strap
-  readonly appleHealthConnected: boolean;
+  readonly appleHealth: AppleHealthIntegration;
   readonly profileAccuracy: ProfileAccuracy; // deriveProfileView(profile, now).accuracy
 }
 
@@ -102,16 +103,30 @@ function hrRow(i: OnboardingRowInputs): OnboardingRowView {
 }
 
 function healthRow(i: OnboardingRowInputs): OnboardingRowView {
-  return {
-    id: 'health',
-    icon: 'fitness',
-    name: 'Apple Health',
-    kind: i.appleHealthConnected ? 'Rides are saved as workouts' : 'Save rides as workouts',
-    pill: i.appleHealthConnected
-      ? { kind: 'tone', tone: 'good', label: 'Connected' }
-      : { kind: 'tone', tone: 'inactive', label: 'Not connected' },
-    ready: i.appleHealthConnected,
-  };
+  const base = { id: 'health', icon: 'fitness', name: 'Apple Health' } as const;
+  switch (i.appleHealth.status) {
+    case 'notConnected':
+      return {
+        ...base,
+        kind: 'Save rides as workouts',
+        pill: { kind: 'tone', tone: 'inactive', label: 'Not connected' },
+        ready: false,
+      };
+    case 'connected':
+      return {
+        ...base,
+        kind: 'Rides are saved as workouts',
+        pill: { kind: 'tone', tone: 'good', label: 'Connected' },
+        ready: true,
+      };
+    case 'accessNeeded':
+      return {
+        ...base,
+        kind: i.appleHealth.hint ?? 'Save rides as workouts',
+        pill: { kind: 'tone', tone: 'action', label: 'Access needed' },
+        ready: false,
+      };
+  }
 }
 
 function profileRow(i: OnboardingRowInputs): OnboardingRowView {

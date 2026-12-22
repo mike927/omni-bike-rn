@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'expo-router';
 import { Alert, Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../../../ui/components/Text';
@@ -53,7 +53,7 @@ interface HintBlockProps {
   expanded: boolean;
   onToggle: () => void;
   testID?: string;
-  children: React.ReactNode;
+  children: ReactNode;
 }
 
 function HintBlock({ headline, expanded, onToggle, testID, children }: Readonly<HintBlockProps>) {
@@ -214,7 +214,7 @@ export function GearSetupScreen({ target }: Readonly<GearSetupScreenProps>) {
                 deviceId={device.id}
                 target={target}
                 state={rowState}
-                disabled={isBusy && rowState === 'idle'}
+                disabled={rowState === 'idle' && isBusy}
                 errorMessage={
                   rowState === 'error' && validationError ? INCOMPATIBILITY_MESSAGES[validationError] : null
                 }

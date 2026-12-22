@@ -1,3 +1,4 @@
+import type { DeviceStatus } from '../../../types/deviceStatus';
 import { TrainingPhase } from '../../../types/training';
 
 const TRAINING_ROUTE = '/training';
@@ -103,4 +104,39 @@ export function deriveHeader({ hasSavedBike, bikeConnected }: HeaderInput): Head
     return { greeting: 'Ready to ride?', subline: 'Your gear is linked and ready.' };
   }
   return { greeting: 'Ready to ride?', subline: 'Reconnecting your saved gear…' };
+}
+
+export interface HrChipInput {
+  /** The source the next ride reads heart rate from, as `useWatchHrControls` resolves it. */
+  readonly effectivePrimary: 'watch' | 'bluetooth' | null;
+  readonly savedHrName: string | null;
+  readonly bluetoothStatus: DeviceStatus;
+  readonly watchStatus: DeviceStatus;
+}
+
+export interface HrChipModel {
+  readonly source: 'watch' | 'bluetooth' | 'none';
+  readonly icon: 'watch-outline' | 'heart-outline';
+  readonly name: string;
+  readonly status: DeviceStatus;
+  readonly muted: boolean;
+}
+
+/**
+ * Home shows one heart-rate chip: the source the next ride will use. The other source
+ * stays in Settings, where the rider picks between them.
+ */
+export function deriveHrChip({
+  effectivePrimary,
+  savedHrName,
+  bluetoothStatus,
+  watchStatus,
+}: HrChipInput): HrChipModel {
+  if (effectivePrimary === 'watch') {
+    return { source: 'watch', icon: 'watch-outline', name: 'Apple Watch', status: watchStatus, muted: false };
+  }
+  if (effectivePrimary === 'bluetooth' && savedHrName !== null) {
+    return { source: 'bluetooth', icon: 'heart-outline', name: savedHrName, status: bluetoothStatus, muted: false };
+  }
+  return { source: 'none', icon: 'heart-outline', name: 'No sensor yet', status: 'notSetUp', muted: true };
 }

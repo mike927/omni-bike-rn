@@ -6,6 +6,7 @@ import {
   finalizeStaleOpenSessions,
   finalizeSession,
   getFinishedSessions,
+  getFinishedSessionsStartedBetween,
   getLastSampleSequence,
   getLatestFinishedSession,
   getLatestOpenSession,
@@ -368,6 +369,19 @@ describe('trainingSessionRepository', () => {
     expect(getFinishedSessions().map((session) => session.id)).toEqual(['session-5', 'session-4']);
     expect(database.getAllSync).toHaveBeenCalledWith(expect.stringContaining('WHERE status = ?'), 'finished');
     expect(database.getAllSync.mock.calls[0]?.[0]).toContain('ORDER BY ended_at_ms DESC');
+  });
+
+  it('reads only the finished rides that started inside the given range', () => {
+    const database = buildDatabase();
+    database.getAllSync.mockReturnValue([]);
+
+    expect(getFinishedSessionsStartedBetween(1000, 2000)).toEqual([]);
+    expect(database.getAllSync).toHaveBeenCalledWith(
+      expect.stringContaining('WHERE status = ? AND started_at_ms >= ? AND started_at_ms < ?'),
+      'finished',
+      1000,
+      2000,
+    );
   });
 
   it('returns all samples for a session in sequence order', () => {

@@ -1,5 +1,10 @@
 import { create } from 'zustand';
-import { WatchConnectivity, type WatchRideReply, type WatchRideStatus } from 'watch-connectivity';
+import {
+  isWatchConnectivityAvailable,
+  WatchConnectivity,
+  type WatchRideReply,
+  type WatchRideStatus,
+} from 'watch-connectivity';
 import { logWc } from './wcLog';
 
 const ACTIVATION_TIMEOUT_MS = 10_000;
@@ -24,7 +29,11 @@ export class WatchRideCheckError extends Error {
  * (no module) and for a native build that predates the protocol.
  */
 export function hasWatchRideProtocol(): boolean {
-  return typeof WatchConnectivity?.requestRide === 'function' && typeof WatchConnectivity?.controlRide === 'function';
+  return (
+    isWatchConnectivityAvailable &&
+    typeof WatchConnectivity.requestRide === 'function' &&
+    typeof WatchConnectivity.controlRide === 'function'
+  );
 }
 
 export interface PreparedWatchRide {
@@ -122,6 +131,7 @@ async function waitForWatchReply(
         return { status: 'unreachable' } satisfies WatchRideReply;
       throw error;
     });
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- the signal can abort during the await; TypeScript keeps the loop condition's narrowing
     if (signal.aborted) break;
     if (reply.status !== 'unreachable') {
       if (waiting) reportProgress?.('checking');

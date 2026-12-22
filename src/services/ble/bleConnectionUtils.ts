@@ -88,7 +88,7 @@ export async function connectToBleDeviceWithOptions(
   if (options?.reuseExistingConnection) {
     const alreadyConnected = await bleManager.isDeviceConnected(deviceId);
 
-    if (alreadyConnected && options.connectedServiceUuids?.length) {
+    if (alreadyConnected && options.connectedServiceUuids !== undefined && options.connectedServiceUuids.length > 0) {
       const connectedDevice =
         (await bleManager.connectedDevices(options.connectedServiceUuids)).find((device) => device.id === deviceId) ??
         null;

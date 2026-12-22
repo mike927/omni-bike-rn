@@ -68,14 +68,14 @@ export class ZiproRaveAdapter implements BikeAdapter {
     this.clearMetricSubscriptions();
 
     if (this.device) {
-      let disconnectError: unknown = null;
+      let disconnectFailure: { error: unknown } | null = null;
 
       await this.waitForPendingControlCommands();
 
       try {
         await bleManager.cancelDeviceConnection(this.deviceId);
-      } catch (err) {
-        disconnectError = err;
+      } catch (error) {
+        disconnectFailure = { error };
       }
 
       try {
@@ -85,8 +85,8 @@ export class ZiproRaveAdapter implements BikeAdapter {
         this.hasControl = false;
       }
 
-      if (disconnectError && !isExpectedBleDisconnectError(disconnectError)) {
-        throw disconnectError;
+      if (disconnectFailure && !isExpectedBleDisconnectError(disconnectFailure.error)) {
+        throw disconnectFailure.error;
       }
     } else {
       this.hasControl = false;
@@ -301,23 +301,11 @@ export class ZiproRaveAdapter implements BikeAdapter {
     }
 
     try {
-      let command: number[] | null = null;
-      if (status === 'started') {
-        command = [FtmsControlPointOpCode.StartOrResume];
-      } else if (status === 'paused') {
-        command = [FtmsControlPointOpCode.StopOrPause, FtmsStopPauseCmd.Pause];
-      } else if (status === 'stopped') {
-        command = [FtmsControlPointOpCode.StopOrPause, FtmsStopPauseCmd.Stop];
-      } else if (status === 'reset') {
-        command = [FtmsControlPointOpCode.Reset];
+      if (status === BikeStatus.Reset) {
+        await this.requestControlIfNeeded();
       }
-
-      if (command) {
-        if (status === BikeStatus.Reset) {
-          await this.requestControlIfNeeded();
-        }
-        await this.writeControlCommand(command);
-      }
+      const command = ftmsControlCommand(status);
+      await this.writeControlCommand(command);
     } catch (err) {
       if (isExpectedBleDisconnectError(err)) {
         if (status === BikeStatus.Reset) {
@@ -327,5 +315,18 @@ export class ZiproRaveAdapter implements BikeAdapter {
       }
       console.error('[ZiproRave] Failed to set control state:', err);
     }
+  }
+}
+
+function ftmsControlCommand(status: BikeStatus): number[] {
+  switch (status) {
+    case BikeStatus.Started:
+      return [FtmsControlPointOpCode.StartOrResume];
+    case BikeStatus.Paused:
+      return [FtmsControlPointOpCode.StopOrPause, FtmsStopPauseCmd.Pause];
+    case BikeStatus.Stopped:
+      return [FtmsControlPointOpCode.StopOrPause, FtmsStopPauseCmd.Stop];
+    case BikeStatus.Reset:
+      return [FtmsControlPointOpCode.Reset];
   }
 }

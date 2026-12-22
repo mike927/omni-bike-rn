@@ -12,6 +12,7 @@ beforeEach(() => {
   useUserProfileStore.setState({
     profile: { ...EMPTY_USER_PROFILE, sources: {} },
     hydrated: false,
+    loaded: true,
   });
   mockSave.mockResolvedValue(undefined);
 });
@@ -26,6 +27,7 @@ describe('hydrate', () => {
       sources: { sex: 'apple-health', dateOfBirth: 'apple-health', weightKg: 'manual', heightCm: 'apple-health' },
     };
     mockLoad.mockResolvedValue(stored);
+    useUserProfileStore.setState({ loaded: false });
     await useUserProfileStore.getState().hydrate();
     const state = useUserProfileStore.getState();
     expect(state.profile).toEqual(stored);

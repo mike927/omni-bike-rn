@@ -1,4 +1,4 @@
-import { create } from 'zustand';
+import { create, type StoreApi } from 'zustand';
 
 import { loadUserProfile, saveUserProfile } from '../services/profile/userProfileStorage';
 import {
@@ -15,7 +15,13 @@ type ProviderSyncPartial = Partial<{
 
 export interface UserProfileStore {
   profile: UserProfile;
+  /** Boot may go on: set even when the read failed, so a storage error never stalls the app. */
   hydrated: boolean;
+  /**
+   * `profile` mirrors the stored record. False after a failed read: `profile` is then
+   * a placeholder, and every write reads the record again first or aborts.
+   */
+  loaded: boolean;
 
   hydrate: () => Promise<void>;
   setManual: <F extends UserProfileField>(field: F, value: UserProfileFieldValueMap[F] | null) => Promise<void>;
@@ -32,17 +38,47 @@ function applyFieldUpdate<F extends UserProfileField>(
   return { ...profile, [field]: value, sources: nextSources };
 }
 
+// One read at a time: overlapping edits wait on the same read and then apply in the
+// order they were made.
+let loadInFlight: Promise<void> | null = null;
+
+/** Throws when the stored record cannot be read, so no write starts from the placeholder. */
+async function ensureLoaded(
+  get: StoreApi<UserProfileStore>['getState'],
+  set: StoreApi<UserProfileStore>['setState'],
+): Promise<void> {
+  if (get().loaded) return;
+  loadInFlight ??= loadUserProfile()
+    .then((profile) => set({ profile, loaded: true }))
+    .finally(() => {
+      loadInFlight = null;
+    });
+  await loadInFlight;
+}
+
 export const useUserProfileStore = create<UserProfileStore>((set, get) => ({
   profile: { ...EMPTY_USER_PROFILE, sources: {} },
   hydrated: false,
+  loaded: false,
 
   hydrate: async () => {
     if (get().hydrated) return;
-    const profile = await loadUserProfile();
-    set({ profile, hydrated: true });
+    try {
+      await ensureLoaded(get, set);
+    } catch (err: unknown) {
+      console.error('[userProfileStore] Failed to read the stored profile:', err);
+    }
+    set({ hydrated: true });
   },
 
+  // The field editors fire and forget, so a failed read is logged and the edit dropped.
   setManual: async (field, value) => {
+    try {
+      await ensureLoaded(get, set);
+    } catch (err: unknown) {
+      console.error('[userProfileStore] Edit not saved, the stored profile could not be read:', err);
+      return;
+    }
     const next = applyFieldUpdate(get().profile, field, value, 'manual');
     set({ profile: next });
     await saveUserProfile(next);
@@ -52,15 +88,20 @@ export const useUserProfileStore = create<UserProfileStore>((set, get) => ({
     // Explicit user-tapped sync. Overwrites whatever is in each returned
     // field, including a previously 'manual' value, because the user is
     // actively requesting the provider's value to win.
+    if ((Object.keys(partial) as UserProfileField[]).every((key) => partial[key] === undefined)) return;
+    try {
+      await ensureLoaded(get, set);
+    } catch (err: unknown) {
+      console.error('[userProfileStore] Sync not saved, the stored profile could not be read:', err);
+      // The profile screen shows this message to the rider.
+      throw new Error('Could not read your saved profile, so nothing was changed. Try again.');
+    }
     let next = get().profile;
-    let mutated = false;
     for (const key of Object.keys(partial) as UserProfileField[]) {
       const value = partial[key];
       if (value === undefined) continue;
       next = applyFieldUpdate(next, key, value, source);
-      mutated = true;
     }
-    if (!mutated) return;
     set({ profile: next });
     await saveUserProfile(next);
   },

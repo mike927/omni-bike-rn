@@ -154,6 +154,13 @@ describe('OnboardingScreen', () => {
     expect(alertSpy).not.toHaveBeenCalled();
   });
 
+  it('shows how to restore write access that is still denied after the request', async () => {
+    connect.mockResolvedValue({ success: true, recoveryMessage: 'Turn it on in Health.' });
+    await openChecklist();
+    await fireEvent.press(screen.getByText('Apple Health'));
+    await waitFor(() => expect(alertSpy).toHaveBeenCalledWith('Apple Health Access', 'Turn it on in Health.'));
+  });
+
   it('ignores the Apple Health row once connected', async () => {
     (useAppleHealthConnection as jest.Mock).mockReturnValue({ connect, isLoading: false });
     (useOnboardingRows as jest.Mock).mockReturnValue(rows(BIKE_EMPTY, true, true));

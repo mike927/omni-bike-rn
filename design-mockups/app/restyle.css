@@ -1,0 +1,123 @@
+/* App-wide restyle in the Training B · Liquid Glass language.
+   Loaded after calm-noir.css, training-hero.css and training-hero-glass.css, so the tokens,
+   the glass material, the .lg-scroll content layer and the readings panels are the Training ones.
+   Rules carried over from Training:
+   - glass only for the fixed control layer (back, tab bar, primary actions), never for content;
+   - the headline number sits on the background with no card around it;
+   - related readings share one panel, split by hairlines;
+   - labels are sentence case, accents are the muted chart ink, icons are outlines. */
+
+:root {
+  --line: rgba(255,255,255,.07);
+}
+
+/* ---------- fixed header of a pushed screen: glass back + title ---------- */
+.lg-head { position: absolute; z-index: 3; top: 54px; left: 16px; right: 16px; height: 50px;
+  display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; }
+.lg-head .t { text-align: center; font-size: 17px; font-weight: 700; letter-spacing: -.01em; color: var(--ink); }
+.glass-round { width: 44px; height: 44px; border-radius: 999px; display: grid; place-items: center; color: var(--ink); cursor: pointer; }
+
+/* ---------- floating glass tab bar (GlassTabBar) ---------- */
+.lg-tabbar { position: absolute; z-index: 3; left: 38px; right: 38px; bottom: 26px; height: 62px; border-radius: 999px;
+  padding: 5px; display: grid; grid-template-columns: repeat(3, 1fr); }
+.lg-tabbar .tab { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 3px; border-radius: 999px; font-size: 11px; font-weight: 700; color: rgba(238,241,246,.62); min-width: 0; }
+.lg-tabbar .tab svg { width: 21px; height: 21px; }
+.lg-tabbar .tab.on { color: #f4f6ff; background: linear-gradient(180deg, rgba(167,179,255,.30), rgba(66,74,192,.30));
+  border: 1px solid rgba(199,204,255,.30); box-shadow: inset 0 1px 0 rgba(255,255,255,.38), 0 6px 16px -8px rgba(30,36,110,.9); }
+
+/* ---------- floating glass actions (same recipe as Pause / Finish) ---------- */
+.lg-actions { position: absolute; z-index: 3; left: 16px; right: 16px; bottom: 30px; display: flex; gap: 10px; }
+.lg-actions.over-tabs { bottom: 100px; }
+.gbtn { height: 60px; border-radius: 999px; font-family: inherit; font-size: 15px; font-weight: 700; cursor: pointer; color: var(--ink);
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; flex: 1; }
+.gbtn.primary { background: linear-gradient(180deg, rgba(167,179,255,.22), rgba(66,74,192,.34) 60%, rgba(66,74,192,.42)); border-color: rgba(167,179,255,.36); }
+.gbtn.danger { color: #ffc9cb; background: linear-gradient(180deg, rgba(255,201,203,.12), rgba(80,40,55,.42) 60%, rgba(80,40,55,.5)); border-color: rgba(201,142,154,.34); }
+.gbtn.wide { flex: 1.28; }
+.gbtn.inline { height: 56px; width: 100%; flex: none; }
+.gbtn.sm { height: 44px; flex: none; padding: 0 16px; font-size: 13.5px; }
+.gbtn svg { width: 18px; height: 18px; }
+
+/* ---------- page header of a tab screen ---------- */
+.lg-page-head { padding: 0 4px 6px; }
+.lg-page-head .k { font-size: 13px; font-weight: 600; color: var(--ink-3t); margin-bottom: 6px; }
+.lg-page-head .k b { color: var(--chart-ink); font-weight: 700; }
+.lg-page-head h1 { font-size: 34px; line-height: 1.08; font-weight: 800; letter-spacing: -.025em; color: var(--ink); }
+.lg-page-head p { margin-top: 8px; font-size: 15px; line-height: 1.4; color: var(--ink-2); }
+
+/* ---------- section heading: sentence case, optional quiet action ---------- */
+.sec { display: flex; align-items: center; justify-content: space-between; margin: 10px 4px -4px; min-height: 44px; }
+.sec h2 { font-size: 15px; font-weight: 700; color: var(--ink); }
+.sec .act { font-size: 13.5px; font-weight: 700; color: var(--chart-ink); min-height: 44px; display: flex; align-items: center; gap: 2px; cursor: pointer; }
+.sec .act svg { width: 16px; height: 16px; }
+
+/* ---------- labels carried over from the Training hero ---------- */
+.lbl-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.lbl-ic { display: inline-flex; align-items: center; gap: 6px; }
+.lbl-ic svg { width: 15px; height: 15px; }
+.lg-hero .lg-num.md { font-size: 64px; }
+.lg-hero .sub { font-size: 14px; color: var(--ink-2); margin-top: -4px; }
+.muted-cap { font-size: 12.5px; color: var(--ink-3t); }
+
+/* ---------- grouped rows: one panel, hairline between rows ---------- */
+.rows { padding: 0; }
+.rows .r { display: flex; align-items: center; gap: 12px; padding: 12px 14px; min-height: 64px; }
+.rows .r + .r { border-top: 1px solid var(--hairline); }
+.rows .r.tap { cursor: pointer; }
+.rows .ic { flex: 0 0 auto; width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center;
+  background: rgba(188,199,255,.08); color: var(--chart-ink); }
+.rows .ic svg { width: 18px; height: 18px; }
+.rows .ic.off { background: rgba(255,255,255,.04); color: var(--ink-3t); }
+.rows .m { flex: 1; min-width: 0; }
+.rows .n { font-size: 15px; font-weight: 700; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rows .n.off { color: var(--ink-3t); }
+.rows .n.sel { color: var(--sel-ink); }
+.rows .d { font-size: 12.5px; color: var(--ink-3t); margin-top: 2px; }
+.rows .chev { color: var(--ink-3t); }
+.rows .chev svg { width: 18px; height: 18px; display: block; }
+
+/* muted status pill (StatusPill scheme noir, smaller) */
+.spill { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600;
+  padding: 5px 10px 5px 8px; border-radius: 999px; }
+.spill i { width: 7px; height: 7px; border-radius: 50%; display: block; }
+.spill.good { color: #4fd8c8; background: rgba(16,181,164,.12); } .spill.good i { background: #10b5a4; }
+.spill.off { color: #828b9c; background: rgba(255,255,255,.04); } .spill.off i { background: #4a5260; }
+.spill.work { color: #f7c065; background: rgba(245,165,36,.12); } .spill.work i { background: #f5a524; }
+
+/* outline action inside a row (same pill shape as glass actions) */
+.obtn { flex: 0 0 auto; min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid #36405a; background: transparent;
+  font-family: inherit; font-size: 13px; font-weight: 700; color: var(--sel-ink); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.obtn svg { width: 14px; height: 14px; }
+
+/* readings panel cells with a quiet second line (Max) */
+.cell .max { font-size: 12px; color: var(--ink-3t); margin-top: 1px; }
+.cell .max b { color: var(--ink-2); font-weight: 700; }
+.readings.three .cell .num { font-size: 22px; }
+
+/* average line on a whole-ride chart */
+.avg-tag { font-size: 11px; font-weight: 700; color: var(--chart-ink); }
+
+/* weekly bars (Home B) */
+.week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; align-items: end; height: 92px; }
+.week .b { display: flex; flex-direction: column; align-items: center; gap: 6px; height: 100%; justify-content: flex-end; }
+.week .bar { width: 100%; max-width: 30px; border-radius: 8px; background: linear-gradient(180deg, rgba(188,199,255,.55), rgba(188,199,255,.18)); }
+.week .bar.none { height: 4px !important; background: var(--chart-grid); }
+.week .bar.future { height: 4px !important; background: rgba(56,66,91,.45); }
+.week .d { font-size: 11px; font-weight: 600; color: var(--ink-3t); }
+.week .b.today .d { color: var(--chart-ink); font-weight: 800; }
+
+/* gear chips (compact form of the Training ConnectionFooter) */
+.chips2 { display: flex; gap: 10px; }
+.chips2 .device-chip { flex: 1; }
+.device-chip .dotline { display: flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 600; margin-top: 1px; }
+.device-chip .dotline i { width: 6px; height: 6px; border-radius: 50%; display: block; }
+.device-chip .dotline.good { color: #4fd8c8; } .device-chip .dotline.good i { background: #10b5a4; }
+.device-chip .dotline.off { color: #828b9c; } .device-chip .dotline.off i { background: #4a5260; }
+
+.empty-panel { padding: 16px 14px; }
+.empty-panel .n { font-size: 15px; font-weight: 700; color: var(--ink); }
+.empty-panel .d { font-size: 13.5px; color: var(--ink-2); margin-top: 4px; line-height: 1.45; }
+.foot-cap { text-align: center; font-size: 12.5px; color: var(--ink-3t); padding: 2px 0 4px; }
+
+/* after the first load, re-renders (picking a metric) must not replay the entrance reveal */
+[data-screen].settled .reveal { animation: none; opacity: 1; transform: none; }

@@ -44,6 +44,8 @@ export interface MetricValue {
 export interface SecondaryMetric extends MetricValue {
   readonly key: string;
   readonly label: string;
+  /** A quiet second line under the value, such as the ride's maximum. */
+  readonly detail?: string;
 }
 
 export interface FeaturedMetricView extends MetricValue {

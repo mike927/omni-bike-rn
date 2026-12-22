@@ -60,6 +60,7 @@ beforeEach(() => {
   useUserProfileStore.setState({
     profile: { ...EMPTY_USER_PROFILE, sources: {} },
     hydrated: true,
+    loaded: true,
   });
   useAppleHealthConnectionStore.setState({ connected: false, hydrated: true });
   useStravaConnectionStore.setState({

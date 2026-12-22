@@ -1,4 +1,10 @@
 #!/bin/sh
 set -e
+
+if [ "$(git symbolic-ref --short -q HEAD)" = "main" ]; then
+  echo "Refusing to commit on main: start a topic branch (docs/agents/workflow.md, step 1)." >&2
+  exit 1
+fi
+
 npx --no-install lint-staged
 npm run typecheck

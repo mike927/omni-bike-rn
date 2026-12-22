@@ -1,15 +1,16 @@
 import type { PersistedTrainingSample, PersistedTrainingSession } from '../../../types/sessionPersistence';
-import { formatCompactDuration, formatHistoryDate } from '../../../ui/formatters';
+import { formatCompactDuration, formatDuration, formatHistoryDate } from '../../../ui/formatters';
 
 export interface SummaryHero {
   readonly distance: string;
   readonly distanceUnit: string;
   readonly dateLabel: string;
+  /** Elapsed time as the Training timer shows it, e.g. `01:02:18`. */
+  readonly elapsed: string;
+  /** Compact elapsed time for the chart's end label, e.g. `1h 2m`. */
   readonly movingLabel: string;
-  readonly caloriesLabel: string;
+  readonly energy: string;
 }
-
-export type EffortAccent = 'power' | 'hr' | null;
 
 export interface EffortStat {
   readonly key: string;
@@ -17,13 +18,18 @@ export interface EffortStat {
   readonly value: string;
   readonly unit: string;
   readonly peakLabel: string | null;
-  readonly accent: EffortAccent;
 }
 
 export interface SummaryViewModel {
   readonly hero: SummaryHero;
   readonly effort: readonly EffortStat[];
-  readonly powerTrend: readonly number[];
+  /**
+   * The ride's power from start to finish in at most `POWER_TREND_BUCKETS` equal slices of
+   * ride time, each the mean of its seconds; `null` where no sample was stored (a gap).
+   */
+  readonly powerTrend: readonly (number | null)[];
+  /** The mean the Avg power figure is rounded from, for the chart's reference line. */
+  readonly powerAverage: number | null;
   readonly gearLabel: string | null;
 }
 
@@ -32,7 +38,8 @@ export interface SummaryViewInput {
   readonly samples: readonly PersistedTrainingSample[];
 }
 
-const POWER_TREND_BUCKETS = 12;
+// Enough points to draw the ride's shape as a line, few enough to keep it smooth.
+const POWER_TREND_BUCKETS = 60;
 
 function meanOf(values: readonly number[]): number | null {
   if (values.length === 0) return null;
@@ -44,17 +51,37 @@ function maxOf(values: readonly number[]): number | null {
   return values.reduce((acc, v) => (v > acc ? v : acc), -Infinity);
 }
 
-/** Reduce a full-ride power series to at most `buckets` averaged points. */
-export function downsamplePower(powers: readonly number[], buckets = POWER_TREND_BUCKETS): number[] {
-  if (powers.length === 0) return [];
-  if (powers.length <= buckets) return [...powers];
-  const size = powers.length / buckets;
-  const out: number[] = [];
-  for (let i = 0; i < buckets; i += 1) {
-    const slice = powers.slice(Math.floor(i * size), Math.floor((i + 1) * size));
-    out.push(Math.round(meanOf(slice) ?? 0));
+export interface PowerReading {
+  readonly elapsedSeconds: number;
+  readonly power: number;
+}
+
+/**
+ * Places each reading by its ride time, so seconds that were never stored stay a gap
+ * instead of pulling later effort earlier. `durationSeconds` is the ride's length; a
+ * reading past it (a late write) lands in the last slice.
+ */
+export function downsamplePower(
+  readings: readonly PowerReading[],
+  durationSeconds: number,
+  buckets = POWER_TREND_BUCKETS,
+): (number | null)[] {
+  if (readings.length === 0) return [];
+  const lastSecond = readings.reduce((acc, reading) => Math.max(acc, reading.elapsedSeconds), 0);
+  const span = Math.max(durationSeconds, lastSecond + 1, 1);
+  const count = Math.min(buckets, span);
+  const sums = Array.from({ length: count }, () => 0);
+  const counts = Array.from({ length: count }, () => 0);
+  for (const { elapsedSeconds, power } of readings) {
+    // Integer arithmetic first, so float rounding never drops the final second.
+    const index = Math.min(count - 1, Math.floor((Math.max(0, elapsedSeconds) * count) / span));
+    sums[index] = (sums[index] ?? 0) + power;
+    counts[index] = (counts[index] ?? 0) + 1;
   }
-  return out;
+  return sums.map((sum, index) => {
+    const n = counts[index] ?? 0;
+    return n === 0 ? null : Math.round(sum / n);
+  });
 }
 
 const round0 = (n: number): string => String(Math.round(n));
@@ -66,19 +93,17 @@ function effortStat(
   unit: string,
   values: readonly number[],
   format: (n: number) => string,
-  accent: EffortAccent,
   fallback: number | null,
 ): EffortStat {
   const avg = meanOf(values);
   if (avg === null) {
-    return { key, label, unit, accent, value: fallback === null ? '--' : format(fallback), peakLabel: null };
+    return { key, label, unit, value: fallback === null ? '--' : format(fallback), peakLabel: null };
   }
   const peak = maxOf(values);
   return {
     key,
     label,
     unit,
-    accent,
     value: format(avg),
     peakLabel: peak === null ? null : `${format(peak)} ${unit}`,
   };
@@ -93,7 +118,12 @@ function buildGearLabel(session: PersistedTrainingSession): string | null {
 
 export function deriveSummaryView({ session, samples }: SummaryViewInput): SummaryViewModel {
   const metrics = samples.map((s) => s.metrics);
-  const powers = metrics.map((m) => m.power);
+  // Persisted samples store an unsent power as 0 and carry no presence flag, so a single
+  // second cannot tell a coast from a missing reading. A ride where no second ever had power
+  // is one the bike never measured: it reads "--" and draws no chart, not a flat 0 W line.
+  const recordedPowers = metrics.map((m) => m.power);
+  const hasPower = recordedPowers.some((watts) => watts > 0);
+  const powers = hasPower ? recordedPowers : [];
   const speeds = metrics.map((m) => m.speed);
   const cadences = metrics.map((m) => m.cadence);
   const heartRates = metrics.map((m) => m.heartRate).filter((hr): hr is number => hr !== null);
@@ -109,16 +139,23 @@ export function deriveSummaryView({ session, samples }: SummaryViewInput): Summa
       distance: (session.totalDistanceMeters / 1000).toFixed(1),
       distanceUnit: 'km',
       dateLabel: formatHistoryDate(session.startedAtMs),
+      elapsed: formatDuration(session.elapsedSeconds),
       movingLabel: formatCompactDuration(session.elapsedSeconds),
-      caloriesLabel: `${Math.round(session.totalCaloriesKcal)} kcal`,
+      energy: String(Math.round(session.totalCaloriesKcal)),
     },
     effort: [
-      effortStat('power', 'AVG POWER', 'W', powers, round0, 'power', final?.power ?? null),
-      effortStat('hr', 'AVG HR', 'bpm', heartRates, round0, 'hr', final?.heartRate ?? null),
-      effortStat('speed', 'AVG SPEED', 'km/h', speeds, round1, null, final?.speed ?? null),
-      effortStat('cadence', 'AVG CADENCE', 'rpm', cadences, round0, null, final?.cadence ?? null),
+      effortStat('power', 'Avg power', 'W', powers, round0, final?.power ?? null),
+      effortStat('hr', 'Avg heart rate', 'bpm', heartRates, round0, final?.heartRate ?? null),
+      effortStat('speed', 'Avg speed', 'km/h', speeds, round1, final?.speed ?? null),
+      effortStat('cadence', 'Avg cadence', 'rpm', cadences, round0, final?.cadence ?? null),
     ],
-    powerTrend: downsamplePower(powers),
+    powerTrend: hasPower
+      ? downsamplePower(
+          samples.map((sample) => ({ elapsedSeconds: sample.elapsedSeconds, power: sample.metrics.power })),
+          session.elapsedSeconds,
+        )
+      : [],
+    powerAverage: meanOf(powers),
     gearLabel: buildGearLabel(session),
   };
 }

@@ -15,15 +15,17 @@
     "apple-health:pull-logs": "node scripts/pull-apple-health-diagnostics.mjs",
     "watch:diagnose": "node scripts/watch-diagnose.mjs",
     "skills:install": "node scripts/install-skills.mjs",
-    "db:generate": "drizzle-kit generate && prettier --single-quote --write drizzle/migrations.js",
+    "db:generate": "drizzle-kit generate && prettier --write drizzle/migrations.js",
     "db:check": "drizzle-kit check",
     "lint": "eslint . --max-warnings 0",
     "lint:fix": "eslint . --fix",
+    "format": "prettier --write \"**/*.{ts,tsx,js,jsx,mjs,cjs}\"",
+    "format:check": "prettier --check \"**/*.{ts,tsx,js,jsx,mjs,cjs}\"",
     "typecheck": "tsc --noEmit",
     "test": "jest --passWithNoTests",
-    "test:changed": "jest --changedSince=main",
+    "test:changed": "jest --changedSince=origin/main",
     "test:watch-lifecycle": "d=$(mktemp -d /tmp/omni-watch-lifecycle.XXXXXX) && swiftc -swift-version 5 -default-isolation MainActor -o \"$d/tests\" 'ios/OmniBikeWatch Watch App/WatchLifecycle.swift' native-tests/WatchLifecycleTests.swift && \"$d/tests\"; status=$?; rm -rf \"$d\"; exit $status",
-    "ci:gate": "npm run check:dependencies && npm run check:native-config && npm run lint && npm run typecheck && npm run test:tooling && npm test -- --ci --runInBand",
+    "ci:gate": "npm run check:dependencies && npm run check:native-config && npm run format:check && npm run lint && npm run typecheck && npm run test:tooling && npm test -- --ci --runInBand",
     "build:smoke": "expo export -p ios -p android",
     "eas:build:android": "npx eas-cli build --platform android --profile preview",
     "eas:build:android:dev": "npx eas-cli build --platform android --profile development",
@@ -33,6 +35,10 @@
     "prepare": "git rev-parse --git-dir >/dev/null 2>&1 || exit 0; git config core.hooksPath .githooks",
     "metro:reload": "node scripts/metro.mjs reload",
     "metro:menu": "node scripts/metro.mjs menu",
+    "metro:status": "node scripts/metro.mjs status",
+    "worktree:setup": "node scripts/worktree-setup.mjs",
+    "ios:pods": "cd ios && LANG=en_US.UTF-8 pod install --no-repo-update",
+    "review": "node scripts/review.mjs",
     "check:dependencies": "node scripts/check-dependencies.mjs",
     "check:native-config": "node scripts/check-native-config.mjs",
     "audit:report": "node scripts/dependency-audit.mjs",
@@ -40,7 +46,10 @@
     "ios:release:evidence": "node scripts/check-release-evidence.mjs"
   },
   "lint-staged": {
-    "*.{ts,tsx,js,jsx,mjs}": "eslint --fix --max-warnings 0",
+    "*.{ts,tsx,js,jsx,mjs}": [
+      "prettier --write",
+      "eslint --fix --max-warnings 0"
+    ],
     "ios/OmniBikeWatch Watch App/*.swift": "bash -c 'npm run test:watch-lifecycle'"
   },
   "dependencies": {
@@ -84,9 +93,10 @@
     "@babel/core": "^7.29.7",
     "@babel/preset-env": "^7.29.7",
     "@babel/preset-typescript": "^7.29.7",
+    "@openai/codex": "0.179.0",
     "@react-native/jest-preset": "0.88.1",
     "@react-native/metro-config": "0.88.1",
-    "@testing-library/react-native": "^14.0.1",
+    "@testing-library/react-native": "^14.1.1",
     "@types/jest": "^30.0.0",
     "@types/react": "~19.3.0",
     "babel-plugin-inline-import": "^3.0.0",
@@ -94,18 +104,17 @@
     "drizzle-kit": "^0.31.10",
     "eslint": "^9.39.5",
     "eslint-config-expo": "~58.0.4",
-    "eslint-config-prettier": "^10.1.8",
-    "eslint-plugin-jest": "^29.16.6",
-    "eslint-plugin-prettier": "^5.5.6",
+    "eslint-config-prettier": "^10.2.0",
+    "eslint-plugin-jest": "^29.18.2",
     "eslint-plugin-promise": "^7.3.0",
-    "eslint-plugin-sonarjs": "^4.2.0",
-    "eslint-plugin-testing-library": "^7.16.2",
+    "eslint-plugin-sonarjs": "^4.2.3",
+    "eslint-plugin-testing-library": "^7.16.3",
     "eslint-plugin-unicorn": "^65.0.1",
     "eslint-plugin-unused-imports": "^4.4.1",
     "jest": "^30.5.1",
     "jest-expo": "~58.0.14",
-    "lint-staged": "^17.4.1",
-    "prettier": "^3.9.6",
+    "lint-staged": "^17.7.0",
+    "prettier": "3.10.3",
     "test-renderer": "~1.3.1",
     "typescript": "~6.0.3"
   },
@@ -113,12 +122,7 @@
     "@esbuild-kit/core-utils": {
       "esbuild": "^0.25.12"
     },
-    "@expo/plist@0.1.3": {
-      "@xmldom/xmldom": "^0.8.15"
-    },
-    "glob@>=9 <14": "^14.0.3",
-    "minimatch@>=9 <11": "^11.0.4",
-    "xcode": "^4.0.0"
+    "minimatch@>=9 <11": "^11.0.4"
   },
   "private": true,
   "expo": {

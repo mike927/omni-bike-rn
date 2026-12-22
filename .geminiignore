@@ -7,9 +7,10 @@ dist/
 web-build/
 expo-env.d.ts
 
-# Generated native folders
-/ios
+# Generated native folders and native build output
 /android
+ios/build/
+ios/Pods/
 
 # Lock files (large, not useful for context)
 package-lock.json
@@ -46,3 +47,6 @@ yarn-error.*
 
 # Git-ignored AI runtime state
 ai/local/
+
+# Strava secrets
+.env

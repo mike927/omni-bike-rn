@@ -1,11 +1,18 @@
-import { renderHook, waitFor } from '@testing-library/react-native';
+import { act, renderHook, waitFor } from '@testing-library/react-native';
+import { AppState, type AppStateStatus } from 'react-native';
 
-import { initWithWritePermissions } from '../../../../services/health/appleHealthAdapter';
+import {
+  initWithWritePermissions,
+  readWriteAuthorizationStatuses,
+} from '../../../../services/health/appleHealthAdapter';
 import { useAppleHealthConnectionStore } from '../../../../store/appleHealthConnectionStore';
+import { useAppleHealthWriteAccessStore } from '../../../../store/appleHealthWriteAccessStore';
 import { useAppleHealthPermissionsRefresh } from '../useAppleHealthPermissionsRefresh';
 
 jest.mock('../../../../services/health/appleHealthAdapter', () => ({
   initWithWritePermissions: jest.fn(),
+  readWriteAuthorizationStatuses: jest.fn(),
+  subscribeToAuthorizationRequests: jest.fn(),
 }));
 
 jest.mock('../../../../store/appleHealthConnectionStore', () => ({
@@ -13,6 +20,12 @@ jest.mock('../../../../store/appleHealthConnectionStore', () => ({
 }));
 
 const mockInit = initWithWritePermissions as jest.Mock;
+const mockReadStatuses = readWriteAuthorizationStatuses as jest.Mock;
+const DENIED_HR = { HKQuantityTypeIdentifierHeartRate: 1 };
+const GRANTED_HR = { HKQuantityTypeIdentifierHeartRate: 2 };
+
+let appStateListener: ((state: AppStateStatus) => void) | null = null;
+const removeListener = jest.fn();
 const mockUseStore = useAppleHealthConnectionStore as unknown as jest.Mock;
 
 type StoreState = { hydrated: boolean; connected: boolean };
@@ -24,6 +37,17 @@ function mockStore(state: StoreState) {
 beforeEach(() => {
   jest.clearAllMocks();
   mockInit.mockResolvedValue(undefined);
+  mockReadStatuses.mockReturnValue(GRANTED_HR);
+  useAppleHealthWriteAccessStore.setState({ statuses: null });
+  appStateListener = null;
+  jest.spyOn(AppState, 'addEventListener').mockImplementation((_type, listener) => {
+    appStateListener = listener as (state: AppStateStatus) => void;
+    return { remove: removeListener } as unknown as ReturnType<typeof AppState.addEventListener>;
+  });
+});
+
+afterEach(() => {
+  jest.restoreAllMocks();
 });
 
 describe('useAppleHealthPermissionsRefresh', () => {
@@ -66,6 +90,50 @@ describe('useAppleHealthPermissionsRefresh', () => {
     await rerender({});
 
     expect(mockInit).toHaveBeenCalledTimes(1);
+  });
+
+  it('re-reads the grants after the launch request', async () => {
+    mockStore({ hydrated: true, connected: true });
+
+    await renderHook(() => useAppleHealthPermissionsRefresh());
+
+    await waitFor(() => {
+      expect(useAppleHealthWriteAccessStore.getState().statuses).toEqual(GRANTED_HR);
+    });
+    const lastRead = mockReadStatuses.mock.invocationCallOrder.at(-1) ?? 0;
+    expect(lastRead).toBeGreaterThan(mockInit.mock.invocationCallOrder[0] ?? Infinity);
+  });
+
+  it('re-reads the grants on every return to the foreground without asking again', async () => {
+    mockStore({ hydrated: true, connected: true });
+    await renderHook(() => useAppleHealthPermissionsRefresh());
+    await waitFor(() => expect(mockInit).toHaveBeenCalledTimes(1));
+
+    mockReadStatuses.mockReturnValue(DENIED_HR);
+    await act(async () => appStateListener?.('background'));
+    expect(useAppleHealthWriteAccessStore.getState().statuses).toEqual(GRANTED_HR);
+
+    await act(async () => appStateListener?.('active'));
+    expect(useAppleHealthWriteAccessStore.getState().statuses).toEqual(DENIED_HR);
+    expect(mockInit).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not watch the foreground while Apple Health is not connected', async () => {
+    mockStore({ hydrated: true, connected: false });
+
+    await renderHook(() => useAppleHealthPermissionsRefresh());
+
+    expect(appStateListener).toBeNull();
+    expect(mockReadStatuses).not.toHaveBeenCalled();
+  });
+
+  it('stops watching the foreground on unmount', async () => {
+    mockStore({ hydrated: true, connected: true });
+    const { unmount } = await renderHook(() => useAppleHealthPermissionsRefresh());
+
+    await act(async () => unmount());
+
+    expect(removeListener).toHaveBeenCalled();
   });
 
   it('swallows initWithWritePermissions failures without throwing', async () => {

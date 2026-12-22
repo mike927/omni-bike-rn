@@ -24,6 +24,10 @@ beforeEach(() => {
   mockSetItem.mockResolvedValue(undefined);
 });
 
+afterEach(() => {
+  jest.restoreAllMocks();
+});
+
 describe('loadUserProfile', () => {
   it('returns empty profile when nothing stored', async () => {
     mockGetItem.mockResolvedValue(null);
@@ -36,8 +40,14 @@ describe('loadUserProfile', () => {
     expect(await loadUserProfile()).toEqual(sampleProfile);
   });
 
-  it('returns empty profile when storage throws', async () => {
+  it('throws when storage throws, so a failed read never turns into defaults', async () => {
     mockGetItem.mockRejectedValue(new Error('storage failure'));
+    await expect(loadUserProfile()).rejects.toThrow('storage failure');
+  });
+
+  it('returns empty profile when the stored record is unparseable', async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    mockGetItem.mockResolvedValue('{not json');
     const profile = await loadUserProfile();
     expect(profile).toEqual({ sex: null, dateOfBirth: null, weightKg: null, heightCm: null, sources: {} });
   });
