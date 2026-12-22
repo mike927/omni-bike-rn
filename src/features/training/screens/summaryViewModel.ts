@@ -59,12 +59,9 @@ export interface PowerReading {
   readonly power: number;
 }
 
-/**
- * A sample is stored once its second has ended, so its `elapsedSeconds` counts from 1; the
- * reading covers the second that started one earlier.
- */
 function measuredPowerReadings(samples: readonly PersistedTrainingSample[]): PowerReading[] {
   return samplesWithMeasuredPower(samples).map((sample) => ({
+    // A sample is stored once its second has ended, so it counts from 1.
     elapsedSeconds: sample.elapsedSeconds - 1,
     power: sample.metrics.power,
   }));

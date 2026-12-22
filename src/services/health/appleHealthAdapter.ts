@@ -300,7 +300,8 @@ export async function saveWorkout(
   const endDateMs = session.endedAtMs ?? session.startedAtMs + session.elapsedSeconds * 1000;
   const endDate = new Date(endDateMs).toISOString();
   const heartRateSamples = mapHeartRateSamples(samples);
-  const cyclingPowerSamples = mapCyclingSamples(samplesWithMeasuredPower(samples), (m) => m.power);
+  const measuredPowerSamples = samplesWithMeasuredPower(samples);
+  const cyclingPowerSamples = mapCyclingSamples(measuredPowerSamples, (m) => m.power);
   const cyclingCadenceSamples = mapCyclingSamples(samples, (m) => m.cadence);
   const cyclingSpeedSamples = mapCyclingSamples(samples, (m) => m.speed * KMH_TO_MPS);
   // The workout keeps its real start and end; the pause events are what tell

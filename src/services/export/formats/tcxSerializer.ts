@@ -54,11 +54,15 @@ function buildTrackpoint(sample: PersistedTrainingSample, distanceMeters: number
  */
 export function serializeSessionToTcx(session: PersistedTrainingSession, samples: PersistedTrainingSample[]): string {
   const startTime = escapeXml(msToIso(session.startedAtMs));
-  const withPower = new Set(samplesWithMeasuredPower(samples));
+  const measuredPowerSamples = samplesWithMeasuredPower(samples);
+  const samplesWithPower = new Set(measuredPowerSamples);
   // Workout-relative, never the trainer's own odometer: the lap total below is
   // normalized, and a track measured on a different origin would contradict it.
   const trackpoints = resolveWorkoutDistancePoints(session, samples)
-    .map((point) => buildTrackpoint(point.sample, point.distanceMeters, withPower.has(point.sample)))
+    .map(({ sample, distanceMeters }) => {
+      const hasPower = samplesWithPower.has(sample);
+      return buildTrackpoint(sample, distanceMeters, hasPower);
+    })
     .join('');
 
   return `<?xml version="1.0" encoding="UTF-8"?>

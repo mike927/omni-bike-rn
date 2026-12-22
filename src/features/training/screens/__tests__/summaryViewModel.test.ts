@@ -37,7 +37,6 @@ function sample(
   };
 }
 
-/** One recorded second of power alone; `hasPower` undefined is a row from before the flag. */
 function powerSecond(seq: number, power: number, hasPower?: boolean): PersistedTrainingSample {
   return sample(power, 150, 30, 90, seq, hasPower);
 }
