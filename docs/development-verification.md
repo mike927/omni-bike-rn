@@ -64,7 +64,7 @@ For manual startup, HR, BLE, WatchConnectivity, or background tests, use `ai/ski
 
 ## Watch connection recovery
 
-Start with `npm run watch:diagnose`. It reads installed-app identities, device readiness and native WC logs, and inspects available local Release bundle IDs and signing teams. It does not launch apps, install builds, start workouts, or load `.env`. It saves raw logs and a JSON report under `logs/watch-diagnostics/`, and prints a short summary. Device choices follow the Release commands' `OMNI_IOS_DEVICE` / `OMNI_WATCH_DEVICE` overrides; `--phone <device>`, `--watch <device>` and `--output <directory>` override them for one run. With `--receipt`, selections default to that receipt's devices.
+Start with `npm run watch:diagnose`. It reads installed-app identities, device readiness and native WC logs, plus the iPhone's HealthKit access log (`Documents/health.log`, kept across launches: write statuses and whether iOS would show the permission sheet), and inspects available local Release bundle IDs and signing teams. It does not launch apps, install builds, start workouts, or load `.env`. It saves raw logs and a JSON report under `logs/watch-diagnostics/`, and prints a short summary. Device choices follow the Release commands' `OMNI_IOS_DEVICE` / `OMNI_WATCH_DEVICE` overrides; `--phone <device>`, `--watch <device>` and `--output <directory>` override them for one run. With `--receipt`, selections default to that receipt's devices.
 
 Custom output directories must be outside the repository or Git-ignored. The command resolves filesystem aliases and checks generated file paths before creating reports or querying devices. An unignored destination is rejected before it can invalidate a receipt's source fingerprint.
 

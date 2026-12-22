@@ -244,6 +244,8 @@ final class WorkoutManager: NSObject, ObservableObject {
             return
         }
         healthStore.getRequestStatusForAuthorization(toShare: requiredShare, read: requiredRead) { [weak self] status, error in
+            let workoutStatus = self?.healthStore.authorizationStatus(for: HKObjectType.workoutType()).rawValue ?? -1
+            wcLog("[WC-Watch] Health access request=\(status.rawValue) workoutWrite=\(workoutStatus) error=\(error != nil)")
             DispatchQueue.main.async {
                 guard let self else { return }
                 complete(WatchHealthAccess.classify(
@@ -314,6 +316,7 @@ final class WorkoutManager: NSObject, ObservableObject {
             guard let self, self.access.setup == .requesting else { return }
             self.updateAccess { $0.requestIsSlow() }
         }
+        wcLog("[WC-Watch] Health request begin")
         healthStore.requestAuthorization(toShare: requiredShare, read: requiredRead.union([aeType])) { [weak self] success, error in
             wcLog("[WC-Watch] Health request completed success=\(success) error=\(error != nil)")
             DispatchQueue.main.async {
