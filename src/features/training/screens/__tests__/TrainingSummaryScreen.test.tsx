@@ -512,6 +512,48 @@ describe('TrainingSummaryScreen', () => {
     expect(getByText('Apple Health upload failed: HealthKit denied')).toBeTruthy();
   });
 
+  it('drops the failure caption while a retry runs and shows it again when the retry fails', async () => {
+    mockGetProviderUpload.mockImplementation((_sessionId: string, providerId: string) =>
+      providerId === 'strava'
+        ? {
+            id: 'upload-1',
+            sessionId: 'session-1',
+            providerId: 'strava',
+            uploadState: 'failed',
+            externalId: null,
+            errorMessage: 'Rate limited',
+            createdAtMs: 100,
+            updatedAtMs: 200,
+          }
+        : null,
+    );
+    let finishRetry!: (outcome: { providerId: string; success: boolean; errorMessage: string }) => void;
+    mockUploadSessionToProvider.mockReturnValue(
+      new Promise((resolve) => {
+        finishRetry = resolve;
+      }),
+    );
+    const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(jest.fn());
+    const { getByText, getByLabelText, queryByText } = await render(
+      <TrainingSummaryScreen
+        sessionId="session-1"
+        source={SAVED_SESSION_TRAINING_SUMMARY_SOURCE}
+        returnTo="/history"
+      />,
+    );
+
+    await fireEvent.press(getByLabelText('Retry Strava'));
+
+    expect(getByLabelText('Uploading to Strava')).toBeDisabled();
+    expect(queryByText('Strava upload failed: Rate limited')).toBeNull();
+
+    await act(async () => finishRetry({ providerId: 'strava', success: false, errorMessage: 'Rate limited' }));
+
+    expect(getByText('Strava upload failed: Rate limited')).toBeTruthy();
+
+    alertSpy.mockRestore();
+  });
+
   it('re-reads a stored uploading row on Check and never resends an attempt that has since failed', async () => {
     const stored = {
       id: 'upload-1',

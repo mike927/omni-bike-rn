@@ -259,7 +259,13 @@ export function deriveShareRow({ providerLabel, upload, isUploading, available }
   }
 }
 
-export function deriveUploadNotice(upload: PersistedProviderUpload | null, providerLabel: string): string | null {
+type UploadNoticeInput = Omit<ShareRowInput, 'available'>;
+
+export function deriveUploadNotice({ providerLabel, upload, isUploading }: UploadNoticeInput): string | null {
+  // `upload` is the last stored attempt, which the running one is about to replace.
+  if (isUploading) {
+    return null;
+  }
   if (upload?.uploadState === 'interrupted') {
     // The interruption framing has to survive here even when a retry has failed and left its
     // reason on this same row: the remote outcome is still unknown, only the retry's own

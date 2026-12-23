@@ -4,7 +4,13 @@ import type {
   PersistedTrainingSession,
   SessionUploadState,
 } from '../../../../types/sessionPersistence';
-import { deriveShareRow, deriveSummaryView, downsamplePower, type EffortStat } from '../trainingSummaryViewModel';
+import {
+  deriveShareRow,
+  deriveSummaryView,
+  deriveUploadNotice,
+  downsamplePower,
+  type EffortStat,
+} from '../trainingSummaryViewModel';
 
 const baseSession: PersistedTrainingSession = {
   id: 's1',
@@ -288,4 +294,24 @@ describe('deriveShareRow', () => {
       disabled: false,
     });
   });
+});
+
+describe('deriveUploadNotice', () => {
+  const failedUpload = { ...providerUpload('failed'), errorMessage: 'Rate limited' };
+
+  it('explains a failed and an interrupted upload while nothing is running', () => {
+    expect(deriveUploadNotice({ providerLabel: 'Strava', upload: failedUpload, isUploading: false })).toBe(
+      'Strava upload failed: Rate limited',
+    );
+    expect(
+      deriveUploadNotice({ providerLabel: 'Strava', upload: providerUpload('interrupted'), isUploading: false }),
+    ).toBe('Strava upload was interrupted. Check Strava before uploading this ride again.');
+  });
+
+  it.each([failedUpload, providerUpload('interrupted')])(
+    'drops the $uploadState notice of the last attempt while a new one runs',
+    (upload) => {
+      expect(deriveUploadNotice({ providerLabel: 'Strava', upload, isUploading: true })).toBeNull();
+    },
+  );
 });
