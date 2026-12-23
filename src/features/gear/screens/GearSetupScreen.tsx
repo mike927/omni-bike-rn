@@ -6,32 +6,11 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useGearSetup } from '../hooks/useGearSetup';
 import { NearbyDeviceRow } from '../components/NearbyDeviceRow';
-import type { NearbyDeviceRowState } from '../components/NearbyDeviceRow.types';
 import { ActionButton } from '../../../ui/components/ActionButton';
 import { GlassScreenHeader } from '../../../ui/components/GlassScreenHeader';
 import { noir, noirLayout, noirSurface } from '../../../ui/theme';
-import type { GearType, ValidationFailureReason } from '../../../types/gear';
-
-const INCOMPATIBILITY_MESSAGES: Record<ValidationFailureReason, string> = {
-  missing_ftms_service:
-    'This device does not support the Fitness Machine Service (FTMS). Only FTMS-compatible bike trainers can be used.',
-  missing_indoor_bike_characteristic:
-    'This device uses FTMS but does not broadcast indoor bike data. It may be a different type of fitness machine.',
-  missing_hr_service:
-    'This device is not broadcasting a standard Bluetooth heart-rate signal. Only Bluetooth HR monitors and watches in broadcast or HR sensor mode are supported — if you are pairing a watch, make sure broadcast mode is enabled (see hint below).',
-  missing_hr_characteristic: 'This device has the HR service but is missing the HR Measurement characteristic.',
-  connection_failed:
-    'Could not complete the Bluetooth connection. Make sure the device is awake and in sensor mode, then try again.',
-  connection_lost: 'The bike disconnected before sending data. Keep it awake and close to your phone, then try again.',
-  no_live_signal:
-    'Device connected but no data arrived within 8 seconds. Make sure it is awake and actively sending data, then try again.',
-};
-
-const HR_BROADCAST_HINT_ERRORS: ReadonlySet<ValidationFailureReason> = new Set<ValidationFailureReason>([
-  'missing_hr_service',
-  'missing_hr_characteristic',
-  'no_live_signal',
-]);
+import type { GearType } from '../../../types/gear';
+import { deriveNearbyDeviceRow } from './gearSetupViewModel';
 
 const HR_BROADCAST_HINT = {
   headline: 'Pairing a Garmin or Polar watch?',
@@ -72,8 +51,6 @@ function HintBlock({ headline, expanded, onToggle, testID, children }: Readonly<
     </View>
   );
 }
-
-const CONNECTING_STEPS: ReadonlySet<string> = new Set(['validating', 'connecting', 'awaiting_signal']);
 
 export function GearSetupScreen({ target }: Readonly<GearSetupScreenProps>) {
   const router = useRouter();
@@ -140,24 +117,6 @@ export function GearSetupScreen({ target }: Readonly<GearSetupScreenProps>) {
     }
   }, [step, signalConfirmed, pair]);
 
-  // A pairing is in flight while the selected device is validating/connecting/
-  // awaiting its first signal. While busy, every other row is locked so a second
-  // selectDevice() can't race the first against shared hook state.
-  const isBusy = CONNECTING_STEPS.has(step);
-
-  const deviceState = (id: string): NearbyDeviceRowState => {
-    if (selectedDevice?.id !== id) {
-      return 'idle';
-    }
-    if (step === 'error') {
-      return 'error';
-    }
-    if (CONNECTING_STEPS.has(step)) {
-      return 'connecting';
-    }
-    return 'idle';
-  };
-
   const renderBroadcastHint = () => (
     <HintBlock
       testID="broadcast-hint-inline"
@@ -206,12 +165,12 @@ export function GearSetupScreen({ target }: Readonly<GearSetupScreenProps>) {
           </View>
         ) : (
           devices.map((device) => {
-            const rowState = deviceState(device.id);
-            const showHint =
-              rowState === 'error' &&
-              target === 'hr' &&
-              validationError !== null &&
-              HR_BROADCAST_HINT_ERRORS.has(validationError);
+            const { state, disabled, errorMessage, showsBroadcastHint } = deriveNearbyDeviceRow({
+              isSelected: selectedDevice?.id === device.id,
+              target,
+              step,
+              validationError,
+            });
 
             return (
               <NearbyDeviceRow
@@ -219,13 +178,11 @@ export function GearSetupScreen({ target }: Readonly<GearSetupScreenProps>) {
                 name={device.name}
                 deviceId={device.id}
                 target={target}
-                state={rowState}
-                disabled={rowState === 'idle' && isBusy}
-                errorMessage={
-                  rowState === 'error' && validationError ? INCOMPATIBILITY_MESSAGES[validationError] : null
-                }
+                state={state}
+                disabled={disabled}
+                errorMessage={errorMessage}
                 onSelect={() => void selectDevice(device)}>
-                {showHint ? renderBroadcastHint() : null}
+                {showsBroadcastHint ? renderBroadcastHint() : null}
               </NearbyDeviceRow>
             );
           })

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import type { ShareRowView } from '../screens/shareRowModel';
+import type { ShareRowView } from '../screens/trainingSummaryViewModel';
 
 export interface ShareRowItem {
   readonly key: string;

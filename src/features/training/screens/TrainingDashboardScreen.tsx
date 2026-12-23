@@ -27,9 +27,8 @@ import { RideControls } from '../components/RideControls';
 import { WatchReconnectNotice } from '../components/WatchReconnectNotice';
 import { WatchStartControls } from '../components/WatchStartControls';
 import { RideReadings } from '../components/RideReadings';
-import type { RideState } from '../components/RideReadings.types';
 import { SecondaryMetricsGrid } from '../components/SecondaryMetricsGrid';
-import { deriveStorageNotice, deriveTrainingView } from './trainingDashboardViewModel';
+import { deriveRideState, deriveStorageNotice, deriveTrainingView } from './trainingDashboardViewModel';
 import { GlassScreenHeader } from '../../../ui/components/GlassScreenHeader';
 import { noir, noirLayout, noirSurface, noirTypography } from '../../../ui/theme';
 import { logWc } from '../../../services/watch/wcLog';
@@ -250,7 +249,7 @@ export function TrainingDashboardScreen() {
           <RideReadings
             elapsedLabel={vm.timerLabel}
             elapsed={vm.timerText}
-            rideState={rideStateOf(vm.controls.kind)}
+            rideState={deriveRideState(vm.controls.kind)}
             reading={vm.reading}
           />
         )}
@@ -318,13 +317,6 @@ export function TrainingDashboardScreen() {
       </View>
     </SafeAreaView>
   );
-}
-
-function rideStateOf(kind: string): RideState {
-  if (kind === 'active' || kind === 'paused') {
-    return kind;
-  }
-  return 'ending';
 }
 
 const styles = StyleSheet.create({

@@ -39,7 +39,7 @@ const HR_SCAN_SERVICE_FILTER = null;
 
 const SIGNAL_TIMEOUT_MS = 8000;
 
-type GearSetupStep = 'scanning' | 'validating' | 'connecting' | 'awaiting_signal' | 'ready' | 'error';
+export type GearSetupStep = 'scanning' | 'validating' | 'connecting' | 'awaiting_signal' | 'ready' | 'error';
 
 interface UseGearSetupReturn {
   step: GearSetupStep;

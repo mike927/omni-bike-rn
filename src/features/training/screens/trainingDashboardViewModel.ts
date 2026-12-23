@@ -1,6 +1,7 @@
 import { TrainingPhase, type FeaturedMetric } from '../../../types/training';
 import type { SessionPersistenceStatus } from '../../../store/sessionPersistenceStore';
 import { formatDuration, formatMetricValue } from '../../../ui/formatters';
+import type { RideState } from '../components/RideReadings.types';
 
 /**
  * Pure view-model for the Training Dashboard (Calm Noir · Direction D).
@@ -204,4 +205,8 @@ export function deriveStorageNotice({ phase, status, droppedSampleCount }: Stora
   }
 
   return NO_NOTICE;
+}
+
+export function deriveRideState(controls: TrainingControls['kind']): RideState {
+  return controls === 'active' || controls === 'paused' ? controls : 'ending';
 }

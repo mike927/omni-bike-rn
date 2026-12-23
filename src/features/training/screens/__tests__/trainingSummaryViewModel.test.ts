@@ -1,5 +1,10 @@
-import type { PersistedTrainingSample, PersistedTrainingSession } from '../../../../types/sessionPersistence';
-import { deriveSummaryView, downsamplePower, type EffortStat } from '../trainingSummaryViewModel';
+import type {
+  PersistedProviderUpload,
+  PersistedTrainingSample,
+  PersistedTrainingSession,
+  SessionUploadState,
+} from '../../../../types/sessionPersistence';
+import { deriveShareRow, deriveSummaryView, downsamplePower, type EffortStat } from '../trainingSummaryViewModel';
 
 const baseSession: PersistedTrainingSession = {
   id: 's1',
@@ -209,5 +214,78 @@ describe('deriveSummaryView', () => {
     expect(deriveSummaryView({ session: noHr, samples: [] }).gearLabel).toBe('Wahoo KICKR Bike');
     const none = { ...baseSession, savedBikeSnapshot: null, savedHrSnapshot: null };
     expect(deriveSummaryView({ session: none, samples: [] }).gearLabel).toBeNull();
+  });
+});
+
+function providerUpload(uploadState: SessionUploadState): PersistedProviderUpload {
+  return {
+    id: 'u1',
+    sessionId: 's1',
+    providerId: 'strava',
+    uploadState,
+    externalId: null,
+    errorMessage: null,
+    createdAtMs: 0,
+    updatedAtMs: 0,
+  };
+}
+
+const shareRowInput = { providerLabel: 'Strava', upload: null, isUploading: false, available: true };
+
+describe('deriveShareRow', () => {
+  it('offers an upload for a ride that was never sent', () => {
+    expect(deriveShareRow(shareRowInput)).toEqual({
+      status: 'Not uploaded yet',
+      tone: 'muted',
+      action: { label: 'Upload', accessibilityLabel: 'Upload to Strava', disabled: false },
+    });
+  });
+
+  it('keeps the action visible but disabled while the provider is switched off', () => {
+    const row = deriveShareRow({ ...shareRowInput, available: false });
+    expect(row.status).toBe('Not available right now');
+    expect(row.action).toEqual({ label: 'Upload', accessibilityLabel: 'Upload to Strava', disabled: true });
+  });
+
+  it('disables the action while this screen runs an upload', () => {
+    const row = deriveShareRow({ ...shareRowInput, isUploading: true });
+    expect(row.status).toBe('Uploading…');
+    expect(row.action?.disabled).toBe(true);
+  });
+
+  it('keeps a stored uploading row tappable so it can be refreshed or found interrupted', () => {
+    const row = deriveShareRow({ ...shareRowInput, upload: providerUpload('uploading') });
+    expect(row.status).toBe('Uploading…');
+    expect(row.action).toEqual({ label: 'Check', accessibilityLabel: 'Check Strava', disabled: false });
+  });
+
+  it('has nothing left to do once the ride is uploaded', () => {
+    expect(deriveShareRow({ ...shareRowInput, upload: providerUpload('uploaded') })).toEqual({
+      status: 'Uploaded',
+      tone: 'done',
+      action: null,
+    });
+  });
+
+  it('asks for a retry after a failure and for a check after an interruption', () => {
+    const failed = deriveShareRow({ ...shareRowInput, upload: providerUpload('failed') });
+    expect(failed.status).toBe('Upload failed');
+    expect(failed.tone).toBe('attention');
+    expect(failed.action).toEqual({ label: 'Retry', accessibilityLabel: 'Retry Strava', disabled: false });
+
+    const interrupted = deriveShareRow({ ...shareRowInput, upload: providerUpload('interrupted') });
+    expect(interrupted.status).toBe('Upload interrupted');
+    expect(interrupted.tone).toBe('attention');
+    expect(interrupted.action).toEqual({ label: 'Check', accessibilityLabel: 'Check Strava', disabled: false });
+  });
+
+  it('treats a stored ready state like a ride that was never sent', () => {
+    expect(
+      deriveShareRow({ ...shareRowInput, providerLabel: 'Apple Health', upload: providerUpload('ready') }).action,
+    ).toEqual({
+      label: 'Upload',
+      accessibilityLabel: 'Upload to Apple Health',
+      disabled: false,
+    });
   });
 });

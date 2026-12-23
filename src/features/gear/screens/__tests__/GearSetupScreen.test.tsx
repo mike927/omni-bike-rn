@@ -2,13 +2,15 @@ import { render, fireEvent, waitFor } from '@testing-library/react-native';
 import { Alert } from 'react-native';
 
 import { GearSetupScreen } from '../GearSetupScreen';
-import type { UseGearSetupMockState } from './useGearSetup.mock';
+import type { useGearSetup } from '../../hooks/useGearSetup';
+
+type GearSetupState = ReturnType<typeof useGearSetup>;
 
 const mockBack = jest.fn();
 const mockOpenSettings = jest.fn();
 const mockStartScan = jest.fn();
 
-const DEFAULT_MOCK_STATE: UseGearSetupMockState = {
+const DEFAULT_MOCK_STATE: GearSetupState = {
   step: 'scanning',
   devices: [],
   isScanning: false,
@@ -22,7 +24,7 @@ const DEFAULT_MOCK_STATE: UseGearSetupMockState = {
   save: jest.fn(),
 };
 
-const mockGearSetupState: UseGearSetupMockState = { ...DEFAULT_MOCK_STATE };
+const mockGearSetupState: GearSetupState = { ...DEFAULT_MOCK_STATE };
 
 jest.mock('expo-router', () => ({
   useRouter: () => ({ back: mockBack }),

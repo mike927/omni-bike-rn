@@ -35,8 +35,7 @@ import { MetricPlot } from '../components/MetricPlot';
 import { SecondaryMetricsGrid } from '../components/SecondaryMetricsGrid';
 import { ShareRows } from '../components/ShareRows';
 import type { ShareRowItem } from '../components/ShareRows.types';
-import { deriveShareRow } from './shareRowModel';
-import { deriveSummaryView } from './trainingSummaryViewModel';
+import { deriveShareRow, deriveSummaryView } from './trainingSummaryViewModel';
 import { isAppleHealthSupported } from '../../../services/health/isAppleHealthSupported';
 
 const HOME_ROUTE = '/';

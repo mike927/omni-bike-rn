@@ -18,7 +18,6 @@ import { featureFlags } from '../../../config/featureFlags';
 import { useMainTabBottomPadding } from '../../../ui/hooks/useMainTabBottomPadding';
 import { noir, noirLayout } from '../../../ui/theme';
 import type { SavedDevice } from '../../../types/gear';
-import type { UserProfile } from '../../../types/userProfile';
 import type { HrSource } from '../../../services/hr/hrSource';
 import { hrSourceName, hrSourceIdleReadiness } from '../../../services/hr/hrStatus';
 import { useWatchRideLinkStore } from '../../../store/watchRideLinkStore';
@@ -33,36 +32,9 @@ import { LinkedBikeBlock } from '../components/LinkedBikeBlock';
 import { isAppleHealthSupported } from '../../../services/health/isAppleHealthSupported';
 import type { AppleHealthIntegration } from '../../../services/health/appleHealthWriteAccess';
 import { Text } from '../../../ui/components/Text';
+import { deriveProfileSummary } from './settingsViewModel';
 
 const HR_ICON = { bluetooth: 'heart', watch: 'watch' } as const;
-
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
-function summarizeProfile(profile: UserProfile): string {
-  const parts: string[] = [];
-  if (profile.sex !== null) {
-    parts.push(profile.sex === 'male' ? 'Male' : 'Female');
-  }
-  if (profile.dateOfBirth !== null) {
-    parts.push(`DOB ${profile.dateOfBirth}`);
-  }
-  if (profile.weightKg !== null) {
-    parts.push(`${Math.round(profile.weightKg)} kg`);
-  }
-  if (profile.heightCm !== null) {
-    parts.push(`${Math.round(profile.heightCm)} cm`);
-  }
-  if (parts.length === 0) {
-    return 'Not set';
-  }
-  return parts.join(' · ');
-}
-
-// ---------------------------------------------------------------------------
-// SettingsScreen
-// ---------------------------------------------------------------------------
 
 export function SettingsScreen() {
   const paddingBottom = useMainTabBottomPadding();
@@ -229,7 +201,7 @@ export function SettingsScreen() {
         <View style={styles.divider} />
 
         <SectionLabel title="Personal" />
-        <ProfileCard summary={summarizeProfile(userProfile)} onEdit={() => router.push('/user-profile')} />
+        <ProfileCard summary={deriveProfileSummary(userProfile)} onEdit={() => router.push('/user-profile')} />
 
         <SectionLabel title="Integrations" />
         <IntegrationsSection

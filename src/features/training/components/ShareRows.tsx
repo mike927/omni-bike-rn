@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { ActionButton } from '../../../ui/components/ActionButton';
 import { Text } from '../../../ui/components/Text';
 import { noir, noirSurface } from '../../../ui/theme';
-import type { ShareRowView } from '../screens/shareRowModel';
+import type { ShareRowView } from '../screens/trainingSummaryViewModel';
 import type { ShareRowItem } from './ShareRows.types';
 
 const TONE_COLOR: Record<ShareRowView['tone'], string> = {
