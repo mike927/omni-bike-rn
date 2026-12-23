@@ -10,7 +10,7 @@ export function isTransientDeviceTransportError(error) {
   );
 }
 
-export function runDeviceCommand(args) {
+function runDeviceCommand(args) {
   for (let attempt = 1; attempt <= 2; attempt += 1) {
     try {
       return execFileSync('xcrun', ['devicectl', ...args, '--timeout', '15'], {
@@ -35,4 +35,23 @@ export function readDeviceInfo(device, category, extraArgs = []) {
   process.stderr.write(`Checking ${device}: ${category}\n`);
   const output = runDeviceCommand(['device', 'info', category, '--device', device, ...extraArgs, '--json-output', '-']);
   return JSON.parse(output).result;
+}
+
+/** Copies one file out of an app's data container on the device. */
+export function copyFromAppContainer({ device, bundleId, source, destination }) {
+  runDeviceCommand([
+    'device',
+    'copy',
+    'from',
+    '--device',
+    device,
+    '--domain-type',
+    'appDataContainer',
+    '--domain-identifier',
+    bundleId,
+    '--source',
+    source,
+    '--destination',
+    destination,
+  ]);
 }

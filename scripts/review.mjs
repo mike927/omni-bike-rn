@@ -1,8 +1,10 @@
 // Runs the pre-PR reviewers (both by default) on this branch against origin/main and saves their reports.
-import { execFileSync, spawn } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+
+import { readGit } from './git.mjs';
 
 const reviewers = ['fable', 'astra'];
 const instructions =
@@ -73,10 +75,6 @@ export function buildReviewCommand(reviewer, branch) {
 
 export function topicSlug(branch) {
   return branch.split('/').at(-1);
-}
-
-function readGit(...gitArgs) {
-  return execFileSync('git', gitArgs, { encoding: 'utf8' }).trim();
 }
 
 function readWorkingState() {

@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync, realpathSync } from 'node:fs';
 import { execFileSync, spawnSync } from 'node:child_process';
 import path from 'node:path';
-import { readDeviceInfo, runDeviceCommand } from './apple-device.mjs';
+import { copyFromAppContainer, readDeviceInfo } from './apple-device.mjs';
 import { parseHealthLog, parseWatchLog, WATCH_BUNDLE_IDS } from './watch-log.mjs';
 import { validateEvidence } from './verification.mjs';
 import { compareCompanionBundles, embeddedWatchPath } from './watch-build.mjs';
@@ -88,21 +88,7 @@ function inspectDevice(target, device) {
   collect('log', () => {
     const logPath = path.join(outputDirectory, `${target}.log`);
     process.stderr.write(`Capturing ${device}: Documents/wc.log\n`);
-    runDeviceCommand([
-      'device',
-      'copy',
-      'from',
-      '--device',
-      device,
-      '--domain-type',
-      'appDataContainer',
-      '--domain-identifier',
-      inspection.bundleId,
-      '--source',
-      'Documents/wc.log',
-      '--destination',
-      logPath,
-    ]);
+    copyFromAppContainer({ device, bundleId: inspection.bundleId, source: 'Documents/wc.log', destination: logPath });
     const contents = readFileSync(logPath);
     inspection.log = parseWatchLog(contents.toString(), target);
     inspection.evidence = {
@@ -129,21 +115,12 @@ function captureHealthLog(device) {
   process.stderr.write(`Capturing ${device}: Documents/health.log\n`);
   rmSync(logPath, { force: true });
   try {
-    runDeviceCommand([
-      'device',
-      'copy',
-      'from',
-      '--device',
+    copyFromAppContainer({
       device,
-      '--domain-type',
-      'appDataContainer',
-      '--domain-identifier',
-      WATCH_BUNDLE_IDS.phone,
-      '--source',
-      'Documents/health.log',
-      '--destination',
-      logPath,
-    ]);
+      bundleId: WATCH_BUNDLE_IDS.phone,
+      source: 'Documents/health.log',
+      destination: logPath,
+    });
     return {
       captured: true,
       path: path.relative(projectRoot, logPath),
