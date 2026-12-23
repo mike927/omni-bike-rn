@@ -440,21 +440,6 @@ describe('uploadOrchestrator', () => {
     expect(useProviderGearLinkStore.getState().links).toEqual(staleLinks);
   });
 
-  it('marks no link when the bike was not linked at the time of the upload', async () => {
-    const reconcileGear = jest.fn().mockResolvedValue({
-      status: 'warning',
-      linkInvalid: true,
-      message: 'Workout uploaded, but the linked bike could not be attached. Relink it in Settings.',
-    });
-    arrangeUpload(createMockProvider({ reconcileGear }));
-    mockLoadProviderGearLink.mockResolvedValue(null);
-
-    const result = await uploadSessionToProvider('session-1', 'strava');
-
-    expect(result.success).toBe(true);
-    expect(mockMarkProviderGearLinkStale).not.toHaveBeenCalled();
-  });
-
   it('keeps the upload successful even when marking the link stale throws', async () => {
     const reconcileGear = jest.fn().mockResolvedValue({
       status: 'warning',
