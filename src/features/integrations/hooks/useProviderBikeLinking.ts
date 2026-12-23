@@ -155,7 +155,6 @@ export function useProviderBikeLinking(
       return true;
     } catch (error: unknown) {
       console.error('[useProviderBikeLinking] Failed to save provider bike link:', error);
-      setErrorMessage(error instanceof Error ? error.message : 'Could not save provider bike link.');
       return false;
     } finally {
       setIsSaving(false);
@@ -176,7 +175,6 @@ export function useProviderBikeLinking(
       return true;
     } catch (error: unknown) {
       console.error('[useProviderBikeLinking] Failed to clear provider bike link:', error);
-      setErrorMessage(error instanceof Error ? error.message : 'Could not clear provider bike link.');
       return false;
     } finally {
       setIsSaving(false);

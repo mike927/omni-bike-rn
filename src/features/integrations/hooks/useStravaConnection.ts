@@ -41,11 +41,20 @@ export function useStravaConnection(): UseStravaConnectionResult {
   const disconnect = async () => {
     setIsLoading(true);
     try {
+      // Clear saved gear links so a future reconnect with a different athlete
+      // does not reuse stale providerGearIds from the previous account. They go
+      // first: once Strava is disconnected, no Disconnect button is left to retry.
+      try {
+        await removeLinksForProvider(STRAVA_PROVIDER_ID);
+      } catch (error: unknown) {
+        console.error('[useStravaConnection] Failed to remove the saved gear links:', error);
+        return {
+          success: false,
+          errorMessage: 'Could not remove your linked bike, so Strava is still connected. Please try again.',
+        };
+      }
       await disconnectStrava();
       setDisconnected();
-      // Clear saved gear links so a future reconnect with a different athlete
-      // does not reuse stale providerGearIds from the previous account.
-      await removeLinksForProvider(STRAVA_PROVIDER_ID);
       return { success: true };
     } catch (error: unknown) {
       const errorMessage = error instanceof Error ? error.message : 'Failed to disconnect from Strava.';

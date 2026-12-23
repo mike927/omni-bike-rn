@@ -63,6 +63,15 @@ function confirmDisconnect({ title, message, failureMessage, disconnect }: Disco
   ]);
 }
 
+async function forgetDevice(forget: () => Promise<void>): Promise<void> {
+  try {
+    await forget();
+  } catch (error: unknown) {
+    console.error('[SettingsScreen] Failed to forget the saved device:', error);
+    Alert.alert('Couldn’t Forget Device', 'Forgetting this device failed. Please try again.');
+  }
+}
+
 export function SettingsScreen() {
   const paddingBottom = useMainTabBottomPadding();
   const router = useRouter();
@@ -134,7 +143,7 @@ export function SettingsScreen() {
                 : null
             }
             onReplace={() => router.push('/gear-setup?target=hr')}
-            onForget={() => void forgetHr()}
+            onForget={() => void forgetDevice(forgetHr)}
           />
         );
       }
@@ -174,7 +183,7 @@ export function SettingsScreen() {
                   }
             }
             onReplace={() => router.push('/gear-setup?target=bike')}
-            onForget={() => void forgetBike()}
+            onForget={() => void forgetDevice(forgetBike)}
           />
         ) : (
           <AddGearTile

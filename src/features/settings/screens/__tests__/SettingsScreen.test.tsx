@@ -116,7 +116,12 @@ describe('SettingsScreen', () => {
       latestAppleWatchHr: null,
       watchAvailability: 'unavailable',
     });
-    Object.assign(mockSavedGear, { savedBike: null, savedHrSource: null });
+    Object.assign(mockSavedGear, {
+      savedBike: null,
+      savedHrSource: null,
+      forgetBike: jest.fn(),
+      forgetHr: jest.fn(),
+    });
     Object.assign(mockStravaConnection, {
       isConnected: false,
       athleteName: null,
@@ -287,6 +292,39 @@ describe('SettingsScreen', () => {
     const { getByText } = await render(<SettingsScreen />);
     await fireEvent.press(getByText('Forget'));
     expect(mockSavedGear.forgetBike).toHaveBeenCalled();
+  });
+
+  it('tells the rider when the saved bike could not be forgotten', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    Object.assign(mockSavedGear, {
+      savedBike: { id: 'uuid', name: 'Zipro Rave', type: 'bike' },
+      forgetBike: jest.fn().mockRejectedValue(new Error('storage failure')),
+    });
+    try {
+      const { getByText } = await render(<SettingsScreen />);
+      await fireEvent.press(getByText('Forget'));
+      expect(alert).toHaveBeenCalledWith('Couldn’t Forget Device', 'Forgetting this device failed. Please try again.');
+    } finally {
+      jest.restoreAllMocks();
+    }
+  });
+
+  it('tells the rider when the saved HR strap could not be forgotten', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    Object.assign(mockSavedGear, {
+      savedHrSource: { id: 'hr-1', name: 'HRM-Dual:031993', type: 'hr' },
+      forgetHr: jest.fn().mockRejectedValue(new Error('storage failure')),
+    });
+    Object.assign(mockWatchHr, { availableSources: ['bluetooth'] });
+    try {
+      const { getByText } = await render(<SettingsScreen />);
+      await fireEvent.press(getByText('Forget'));
+      expect(alert).toHaveBeenCalledWith('Couldn’t Forget Device', 'Forgetting this device failed. Please try again.');
+    } finally {
+      jest.restoreAllMocks();
+    }
   });
 
   it('shows the saved HR strap name with a Connect chip when not connected', async () => {
