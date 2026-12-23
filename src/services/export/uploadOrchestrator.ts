@@ -175,11 +175,9 @@ async function applyGearReconciliation(
   return outcome.message;
 }
 
-/**
- * Finishes an upload the provider has accepted. From here on `failed` would be a lie
- * a plain retry turns into a duplicate, so an error lands the row in `interrupted`,
- * without its text: the ride was sent, only the local record is missing.
- */
+// Finishes an upload the provider has accepted. From here on `failed` would be a lie
+// a plain retry turns into a duplicate, so an error lands the row in `interrupted`,
+// without its text: the ride was sent, only the local record is missing.
 async function settleAcceptedUpload(
   sessionId: string,
   providerId: string,

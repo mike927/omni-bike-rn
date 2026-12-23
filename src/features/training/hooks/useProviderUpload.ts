@@ -51,14 +51,14 @@ export interface ProviderUploadControls {
   readonly send: () => void | Promise<void>;
 }
 
-/** `Check` only looks an upload up, so an error behind it is not a failed upload. */
+// `Check` only looks an upload up, so an error behind it is not a failed upload.
 type FailureTitle = 'Upload Failed' | 'Upload Not Checked';
 
 function appendWarning(message: string, warningMessage: string | undefined): string {
   return warningMessage ? `${message} ${warningMessage}` : message;
 }
 
-function failureReason(error: unknown, fallback: string): string {
+function describeFailure(error: unknown, fallback: string): string {
   return error instanceof Error ? error.message : fallback;
 }
 
@@ -96,7 +96,8 @@ export function useProviderUpload(sessionId: string, destination: UploadDestinat
       }
     } catch (error: unknown) {
       console.error(`[useProviderUpload] Failed to record the answer about ${providerName}:`, error);
-      Alert.alert('Upload Not Updated', failureReason(error, failureMessage));
+      const reason = describeFailure(error, failureMessage);
+      Alert.alert('Upload Not Updated', reason);
     }
 
     readUploadBack();
@@ -149,7 +150,8 @@ export function useProviderUpload(sessionId: string, destination: UploadDestinat
       Alert.alert(doneTitle, doneMessage);
     } catch (error: unknown) {
       console.error(`[useProviderUpload] Failed to send the ride to ${providerName}:`, error);
-      Alert.alert(failureTitle, failureReason(error, failureMessage));
+      const reason = describeFailure(error, failureMessage);
+      Alert.alert(failureTitle, reason);
     } finally {
       setIsUploading(false);
       readUploadBack();
@@ -183,7 +185,8 @@ export function useProviderUpload(sessionId: string, destination: UploadDestinat
       stored = refresh();
     } catch (error: unknown) {
       console.error(`[useProviderUpload] Failed to check the ${providerName} upload:`, error);
-      Alert.alert('Upload Not Checked', failureReason(error, 'The state of this upload could not be read.'));
+      const reason = describeFailure(error, 'The state of this upload could not be read.');
+      Alert.alert('Upload Not Checked', reason);
       return;
     }
 
