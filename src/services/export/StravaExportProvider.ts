@@ -34,9 +34,9 @@ export class StravaExportProvider implements ExportProvider {
     let accessToken: string;
     try {
       accessToken = await getValidAccessToken();
-    } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Failed to get Strava access token.';
-      console.error('[StravaExportProvider] Failed to get access token:', err);
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : 'Failed to get Strava access token.';
+      console.error('[StravaExportProvider] Failed to get access token:', error);
       return { success: false, errorMessage: message };
     }
 
@@ -47,28 +47,28 @@ export class StravaExportProvider implements ExportProvider {
     let uploadResponse;
     try {
       uploadResponse = await uploadActivity(accessToken, tcxData, activityName, externalId);
-    } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Failed to upload activity to Strava.';
-      console.error('[StravaExportProvider] Upload request failed:', err);
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : 'Failed to upload activity to Strava.';
+      console.error('[StravaExportProvider] Upload request failed:', error);
       return { success: false, errorMessage: message };
     }
 
-    let result;
+    let processedUpload;
     try {
-      result = await waitForProcessing(accessToken, uploadResponse.id);
-    } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Failed to poll Strava upload status.';
-      console.error('[StravaExportProvider] Processing poll failed:', err);
+      processedUpload = await waitForProcessing(accessToken, uploadResponse.id);
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : 'Failed to poll Strava upload status.';
+      console.error('[StravaExportProvider] Processing poll failed:', error);
       return { success: false, errorMessage: message };
     }
 
-    if (result.error) {
-      return { success: false, errorMessage: result.error };
+    if (processedUpload.error) {
+      return { success: false, errorMessage: processedUpload.error };
     }
 
     return {
       success: true,
-      externalId: result.activityId === null ? undefined : String(result.activityId),
+      externalId: processedUpload.activityId === null ? undefined : String(processedUpload.activityId),
     };
   }
 

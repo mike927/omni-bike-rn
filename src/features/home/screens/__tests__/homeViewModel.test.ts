@@ -7,7 +7,7 @@ const base = {
   bikeConnected: true,
   reconnecting: false,
   bikeName: 'KICKR Bike',
-  hrName: 'Polar H10',
+  startWaitsInTraining: false,
 };
 
 describe('deriveRideHero', () => {
@@ -33,17 +33,17 @@ describe('deriveRideHero', () => {
   it('start (enabled) when bike connected and idle', () => {
     const hero = deriveRideHero(base);
     expect(hero).toMatchObject({ variant: 'primary', title: 'Start Ride', disabled: false, route: '/training' });
-    expect(hero.subline).toBe('KICKR Bike · Polar H10');
+    expect(hero.note).toBeNull();
   });
 
   it('start (disabled) when bike saved but not connected', () => {
     const hero = deriveRideHero({ ...base, bikeConnected: false, reconnecting: true });
     expect(hero).toMatchObject({ variant: 'primary', title: 'Start Ride', disabled: true, route: null });
-    expect(hero.subline).toContain('Reconnecting');
+    expect(hero.note).toBe('Reconnecting KICKR Bike…');
   });
 
-  it('omits a missing HR name from the subline', () => {
-    expect(deriveRideHero({ ...base, hrName: null }).subline).toBe('KICKR Bike');
+  it('points to Training when a ride waits there', () => {
+    expect(deriveRideHero({ ...base, startWaitsInTraining: true }).note).toBe('Open Training to start the ride.');
   });
 });
 

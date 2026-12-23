@@ -55,7 +55,6 @@ const mockLoadAppleHealth = loadProfileFromAppleHealth as jest.Mock;
 const mockLoadStrava = loadProfileFromStrava as jest.Mock;
 
 beforeEach(() => {
-  jest.clearAllMocks();
   mockFeatureFlags.stravaIntegration = true;
   useUserProfileStore.setState({
     profile: { ...EMPTY_USER_PROFILE, sources: {} },
@@ -118,7 +117,7 @@ describe('UserProfileScreen', () => {
     expect(getAllByText('Apple Health')).toHaveLength(4);
   });
 
-  it('writes a manual sex selection through setManual', async () => {
+  it('writes a manual sex selection through persistManualValue', async () => {
     const { getByLabelText } = await render(<UserProfileScreen />);
     await fireEvent.press(getByLabelText('Female'));
     await waitFor(() => {

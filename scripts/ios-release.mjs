@@ -320,7 +320,9 @@ function recordStep(stage, action) {
 }
 
 function artifactPath(target, fromReceipt) {
-  if (mode === 'both' && target === 'watch') return embeddedWatchPath(artifactPath('phone', fromReceipt));
+  if (mode === 'both' && target === 'watch') {
+    return embeddedWatchPath(artifactPath('phone', fromReceipt));
+  }
   const product = target === 'phone' ? iphoneAppPath : watchAppPath;
   return path.join(fromReceipt.slice(0, -'.json'.length), path.basename(path.dirname(product)), path.basename(product));
 }
@@ -340,7 +342,9 @@ function digestArtifact(appPath) {
 function saveBuiltArtifacts() {
   const product = buildTarget === 'phone' ? iphoneAppPath : watchAppPath;
   assertAppBundle(buildTarget, product);
-  if (mode === 'both') assertAppBundle('Embedded Watch app', embeddedWatchPath(product));
+  if (mode === 'both') {
+    assertAppBundle('Embedded Watch app', embeddedWatchPath(product));
+  }
 
   const snapshot = artifactPath(buildTarget, receiptPath);
   cpSync(product, snapshot, { recursive: true, verbatimSymlinks: true, preserveTimestamps: true });
@@ -420,7 +424,9 @@ function checkProvisioning(targetsToCheck, udids = null) {
       const now = new Date();
       receipt.provisioning[target] = { profile: profile.name, expiresAt: profile.expiresAt.toISOString() };
       const problem = provisioningProblem({ target, profile, now, udid });
-      if (problem) throw new Error(problem);
+      if (problem) {
+        throw new Error(problem);
+      }
       if (expiresSoon(profile, now)) {
         receipt.provisioning[target].warning =
           `The ${target} provisioning profile expires at ${profile.expiresAt.toISOString()}; ` +
@@ -474,7 +480,9 @@ function prepareBuild() {
   const sqliteInputs = recordStep('pods', checkPods);
   recordStep('shared-schemes', assertSharedSchemes);
   recordStep('signing-identity', assertSigningIdentity);
-  if (!buildOnly) checkDevices();
+  if (!buildOnly) {
+    checkDevices();
+  }
   console.warn('Build preflight passed.');
   return sqliteInputs;
 }
@@ -486,7 +494,9 @@ function buildArtifacts(sqliteInputs) {
   try {
     mkdirSync(lockPath);
   } catch (error) {
-    if (error.code !== 'EEXIST') throw error;
+    if (error.code !== 'EEXIST') {
+      throw error;
+    }
     throw new Error(`Found another Release build is using ${derivedDataPath}. Lock: ${lockPath}`);
   }
   try {
@@ -510,8 +520,9 @@ function buildArtifacts(sqliteInputs) {
       });
     }
     recordStep(`build:${buildScheme}`, () => build(buildScheme, receipt.destinations[buildTarget]));
-    if (captureSource(projectRoot).digest !== receipt.source.digest)
+    if (captureSource(projectRoot).digest !== receipt.source.digest) {
       throw new Error('Source changed during build; rebuild before installing.');
+    }
     writeFileSync(cacheStamp, nativeInputs);
     recordStep('save-artifacts', saveBuiltArtifacts);
     checkProvisioning(targets);
@@ -529,7 +540,9 @@ try {
       receipt.result = 'preflight-passed';
     } else {
       buildArtifacts(sqliteInputs);
-      if (!buildOnly) installArtifacts();
+      if (!buildOnly) {
+        installArtifacts();
+      }
     }
   } else {
     recordStep('load-artifacts', () => loadSavedBuild(installFrom));
@@ -546,13 +559,17 @@ try {
   console.warn(`Release evidence: ${receiptPath}`);
   // Repeated at the end, where a reader of the closing lines sees it.
   for (const { warning } of Object.values(receipt.provisioning ?? {})) {
-    if (warning) console.warn(warning);
+    if (warning) {
+      console.warn(warning);
+    }
   }
   if (receipt.builtAt && receipt.result !== 'installed') {
     console.warn(`Install the saved Release with: npm run ios:release:${mode} -- --install-from "${receiptPath}"`);
   }
   if (receipt.result === 'installed') {
     console.warn(`After opening the installed apps, verify: npm run watch:diagnose -- --receipt "${receiptPath}"`);
-    if (mode === 'phone') console.warn('Only the iPhone was updated. Use npm run ios:release to update both devices.');
+    if (mode === 'phone') {
+      console.warn('Only the iPhone was updated. Use npm run ios:release to update both devices.');
+    }
   }
 }

@@ -6,25 +6,39 @@ import {
   deriveAppleHealthIntegration,
   deriveWriteAccess,
   writeAccessRecoveryMessage,
+  type AppleHealthIntegration,
 } from '../../../services/health/appleHealthWriteAccess';
 import { useAppleHealthConnectionStore } from '../../../store/appleHealthConnectionStore';
 import { useAppleHealthWriteAccessStore } from '../../../store/appleHealthWriteAccessStore';
 import { useDeviceConnectionStore } from '../../../store/deviceConnectionStore';
 import { useSavedGearStore } from '../../../store/savedGearStore';
-import type { UseAppleHealthConnectionResult } from './useAppleHealthConnectionTypes';
 
-export type { AppleHealthConnectResult, UseAppleHealthConnectionResult } from './useAppleHealthConnectionTypes';
+export interface AppleHealthConnectResult {
+  success: boolean;
+  errorMessage?: string;
+  /** Set when connecting worked but a core write type is still denied in Health. */
+  recoveryMessage?: string;
+}
+
+interface UseAppleHealthConnectionResult {
+  isConnected: boolean;
+  isLoading: boolean;
+  integration: AppleHealthIntegration;
+  /** Asks for access (again) and marks Apple Health connected; also the fix for missing access. */
+  connect: () => Promise<AppleHealthConnectResult>;
+  disconnect: () => Promise<{ success: boolean; errorMessage?: string }>;
+}
 
 export function useAppleHealthConnection(): UseAppleHealthConnectionResult {
-  const connected = useAppleHealthConnectionStore((s) => s.connected);
-  const setConnected = useAppleHealthConnectionStore((s) => s.setConnected);
-  const setDisconnected = useAppleHealthConnectionStore((s) => s.setDisconnected);
-  const statuses = useAppleHealthWriteAccessStore((s) => s.statuses);
-  const refreshStatuses = useAppleHealthWriteAccessStore((s) => s.refresh);
+  const connected = useAppleHealthConnectionStore((state) => state.connected);
+  const persistConnected = useAppleHealthConnectionStore((state) => state.persistConnected);
+  const persistDisconnected = useAppleHealthConnectionStore((state) => state.persistDisconnected);
+  const statuses = useAppleHealthWriteAccessStore((state) => state.statuses);
+  const refreshStatuses = useAppleHealthWriteAccessStore((state) => state.refresh);
   // Heart Rate counts only with a real source: a saved strap, or a paired Watch with the
   // companion installed. Watch candidacy alone is true on every iPhone.
-  const savedHrSource = useSavedGearStore((s) => s.savedHrSource);
-  const watchAvailability = useDeviceConnectionStore((s) => s.watchAvailability);
+  const savedHrSource = useSavedGearStore((state) => state.savedHrSource);
+  const watchAvailability = useDeviceConnectionStore((state) => state.watchAvailability);
   const required = coreWriteTypes({ heartRate: savedHrSource !== null || watchAvailability === 'connected' });
 
   const [isLoading, setIsLoading] = useState(false);
@@ -36,14 +50,14 @@ export function useAppleHealthConnection(): UseAppleHealthConnectionResult {
       // returns at once. The local flag records the rider's choice either way; export
       // still checks the grants each ride needs.
       await initWithWritePermissions({ refresh: true });
-      await setConnected();
+      await persistConnected();
       refreshStatuses();
       const access = deriveWriteAccess(useAppleHealthWriteAccessStore.getState().statuses, required);
       return access.kind === 'denied'
         ? { success: true, recoveryMessage: writeAccessRecoveryMessage(access.labels) }
         : { success: true };
-    } catch (err: unknown) {
-      const errorMessage = err instanceof Error ? err.message : 'Failed to connect to Apple Health.';
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : 'Failed to connect to Apple Health.';
       return { success: false, errorMessage };
     } finally {
       setIsLoading(false);
@@ -53,10 +67,10 @@ export function useAppleHealthConnection(): UseAppleHealthConnectionResult {
   const disconnect = async () => {
     setIsLoading(true);
     try {
-      await setDisconnected();
+      await persistDisconnected();
       return { success: true };
-    } catch (err: unknown) {
-      const errorMessage = err instanceof Error ? err.message : 'Failed to disconnect Apple Health.';
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : 'Failed to disconnect Apple Health.';
       return { success: false, errorMessage };
     } finally {
       setIsLoading(false);

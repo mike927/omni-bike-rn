@@ -5,11 +5,6 @@ import { EMPTY_USER_PROFILE, type UserProfile } from '../../types/userProfile';
 
 // The real storage module over a mocked kv-store, so a failed read travels the
 // same path it does on a device.
-jest.mock('expo-sqlite/kv-store', () => ({
-  getItem: jest.fn(),
-  setItem: jest.fn(),
-}));
-
 const mockGetItem = Storage.getItem as jest.Mock;
 const mockSetItem = Storage.setItem as jest.Mock;
 
@@ -22,7 +17,6 @@ const stored: UserProfile = {
 };
 
 beforeEach(() => {
-  jest.clearAllMocks();
   jest.spyOn(console, 'error').mockImplementation(() => undefined);
   useUserProfileStore.setState({
     profile: { ...EMPTY_USER_PROFILE, sources: {} },
@@ -47,7 +41,7 @@ describe('a failed read of the stored profile', () => {
     mockGetItem.mockRejectedValue(new Error('storage failure'));
     await useUserProfileStore.getState().hydrate();
 
-    await useUserProfileStore.getState().setManual('weightKg', 75);
+    await useUserProfileStore.getState().persistManualValue('weightKg', 75);
 
     expect(mockSetItem).not.toHaveBeenCalled();
   });
@@ -67,7 +61,7 @@ describe('a failed read of the stored profile', () => {
     await useUserProfileStore.getState().hydrate();
     mockGetItem.mockResolvedValue(JSON.stringify(stored));
 
-    await useUserProfileStore.getState().setManual('weightKg', 75);
+    await useUserProfileStore.getState().persistManualValue('weightKg', 75);
 
     const expected: UserProfile = { ...stored, weightKg: 75, sources: { ...stored.sources, weightKg: 'manual' } };
     expect(mockSetItem).toHaveBeenCalledWith('omni:userProfile', JSON.stringify(expected));
@@ -84,9 +78,9 @@ describe('a failed read of the stored profile', () => {
       }),
     );
 
-    const first = useUserProfileStore.getState().setManual('sex', 'male');
-    const second = useUserProfileStore.getState().setManual('sex', 'female');
-    const third = useUserProfileStore.getState().setManual('weightKg', 75);
+    const first = useUserProfileStore.getState().persistManualValue('sex', 'male');
+    const second = useUserProfileStore.getState().persistManualValue('sex', 'female');
+    const third = useUserProfileStore.getState().persistManualValue('weightKg', 75);
     pendingRead.finish?.(JSON.stringify(stored));
     await Promise.all([first, second, third]);
 
@@ -104,7 +98,7 @@ describe('an unparseable stored profile', () => {
     mockGetItem.mockResolvedValue('{not json');
     await useUserProfileStore.getState().hydrate();
 
-    await useUserProfileStore.getState().setManual('weightKg', 75);
+    await useUserProfileStore.getState().persistManualValue('weightKg', 75);
 
     const expected: UserProfile = { ...EMPTY_USER_PROFILE, weightKg: 75, sources: { weightKg: 'manual' } };
     expect(mockSetItem).toHaveBeenCalledWith('omni:userProfile', JSON.stringify(expected));

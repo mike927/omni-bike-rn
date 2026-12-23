@@ -6,7 +6,7 @@ import { noir, noirGlass } from '../../theme';
 const flatten = (s: unknown) => (Array.isArray(s) ? Object.assign({}, ...s.flat(Infinity).filter(Boolean)) : s);
 
 it('uses the Start Ride pill for a main action on a Calm Noir screen', async () => {
-  const { getByRole } = await render(<ActionButton label="Start Ride" onPress={() => {}} scheme="noir" />);
+  const { getByRole } = await render(<ActionButton label="Start Ride" onPress={() => {}} />);
   expect(getByRole('button', { name: 'Start Ride' })).toHaveStyle({
     borderRadius: 999,
     minHeight: 56,
@@ -15,26 +15,17 @@ it('uses the Start Ride pill for a main action on a Calm Noir screen', async () 
 });
 
 it('renders a noir secondary button with the AA-compliant indigoText label', async () => {
-  const { getByText } = await render(
-    <ActionButton label="Edit" onPress={() => {}} variant="secondary" scheme="noir" />,
-  );
+  const { getByText } = await render(<ActionButton label="Edit" onPress={() => {}} variant="secondary" />);
   expect(flatten(getByText('Edit').props.style)).toMatchObject({
     color: noir.indigoText,
   });
 });
 
 it('applies sm sizing to the label', async () => {
-  const { getByText } = await render(
-    <ActionButton label="Edit" onPress={() => {}} variant="secondary" scheme="noir" size="sm" />,
-  );
+  const { getByText } = await render(<ActionButton label="Edit" onPress={() => {}} variant="secondary" size="sm" />);
   expect(flatten(getByText('Edit').props.style)).toMatchObject({
     fontSize: 13,
   });
-});
-
-it('still renders the light scheme by default', async () => {
-  const { getByText } = await render(<ActionButton label="Save" onPress={() => {}} />);
-  expect(getByText('Save')).toBeTruthy();
 });
 
 it('exposes the disabled state and an explanatory hint to assistive tech', async () => {
@@ -53,12 +44,12 @@ it('exposes the disabled state and an explanatory hint to assistive tech', async
 
 it('shows animated dots after the label while busy, at full strength', async () => {
   const { getByRole, getByTestId, queryByTestId, rerender } = await render(
-    <ActionButton label="Starting" onPress={() => {}} scheme="noir" busy />,
+    <ActionButton label="Starting" onPress={() => {}} busy />,
   );
   expect(getByTestId('action-button-busy-dots', { includeHiddenElements: true })).toBeTruthy();
   const button = getByRole('button', { name: 'Starting', busy: true });
   expect(flatten(button.props.style).opacity).toBeUndefined();
 
-  await rerender(<ActionButton label="Start" onPress={() => {}} scheme="noir" />);
+  await rerender(<ActionButton label="Start" onPress={() => {}} />);
   expect(queryByTestId('action-button-busy-dots', { includeHiddenElements: true })).toBeNull();
 });

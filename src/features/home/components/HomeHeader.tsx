@@ -1,25 +1,20 @@
 import { StyleSheet, View } from 'react-native';
 import { Text } from '../../../ui/components/Text';
 
+import { formatShortDate } from '../../../ui/formatters';
 import { noir, noirTypography } from '../../../ui/theme';
 
-export interface HomeHeaderProps {
+interface HomeHeaderProps {
   readonly greeting: string;
   readonly subline: string;
-  /** Injectable for deterministic tests; defaults to now. */
-  readonly now?: Date;
 }
 
-function formatKickerDate(date: Date): string {
-  return new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric' }).format(date);
-}
-
-export function HomeHeader({ greeting, subline, now }: HomeHeaderProps) {
+export function HomeHeader({ greeting, subline }: HomeHeaderProps) {
   return (
     <View style={styles.header}>
       <Text style={styles.kicker}>
         <Text style={styles.app}>Omni Bike</Text>
-        {` · ${formatKickerDate(now ?? new Date())}`}
+        {` · ${formatShortDate(Date.now())}`}
       </Text>
       <Text style={styles.greeting}>{greeting}</Text>
       <Text style={styles.subline}>{subline}</Text>

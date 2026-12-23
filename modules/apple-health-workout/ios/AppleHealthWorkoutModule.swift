@@ -4,7 +4,7 @@ import HealthKit
 // Documents/health.log keeps HealthKit access snapshots across launches (unlike wc.log, which
 // restarts every launch), so a grant that changes between two launches stays visible.
 // `npm run watch:diagnose` copies it from the iPhone. It is a deliberate exception to the
-// dev-only rule in src/services/diagnostics/appleHealthDiagnostics.ts: the grant reset only shows
+// dev-only rule in src/services/health/appleHealthDiagnostics.ts: the grant reset only shows
 // on Release installs. It holds permission states only, never health values, and is excluded
 // from device backups.
 fileprivate enum HealthFileLog {

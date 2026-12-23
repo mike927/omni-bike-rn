@@ -8,23 +8,24 @@ import { useAutoReconnect } from '../../gear/hooks/useAutoReconnect';
 import { bleDeviceStatus } from '../../../types/deviceStatus';
 import { useProviderBikeLinking } from '../../integrations/hooks/useProviderBikeLinking';
 import { useDeviceConnection } from '../../training/hooks/useDeviceConnection';
+import { alertAppleHealthConnection } from '../../integrations/appleHealthAlerts';
 import { useAppleHealthConnection } from '../../integrations/hooks/useAppleHealthConnection';
 import { useStravaConnection } from '../../integrations/hooks/useStravaConnection';
 import { useWatchHrControls } from '../../gear/hooks/useWatchHrControls';
 import { useUserProfileStore } from '../../../store/userProfileStore';
 import { ActionButton } from '../../../ui/components/ActionButton';
-import { AddGearTile } from '../../../ui/components/AddGearTile';
+import { AddGearTile } from '../components/AddGearTile';
 import { featureFlags } from '../../../config/featureFlags';
-import { useMainTabBottomPadding } from '../../../ui/navigation/tabBarLayout';
-import { noir, noirLayout } from '../../../ui/theme';
+import { useMainTabBottomPadding } from '../../../ui/hooks/useMainTabBottomPadding';
+import { noir, noirLayout, providerBrand } from '../../../ui/theme';
 import type { SavedDevice } from '../../../types/gear';
-import type { UserProfile } from '../../../types/userProfile';
 import type { HrSource } from '../../../services/hr/hrSource';
 import { hrSourceName, hrSourceIdleReadiness } from '../../../services/hr/hrStatus';
-import { useWatchRideLink } from '../../../services/watch/watchRideStart';
+import { useWatchRideLinkStore } from '../../../store/watchRideLinkStore';
 import { SettingsHeader } from '../components/SettingsHeader';
-import { SectionLabel, Eyebrow } from '../components/SectionLabel';
-import { GearCard } from '../components/GearCard';
+import { Eyebrow } from '../components/Eyebrow';
+import { SectionLabel } from '../components/SectionLabel';
+import { GearCard } from '../../../ui/components/GearCard';
 import { SwipeableGearRow } from '../components/SwipeableGearRow';
 import { ProfileCard } from '../components/ProfileCard';
 import { IntegrationRow } from '../components/IntegrationRow';
@@ -32,35 +33,44 @@ import { LinkedBikeBlock } from '../components/LinkedBikeBlock';
 import { isAppleHealthSupported } from '../../../services/health/isAppleHealthSupported';
 import type { AppleHealthIntegration } from '../../../services/health/appleHealthWriteAccess';
 import { Text } from '../../../ui/components/Text';
+import { deriveProfileSummary } from './settingsViewModel';
 
 const HR_ICON = { bluetooth: 'heart', watch: 'watch' } as const;
 
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
-function summarizeProfile(profile: UserProfile): string {
-  const parts: string[] = [];
-  if (profile.sex !== null) parts.push(profile.sex === 'male' ? 'Male' : 'Female');
-  if (profile.dateOfBirth !== null) parts.push(`DOB ${profile.dateOfBirth}`);
-  if (profile.weightKg !== null) parts.push(`${Math.round(profile.weightKg)} kg`);
-  if (profile.heightCm !== null) parts.push(`${Math.round(profile.heightCm)} cm`);
-  if (parts.length === 0) return 'Not set';
-  return parts.join(' · ');
+interface DisconnectPrompt {
+  readonly title: string;
+  readonly message: string;
+  readonly failureMessage: string;
+  readonly disconnect: () => Promise<{ success: boolean; errorMessage?: string }>;
 }
 
-// ---------------------------------------------------------------------------
-// SettingsScreen
-// ---------------------------------------------------------------------------
+function confirmDisconnect({ title, message, failureMessage, disconnect }: DisconnectPrompt): void {
+  const runDisconnect = async () => {
+    try {
+      const disconnection = await disconnect();
+      if (!disconnection.success) {
+        Alert.alert('Disconnect Failed', disconnection.errorMessage ?? failureMessage);
+      }
+    } catch (error: unknown) {
+      console.error(`[SettingsScreen] ${title} failed`, error);
+      Alert.alert('Disconnect Failed', 'An unexpected error occurred.');
+    }
+  };
+
+  Alert.alert(title, message, [
+    { text: 'Cancel', style: 'cancel' },
+    { text: 'Disconnect', style: 'destructive', onPress: () => void runDisconnect() },
+  ]);
+}
 
 export function SettingsScreen() {
   const paddingBottom = useMainTabBottomPadding();
   const router = useRouter();
-  const userProfile = useUserProfileStore((s) => s.profile);
+  const userProfile = useUserProfileStore((state) => state.profile);
   const { bikeConnected, hrConnected, watchAvailability } = useDeviceConnection();
-  const watchHealthAccess = useWatchRideLink((state) => state.access);
+  const watchHealthAccess = useWatchRideLinkStore((state) => state.access);
   const { bikeReconnectState, hrReconnectState, retryBike, retryHr } = useAutoReconnect();
-  const { effectivePrimary, setPrimary, availableSources } = useWatchHrControls();
+  const { effectivePrimary, persistPrimary, availableSources } = useWatchHrControls();
   const { savedBike, savedHrSource, forgetBike, forgetHr } = useSavedGear();
   const {
     integration: appleHealth,
@@ -71,38 +81,17 @@ export function SettingsScreen() {
   const appleHealthSupported = isAppleHealthSupported();
 
   const handleAppleHealthConnect = async () => {
-    const result = await connectAppleHealth();
-    if (!result.success) {
-      Alert.alert('Connection Failed', result.errorMessage ?? 'Could not connect to Apple Health.');
-    } else if (result.recoveryMessage) {
-      Alert.alert('Apple Health Access', result.recoveryMessage);
-    }
+    alertAppleHealthConnection(await connectAppleHealth());
   };
 
-  const handleAppleHealthDisconnect = async () => {
-    Alert.alert(
-      'Disconnect Apple Health',
-      'Remove the Apple Health connection? Your iPhone still controls write access in Settings → Privacy & Security → Health.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Disconnect',
-          style: 'destructive',
-          onPress: () => {
-            void disconnectAppleHealth()
-              .then((result) => {
-                if (!result.success) {
-                  Alert.alert('Disconnect Failed', result.errorMessage ?? 'Could not disconnect Apple Health.');
-                }
-              })
-              .catch((error: unknown) => {
-                console.error('[SettingsScreen] Apple Health disconnect failed', error);
-                Alert.alert('Disconnect Failed', 'An unexpected error occurred.');
-              });
-          },
-        },
-      ],
-    );
+  const handleAppleHealthDisconnect = () => {
+    confirmDisconnect({
+      title: 'Disconnect Apple Health',
+      message:
+        'Remove the Apple Health connection? Your iPhone still controls write access in Settings → Privacy & Security → Health.',
+      failureMessage: 'Could not disconnect Apple Health.',
+      disconnect: disconnectAppleHealth,
+    });
   };
 
   function renderHrSources() {
@@ -115,7 +104,15 @@ export function SettingsScreen() {
         watchHealthAccess,
         hrConnected,
       });
-      const selected = effectivePrimary === source;
+      const tile = {
+        icon: HR_ICON[source],
+        name,
+        kind: 'Heart rate',
+        status,
+        selected: effectivePrimary === source,
+        onSelectPress: () => void persistPrimary(source),
+        testID: `hr-tile-${source}`,
+      };
 
       // The saved Bluetooth strap is the only removable HR source — swipe it for
       // Replace/Forget, Connect inline. The Apple Watch source is a selection-only
@@ -124,13 +121,7 @@ export function SettingsScreen() {
         return (
           <SwipeableGearRow
             key={source}
-            icon={HR_ICON[source]}
-            name={name}
-            kind="Heart rate"
-            status={status}
-            selected={selected}
-            onSelectPress={() => void setPrimary(source)}
-            bodyTestId={`hr-tile-${source}`}
+            {...tile}
             connect={
               savedHrSource !== null && !hrConnected
                 ? {
@@ -148,18 +139,7 @@ export function SettingsScreen() {
         );
       }
 
-      return (
-        <GearCard
-          key={source}
-          icon={HR_ICON[source]}
-          name={name}
-          kind="Heart rate"
-          status={status}
-          selected={selected}
-          onSelectPress={() => void setPrimary(source)}
-          headerTestId={`hr-tile-${source}`}
-        />
-      );
+      return <GearCard key={source} {...tile} />;
     });
   }
 
@@ -181,7 +161,7 @@ export function SettingsScreen() {
               connected: bikeConnected,
               reconnect: bikeReconnectState,
             })}
-            bodyTestId="bike-tile-header"
+            testID="bike-tile-header"
             connect={
               bikeConnected
                 ? null
@@ -198,7 +178,6 @@ export function SettingsScreen() {
           />
         ) : (
           <AddGearTile
-            scheme="noir"
             label="Set Up Smart Bike"
             onPress={() => router.push('/gear-setup?target=bike')}
             testID="bike-setup-cta"
@@ -212,7 +191,6 @@ export function SettingsScreen() {
             label="Add Bluetooth HR"
             onPress={() => router.push('/gear-setup?target=hr')}
             variant="secondary"
-            scheme="noir"
             fullWidth
           />
         ) : null}
@@ -220,7 +198,7 @@ export function SettingsScreen() {
         <View style={styles.divider} />
 
         <SectionLabel title="Personal" />
-        <ProfileCard summary={summarizeProfile(userProfile)} onEdit={() => router.push('/user-profile')} />
+        <ProfileCard summary={deriveProfileSummary(userProfile)} onEdit={() => router.push('/user-profile')} />
 
         <SectionLabel title="Integrations" />
         <IntegrationsSection
@@ -228,7 +206,7 @@ export function SettingsScreen() {
           appleHealth={appleHealth}
           appleHealthLoading={appleHealthLoading}
           onAppleHealthConnect={() => void handleAppleHealthConnect()}
-          onAppleHealthDisconnect={() => void handleAppleHealthDisconnect()}
+          onAppleHealthDisconnect={handleAppleHealthDisconnect}
           appleHealthSupported={appleHealthSupported}
         />
       </ScrollView>
@@ -261,7 +239,6 @@ function IntegrationsSection({
     <ActionButton
       label="Disconnect"
       variant="danger"
-      scheme="noir"
       size="sm"
       disabled={appleHealthLoading}
       onPress={onAppleHealthDisconnect}
@@ -272,7 +249,6 @@ function IntegrationsSection({
       label={appleHealthLoading ? 'Connecting...' : 'Connect'}
       accessibilityLabel={appleHealthLoading ? 'Connecting to Apple Health' : 'Connect Apple Health'}
       variant="secondary"
-      scheme="noir"
       size="sm"
       disabled={appleHealthLoading}
       onPress={onAppleHealthConnect}
@@ -285,7 +261,6 @@ function IntegrationsSection({
       label="Fix"
       accessibilityLabel="Fix Apple Health access"
       variant="secondary"
-      scheme="noir"
       size="sm"
       disabled={appleHealthLoading}
       onPress={onAppleHealthConnect}
@@ -338,11 +313,13 @@ function StravaIntegration({ savedBike }: { readonly savedBike: SavedDevice | nu
   const stravaEnabled = featureFlags.stravaIntegration;
 
   const handleStravaConnect = async () => {
-    if (!stravaEnabled) return;
+    if (!stravaEnabled) {
+      return;
+    }
 
-    const result = await connect();
-    if (!result.success) {
-      Alert.alert('Connection Failed', result.errorMessage ?? 'Could not connect to Strava.');
+    const connection = await connect();
+    if (!connection.success) {
+      Alert.alert('Connection Failed', connection.errorMessage ?? 'Could not connect to Strava.');
       return;
     }
 
@@ -351,26 +328,13 @@ function StravaIntegration({ savedBike }: { readonly savedBike: SavedDevice | nu
     }
   };
 
-  const handleStravaDisconnect = async () => {
-    Alert.alert('Disconnect Strava', 'Remove your Strava connection? Existing uploads will not be affected.', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Disconnect',
-        style: 'destructive',
-        onPress: () => {
-          void disconnect()
-            .then((result) => {
-              if (!result.success) {
-                Alert.alert('Disconnect Failed', result.errorMessage ?? 'Could not disconnect from Strava.');
-              }
-            })
-            .catch((error: unknown) => {
-              console.error('[SettingsScreen] Disconnect failed', error);
-              Alert.alert('Disconnect Failed', 'An unexpected error occurred.');
-            });
-        },
-      },
-    ]);
+  const handleStravaDisconnect = () => {
+    confirmDisconnect({
+      title: 'Disconnect Strava',
+      message: 'Remove your Strava connection? Existing uploads will not be affected.',
+      failureMessage: 'Could not disconnect from Strava.',
+      disconnect,
+    });
   };
 
   const stravaStatusLabel = stravaConnected
@@ -384,7 +348,6 @@ function StravaIntegration({ savedBike }: { readonly savedBike: SavedDevice | nu
       label="Disconnect"
       accessibilityLabel="Disconnect Strava"
       variant="danger"
-      scheme="noir"
       size="sm"
       disabled={stravaLoading}
       onPress={handleStravaDisconnect}
@@ -394,7 +357,6 @@ function StravaIntegration({ savedBike }: { readonly savedBike: SavedDevice | nu
       label={stravaLoading ? 'Connecting...' : 'Connect'}
       accessibilityLabel={stravaLoading ? 'Connecting to Strava' : 'Connect Strava'}
       variant={stravaEnabled ? 'secondary' : 'ghost'}
-      scheme="noir"
       size="sm"
       disabled={!stravaEnabled || stravaLoading}
       onPress={handleStravaConnect}
@@ -403,9 +365,9 @@ function StravaIntegration({ savedBike }: { readonly savedBike: SavedDevice | nu
 
   return (
     <IntegrationRow
-      icon={<FontAwesome5 name="strava" size={20} color={stravaEnabled ? '#FC4C02' : noir.ink3} />}
+      icon={<FontAwesome5 name="strava" size={20} color={stravaEnabled ? providerBrand.strava : noir.ink3} />}
       name="Strava"
-      brandDotColor={stravaEnabled ? '#fc4c02' : undefined}
+      brandDotColor={stravaEnabled ? providerBrand.strava : undefined}
       connected={stravaEnabled ? stravaConnected : false}
       statusLabel={stravaEnabled ? stravaStatusLabel : 'Unavailable'}
       unavailable={!stravaEnabled}

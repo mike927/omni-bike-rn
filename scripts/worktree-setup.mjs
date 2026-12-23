@@ -1,15 +1,13 @@
 // Makes a fresh topic worktree usable: links the main checkout's .scratch and .env, then installs dependencies
 // (npm ci also restores the agent skills).
-import { execFileSync, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import { lstatSync, mkdirSync, realpathSync, symlinkSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const sharedPaths = ['.env', '.scratch'];
+import { readGit } from './git.mjs';
 
-function readGit(...gitArgs) {
-  return execFileSync('git', gitArgs, { encoding: 'utf8' }).trim();
-}
+const sharedPaths = ['.env', '.scratch'];
 
 function isPresent(path) {
   try {
@@ -70,4 +68,6 @@ function main() {
   process.stdout.write('Worktree ready. Reload the agent session so it finds the installed skills.\n');
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) main();
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  main();
+}

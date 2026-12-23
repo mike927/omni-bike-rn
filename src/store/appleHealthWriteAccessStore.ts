@@ -11,7 +11,7 @@ import type { WriteStatuses } from '../services/health/appleHealthWriteAccess';
  * connection flag: the flag is the rider's choice, this is what iOS currently allows.
  * Refreshing only reads; it never presents a permission sheet.
  */
-export interface AppleHealthWriteAccessStore {
+interface AppleHealthWriteAccessStore {
   statuses: WriteStatuses | null;
   refresh: () => void;
 }

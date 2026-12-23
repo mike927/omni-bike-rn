@@ -2,15 +2,15 @@ import {
   formatCompactDuration,
   formatDistanceKm,
   formatDistanceKmShort,
+  formatRideLine,
   formatDuration,
-  formatHistoryDate,
-  formatMetricValue,
+  formatShortDate,
 } from '../formatters';
 
-describe('formatHistoryDate', () => {
+describe('formatShortDate', () => {
   it('formats a timestamp as weekday, month, and day', () => {
     // 2021-01-01 was a Friday.
-    expect(formatHistoryDate(new Date(2021, 0, 1).getTime())).toBe('Fri, Jan 1');
+    expect(formatShortDate(new Date(2021, 0, 1).getTime())).toBe('Fri, Jan 1');
   });
 });
 
@@ -56,18 +56,16 @@ describe('formatDistanceKmShort', () => {
   });
 });
 
-describe('formatDistanceKm', () => {
-  it('formats meters as kilometers', () => {
-    expect(formatDistanceKm(2450)).toBe('2.45 km');
+describe('formatRideLine', () => {
+  it('joins distance, duration and energy on one line', () => {
+    expect(formatRideLine({ totalDistanceMeters: 18400, elapsedSeconds: 3720, totalCaloriesKcal: 511.6 })).toBe(
+      '18.4 km · 1h 2m · 512 kcal',
+    );
   });
 });
 
-describe('formatMetricValue', () => {
-  it('returns a placeholder for missing values', () => {
-    expect(formatMetricValue(null, ' bpm')).toBe('--');
-  });
-
-  it('formats present values with a suffix', () => {
-    expect(formatMetricValue(142, ' bpm')).toBe('142 bpm');
+describe('formatDistanceKm', () => {
+  it('formats meters as kilometers', () => {
+    expect(formatDistanceKm(2450)).toBe('2.45 km');
   });
 });

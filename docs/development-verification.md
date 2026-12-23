@@ -4,7 +4,7 @@ Use Node 24 (`fnm use`, `nvm use`, or your version manager's equivalent). CI rea
 
 ## Worktrees and review
 
-After creating a worktree, install dependencies with `npm ci`; the committed `.githooks/pre-commit` runs in every worktree and fails without them. Run `npm run prepare` once per clone to point `core.hooksPath` at `.githooks`. Format with `npm run lint:fix`, or use `npx eslint --fix <file>` for a single file. ESLint owns the repository's Prettier options.
+After creating a worktree, install dependencies with `npm ci`; the committed `.githooks/pre-commit` runs in every worktree and fails without them. Run `npm run prepare` once per clone to point `core.hooksPath` at `.githooks`. ESLint checks code and Prettier formats it, as two separate tools: run `npm run lint:fix`, then `npm run format`, in that order, because a fix can add lines Prettier has to lay out. Prettier's options live in `.prettierrc.json`; `eslint-config-prettier` only turns off the lint rules that would fight it.
 
 For Claude Advisor review, open the Codex session in the Omni Bike checkout so it loads `.codex/config.toml`. Send the branch diff and the smallest unchanged context needed to trace it, such as the caller, state owner, or transport contract. Include checks already run and identify behaviour that still needs a device test.
 

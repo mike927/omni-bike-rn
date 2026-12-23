@@ -1,14 +1,14 @@
 import { create } from 'zustand';
 
-import { loadAppleHealthConnected, setAppleHealthConnected } from '../services/health/appleHealthConnectionStorage';
+import { loadAppleHealthConnected, saveAppleHealthConnected } from '../services/health/appleHealthConnectionStorage';
 
-export interface AppleHealthConnectionStore {
+interface AppleHealthConnectionStore {
   connected: boolean;
   hydrated: boolean;
 
   hydrate: () => Promise<void>;
-  setConnected: () => Promise<void>;
-  setDisconnected: () => Promise<void>;
+  persistConnected: () => Promise<void>;
+  persistDisconnected: () => Promise<void>;
 }
 
 export const useAppleHealthConnectionStore = create<AppleHealthConnectionStore>((set, get) => ({
@@ -16,18 +16,20 @@ export const useAppleHealthConnectionStore = create<AppleHealthConnectionStore>(
   hydrated: false,
 
   hydrate: async () => {
-    if (get().hydrated) return;
+    if (get().hydrated) {
+      return;
+    }
     const connected = await loadAppleHealthConnected();
     set({ connected, hydrated: true });
   },
 
-  setConnected: async () => {
-    await setAppleHealthConnected(true);
+  persistConnected: async () => {
+    await saveAppleHealthConnected(true);
     set({ connected: true });
   },
 
-  setDisconnected: async () => {
-    await setAppleHealthConnected(false);
+  persistDisconnected: async () => {
+    await saveAppleHealthConnected(false);
     set({ connected: false });
   },
 }));

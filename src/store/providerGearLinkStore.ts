@@ -10,15 +10,15 @@ import {
 import type { GearType } from '../types/gear';
 import type { LinkedProviderGear } from '../types/providerGear';
 
-export interface ProviderGearLinkStore {
+interface ProviderGearLinkStore {
   links: LinkedProviderGear[];
   hydrated: boolean;
   hydrate: () => Promise<void>;
-  upsertLink: (link: LinkedProviderGear) => Promise<void>;
+  persistLink: (link: LinkedProviderGear) => Promise<void>;
   removeLink: (providerId: string, localGearId: string, localGearType: GearType) => Promise<void>;
   markLinkStale: (providerId: string, localGearId: string, localGearType: GearType) => Promise<void>;
   /** Clears all stored gear links for a provider. Call on provider disconnect to prevent stale links being reused after account switch. */
-  clearLinksForProvider: (providerId: string) => Promise<void>;
+  removeLinksForProvider: (providerId: string) => Promise<void>;
 }
 
 // Storage owns all list + identity logic. This store is a thin reactive cache:
@@ -29,11 +29,13 @@ export const useProviderGearLinkStore = create<ProviderGearLinkStore>((set, get)
   hydrated: false,
 
   hydrate: async () => {
-    if (get().hydrated) return;
+    if (get().hydrated) {
+      return;
+    }
     set({ links: await loadProviderGearLinks(), hydrated: true });
   },
 
-  upsertLink: async (link) => {
+  persistLink: async (link) => {
     await saveProviderGearLink(link);
     set({ links: await loadProviderGearLinks() });
   },
@@ -48,7 +50,7 @@ export const useProviderGearLinkStore = create<ProviderGearLinkStore>((set, get)
     set({ links: await loadProviderGearLinks() });
   },
 
-  clearLinksForProvider: async (providerId) => {
+  removeLinksForProvider: async (providerId) => {
     await removeProviderGearLinksForProvider(providerId);
     set({ links: await loadProviderGearLinks() });
   },

@@ -4,7 +4,7 @@ import type { HrAdapter } from '../../services/ble/HrAdapter';
 
 describe('deviceConnectionStore', () => {
   beforeEach(() => {
-    useDeviceConnectionStore.getState().clearAll();
+    useDeviceConnectionStore.setState(useDeviceConnectionStore.getInitialState(), true);
   });
 
   const mockBikeAdapter: BikeAdapter = {
@@ -26,7 +26,6 @@ describe('deviceConnectionStore', () => {
     power: 150,
     distance: 1000,
     resistance: 8,
-    heartRate: 72,
   };
 
   describe('adapter management', () => {
@@ -129,27 +128,7 @@ describe('deviceConnectionStore', () => {
     });
   });
 
-  describe('clearAll()', () => {
-    it('should reset everything to null', () => {
-      useDeviceConnectionStore.getState().setBikeAdapter(mockBikeAdapter);
-      useDeviceConnectionStore.getState().setHrAdapter(mockHrAdapter);
-      useDeviceConnectionStore.getState().updateBikeMetrics(sampleMetrics);
-      useDeviceConnectionStore.getState().updateBluetoothHr(145);
-      useDeviceConnectionStore.getState().updateAppleWatchHr(151);
-
-      useDeviceConnectionStore.getState().clearAll();
-
-      const state = useDeviceConnectionStore.getState();
-      expect(state.bikeAdapter).toBeNull();
-      expect(state.hrAdapter).toBeNull();
-      expect(state.bikeConnectionInProgress).toBe(false);
-      expect(state.hrConnectionInProgress).toBe(false);
-      expect(state.latestBikeMetrics).toBeNull();
-      expect(state.lastBikeSignalAtMs).toBeNull();
-      expect(state.latestBluetoothHr).toBeNull();
-      expect(state.latestAppleWatchHr).toBeNull();
-    });
-
+  describe('clearing one connection', () => {
     it('should clear only the bike connection state', () => {
       useDeviceConnectionStore.getState().setBikeAdapter(mockBikeAdapter);
       useDeviceConnectionStore.getState().setHrAdapter(mockHrAdapter);

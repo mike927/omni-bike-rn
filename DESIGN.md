@@ -2,53 +2,9 @@
 
 Omni Bike is an indoor cycling app. Visual tone: modern, athletic, premium, friendly. Reference quality bar: Strava and Apple Fitness — restrained, not gamified.
 
-`src/ui/theme.ts` is the canonical token sheet. Claude Design's `colors_and_type.css` export is the structured handoff that this file mirrors. Keep all three in sync.
+`src/ui/theme.ts` is the canonical token sheet and this file mirrors it. The app has one theme, **Calm Noir** (dark): no light variant, and no component takes a theme prop.
 
-## Brand Palette
-
-Primary surfaces, text, and ink — cool off-white background with near-black ink.
-
-| Token | Hex | Usage |
-|---|---|---|
-| `background` | `#f4f7fb` | App background (cool off-white) |
-| `surface` | `#ffffff` | Cards, sheets, primary buttons on dark |
-| `surfaceMuted` | `#eef4ff` | Inset device rows, pills, callouts |
-| `border` | `#d9e2ec` | Hairline dividers |
-| `text` | `#0a0a0a` | Headlines, primary ink |
-| `textMuted` | `#52606d` | Secondary ink, captions |
-| `textSoft` | `#3a4550` | Body copy on light surfaces |
-
-## Brand Accent & Semantic
-
-Brand action colors. `secondary`, `success`, and `accent` deliberately alias to the same mint teal — three semantic roles, one visual mark.
-
-| Token | Hex | Usage |
-|---|---|---|
-| `primary` | `#2e3dff` | Electric indigo — primary action, focus |
-| `primarySubtle` | `#dbeafe` | Tinted primary background, hover wash |
-| `secondary` | `#10b5a4` | Mint teal — secondary action |
-| `tertiary` | `#8b5cf6` | Violet — tertiary, gradient mid-stop |
-| `accent` | `#10b5a4` | Alias of secondary for legacy callsites |
-| `success` | `#10b5a4` | Success / positive state |
-| `warning` | `#f5a524` | Warm amber |
-| `danger` | `#ef4b5c` | Destructive coral |
-| `dangerBg` | `#ffe5e8` | Destructive button fill |
-| `dangerBorder` | `#f7b5bd` | Destructive button border |
-| `successInk` | `#0a7d72` | Darkened teal — status-pill text on `success` tint |
-| `warningInk` | `#a96a06` | Darkened amber — status-pill text on `warning` tint |
-| `dangerInk` | `#c4283a` | Darkened coral — status-pill text on `danger` tint |
-| `tabInactive` | `#7b8794` | Inactive tab icon/label; status-pill text/dot for `inactive` tone |
-
-## Gradients
-
-Used for brand illustrations. In React Native consume via `expo-linear-gradient`.
-
-| Token | Stops | Angle |
-|---|---|---|
-| `gradient.aurora` | `#2e3dff → #8b5cf6 → #10b5a4` | 120° |
-| `gradient.cool` | `#10b5a4 → #2e3dff` | 135° |
-
-## Calm Noir Tokens (dark surfaces)
+## Calm Noir tokens
 
 `src/ui/theme.ts → noir` is canonical; this mirrors the text-bearing tokens and the
 **text-vs-accent split** that keeps dark-surface labels at WCAG AA (≥ 4.5:1). Ratios below are
@@ -70,7 +26,9 @@ against `noir.bg` (`#0b0e13`) / `noir.card` (`#161b24`).
 
 ## Phone surfaces, navigation, and training
 
-Use `noirTypography` for page and navigation headings and `noirLayout` for screen gutters and control sizes. Use `noirSurface.panel` for opaque cards with an 18 pt radius and a thin border, `noirSurface.hero` for major panels with a 24 pt radius, and `noirSurface.icon` for icon tiles. Apply the shared outline, selected, warning, and danger surfaces where their roles match.
+Use `noirTypography` for page and navigation headings and `noirLayout` for screen gutters and control sizes. Use `noirSurface.panel` for opaque cards with an 18 pt radius and a thin border, `noirSurface.hero` for major panels with a 24 pt radius, and `noirSurface.iconTile` for the leading icon of a list row. Apply the shared outline, selected, warning, and danger surfaces where their roles match. `noirSurface.rowPanel` is a panel holding one settings row, and `noirTypography.rowTitle` (15 pt, 700) is the first line of any list row or card.
+
+A colour is always a token from `src/ui/theme.ts`; ESLint reports a hex or `rgba()` literal anywhere else in the app. An accent at low opacity (an icon's fill, a badge, a highlighted border) is a `noirTint`. `providerBrand` holds provider colours; only the Strava row in Settings uses it, every other provider icon takes app colours.
 
 `GlassBackground` uses iOS Liquid Glass where available and the opaque `noirGlass` colors elsewhere. Use it for the tab bar, back controls, and filled `ActionButton` variants. Use the same pill shape for outline actions. Standard actions are at least 56 pt high and compact actions are at least 44 pt high. The floating bar keeps Home, History, and Settings visible throughout those sections. Its selection slides for 310 ms while the tab content shifts and fades for 250 ms. Reduce Motion disables both transitions.
 
@@ -187,21 +145,18 @@ with Disconnect beneath it.
 ## Status Pill (`StatusPill`)
 
 The single component for rendering any `DeviceStatus` on a read-only surface
-(`src/ui/components/StatusPill.tsx`). A `pill`-radius chip: a colored dot + the
-`deviceStatusLabel` text on a tinted background. Each status maps to one of five **tones** via
-`deviceStatusTone(status)` (`src/types/deviceStatus.ts`); the tone resolves to palette
-tokens — no raw hex in the component. Per tone: **dot** = `success` / `warning` / `danger` /
-`tabInactive`; **text** = `successInk` / `warningInk` / `dangerInk` / `tabInactive`; **background**
-= that tone's color at ~16% alpha, except `inactive` which uses `surfaceMuted` (the designated pill
-fill).
+(`src/ui/components/StatusPill.tsx`): a pill with a colored dot and the `deviceStatusLabel` text on a
+tinted background, drawn by `TonePill`. Each status maps to one of five **tones** via
+`deviceStatusTone(status)` (`src/types/deviceStatus.ts`); the tone resolves to `noirPillTones`
+(`src/ui/theme.ts`), with no raw hex in the component.
 
-| Tone | Statuses | Dot / accent | Reads as |
-|---|---|---|---|
-| `good` | `ready` | `success` `#10b5a4` (teal) | usable / live |
-| `working` | `connecting` | `warning` `#f5a524` (amber), **dot pulses** | in progress |
-| `action` | `openWatch`, `watchSetup` | `warning` `#f5a524` (amber), static dot | rider has a step to take; not a fault |
-| `attention` | `noSignal` | `danger` `#ef4b5c` (coral) | needs a look |
-| `inactive` | `unavailable`, `paused`, `notSetUp` | `tabInactive` `#7b8794` (gray) | not active |
+| Tone | Statuses | Background | Text | Dot | Reads as |
+|---|---|---|---|---|---|
+| `good` | `ready` | `rgba(16, 181, 164, 0.12)` | `#4fd8c8` (mintSoft) | `#10b5a4` (mint) | usable / live |
+| `working` | `connecting` | `rgba(245, 165, 36, 0.12)` | `#f7c065` (amber light) | `#f5a524` (amber), **pulses** | in progress |
+| `action` | `openWatch`, `watchSetup` | `rgba(245, 165, 36, 0.12)` | `#f7c065` (amber light) | `#f5a524` (amber), static | rider has a step to take; not a fault |
+| `attention` | `noSignal` | `rgba(239, 75, 92, 0.14)` | `#f4818d` (coral light) | `#ef4b5c` (coral) | needs a look |
+| `inactive` | `unavailable`, `paused`, `notSetUp` | `rgba(255, 255, 255, 0.04)` | `#828b9c` (ink3) | `#4a5260` (dim) | not active |
 
 - Only `connecting` animates — the dot pulses (opacity loop, `react-native-reanimated`). All other
   states render a static dot.
@@ -213,32 +168,6 @@ fill).
   (Smart Bike + Heart Rate rows). Never
   re-style the status inline — always render `StatusPill`. In particular, never show status as plain
   `Name · Status` text: the device name and its status never share a single line.
-
-### Calm Noir StatusPill tones
-
-On dark surfaces (Home screen, tab bar chrome) pass `scheme="noir"` to `StatusPill`. The component
-selects `noirPillTones` (`src/ui/theme.ts`) instead of the default light `TONE_COLORS`. All five
-tones map to the same logical meaning; only the exact hex values differ to read well on `noir.bg`
-(`#0b0e13`).
-
-| Tone | Statuses | Background | Foreground (text + dot accent) | Dot |
-|---|---|---|---|---|
-| `good` | `ready` | `rgba(16, 181, 164, 0.12)` | `#4fd8c8` (mintSoft) | `#10b5a4` (mint) |
-| `working` | `connecting` | `rgba(245, 165, 36, 0.12)` | `#f7c065` (amber light) | `#f5a524` (amber) |
-| `action` | `openWatch`, `watchSetup` | `rgba(245, 165, 36, 0.12)` | `#f7c065` (amber light) | `#f5a524` (amber), static |
-| `attention` | `noSignal` | `rgba(239, 75, 92, 0.14)` | `#f4818d` (coral light) | `#ef4b5c` (coral) |
-| `inactive` | `unavailable`, `paused`, `notSetUp` | `rgba(255, 255, 255, 0.04)` | `#828b9c` (ink3) | `#4a5260` (dim) |
-
-## Source Row (`SourceRow`)
-
-Reusable label / device / status row for the Home cards (`src/ui/components/SourceRow.tsx`): a muted
-category **label** on the left (e.g. `Bluetooth HR`, `Apple Watch`, or the bike name), an optional
-**device-name sub-line** beneath it (`textSoft`, single line, ellipsized), and a right-pinned
-`StatusPill`. When a card lists more than one source (the Heart Rate card), a hairline `border`
-divider separates the rows. The chip never truncates; the device name yields space. The Home Heart
-Rate card always shows the **Bluetooth HR** row and the **Apple Watch** row when the Watch is a
-platform option — so the source actually in effect is never invisible. Readiness is independent
-of source selection: an unselected Watch can still be `Ready`.
 
 ## Home (`HomeScreen`)
 
@@ -268,21 +197,21 @@ Home follows the Training glass language (mockup
 ## Gear / HR-Source Tiles
 
 Pattern for device & HR-source rows in Settings → "My Gear" — the icon-led **`GearCard`**
-(`src/features/settings/components/GearCard.tsx`) for selection-only rows, and **`SwipeableGearRow`**
-(`src/features/settings/components/SwipeableGearRow.tsx`, the same visual wrapped in a swipe row) for
+(`src/ui/components/GearCard.tsx`) for selection-only rows, and **`SwipeableGearRow`**
+(`src/features/settings/components/SwipeableGearRow.tsx`, the same `GearIdentity` wrapped in a swipe row) for
 rows that also manage a device. Rendered in Calm Noir under flat section labels
 (`SectionLabel` / `Eyebrow`, no `SectionCard` box). One tile per device (never list a device twice).
 Each tile shows a **leading Ionicons icon box** (as Home's gear chips do), the device **name**,
-a **`kind`** sub-label, and a right-pinned **`StatusPill`** (`scheme="noir"`). The selected HR
+a **`kind`** sub-label, and a right-pinned **`StatusPill`**. The selected HR
 source's kind reads **Heart rate · Selected**; other sources read **Heart rate · Not selected**.
 Selection is a separate cue alongside the accent styling, never a readiness status. The
 trainer device is labelled **Smart Bike** everywhere it appears (Home card title, this section's
 label, the Training connection footer). Two distinct interactions, two distinct affordances:
 
 - **Selection** (HR sources only): tap the row body → it becomes the primary source. On the plain
-  `GearCard` (Apple Watch) this shows as a **4px leading accent bar** (`primary`) + `primarySubtle`
-  tint + bold `primary` name; on a swipeable row (the strap) the leading bar is dropped — a left-swipe
-  would clip it — so selection reads via the tint + bold `primary` name. **No radio.**
+  `GearCard` (Apple Watch) this shows as a **4px leading accent bar** (`indigo`) + `noirSurface.selected`
+  tint + `indigoText` name; on a swipeable row (the strap) the leading bar is dropped — a left-swipe
+  would clip it — so selection reads via the tint + `indigoText` name. **No radio.**
   Exactly one HR source selected at a time. a11y: `accessibilityState={{ selected }}`. When at least
   one source is available and the user hasn't picked one, the selected tile is the **effective
   default** — the priority-ranked fallback `watch → bluetooth` (`resolveEffectivePrimary`). Watch
@@ -304,7 +233,7 @@ label, the Training connection footer). Two distinct interactions, two distinct 
 - Rows with nothing to manage (**Apple Watch**) are the plain, selection-only **`GearCard`** — no swipe, no handle.
 - The **Smart Bike** row is **not selectable** (no accent bar) and has **no chevron/expand** — its only
   affordances are the inline Connect chip and the swipe management.
-- **Empty slots use `AddGearTile`** (`src/ui/components/AddGearTile.tsx`) — a full-width outlined
+- **Empty slots use `AddGearTile`** (`src/features/settings/components/AddGearTile.tsx`) — a full-width outlined
   tap-to-add tile with an indigo plus icon and label.
   The no-bike state is **＋ Set Up Smart Bike**. (The no-strap HR state still uses the plain
   full-width **Add Bluetooth HR** `ActionButton`.)
@@ -355,8 +284,8 @@ is the system gesture (the ride is global and keeps running).
   reading says why in the chart: `No power reading`, `No reading from the bike`, or for heart rate
   `Riding without heart rate`, `Heart rate not set up`, `No heart rate signal`.
 - **Connection footer** (`ConnectionFooter`) — the canonical status surface: a Smart Bike row and a
-  Heart Rate row, each `name` + right-pinned `StatusPill` (`scheme="noir"`).
-- **Controls** (`RideControls`) — phase-driven `ActionButton`s (`scheme="noir"`): `Start Ride`
+  Heart Rate row, each `name` + right-pinned `StatusPill`.
+- **Controls** (`RideControls`) — phase-driven `ActionButton`s: `Start Ride`
   (idle, disabled until the bike is connected) → `Pause` + `Finish` (active) → `Resume` + `Finish`
   (paused). When the bike drops while idle/paused, a `DisconnectedCallout` offers Set Up / Back Home.
   With an Apple Watch source the one Start reads `Starting` (or `Resuming`) while the controller waits
@@ -445,7 +374,7 @@ data, not a profile identity.
   `toKeytelInputs` / `toMifflinInputs`): all four fields → **Best** (mint); Keytel-complete but no
   height → **Good** (amber); otherwise → **Set up** (gray). The hero never renders a provider name.
 - **Sync from a provider** — `Sync from Apple Health` / `Sync from Strava`
-  (`ActionButton scheme="noir"`), disabled until that provider is connected; success/error status
+  (`ActionButton`), disabled until that provider is connected; success/error status
   line beneath.
 - **Personal fields** — Sex (segmented Male/Female), Date of Birth, Weight (kg), Height (cm); each
   row keeps its **source badge** (`Apple Health` / `Strava` / `Manual`) and a per-field Clear action.
@@ -547,20 +476,12 @@ Flat illustration with soft gradients in the brand palette. No photorealism. No 
 
 Exception: onboarding Welcome preview tiles may show illustrative metric values (186 W, 88 rpm, 142 bpm).
 
-## Dark / Light Migration Status
+## Screen headers
 
-The **Home**, **History**, and **Settings** screens — the **bottom tab bar**, and the pushed
-**Training** dashboard — are all fully migrated to the Calm Noir dark theme. Every tab screen hides
-the navigation header (`headerShown: false`) and renders its own in-content Calm Noir header over
-`noir.bg`; the shared **tab bar chrome** (background, borders, icon tints) is the dark bar. No tab
-screen needs a light-header override anymore, so the former `LIGHT_SCREEN_OPTIONS` in
-`app/(tabs)/_layout.tsx` has been removed. Training is a pushed screen with `headerShown: false`
-(its `contentStyle` background is `noir.bg`) and its own in-screen back header.
-
-The pushed **User Profile** and **Link Provider Bike** screens are now Calm Noir too — both
-`headerShown: false` with a `noir.bg` `contentStyle` and their own in-screen back header (see their
-sections below). The **only** surface still on the old light `palette` is the root `_layout`
-error/loading fallback (small placeholder views, not a full screen).
+Every screen sets `headerShown: false` and draws its own header over `noir.bg`: the tab screens
+(**Home**, **History**, **Settings**) an in-content title, a pushed screen (**Training**, **Summary**,
+**User Profile**, **Link Provider Bike**) a `GlassScreenHeader` with the back control. The root layout's
+loading and error fallbacks use `AppScreen`.
 
 ## Platform-conditional surfaces (iOS-only features)
 

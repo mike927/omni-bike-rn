@@ -1,6 +1,6 @@
 import { STRAVA_RECONNECT_ERROR_MARKER } from './stravaConstants';
 
-export interface StravaGearFailure {
+interface StravaGearFailure {
   linkInvalid: boolean;
   message: string;
 }

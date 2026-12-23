@@ -14,7 +14,9 @@ export async function loadUserProfile(): Promise<UserProfile> {
 }
 
 function parseUserProfile(raw: string | null): UserProfile {
-  if (!raw) return { ...EMPTY_USER_PROFILE, sources: {} };
+  if (!raw) {
+    return { ...EMPTY_USER_PROFILE, sources: {} };
+  }
   try {
     const parsed = JSON.parse(raw) as Partial<UserProfile>;
     return {
@@ -24,9 +26,9 @@ function parseUserProfile(raw: string | null): UserProfile {
       heightCm: parsed.heightCm ?? null,
       sources: parsed.sources ?? {},
     };
-  } catch (err: unknown) {
+  } catch (error: unknown) {
     // A corrupt record holds nothing left to keep, so it starts from defaults.
-    console.error('[userProfileStorage] Stored profile is unparseable:', err);
+    console.error('[userProfileStorage] Stored profile is unparseable:', error);
     return { ...EMPTY_USER_PROFILE, sources: {} };
   }
 }

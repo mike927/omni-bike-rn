@@ -141,7 +141,7 @@ When this work is picked up again:
 - `ios/omnibikern/Info.plist`
 - `app.config.ts`
 - `src/services/watch/WatchHrAdapter.ts`
-- `src/features/gear/hooks/useWatchHr.ts`
+- `src/features/gear/hooks/useWatchHrLifecycle.ts`
 - `modules/watch-connectivity/src/index.ts`
 
 ## Memory Pointer

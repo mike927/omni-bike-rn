@@ -8,6 +8,8 @@ export function bmrKcalPerDay({ sex, weightKg, heightCm, ageYears }: MifflinInpu
 }
 
 export function basalKcalForWindow(inputs: MifflinInputs, durationSeconds: number): number {
-  if (durationSeconds <= 0) return 0;
+  if (durationSeconds <= 0) {
+    return 0;
+  }
   return (bmrKcalPerDay(inputs) * durationSeconds) / SECONDS_PER_DAY;
 }

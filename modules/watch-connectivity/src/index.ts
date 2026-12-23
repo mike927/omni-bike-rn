@@ -106,7 +106,7 @@ export const isWatchConnectivityAvailable: boolean = watchConnectivityModule !==
 
 /**
  * The WatchConnectivity native module. Typed non-null for the iOS-gated call
- * sites (useWatchHr, WatchHrAdapter) that only run when `isAppleWatchAvailable`.
+ * sites (useWatchHrLifecycle, WatchHrAdapter) that only run when `isAppleWatchAvailable`.
  * On Android this is null at runtime; never dereference it without first
  * checking `isWatchConnectivityAvailable` / `isAppleWatchAvailable`.
  */

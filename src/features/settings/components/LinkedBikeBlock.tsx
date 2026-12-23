@@ -3,7 +3,7 @@ import { StyleSheet, TouchableOpacity, View } from 'react-native';
 import { Text } from '../../../ui/components/Text';
 import { noir } from '../../../ui/theme';
 
-export interface LinkedBikeBlockProps {
+interface LinkedBikeBlockProps {
   readonly savedBikeName: string | null;
   readonly currentLink: { providerGearName: string; stale: boolean } | null;
   readonly status: string;
@@ -21,7 +21,9 @@ function resolveTitleText(
   if (currentLink) {
     return currentLink.stale ? `Relink ${savedBikeName}` : `Linked to ${currentLink.providerGearName}`;
   }
-  if (status === 'no_provider_gear') return 'No Strava bikes found';
+  if (status === 'no_provider_gear') {
+    return 'No Strava bikes found';
+  }
   return 'Not linked';
 }
 
@@ -30,11 +32,18 @@ function resolveBodyText(
   status: string,
   needsReconnect: boolean,
 ): string {
-  if (needsReconnect) return 'Reconnect Strava once to grant bike-linking access.';
-  if (status === 'no_provider_gear')
+  if (needsReconnect) {
+    return 'Reconnect Strava once to grant bike-linking access.';
+  }
+  if (status === 'no_provider_gear') {
     return 'Uploads can continue without gear. Create a bike in Strava if you want it attached automatically.';
-  if (currentLink?.stale) return 'The previously linked Strava bike is no longer available.';
-  if (currentLink) return 'Future Strava uploads will attach this bike automatically.';
+  }
+  if (currentLink?.stale) {
+    return 'The previously linked Strava bike is no longer available.';
+  }
+  if (currentLink) {
+    return 'Future Strava uploads will attach this bike automatically.';
+  }
   return 'Pick which Strava bike should be attached to future uploads from this Omni Bike.';
 }
 
@@ -66,8 +75,6 @@ export function LinkedBikeBlock({
         ) : null}
         {errorMessage && !needsReconnect ? <Text style={styles.error}>{errorMessage}</Text> : null}
       </View>
-      {/* The relink/link action is a trailing gear icon, sharing the column the gear-card
-          chevrons sit in. */}
       {savedBikeName ? (
         <TouchableOpacity
           style={styles.gearButton}

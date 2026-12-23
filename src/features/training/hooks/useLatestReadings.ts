@@ -1,7 +1,7 @@
 import { useTrainingSessionStore } from '../../../store/trainingSessionStore';
 import type { FeaturedMetric, MetricSnapshot, MetricTrends } from '../../../types/training';
 
-export type LatestReadings = Readonly<Record<FeaturedMetric, number | null>>;
+type LatestReadings = Readonly<Record<FeaturedMetric, number | null>>;
 
 /**
  * The last minute of every live metric, and the reading to show for each now.

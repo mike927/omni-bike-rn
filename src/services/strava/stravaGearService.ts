@@ -1,10 +1,10 @@
+import { STRAVA_PROVIDER_ID } from '../export/providerIds';
 import type { GearType } from '../../types/gear';
 import type { ProviderGearSummary } from '../../types/providerGear';
 import { getValidAccessToken } from './stravaAuthService';
 import { STRAVA_API_URL, STRAVA_CLEAR_GEAR_ID, STRAVA_RECONNECT_ERROR_MARKER } from './stravaConstants';
-import type { StravaDetailedAthleteResponse } from './types';
+import type { StravaDetailedAthleteResponse } from './strava.types';
 
-const STRAVA_PROVIDER_ID = 'strava';
 const ATTACH_GEAR_RETRY_DELAYS_MS = [1500, 3000];
 
 function logStravaGearRequest(message: string, payload: Record<string, unknown>): void {
@@ -69,12 +69,12 @@ export async function listStravaGear(gearType: GearType): Promise<ProviderGearSu
   const field = mapGearTypeToStravaField(gearType);
   const items = athlete[field] ?? [];
 
-  return items.map((item) => ({
+  return items.map((stravaGear) => ({
     providerId: STRAVA_PROVIDER_ID,
     gearType,
-    id: item.id,
-    name: item.name,
-    isPrimary: item.primary,
+    id: stravaGear.id,
+    name: stravaGear.name,
+    isPrimary: stravaGear.primary,
   }));
 }
 

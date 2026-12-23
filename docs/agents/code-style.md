@@ -10,16 +10,17 @@ How code is written here, for what ESLint and `tsc` cannot check. Read it before
 
 ## Naming
 
-- Name a value by what it holds in domain terms (`latestBikeMetrics`, `watchActiveKcal`), never `data`, `result`, `item`, `tmp` or a repeat of its type.
+- Name a value by what it holds in domain terms (`latestBikeMetrics`, `watchActiveKcal`), never a repeat of its type.
 - A lookup is `<value>By<key>` (`samplesBySessionId`); a boolean reads as a question (`isBusy`, `hasBikePower`); a function is a verb plus object (`deriveRideHero`, `loadUserProfile`).
-- A callback parameter is named as the element (`device`, `sample`), never `x` or `item`. A predicate with logic in it gets a name (`isLikelyHrCandidate`) before it goes to `.filter`, `.find`, `.some` or `.every`.
+- Storage functions `load`, `save`, `remove` or `mark`. A store action named `set<Thing>` only changes memory; one that also writes storage `persist`s, `remove`s or `mark`s, or is named for the rider's step (`completeOnboarding`).
+- A callback parameter is named as the element (`device`, `sample`), a store selector's as `state`. A predicate with logic in it gets a name (`isLikelyHrCandidate`) before it goes to `.filter`, `.find`, `.some` or `.every`.
 - Reuse the vocabulary of [domain-model](../domain-model.md) and the status labels of [DESIGN.md](../../DESIGN.md); don't coin a synonym.
 
 ## Modules
 
 - Export only what another file imports.
 - One exported component per file; private subcomponents may share it.
-- Styles go through `StyleSheet.create` with tokens from `src/ui/theme.ts`; a colour, font or spacing value that is not a token needs one in `theme.ts` and [DESIGN.md](../../DESIGN.md) first.
+- Styles go through `StyleSheet.create` with tokens from `src/ui/theme.ts`; a colour, font or spacing value that is not a token needs one in `theme.ts` and [DESIGN.md](../../DESIGN.md) first. ESLint reports a colour literal outside `theme.ts`.
 - A hook is named for the effect it owns. A screen hook is effect-free; a global effect lives in one `use<Thing>Lifecycle` hook mounted once from boot ("Session ownership" in [domain-model](../domain-model.md)).
 - A store holds state and setters; logic it runs is a pure function in `src/services/` that the store calls.
 - What a screen shows is computed by pure `derive*` functions in its `<screen>ViewModel.ts`, tested without rendering.

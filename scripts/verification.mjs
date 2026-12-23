@@ -15,13 +15,19 @@ export function captureSource(root) {
     .filter(Boolean);
   const files = {};
   for (const name of [...new Set(candidates)].sort()) {
-    if (/(^|\/)\.env(?:\.|$)/.test(name) || /\.(pem|key|p12|mobileprovision)$/.test(name)) continue;
-    if (/^(logs|node_modules|\.claude\/worktrees|\.worktrees)\//.test(name)) continue;
+    if (/(^|\/)\.env(?:\.|$)/.test(name) || /\.(pem|key|p12|mobileprovision)$/.test(name)) {
+      continue;
+    }
+    if (/^(logs|node_modules|\.claude\/worktrees|\.worktrees)\//.test(name)) {
+      continue;
+    }
     try {
       const filename = path.join(root, name);
       files[name] = lstatSync(filename).isFile() ? hash(readFileSync(filename)) : 'non-file';
     } catch (error) {
-      if (error.code !== 'ENOENT') throw error;
+      if (error.code !== 'ENOENT') {
+        throw error;
+      }
       files[name] = 'deleted';
     }
   }

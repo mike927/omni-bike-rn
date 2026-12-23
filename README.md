@@ -30,7 +30,7 @@ This app uses native modules such as `react-native-ble-plx` and includes `expo-d
 
 - Run this the first time you want the app on your iPhone.
 - Run this again if you deleted the app from the phone.
-- Run this again after changing native dependencies, Expo plugins, or other iOS native config (for example: adding `react-native-health`, changing BLE permissions, editing `app.json`, or adding an Expo plugin).
+- Run this again after changing native dependencies, Expo plugins, or other iOS native config (for example: adding a native module, changing BLE permissions, editing `app.config.ts`, or adding an Expo plugin).
 - Run this again after upgrading Expo or React Native (for example: changing the Expo SDK version or React Native version in `package.json`).
 - Run this again if the QR code says the app is no longer available (for example: the dev build was removed from the phone, became outdated, or no longer matches the current project setup).
 

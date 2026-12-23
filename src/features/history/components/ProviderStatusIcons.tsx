@@ -9,8 +9,11 @@ import {
   type KnownProviderId,
 } from '../../../services/export/providerIds';
 import { noir } from '../../../ui/theme';
-import type { ProviderStatusIconsProps } from './ProviderStatusIcons.types';
 import { isAppleHealthSupported } from '../../../services/health/isAppleHealthSupported';
+
+interface ProviderStatusIconsProps {
+  uploadedProviderIds: readonly KnownProviderId[];
+}
 
 const ICON_SIZE = 18;
 

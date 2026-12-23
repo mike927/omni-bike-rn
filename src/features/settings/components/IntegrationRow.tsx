@@ -1,8 +1,8 @@
 import { StyleSheet, View } from 'react-native';
 import { Text } from '../../../ui/components/Text';
-import { noir, noirPillTones, noirSurface } from '../../../ui/theme';
+import { noir, noirPillTones, noirSurface, noirTypography } from '../../../ui/theme';
 
-export interface IntegrationRowProps {
+interface IntegrationRowProps {
   readonly icon: React.ReactNode;
   readonly name: string;
   readonly statusLabel: string;
@@ -13,7 +13,6 @@ export interface IntegrationRowProps {
   readonly action: React.ReactNode;
   readonly brandDotColor?: string;
   readonly children?: React.ReactNode;
-  readonly testID?: string;
 }
 
 export function IntegrationRow({
@@ -26,11 +25,10 @@ export function IntegrationRow({
   action,
   brandDotColor,
   children,
-  testID,
 }: IntegrationRowProps) {
   const row = (
     <View style={styles.row}>
-      <View style={styles.iconBox}>{icon}</View>
+      <View style={styles.iconTile}>{icon}</View>
       <View style={styles.meta}>
         <View style={styles.nameRow}>
           <Text style={[styles.name, unavailable && styles.unavailableName]}>{name}</Text>
@@ -43,7 +41,7 @@ export function IntegrationRow({
   );
 
   return (
-    <View style={styles.card} testID={testID}>
+    <View style={styles.card}>
       {Boolean(children) ? (
         <>
           {row}
@@ -58,31 +56,23 @@ export function IntegrationRow({
 }
 
 function statusColor(connected: boolean, needsAction: boolean): string {
-  if (needsAction) return noirPillTones.action.fg;
+  if (needsAction) {
+    return noirPillTones.action.fg;
+  }
   return connected ? noir.mintSoft : noir.ink3;
 }
 
 const styles = StyleSheet.create({
-  card: {
-    ...noirSurface.panel,
-    paddingVertical: 14,
-    paddingHorizontal: 16,
-  },
+  card: noirSurface.rowPanel,
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 13,
   },
-  iconBox: {
-    ...noirSurface.icon,
-    width: 42,
-    height: 42,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  iconTile: noirSurface.iconTile,
   meta: { flex: 1, minWidth: 0 },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  name: { color: noir.ink, flexShrink: 1, fontSize: 15, fontWeight: '700' },
+  name: { ...noirTypography.rowTitle, flexShrink: 1 },
   unavailableName: { color: noir.ink3 },
   brandDot: { width: 7, height: 7, borderRadius: 3.5 },
   status: { fontSize: 12.5, fontWeight: '600', marginTop: 2 },

@@ -1,9 +1,13 @@
+import type { HistorySummary } from '../historySummary';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '../../../ui/components/Text';
 
 import { formatCompactDuration } from '../../../ui/formatters';
 import { noir, noirSurface } from '../../../ui/theme';
-import type { HistorySummaryStripProps } from './HistorySummaryStrip.types';
+
+interface HistorySummaryStripProps {
+  readonly summary: HistorySummary;
+}
 
 interface SummaryCell {
   readonly label: string;

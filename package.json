@@ -47,8 +47,8 @@
   },
   "lint-staged": {
     "*.{ts,tsx,js,jsx,mjs}": [
-      "prettier --write",
-      "eslint --fix --max-warnings 0"
+      "eslint --fix --max-warnings 0",
+      "prettier --write"
     ],
     "ios/OmniBikeWatch Watch App/*.swift": "bash -c 'npm run test:watch-lifecycle'"
   },
@@ -91,8 +91,6 @@
   },
   "devDependencies": {
     "@babel/core": "^7.29.7",
-    "@babel/preset-env": "^7.29.7",
-    "@babel/preset-typescript": "^7.29.7",
     "@openai/codex": "0.179.0",
     "@react-native/jest-preset": "0.88.1",
     "@react-native/metro-config": "0.88.1",

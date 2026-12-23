@@ -18,7 +18,9 @@ function plistValue(xml, key, tag) {
 /** The fields of a decoded provisioning profile plist that decide whether an install can work. */
 export function parseProfile(xml) {
   const expiry = plistValue(xml, 'ExpirationDate', 'date');
-  if (expiry === null) throw new Error('The provisioning profile has no ExpirationDate.');
+  if (expiry === null) {
+    throw new Error('The provisioning profile has no ExpirationDate.');
+  }
   const allDevices = /<key>ProvisionsAllDevices<\/key>\s*<true\/>/.test(xml);
   const list = /<key>ProvisionedDevices<\/key>\s*<array>([\s\S]*?)<\/array>/.exec(xml);
   const devices = list ? [...list[1].matchAll(/<string>([^<]+)<\/string>/g)].map((match) => match[1]) : [];

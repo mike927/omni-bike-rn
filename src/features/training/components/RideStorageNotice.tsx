@@ -2,10 +2,10 @@ import { StyleSheet, View } from 'react-native';
 import { Text } from '../../../ui/components/Text';
 
 import { ActionButton } from '../../../ui/components/ActionButton';
-import { noir, noirSurface } from '../../../ui/theme';
-import type { StorageNotice } from '../screens/trainingViewModel';
+import { noir, noirSurface, noirTypography } from '../../../ui/theme';
+import type { StorageNotice } from '../screens/trainingDashboardViewModel';
 
-export interface RideStorageNoticeProps {
+interface RideStorageNoticeProps {
   readonly notice: StorageNotice;
   readonly busy: boolean;
   readonly onRetrySave: () => void | Promise<void>;
@@ -37,20 +37,12 @@ export function RideStorageNotice({ notice, busy, onRetrySave, onDiscard }: Ride
               label={busy ? 'Saving...' : 'Retry Save'}
               onPress={onRetrySave}
               variant="primary"
-              scheme="noir"
               disabled={busy}
               fullWidth
             />
           </View>
           <View style={styles.half}>
-            <ActionButton
-              label="Discard Ride"
-              onPress={onDiscard}
-              variant="danger"
-              scheme="noir"
-              disabled={busy}
-              fullWidth
-            />
+            <ActionButton label="Discard Ride" onPress={onDiscard} variant="danger" disabled={busy} fullWidth />
           </View>
         </View>
       ) : null}
@@ -63,7 +55,7 @@ const styles = StyleSheet.create({
     gap: 10,
     padding: 16,
   },
-  title: { color: noir.ink, fontSize: 15, fontWeight: '700' },
+  title: noirTypography.rowTitle,
   body: { color: noir.ink2, fontSize: 13.5, lineHeight: 20 },
   actions: { flexDirection: 'row', gap: 11, marginTop: 2 },
   half: { flex: 1 },

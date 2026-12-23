@@ -1,6 +1,6 @@
 import { fireEvent, render } from '@testing-library/react-native';
 
-import { formatHistoryDate } from '../../../../ui/formatters';
+import { formatShortDate } from '../../../../ui/formatters';
 import type { PersistedTrainingSession } from '../../../../types/sessionPersistence';
 import { WorkoutHistoryListItem } from '../WorkoutHistoryListItem';
 
@@ -30,7 +30,7 @@ describe('WorkoutHistoryListItem', () => {
       <WorkoutHistoryListItem session={session} uploadedProviderIds={[]} onPress={jest.fn()} onDelete={jest.fn()} />,
     );
 
-    expect(getByText(formatHistoryDate(session.startedAtMs))).toBeTruthy();
+    expect(getByText(formatShortDate(session.startedAtMs))).toBeTruthy();
     expect(getByText('18.4 km · 1h 2m · 512 kcal')).toBeTruthy();
   });
 
@@ -41,7 +41,7 @@ describe('WorkoutHistoryListItem', () => {
       <WorkoutHistoryListItem session={session} uploadedProviderIds={[]} onPress={onPress} onDelete={jest.fn()} />,
     );
 
-    await fireEvent.press(getByLabelText(`Workout on ${formatHistoryDate(session.startedAtMs)}`));
+    await fireEvent.press(getByLabelText(`Workout on ${formatShortDate(session.startedAtMs)}`));
 
     expect(onPress).toHaveBeenCalledTimes(1);
   });
@@ -53,7 +53,7 @@ describe('WorkoutHistoryListItem', () => {
       <WorkoutHistoryListItem session={session} uploadedProviderIds={[]} onPress={jest.fn()} onDelete={onDelete} />,
     );
 
-    await fireEvent(getByLabelText(`Workout on ${formatHistoryDate(session.startedAtMs)}`), 'longPress');
+    await fireEvent(getByLabelText(`Workout on ${formatShortDate(session.startedAtMs)}`), 'longPress');
 
     expect(onDelete).toHaveBeenCalledTimes(1);
   });
@@ -80,7 +80,7 @@ describe('WorkoutHistoryListItem', () => {
       <WorkoutHistoryListItem session={session} uploadedProviderIds={[]} onPress={jest.fn()} onDelete={onDelete} />,
     );
 
-    const row = getByLabelText(`Workout on ${formatHistoryDate(session.startedAtMs)}`);
+    const row = getByLabelText(`Workout on ${formatShortDate(session.startedAtMs)}`);
     expect(row.props.accessibilityActions).toEqual([{ name: 'delete', label: 'Delete workout' }]);
 
     await fireEvent(row, 'accessibilityAction', { nativeEvent: { actionName: 'delete' } });
@@ -94,7 +94,7 @@ describe('WorkoutHistoryListItem', () => {
       <WorkoutHistoryListItem session={session} uploadedProviderIds={[]} onPress={jest.fn()} onDelete={onDelete} />,
     );
 
-    await fireEvent(getByLabelText(`Workout on ${formatHistoryDate(session.startedAtMs)}`), 'accessibilityAction', {
+    await fireEvent(getByLabelText(`Workout on ${formatShortDate(session.startedAtMs)}`), 'accessibilityAction', {
       nativeEvent: { actionName: 'activate' },
     });
 

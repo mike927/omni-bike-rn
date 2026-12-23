@@ -4,10 +4,10 @@ import { fireEvent, render } from '@testing-library/react-native';
 import {
   buildTrainingSummaryRoute,
   SAVED_SESSION_TRAINING_SUMMARY_SOURCE,
-} from '../../../training/navigation/trainingSummaryRoute';
+} from '../../../training/trainingSummaryRoute';
 import { STRAVA_PROVIDER_ID } from '../../../../services/export/providerIds';
 import { HistoryScreen } from '../HistoryScreen';
-import { formatHistoryDate } from '../../../../ui/formatters';
+import { formatShortDate } from '../../../../ui/formatters';
 import type { PersistedTrainingSession } from '../../../../types/sessionPersistence';
 
 const mockPush = jest.fn();
@@ -51,12 +51,11 @@ function buildSession(id: string): PersistedTrainingSession {
 
 describe('HistoryScreen', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
     mockDeleteWorkout.mockReturnValue(true);
     mockUseWorkoutHistory.mockReturnValue({
       items: [],
       isLoading: false,
-      loadError: false,
+      hasLoadError: false,
       refresh: jest.fn(),
       deleteWorkout: mockDeleteWorkout,
     });
@@ -78,7 +77,7 @@ describe('HistoryScreen', () => {
     mockUseWorkoutHistory.mockReturnValue({
       items: [],
       isLoading: false,
-      loadError: true,
+      hasLoadError: true,
       refresh,
       deleteWorkout: mockDeleteWorkout,
     });
@@ -102,13 +101,13 @@ describe('HistoryScreen', () => {
     mockUseWorkoutHistory.mockReturnValue({
       items: [{ session, uploadedProviderIds: [] }],
       isLoading: false,
-      loadError: false,
+      hasLoadError: false,
       refresh: jest.fn(),
       deleteWorkout: mockDeleteWorkout,
     });
 
     const { getByLabelText } = await render(<HistoryScreen />);
-    await fireEvent(getByLabelText(`Workout on ${formatHistoryDate(session.startedAtMs)}`), 'longPress');
+    await fireEvent(getByLabelText(`Workout on ${formatShortDate(session.startedAtMs)}`), 'longPress');
 
     expect(mockDeleteWorkout).toHaveBeenCalledWith('session-7');
     expect(alertSpy).toHaveBeenCalledWith(
@@ -130,7 +129,7 @@ describe('HistoryScreen', () => {
     });
 
     const { getByLabelText } = await render(<HistoryScreen />);
-    await fireEvent.press(getByLabelText(`Workout on ${formatHistoryDate(session.startedAtMs)}`));
+    await fireEvent.press(getByLabelText(`Workout on ${formatShortDate(session.startedAtMs)}`));
 
     expect(mockPush).toHaveBeenCalledWith(
       buildTrainingSummaryRoute('session-7', SAVED_SESSION_TRAINING_SUMMARY_SOURCE, '/history'),
@@ -151,7 +150,7 @@ describe('HistoryScreen', () => {
     });
 
     const { getByLabelText } = await render(<HistoryScreen />);
-    await fireEvent(getByLabelText(`Workout on ${formatHistoryDate(session.startedAtMs)}`), 'longPress');
+    await fireEvent(getByLabelText(`Workout on ${formatShortDate(session.startedAtMs)}`), 'longPress');
 
     expect(mockDeleteWorkout).toHaveBeenCalledWith('session-7');
     expect(mockPush).not.toHaveBeenCalled();

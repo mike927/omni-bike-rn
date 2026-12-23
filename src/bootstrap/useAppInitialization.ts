@@ -9,16 +9,16 @@ import { useProviderGearLinkStore } from '../store/providerGearLinkStore';
 import { useStravaConnectionStore } from '../store/stravaConnectionStore';
 import { useAppleHealthConnectionStore } from '../store/appleHealthConnectionStore';
 import { useUserProfileStore } from '../store/userProfileStore';
-import { useAppleHealthPermissionsRefresh } from '../features/integrations/hooks/useAppleHealthPermissionsRefresh';
+import { useAppleHealthPermissionsLifecycle } from '../features/integrations/hooks/useAppleHealthPermissionsLifecycle';
 import { useAutoReconnectLifecycle } from '../features/gear/hooks/useAutoReconnectLifecycle';
-import { useWatchHr } from '../features/gear/hooks/useWatchHr';
-import { useInterruptedSessionRecovery } from '../features/training/hooks/useInterruptedSessionRecovery';
-import { useKeepAwakeDuringTraining } from '../features/training/hooks/useKeepAwakeDuringTraining';
+import { useWatchHrLifecycle } from '../features/gear/hooks/useWatchHrLifecycle';
+import { useInterruptedSessionRecoveryLifecycle } from '../features/training/hooks/useInterruptedSessionRecoveryLifecycle';
+import { useKeepAwakeLifecycle } from '../features/training/hooks/useKeepAwakeLifecycle';
 import { useTrainingSessionLifecycle } from '../features/training/hooks/useTrainingSessionLifecycle';
-import { useTrainingSessionPersistence } from '../features/training/hooks/useTrainingSessionPersistence';
+import { useTrainingSessionPersistenceLifecycle } from '../features/training/hooks/useTrainingSessionPersistenceLifecycle';
 
 /** Boot status the root layout renders against. */
-export type AppInitState =
+type AppInitState =
   { phase: 'loading' } | { phase: 'error'; retry: () => void } | { phase: 'ready'; onboardingCompleted: boolean };
 
 /**
@@ -27,31 +27,31 @@ export type AppInitState =
  * {@link AppInitState} and renders accordingly.
  */
 export function useAppInitialization(): AppInitState {
-  const hydrateGear = useSavedGearStore((s) => s.hydrate);
-  const hydratePrefs = useAppPreferencesStore((s) => s.hydrate);
-  const prefsHydrated = useAppPreferencesStore((s) => s.hydrated);
-  const onboardingCompleted = useAppPreferencesStore((s) => s.onboardingCompleted);
-  const hydrateProviderGearLinks = useProviderGearLinkStore((s) => s.hydrate);
-  const providerGearLinksHydrated = useProviderGearLinkStore((s) => s.hydrated);
-  const hydrateStrava = useStravaConnectionStore((s) => s.hydrate);
-  const stravaHydrated = useStravaConnectionStore((s) => s.hydrated);
-  const hydrateAppleHealth = useAppleHealthConnectionStore((s) => s.hydrate);
-  const appleHealthHydrated = useAppleHealthConnectionStore((s) => s.hydrated);
-  const hydrateUserProfile = useUserProfileStore((s) => s.hydrate);
-  const userProfileHydrated = useUserProfileStore((s) => s.hydrated);
+  const hydrateGear = useSavedGearStore((state) => state.hydrate);
+  const hydratePrefs = useAppPreferencesStore((state) => state.hydrate);
+  const prefsHydrated = useAppPreferencesStore((state) => state.hydrated);
+  const onboardingCompleted = useAppPreferencesStore((state) => state.onboardingCompleted);
+  const hydrateProviderGearLinks = useProviderGearLinkStore((state) => state.hydrate);
+  const providerGearLinksHydrated = useProviderGearLinkStore((state) => state.hydrated);
+  const hydrateStrava = useStravaConnectionStore((state) => state.hydrate);
+  const stravaHydrated = useStravaConnectionStore((state) => state.hydrated);
+  const hydrateAppleHealth = useAppleHealthConnectionStore((state) => state.hydrate);
+  const appleHealthHydrated = useAppleHealthConnectionStore((state) => state.hydrated);
+  const hydrateUserProfile = useUserProfileStore((state) => state.hydrate);
+  const userProfileHydrated = useUserProfileStore((state) => state.hydrated);
 
   const hasSweptAbandonedUploadsRef = useRef(false);
   const [isDatabaseReady, setIsDatabaseReady] = useState(false);
   const [isDatabaseError, setIsDatabaseError] = useState(false);
   const [databaseInitAttempt, setDatabaseInitAttempt] = useState(0);
 
-  useWatchHr();
+  useWatchHrLifecycle();
   useAutoReconnectLifecycle();
-  useAppleHealthPermissionsRefresh();
-  useKeepAwakeDuringTraining();
+  useAppleHealthPermissionsLifecycle();
+  useKeepAwakeLifecycle();
   useTrainingSessionLifecycle();
-  useTrainingSessionPersistence(isDatabaseReady);
-  useInterruptedSessionRecovery(isDatabaseReady && onboardingCompleted);
+  useTrainingSessionPersistenceLifecycle(isDatabaseReady);
+  useInterruptedSessionRecoveryLifecycle(isDatabaseReady && onboardingCompleted);
 
   useEffect(() => {
     registerExportProviders();
@@ -93,7 +93,7 @@ export function useAppInitialization(): AppInitState {
   // died. Reclassify it once here so the app stops showing a dead attempt as
   // in-flight; the provider is not contacted, because whether it accepted the ride
   // is exactly what nobody knows yet. Once per launch, like the sibling
-  // `useInterruptedSessionRecovery`: a second pass could reclassify an upload that
+  // `useInterruptedSessionRecoveryLifecycle`: a second pass could reclassify an upload that
   // has since gone live.
   useEffect(() => {
     if (!isDatabaseReady || hasSweptAbandonedUploadsRef.current) {

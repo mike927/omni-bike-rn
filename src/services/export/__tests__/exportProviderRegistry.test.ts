@@ -1,10 +1,5 @@
 import type { ExportProvider } from '../ExportProvider';
-import {
-  clearExportProvidersForTests,
-  getAllExportProviders,
-  getExportProvider,
-  registerExportProvider,
-} from '../exportProviderRegistry';
+import { clearExportProvidersForTests, getExportProvider, registerExportProvider } from '../exportProviderRegistry';
 
 function createMockProvider(id: string, name: string, configured = false): ExportProvider {
   return {
@@ -32,16 +27,6 @@ describe('exportProviderRegistry', () => {
     expect(getExportProvider('unknown')).toBeUndefined();
   });
 
-  it('returns all registered providers', () => {
-    const strava = createMockProvider('strava', 'Strava');
-    const garmin = createMockProvider('garmin', 'Garmin');
-
-    registerExportProvider(strava);
-    registerExportProvider(garmin);
-
-    expect(getAllExportProviders()).toEqual([strava, garmin]);
-  });
-
   it('replaces a provider when registering with the same id', () => {
     const original = createMockProvider('strava', 'Strava v1');
     const replacement = createMockProvider('strava', 'Strava v2');
@@ -50,15 +35,13 @@ describe('exportProviderRegistry', () => {
     registerExportProvider(replacement);
 
     expect(getExportProvider('strava')).toBe(replacement);
-    expect(getAllExportProviders()).toHaveLength(1);
   });
 
   it('clears all providers for tests', () => {
     registerExportProvider(createMockProvider('strava', 'Strava'));
-    registerExportProvider(createMockProvider('garmin', 'Garmin'));
 
     clearExportProvidersForTests();
 
-    expect(getAllExportProviders()).toHaveLength(0);
+    expect(getExportProvider('strava')).toBeUndefined();
   });
 });

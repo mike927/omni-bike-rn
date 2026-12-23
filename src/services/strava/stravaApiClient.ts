@@ -1,7 +1,7 @@
 import { Paths, type File } from 'expo-file-system';
 
 import { STRAVA_UPLOAD_URL } from './stravaConstants';
-import type { StravaUploadResponse, StravaUploadResult } from './types';
+import type { StravaUploadResponse, StravaUploadResult } from './strava.types';
 
 const STRAVA_SPORT_TYPE = 'VirtualRide';
 const STRAVA_DATA_TYPE = 'tcx';
@@ -78,8 +78,8 @@ export async function uploadActivity(
   } finally {
     try {
       uploadFile.delete();
-    } catch (err: unknown) {
-      console.error('[stravaApiClient] Failed to delete temporary upload file:', err);
+    } catch (error: unknown) {
+      console.error('[stravaApiClient] Failed to delete temporary upload file:', error);
     }
   }
 }
@@ -115,7 +115,9 @@ export async function pollUploadStatus(accessToken: string, uploadId: number): P
 function extractDuplicateActivityId(errorMessage: string): number | null {
   const match = /activity\s+(?:id[:\s]+)?(\d+)/i.exec(errorMessage);
 
-  if (!match?.[1]) return null;
+  if (!match?.[1]) {
+    return null;
+  }
 
   const id = Number(match[1]);
 

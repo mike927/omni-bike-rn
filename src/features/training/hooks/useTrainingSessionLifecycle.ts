@@ -18,7 +18,7 @@ import {
 import { handleUnexpectedBikeDisconnect } from './useDeviceConnection';
 import { useWatchRideRemote } from './useWatchRideRemote';
 import { useHrSourceStore } from '../../../store/hrSourceStore';
-import { getEffectivePrimary } from '../../../services/hr/useEffectiveHrSource';
+import { getEffectivePrimary } from '../../../services/hr/effectiveHrSource';
 import { finishWatchRideLink } from '../../../services/watch/watchRideStart';
 
 /**
@@ -37,10 +37,10 @@ import { finishWatchRideLink } from '../../../services/watch/watchRideStart';
  *    and not for a screen.
  */
 export function useTrainingSessionLifecycle(): void {
-  const phase = useTrainingSessionStore((s) => s.phase);
-  const elapsedSeconds = useTrainingSessionStore((s) => s.elapsedSeconds);
-  const bikeAdapter = useDeviceConnectionStore((s) => s.bikeAdapter);
-  const lastBikeSignalAtMs = useDeviceConnectionStore((s) => s.lastBikeSignalAtMs);
+  const phase = useTrainingSessionStore((state) => state.phase);
+  const elapsedSeconds = useTrainingSessionStore((state) => state.elapsedSeconds);
+  const bikeAdapter = useDeviceConnectionStore((state) => state.bikeAdapter);
+  const lastBikeSignalAtMs = useDeviceConnectionStore((state) => state.lastBikeSignalAtMs);
   const activeSinceMs = useRef(0);
 
   // ── The wrist remote ──────────────────────────────────
@@ -50,7 +50,9 @@ export function useTrainingSessionLifecycle(): void {
 
   // ── The one recording clock ───────────────────────────
   useEffect(() => {
-    if (phase === TrainingPhase.Active) activeSinceMs.current = Date.now();
+    if (phase === TrainingPhase.Active) {
+      activeSinceMs.current = Date.now();
+    }
     syncSessionEngineToPhase(phase);
   }, [phase]);
 
@@ -66,7 +68,9 @@ export function useTrainingSessionLifecycle(): void {
   // ── Sync from bike to app ─────────────────────────────
   useEffect(() => {
     const applyStatus = useDeviceConnectionStore.subscribe((devices, previous) => {
-      if (devices.bikeAdapter !== previous.bikeAdapter) onTrainerConnectionChanged();
+      if (devices.bikeAdapter !== previous.bikeAdapter) {
+        onTrainerConnectionChanged();
+      }
       const { latestBikeMetrics } = devices;
       if (
         latestBikeMetrics?.status &&
@@ -77,12 +81,16 @@ export function useTrainingSessionLifecycle(): void {
       }
     });
     const appState = AppState.addEventListener('change', (state) => {
-      if (state === 'background') onPhoneBackgrounded();
+      if (state === 'background') {
+        onPhoneBackgrounded();
+      }
     });
     const source = useHrSourceStore.subscribe((state, previous) => {
       if (previous.hydrated && state.primary !== previous.primary) {
         cancelWatchStart();
-        if (getEffectivePrimary() !== 'watch') finishWatchRideLink();
+        if (getEffectivePrimary() !== 'watch') {
+          finishWatchRideLink();
+        }
       }
     });
     return () => {

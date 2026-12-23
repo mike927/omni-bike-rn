@@ -30,7 +30,7 @@ describe('MetronomeEngine', () => {
     engine = new MetronomeEngine();
 
     // Reset stores using proper actions
-    useDeviceConnectionStore.getState().clearAll();
+    useDeviceConnectionStore.setState(useDeviceConnectionStore.getInitialState(), true);
 
     // Force store to a known state — finish + reset if needed, then raw reset for safety
     const store = useTrainingSessionStore;
@@ -109,7 +109,6 @@ describe('MetronomeEngine', () => {
       power: 150,
       distance: 1000,
       resistance: 8,
-      heartRate: 72,
     };
 
     it('should call trainingSessionStore.tick() on each interval', () => {
@@ -282,7 +281,7 @@ describe('MetronomeEngine', () => {
     it('uses watch HR when activeHrSource is watch and the sample is fresh', () => {
       useTrainingSessionStore.getState().start();
 
-      const bikeMetrics: BikeMetrics = { speed: 25, cadence: 80, power: 150, heartRate: 72 };
+      const bikeMetrics: BikeMetrics = { speed: 25, cadence: 80, power: 150 };
       useDeviceConnectionStore.getState().updateBikeMetrics(bikeMetrics);
       useDeviceConnectionStore.getState().updateAppleWatchHr(158);
       useDeviceConnectionStore.getState().setActiveHrSource('watch');
@@ -293,10 +292,10 @@ describe('MetronomeEngine', () => {
       expect(useTrainingSessionStore.getState().currentMetrics.heartRate).toBe(158);
     });
 
-    it('returns null HR (not bike fallback) when activeHrSource is watch and watch is stale', () => {
+    it('returns null HR when activeHrSource is watch and watch is stale', () => {
       useTrainingSessionStore.getState().start();
 
-      const bikeMetrics: BikeMetrics = { speed: 25, cadence: 80, power: 150, heartRate: 72 };
+      const bikeMetrics: BikeMetrics = { speed: 25, cadence: 80, power: 150 };
       useDeviceConnectionStore.getState().updateBikeMetrics(bikeMetrics);
       useDeviceConnectionStore.getState().updateAppleWatchHr(158);
       useDeviceConnectionStore.getState().setActiveHrSource('watch');
@@ -309,14 +308,13 @@ describe('MetronomeEngine', () => {
       // Advance past the no-signal timeout without a new watch sample
       jest.advanceTimersByTime(HR_NO_SIGNAL_TIMEOUT_MS + 1000);
 
-      // Must be null — must NOT fall through to bike HR (72)
       expect(useTrainingSessionStore.getState().currentMetrics.heartRate).toBeNull();
     });
 
     it('uses Bluetooth HR when activeHrSource is bluetooth', () => {
       useTrainingSessionStore.getState().start();
 
-      const bikeMetrics: BikeMetrics = { speed: 25, cadence: 80, power: 150, heartRate: 72 };
+      const bikeMetrics: BikeMetrics = { speed: 25, cadence: 80, power: 150 };
       useDeviceConnectionStore.getState().updateBikeMetrics(bikeMetrics);
       useDeviceConnectionStore.getState().updateAppleWatchHr(158);
       useDeviceConnectionStore.getState().updateBluetoothHr(145);
@@ -392,7 +390,6 @@ describe('MetronomeEngine', () => {
         speed: 25,
         cadence: 80,
         power: 4186,
-        heartRate: 72,
         totalEnergyKcal: 500,
       };
       useDeviceConnectionStore.getState().updateBikeMetrics(bikeMetrics);
@@ -433,7 +430,6 @@ describe('MetronomeEngine', () => {
         speed: 25,
         cadence: 80,
         power: 4186,
-        heartRate: 72,
       };
       useDeviceConnectionStore.getState().updateBikeMetrics(bikeMetrics);
       useDeviceConnectionStore.getState().updateBluetoothHr(145);

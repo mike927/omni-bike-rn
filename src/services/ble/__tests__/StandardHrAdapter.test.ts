@@ -17,7 +17,6 @@ describe('StandardHrAdapter', () => {
   let adapter: StandardHrAdapter;
 
   beforeEach(() => {
-    jest.clearAllMocks();
     adapter = new StandardHrAdapter(DEVICE_ID);
   });
 

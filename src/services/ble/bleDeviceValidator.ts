@@ -1,5 +1,5 @@
 import { bleManager } from './bleClient';
-import type { GearValidationResult } from '../../types/gear';
+import type { GearValidationResult, ValidationFailureReason } from '../../types/gear';
 import {
   FTMS_INDOOR_BIKE_DATA_UUID,
   FTMS_SERVICE_UUID,
@@ -16,37 +16,45 @@ async function connectAndDiscover(deviceId: string) {
 async function disconnect(deviceId: string): Promise<void> {
   try {
     await bleManager.cancelDeviceConnection(deviceId);
-  } catch (err: unknown) {
-    console.error('[bleDeviceValidator] Disconnect error:', err);
+  } catch (error: unknown) {
+    console.error('[bleDeviceValidator] Disconnect error:', error);
   }
 }
 
-export async function validateBikeDevice(deviceId: string): Promise<GearValidationResult> {
+interface RequiredGatt {
+  readonly logName: string;
+  readonly serviceUuid: string;
+  readonly characteristicUuid: string;
+  readonly missingService: ValidationFailureReason;
+  readonly missingCharacteristic: ValidationFailureReason;
+}
+
+// A valid device stays connected: the adapter reuses that connection.
+async function validateDevice(deviceId: string, required: RequiredGatt): Promise<GearValidationResult> {
   let connected = false;
   try {
     const device = await connectAndDiscover(deviceId);
     connected = true;
 
     const services = await device.services();
-    const serviceUUIDs = services.map((s) => s.uuid.toLowerCase());
+    const serviceUuids = services.map((service) => service.uuid.toLowerCase());
 
-    if (!serviceUUIDs.includes(FTMS_SERVICE_UUID)) {
+    if (!serviceUuids.includes(required.serviceUuid)) {
       await disconnect(deviceId);
-      return { valid: false, reason: 'missing_ftms_service' };
+      return { valid: false, reason: required.missingService };
     }
 
-    const characteristics = await device.characteristicsForService(FTMS_SERVICE_UUID);
-    const charUUIDs = characteristics.map((c) => c.uuid.toLowerCase());
+    const characteristics = await device.characteristicsForService(required.serviceUuid);
+    const characteristicUuids = characteristics.map((characteristic) => characteristic.uuid.toLowerCase());
 
-    if (!charUUIDs.includes(FTMS_INDOOR_BIKE_DATA_UUID)) {
+    if (!characteristicUuids.includes(required.characteristicUuid)) {
       await disconnect(deviceId);
-      return { valid: false, reason: 'missing_indoor_bike_characteristic' };
+      return { valid: false, reason: required.missingCharacteristic };
     }
 
-    // Keep connection alive — the adapter will reuse it
     return { valid: true };
-  } catch (err: unknown) {
-    console.error('[bleDeviceValidator] Bike validation error:', err);
+  } catch (error: unknown) {
+    console.error(`[bleDeviceValidator] ${required.logName} validation error:`, error);
     if (connected) {
       await disconnect(deviceId);
     }
@@ -54,35 +62,22 @@ export async function validateBikeDevice(deviceId: string): Promise<GearValidati
   }
 }
 
-export async function validateHrDevice(deviceId: string): Promise<GearValidationResult> {
-  let connected = false;
-  try {
-    const device = await connectAndDiscover(deviceId);
-    connected = true;
+export function validateBikeDevice(deviceId: string): Promise<GearValidationResult> {
+  return validateDevice(deviceId, {
+    logName: 'Bike',
+    serviceUuid: FTMS_SERVICE_UUID,
+    characteristicUuid: FTMS_INDOOR_BIKE_DATA_UUID,
+    missingService: 'missing_ftms_service',
+    missingCharacteristic: 'missing_indoor_bike_characteristic',
+  });
+}
 
-    const services = await device.services();
-    const serviceUUIDs = services.map((s) => s.uuid.toLowerCase());
-
-    if (!serviceUUIDs.includes(HR_SERVICE_UUID)) {
-      await disconnect(deviceId);
-      return { valid: false, reason: 'missing_hr_service' };
-    }
-
-    const characteristics = await device.characteristicsForService(HR_SERVICE_UUID);
-    const charUUIDs = characteristics.map((c) => c.uuid.toLowerCase());
-
-    if (!charUUIDs.includes(HR_MEASUREMENT_CHARACTERISTIC_UUID)) {
-      await disconnect(deviceId);
-      return { valid: false, reason: 'missing_hr_characteristic' };
-    }
-
-    // Keep connection alive — the adapter will reuse it
-    return { valid: true };
-  } catch (err: unknown) {
-    console.error('[bleDeviceValidator] HR validation error:', err);
-    if (connected) {
-      await disconnect(deviceId);
-    }
-    return { valid: false, reason: 'connection_failed' };
-  }
+export function validateHrDevice(deviceId: string): Promise<GearValidationResult> {
+  return validateDevice(deviceId, {
+    logName: 'HR',
+    serviceUuid: HR_SERVICE_UUID,
+    characteristicUuid: HR_MEASUREMENT_CHARACTERISTIC_UUID,
+    missingService: 'missing_hr_service',
+    missingCharacteristic: 'missing_hr_characteristic',
+  });
 }

@@ -11,8 +11,8 @@ const __dirname = path.dirname(__filename);
 const REPO_ROOT = path.resolve(__dirname, '..');
 const APP_CONFIG_PATH = path.join(REPO_ROOT, 'app.config.ts');
 const DEFAULT_OUTPUT_PATH = path.join(os.tmpdir(), 'omnibike-apple-health.ndjson');
-const DEVICETCTL = 'devicectl';
-const XCTRUN_PATH = '/usr/bin/xcrun';
+const DEVICECTL = 'devicectl';
+const XCRUN_PATH = '/usr/bin/xcrun';
 const DEVICE_PLATFORM_IOS = 'iOS';
 const DEVICE_TYPE_IPHONE = 'iPhone';
 const PAIRING_STATE_PAIRED = 'paired';
@@ -82,7 +82,7 @@ function readBundleIdFromConfig() {
 }
 
 function runXcrun(args, { allowFailure = false } = {}) {
-  const result = spawnSync(XCTRUN_PATH, args, {
+  const result = spawnSync(XCRUN_PATH, args, {
     cwd: REPO_ROOT,
     encoding: 'utf8',
   });
@@ -95,7 +95,7 @@ function runXcrun(args, { allowFailure = false } = {}) {
     return result;
   }
 
-  const command = [XCTRUN_PATH, ...args].join(' ');
+  const command = [XCRUN_PATH, ...args].join(' ');
   const stderr = result.stderr?.trim();
   const stdout = result.stdout?.trim();
   throw new Error([`Command failed: ${command}`, stderr, stdout].filter(Boolean).join('\n'));
@@ -120,7 +120,7 @@ function readJsonFile(filePath) {
 
 function listDevices(tempDir) {
   const jsonOutputPath = path.join(tempDir, 'devices.json');
-  runXcrun([DEVICETCTL, 'list', 'devices', '--json-output', jsonOutputPath]);
+  runXcrun([DEVICECTL, 'list', 'devices', '--json-output', jsonOutputPath]);
   const payload = readJsonFile(jsonOutputPath);
   return payload.result?.devices ?? [];
 }
@@ -161,7 +161,7 @@ function selectDevice(devices, preferredDevice) {
 function assertAppInstalled(deviceIdentifier, bundleId, tempDir) {
   const jsonOutputPath = path.join(tempDir, 'apps.json');
   runXcrun([
-    DEVICETCTL,
+    DEVICECTL,
     'device',
     'info',
     'apps',
@@ -185,7 +185,7 @@ function listDocumentsFiles(deviceIdentifier, bundleId, tempDir) {
   const jsonOutputPath = path.join(tempDir, 'documents-files.json');
   runXcrun(
     [
-      DEVICETCTL,
+      DEVICECTL,
       'device',
       'info',
       'files',
@@ -215,7 +215,7 @@ function copyDiagnosticsFile(deviceIdentifier, bundleId, outputPath) {
   for (const source of DIAGNOSTICS_SOURCE_CANDIDATES) {
     const result = runXcrun(
       [
-        DEVICETCTL,
+        DEVICECTL,
         'device',
         'copy',
         'from',

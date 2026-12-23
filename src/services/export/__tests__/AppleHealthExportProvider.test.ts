@@ -35,7 +35,6 @@ const SAMPLES: PersistedTrainingSample[] = [];
 let provider: AppleHealthExportProvider;
 
 beforeEach(() => {
-  jest.clearAllMocks();
   provider = new AppleHealthExportProvider();
 });
 
@@ -70,7 +69,6 @@ describe('exportSession', () => {
 
     expect(result.success).toBe(true);
     expect(result.externalId).toBe('workout-uuid-xyz');
-    expect(result.warningMessage).toBeUndefined();
     expect(mockSaveWorkout).toHaveBeenCalledWith(SESSION, SAMPLES);
   });
 

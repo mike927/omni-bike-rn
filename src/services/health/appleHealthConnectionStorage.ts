@@ -6,12 +6,12 @@ export async function loadAppleHealthConnected(): Promise<boolean> {
   try {
     const raw = await Storage.getItem(STORAGE_KEY);
     return raw === 'true';
-  } catch (err: unknown) {
-    console.error('[appleHealthConnectionStorage] Failed to load connection flag:', err);
+  } catch (error: unknown) {
+    console.error('[appleHealthConnectionStorage] Failed to load connection flag:', error);
     return false;
   }
 }
 
-export async function setAppleHealthConnected(connected: boolean): Promise<void> {
+export async function saveAppleHealthConnected(connected: boolean): Promise<void> {
   await Storage.setItem(STORAGE_KEY, connected ? 'true' : 'false');
 }

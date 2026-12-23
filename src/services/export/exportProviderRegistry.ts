@@ -13,10 +13,6 @@ export function getExportProvider(id: string): ExportProvider | undefined {
   return providers.get(id);
 }
 
-export function getAllExportProviders(): ExportProvider[] {
-  return Array.from(providers.values());
-}
-
 export function clearExportProvidersForTests(): void {
   providers.clear();
 }

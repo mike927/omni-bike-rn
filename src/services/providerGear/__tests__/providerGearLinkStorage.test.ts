@@ -1,7 +1,7 @@
 import Storage from 'expo-sqlite/kv-store';
 
 import {
-  getProviderGearLink,
+  loadProviderGearLink,
   loadProviderGearLinks,
   markProviderGearLinkStale,
   removeProviderGearLink,
@@ -9,12 +9,6 @@ import {
   saveProviderGearLink,
 } from '../providerGearLinkStorage';
 import type { LinkedProviderGear } from '../../../types/providerGear';
-
-jest.mock('expo-sqlite/kv-store', () => ({
-  getItem: jest.fn(),
-  setItem: jest.fn(),
-  removeItem: jest.fn(),
-}));
 
 const mockGetItem = Storage.getItem as jest.Mock;
 const mockSetItem = Storage.setItem as jest.Mock;
@@ -31,7 +25,6 @@ const BASE_LINK: LinkedProviderGear = {
 };
 
 beforeEach(() => {
-  jest.clearAllMocks();
   mockSetItem.mockResolvedValue(undefined);
 });
 
@@ -84,7 +77,7 @@ describe('providerGearLinkStorage', () => {
   it('returns a specific link when present', async () => {
     mockGetItem.mockResolvedValue(JSON.stringify([BASE_LINK]));
 
-    await expect(getProviderGearLink('strava', 'bike-1', 'bike')).resolves.toEqual(BASE_LINK);
+    await expect(loadProviderGearLink('strava', 'bike-1', 'bike')).resolves.toEqual(BASE_LINK);
   });
 
   it('marks a stored link as stale', async () => {

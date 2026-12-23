@@ -35,7 +35,6 @@ const LINK: LinkedProviderGear = {
 };
 
 beforeEach(() => {
-  jest.clearAllMocks();
   useProviderGearLinkStore.setState({ links: [], hydrated: false });
   mockSave.mockResolvedValue(undefined);
   mockRemove.mockResolvedValue(undefined);
@@ -53,9 +52,9 @@ describe('useProviderGearLinkStore', () => {
     expect(mockLoad).toHaveBeenCalledTimes(1);
   });
 
-  it('upsertLink persists then re-derives links from storage', async () => {
+  it('persistLink persists then re-derives links from storage', async () => {
     mockLoad.mockResolvedValue([LINK]);
-    await useProviderGearLinkStore.getState().upsertLink(LINK);
+    await useProviderGearLinkStore.getState().persistLink(LINK);
     expect(mockSave).toHaveBeenCalledWith(LINK);
     expect(mockLoad).toHaveBeenCalled();
     expect(useProviderGearLinkStore.getState().links).toEqual([LINK]);
@@ -75,9 +74,9 @@ describe('useProviderGearLinkStore', () => {
     expect(useProviderGearLinkStore.getState().links).toEqual([{ ...LINK, stale: true }]);
   });
 
-  it('clearLinksForProvider removes that provider via storage then re-derives', async () => {
+  it('removeLinksForProvider removes that provider via storage then re-derives', async () => {
     mockLoad.mockResolvedValue([]);
-    await useProviderGearLinkStore.getState().clearLinksForProvider('strava');
+    await useProviderGearLinkStore.getState().removeLinksForProvider('strava');
     expect(mockRemoveForProvider).toHaveBeenCalledWith('strava');
     expect(useProviderGearLinkStore.getState().links).toEqual([]);
   });

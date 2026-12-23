@@ -50,9 +50,13 @@
   const power = [];
   for (let i = 0; i < BUCKETS; i += 1) {
     let base;
-    if (i < 12) base = 110 + i * 7;
-    else if (i < 72) base = (i - 12) % 14 < 7 ? 262 : 168;
-    else base = 160 - (i - 72) * 4;
+    if (i < 12) {
+      base = 110 + i * 7;
+    } else if (i < 72) {
+      base = (i - 12) % 14 < 7 ? 262 : 168;
+    } else {
+      base = 160 - (i - 72) * 4;
+    }
     power.push(Math.round(base + rand() * 26));
   }
   const hr = power.map((p, i) => {
@@ -111,7 +115,9 @@
 
   function chart(key, { h = 132, avgLine = true, axis = true, timeAxis = true, compact = false } = {}) {
     const m = METRIC[key];
-    if (missing(key)) return `<div class="empty-note" style="height:${h}px">${m.empty}</div>`;
+    if (missing(key)) {
+      return `<div class="empty-note" style="height:${h}px">${m.empty}</div>`;
+    }
     const W = 300;
     const inset = 4;
     const { min, max: hi } = scale(key);
@@ -131,7 +137,9 @@
       <path d="${line}" fill="none" stroke="#bcc7ff" stroke-width="${compact ? 1.6 : 2}" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
       ${avgLine ? `<line x1="0" y1="${a.toFixed(1)}" x2="${W}" y2="${a.toFixed(1)}" stroke="#bcc7ff" stroke-opacity=".55" stroke-width="1" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>` : ''}
     </svg>`;
-    if (!axis) return `<div class="plot" aria-hidden="true">${svg}</div>`;
+    if (!axis) {
+      return `<div class="plot" aria-hidden="true">${svg}</div>`;
+    }
     const tick = (v) => (Number.isInteger(v) ? v : v.toFixed(1));
     return `
       <div class="chart" aria-hidden="true">
@@ -384,15 +392,22 @@
     const root = document.querySelector('[data-screen]');
     let picked = ORDER.includes(q.get('metric')) ? q.get('metric') : 'power';
     const render = () => {
-      if (screen === 'summary') root.innerHTML = variant === 'A' ? summaryA() : summaryB(picked);
-      else root.innerHTML = variant === 'A' ? homeA() : homeB();
+      if (screen === 'summary') {
+        root.innerHTML = variant === 'A' ? summaryA() : summaryB(picked);
+      } else {
+        root.innerHTML = variant === 'A' ? homeA() : homeB();
+      }
       const lens = root.querySelector('.lens');
-      if (lens) lens.style.transform = `translateX(calc(${ORDER.indexOf(picked)} * 100%))`;
+      if (lens) {
+        lens.style.transform = `translateX(calc(${ORDER.indexOf(picked)} * 100%))`;
+      }
     };
     render();
     root.addEventListener('click', (e) => {
       const btn = e.target.closest('[data-pick]');
-      if (!btn) return;
+      if (!btn) {
+        return;
+      }
       picked = btn.dataset.pick;
       render();
       root.classList.add('settled');

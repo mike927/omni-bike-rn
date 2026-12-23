@@ -4,11 +4,10 @@ import { Text } from '../../../ui/components/Text';
 
 import type { GearType } from '../../../types/gear';
 import { StatusPill } from '../../../ui/components/StatusPill';
-import { noir, noirSurface } from '../../../ui/theme';
-import { BikeGlyph } from './BikeGlyph';
+import { noir, noirSurface, noirTint, noirTypography } from '../../../ui/theme';
+import { BikeGlyph } from '../../../ui/components/BikeGlyph';
 import { HrGlyph } from './HrGlyph';
-
-export type NearbyDeviceRowState = 'idle' | 'connecting' | 'error';
+import type { NearbyDeviceRowState } from './NearbyDeviceRow.types';
 
 interface NearbyDeviceRowProps {
   readonly name: string | null;
@@ -64,7 +63,7 @@ export function NearbyDeviceRow({
         disabled={pressDisabled}
         onPress={onSelect}
         style={styles.row}>
-        <View style={styles.icon}>
+        <View style={styles.iconTile}>
           <Glyph color={iconColor} testID={target === 'hr' ? 'hr-glyph' : 'bike-glyph'} />
         </View>
         <View style={styles.meta}>
@@ -79,7 +78,7 @@ export function NearbyDeviceRow({
           // Wrap the pill so the row's center alignment applies — StatusPill itself
           // sets alignSelf:'flex-start', which would otherwise top-align it.
           <View style={styles.pillSlot}>
-            <StatusPill status="connecting" scheme="noir" />
+            <StatusPill status="connecting" />
           </View>
         ) : (
           <Text style={styles.action}>{isError ? 'Retry' : 'Select'}</Text>
@@ -97,19 +96,13 @@ const styles = StyleSheet.create({
     padding: 14,
     gap: 10,
   },
-  wrapActive: { borderColor: 'rgba(46,61,255,0.4)' },
-  wrapError: { borderColor: 'rgba(239,75,92,0.4)' },
+  wrapActive: { borderColor: noirTint.indigoBorder },
+  wrapError: { borderColor: noirTint.dangerBorder },
   wrapDisabled: { opacity: 0.45 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 13 },
-  icon: {
-    width: 42,
-    height: 42,
-    ...noirSurface.icon,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  iconTile: noirSurface.iconTile,
   meta: { flex: 1, minWidth: 0 },
-  name: { fontSize: 15, fontWeight: '700', color: noir.ink },
+  name: noirTypography.rowTitle,
   nameError: { color: noir.dangerSoft },
   id: { fontSize: 12.5, color: noir.ink3, marginTop: 2 },
   action: { fontSize: 13, fontWeight: '700', color: noir.indigoText, paddingHorizontal: 6 },

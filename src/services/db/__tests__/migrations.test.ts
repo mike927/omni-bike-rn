@@ -16,7 +16,6 @@ describe('migrations', () => {
   const mockMigrate = migrate as jest.MockedFunction<typeof migrate>;
 
   beforeEach(() => {
-    jest.clearAllMocks();
     resetDatabaseInitializationForTests();
   });
 

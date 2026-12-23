@@ -3,7 +3,7 @@ import { useLocalSearchParams } from 'expo-router';
 import {
   resolveTrainingSummaryReturnTo,
   resolveTrainingSummarySource,
-} from '../src/features/training/navigation/trainingSummaryRoute';
+} from '../src/features/training/trainingSummaryRoute';
 import { TrainingSummaryScreen } from '../src/features/training/screens/TrainingSummaryScreen';
 
 export default function SummaryRoute() {

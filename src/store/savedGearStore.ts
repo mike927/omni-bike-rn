@@ -4,12 +4,12 @@ import {
   loadSavedGear,
   saveBikeDevice,
   saveHrDevice,
-  forgetBikeDevice,
-  forgetHrDevice,
+  removeBikeDevice,
+  removeHrDevice,
 } from '../services/gear/gearStorage';
 import type { SavedDevice, ReconnectState } from '../types/gear';
 
-export interface SavedGearStore {
+interface SavedGearStore {
   savedBike: SavedDevice | null;
   savedHrSource: SavedDevice | null;
   hydrated: boolean;
@@ -19,8 +19,6 @@ export interface SavedGearStore {
   hrAutoReconnectSuppressed: boolean;
 
   hydrate: () => Promise<void>;
-  setSavedBike: (device: SavedDevice | null) => void;
-  setSavedHrSource: (device: SavedDevice | null) => void;
   setBikeReconnectState: (state: ReconnectState) => void;
   setHrReconnectState: (state: ReconnectState) => void;
   setBikeAutoReconnectSuppressed: (suppressed: boolean) => void;
@@ -41,13 +39,13 @@ export const useSavedGearStore = create<SavedGearStore>((set, get) => ({
   hrAutoReconnectSuppressed: false,
 
   hydrate: async () => {
-    if (get().hydrated) return;
+    if (get().hydrated) {
+      return;
+    }
     const gear = await loadSavedGear();
     set({ savedBike: gear.savedBike, savedHrSource: gear.savedHrSource, hydrated: true });
   },
 
-  setSavedBike: (device) => set({ savedBike: device, bikeAutoReconnectSuppressed: false }),
-  setSavedHrSource: (device) => set({ savedHrSource: device, hrAutoReconnectSuppressed: false }),
   setBikeReconnectState: (state) => set({ bikeReconnectState: state }),
   setHrReconnectState: (state) => set({ hrReconnectState: state }),
   setBikeAutoReconnectSuppressed: (suppressed) => set({ bikeAutoReconnectSuppressed: suppressed }),
@@ -64,12 +62,12 @@ export const useSavedGearStore = create<SavedGearStore>((set, get) => ({
   },
 
   removeBike: async () => {
-    await forgetBikeDevice();
+    await removeBikeDevice();
     set({ savedBike: null, bikeReconnectState: 'idle', bikeAutoReconnectSuppressed: false });
   },
 
   removeHr: async () => {
-    await forgetHrDevice();
+    await removeHrDevice();
     set({ savedHrSource: null, hrReconnectState: 'idle', hrAutoReconnectSuppressed: false });
   },
 }));

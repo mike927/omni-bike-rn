@@ -5,7 +5,7 @@ import type { ComponentProps } from 'react';
 import { Easing } from 'react-native';
 
 import { GlassTabBar } from '../../src/ui/navigation/GlassTabBar';
-import { useReduceMotion } from '../../src/ui/navigation/useReduceMotion';
+import { useReduceMotion } from '../../src/ui/hooks/useReduceMotion';
 import { noir, noirGlass } from '../../src/ui/theme';
 
 const interpolateTabScene: NonNullable<BottomTabNavigationOptions['sceneStyleInterpolator']> = ({ current }) => {

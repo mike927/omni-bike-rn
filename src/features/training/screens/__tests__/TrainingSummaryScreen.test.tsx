@@ -1,10 +1,7 @@
 import { Alert } from 'react-native';
 import { fireEvent, render, waitFor, within } from '@testing-library/react-native';
 
-import {
-  POST_FINISH_TRAINING_SUMMARY_SOURCE,
-  SAVED_SESSION_TRAINING_SUMMARY_SOURCE,
-} from '../../navigation/trainingSummaryRoute';
+import { POST_FINISH_TRAINING_SUMMARY_SOURCE, SAVED_SESSION_TRAINING_SUMMARY_SOURCE } from '../../trainingSummaryRoute';
 import { TrainingSummaryScreen } from '../TrainingSummaryScreen';
 
 const mockReplace = jest.fn();
@@ -83,7 +80,6 @@ describe('TrainingSummaryScreen', () => {
   };
 
   beforeEach(() => {
-    jest.clearAllMocks();
     mockFeatureFlags.stravaIntegration = true;
     mockGetSessionById.mockReturnValue(session);
     mockGetSamplesBySessionId.mockReturnValue([]);
@@ -258,7 +254,9 @@ describe('TrainingSummaryScreen', () => {
     };
     const stravaCalls: number[] = [];
     mockGetProviderUpload.mockImplementation((_sessionId: string, providerId: string) => {
-      if (providerId !== 'strava') return null;
+      if (providerId !== 'strava') {
+        return null;
+      }
       stravaCalls.push(1);
       return stravaCalls.length === 1 ? null : uploadedUpload;
     });
@@ -318,7 +316,9 @@ describe('TrainingSummaryScreen', () => {
     };
     const appleCalls: number[] = [];
     mockGetProviderUpload.mockImplementation((_sessionId: string, providerId: string) => {
-      if (providerId !== 'apple_health') return null;
+      if (providerId !== 'apple_health') {
+        return null;
+      }
       appleCalls.push(1);
       return appleCalls.length === 1 ? null : uploadedUpload;
     });
@@ -578,7 +578,9 @@ describe('TrainingSummaryScreen', () => {
   it('resends an interrupted upload only when the user accepts the duplicate risk', async () => {
     arrangeInterruptedStravaUpload();
     const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation((title, _, buttons) => {
-      if (title === 'Upload Interrupted') buttons?.[2]?.onPress?.();
+      if (title === 'Upload Interrupted') {
+        buttons?.[2]?.onPress?.();
+      }
     });
 
     const { getByLabelText } = await render(
@@ -677,7 +679,9 @@ describe('TrainingSummaryScreen', () => {
       externalId: 'workout-uuid',
     });
     const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation((title, _, buttons) => {
-      if (title === 'Upload Interrupted') buttons?.[2]?.onPress?.();
+      if (title === 'Upload Interrupted') {
+        buttons?.[2]?.onPress?.();
+      }
     });
 
     const { getByLabelText } = await render(
@@ -706,7 +710,9 @@ describe('TrainingSummaryScreen', () => {
       errorMessage: 'This upload is no longer waiting on a decision.',
     });
     const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation((title, _, buttons) => {
-      if (title === 'Upload Interrupted') buttons?.[1]?.onPress?.();
+      if (title === 'Upload Interrupted') {
+        buttons?.[1]?.onPress?.();
+      }
     });
 
     const { getByLabelText } = await render(
@@ -735,7 +741,9 @@ describe('TrainingSummaryScreen', () => {
       alreadyUploaded: true,
     });
     const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation((title, _, buttons) => {
-      if (title === 'Upload Interrupted') buttons?.[2]?.onPress?.();
+      if (title === 'Upload Interrupted') {
+        buttons?.[2]?.onPress?.();
+      }
     });
 
     const { getByLabelText } = await render(

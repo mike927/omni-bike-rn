@@ -4,7 +4,7 @@ All communication paths between the **OmniBike Watch app** and the **iPhone (mob
 derived directly from the native bridge:
 
 - iPhone module: `modules/watch-connectivity/ios/WatchConnectivityModule.swift`
-- iPhone JS bridge: `modules/watch-connectivity/src/index.ts` → consumed in `src/features/gear/hooks/useWatchHr.ts`
+- iPhone JS bridge: `modules/watch-connectivity/src/index.ts` → consumed in `src/features/gear/hooks/useWatchHrLifecycle.ts`
 - Watch app: `ios/OmniBikeWatch Watch App/WorkoutManager.swift`, `WatchAppDelegate.swift`, `OmniBikeWatchApp.swift`
 
 > **Roles.** The **iPhone decides** *when* a workout starts/stops/pauses (it sends commands).
@@ -33,7 +33,7 @@ and companion-state (paired/installed) change.
 ```mermaid
 flowchart LR
   subgraph Phone["📱 iPhone app"]
-    JS["useWatchHr.ts<br/>(JS)"]
+    JS["useWatchHrLifecycle.ts<br/>(JS)"]
     Mod["WatchConnectivityModule.swift"]
     Mirror["workoutSessionMirroringStartHandler<br/>+ HKWorkoutSession delegate"]
   end
@@ -78,7 +78,7 @@ Notes:
 
 ```mermaid
 sequenceDiagram
-  participant JS as 📱 useWatchHr (JS)
+  participant JS as 📱 useWatchHrLifecycle (JS)
   participant Mod as 📱 Module (Swift)
   participant HK as HealthKit wake broker
   participant AD as ⌚ WatchAppDelegate
@@ -136,7 +136,7 @@ Payload: `{ hr, sentAtMs, activeKcal? }` (kcal omitted until HealthKit produces 
 sequenceDiagram
   participant WM as ⌚ WorkoutManager (HKLiveWorkoutBuilder)
   participant Mod as 📱 Module
-  participant JS as 📱 useWatchHr
+  participant JS as 📱 useWatchHrLifecycle
 
   Note over WM: builder collects HR @ ~1 Hz
   par live (foreground)
@@ -177,7 +177,7 @@ the watch app foregrounds/backgrounds, useful for debugging — but it requires 
 
 ```mermaid
 sequenceDiagram
-  participant JS as 📱 useWatchHr
+  participant JS as 📱 useWatchHrLifecycle
   participant Mod as 📱 Module
   participant WM as ⌚ WorkoutManager
 
@@ -249,7 +249,7 @@ sequenceDiagram
   end
   Mod->>JS: onWatchControlRequest {action:"pause", sentAtMs}
   JS->>TS: session.pause()  (engine stop + bike Paused + store.pause())
-  Note over TS: phase → Paused → useWatchHr sends pauseMirroredWorkout (§4)
+  Note over TS: phase → Paused → useWatchHrLifecycle sends pauseMirroredWorkout (§4)
   Note over WM: Watch HKWorkoutSession pauses via the iPhone's command → wrist UI reflects it
 ```
 
@@ -260,7 +260,7 @@ the screen's `handleFinish`, so it finishes + navigates to the Summary exactly l
 
 > **Accepted limitation.** If the iPhone app is fully backgrounded with JS suspended, a wrist control
 > is processed when the app next resumes (`transferUserInfo` is FIFO-queued). During a ride the phone
-> is normally foreground + kept awake (`useKeepAwakeDuringTraining`), so controls are live. To avoid
+> is normally foreground + kept awake (`useKeepAwakeLifecycle`), so controls are live. To avoid
 > applying an old queued tap to a later ride, JS drops controls whose `sentAtMs` is more than 60 s old.
 
 ---
@@ -309,7 +309,7 @@ flowchart TD
 > `adapterRef` is null. A Watch can stop delivering HR with **no** JS-visible disconnect
 > (out of range and back, an `HKLiveWorkoutBuilder` stall, a dead mirrored session) — the
 > adapter stays non-null, so that retry never re-fires and the tile is stuck on "No signal"
-> for the rest of the ride. `useWatchHr` runs a **5 s drop watchdog** while a watch-primary
+> for the rest of the ride. `useWatchHrLifecycle` runs a **5 s drop watchdog** while a watch-primary
 > ride is Active: once HR has been silent past the freshness window on an established stream,
 > it treats the Watch as dropped, soft-resets the stale adapter (no `disconnect`, so a
 > still-alive Watch session is not ended) and reconnects — backing off a full freshness
@@ -321,7 +321,7 @@ flowchart TD
 
 ### JS-facing events (`modules/watch-connectivity/src/index.ts`) and their consumer
 
-| Event | Payload | Source transport | `useWatchHr` action |
+| Event | Payload | Source transport | `useWatchHrLifecycle` action |
 |---|---|---|---|
 | `onWatchHr` | `{hr}` | T2 / T4 / T5 (de-duped on `sentAtMs`, §3a) | `updateAppleWatchHr` |
 | `onWatchActiveKcal` | `{activeKcal}` | T2 / T4 / T5 (de-duped on `sentAtMs`, §3a) | `updateAppleWatchActiveKcal` |

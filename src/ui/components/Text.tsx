@@ -1,6 +1,4 @@
-// The one place allowed to use React Native's own text primitives; every other
-// file imports `Text` / `TextInput` from here (enforced by `no-restricted-imports`).
-// eslint-disable-next-line no-restricted-imports
+// eslint-disable-next-line no-restricted-imports -- the one place that wraps React Native's own text primitives
 import { Text as NativeText, TextInput as NativeTextInput, type TextInputProps, type TextProps } from 'react-native';
 
 import { noirFont } from '../theme';

@@ -46,7 +46,6 @@ describe('ZiproRaveAdapter', () => {
   });
 
   beforeEach(() => {
-    jest.clearAllMocks();
     (bleManager.isDeviceConnected as jest.Mock).mockResolvedValue(false);
     adapter = new ZiproRaveAdapter(DEVICE_ID);
   });
@@ -216,8 +215,6 @@ describe('ZiproRaveAdapter', () => {
         distance: 1200,
         resistance: 12,
         totalEnergyKcal: 42,
-        energyPerHourKcal: 600,
-        energyPerMinuteKcal: 10,
       });
 
       // 2. Simulate Machine Status Event: User Paused (0x02)
@@ -260,8 +257,6 @@ describe('ZiproRaveAdapter', () => {
         speed: 15.5,
         cadence: 85,
         totalEnergyKcal: 42,
-        energyPerHourKcal: 600,
-        energyPerMinuteKcal: 10,
       });
     });
 

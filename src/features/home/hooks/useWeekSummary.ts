@@ -10,9 +10,9 @@ function readWeek(): WeekSummary {
   const monday = startOfWeek(now);
   try {
     return deriveWeekSummary(getFinishedSessionsStartedBetween(monday.getTime(), addDays(monday, 7).getTime()), now);
-  } catch (err: unknown) {
+  } catch (error: unknown) {
     // Never crash Home on a failed read: show an empty week instead.
-    console.error('[useWeekSummary] Failed to read this week’s rides:', err);
+    console.error('[useWeekSummary] Failed to read this week’s rides:', error);
     return deriveWeekSummary([], now);
   }
 }
@@ -29,7 +29,9 @@ export function useWeekSummary(): WeekSummary {
     useCallback(() => {
       setSummary(readWeek());
       const subscription = AppState.addEventListener('change', (state) => {
-        if (state === 'active') setSummary(readWeek());
+        if (state === 'active') {
+          setSummary(readWeek());
+        }
       });
       return () => subscription.remove();
     }, []),
