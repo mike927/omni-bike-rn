@@ -357,7 +357,7 @@ describe('interrupted upload recovery', () => {
     const resent = await resendInterruptedUpload(SESSION_ID, PROVIDER_ID);
 
     expect(resent.success).toBe(false);
-    expect(resent.errorMessage).toBe('Network timeout');
+    expect(resent.errorMessage).toBeUndefined();
     expect(persistedState()).toBe('interrupted');
 
     const next = await uploadSessionToProvider(SESSION_ID, PROVIDER_ID);
@@ -467,15 +467,17 @@ describe('interrupted upload recovery', () => {
       sentWith: 'a first send',
       storedState: 'ready' as const,
       reject: () => Promise.resolve({ success: false, errorMessage: 'Rate limited' }),
+      reason: 'Rate limited',
     },
     {
       sentWith: 'a retry whose export throws',
       storedState: 'failed' as const,
-      reject: () => Promise.reject(new Error('Rate limited')),
+      reject: () => Promise.reject(new Error('Network timeout')),
+      reason: null,
     },
   ])(
-    'keeps the reason of the provider and a plain retry when the failure of $sentWith cannot be stored',
-    async ({ storedState, reject }) => {
+    'keeps the failure and a plain retry when the failure of $sentWith cannot be stored',
+    async ({ storedState, reject, reason }) => {
       const exportSession = jest
         .fn()
         .mockImplementationOnce(reject)
@@ -486,10 +488,10 @@ describe('interrupted upload recovery', () => {
 
       const rejected = await uploadSessionToProvider(SESSION_ID, PROVIDER_ID);
 
-      expect(rejected).toEqual({ providerId: PROVIDER_ID, success: false, errorMessage: 'Rate limited' });
+      expect(rejected).toEqual({ providerId: PROVIDER_ID, success: false, errorMessage: reason ?? undefined });
       expect(loadProviderUpload(SESSION_ID, PROVIDER_ID)).toMatchObject({
         uploadState: 'failed',
-        errorMessage: 'Rate limited',
+        errorMessage: reason,
       });
 
       restoreStorage();

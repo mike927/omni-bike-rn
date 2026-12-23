@@ -5,6 +5,7 @@ import type { PersistedTrainingSession, PersistedTrainingSample } from '../../ty
 export interface ExportResult {
   success: boolean;
   externalId?: string;
+  /** Shown to the rider as it is. Leave it out when the cause means nothing to them, and log that cause instead. */
   errorMessage?: string;
 }
 

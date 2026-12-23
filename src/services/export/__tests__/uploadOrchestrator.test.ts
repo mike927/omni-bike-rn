@@ -164,7 +164,7 @@ describe('uploadOrchestrator', () => {
     const result = await uploadSessionToProvider('session-1', 'unknown');
 
     expect(result.success).toBe(false);
-    expect(result.errorMessage).toContain('not registered');
+    expect(result.errorMessage).toBeUndefined();
   });
 
   it('fails gracefully when provider is not configured', async () => {
@@ -174,7 +174,7 @@ describe('uploadOrchestrator', () => {
     const result = await uploadSessionToProvider('session-1', 'strava');
 
     expect(result.success).toBe(false);
-    expect(result.errorMessage).toContain('not configured');
+    expect(result.errorMessage).toBeUndefined();
   });
 
   it('fails gracefully when session is not found', async () => {
@@ -184,7 +184,7 @@ describe('uploadOrchestrator', () => {
     const result = await uploadSessionToProvider('missing', 'strava');
 
     expect(result.success).toBe(false);
-    expect(result.errorMessage).toContain('not found');
+    expect(result.errorMessage).toBe('This ride could not be found.');
   });
 
   it('fails gracefully when session is not finished', async () => {
@@ -197,7 +197,7 @@ describe('uploadOrchestrator', () => {
     const result = await uploadSessionToProvider('session-1', 'strava');
 
     expect(result.success).toBe(false);
-    expect(result.errorMessage).toContain('not finished');
+    expect(result.errorMessage).toBe('This ride is not finished.');
   });
 
   it('reclassifies an uploading row this process does not own as interrupted', async () => {
@@ -311,14 +311,14 @@ describe('uploadOrchestrator', () => {
     expect(result).toEqual({
       providerId: 'strava',
       success: false,
-      errorMessage: 'Network timeout',
+      errorMessage: undefined,
     });
     expect(mockUpdateProviderUploadState).toHaveBeenLastCalledWith({
       sessionId: 'session-1',
       providerId: 'strava',
       uploadState: 'failed',
       externalId: null,
-      errorMessage: 'Network timeout',
+      errorMessage: null,
     });
   });
 
@@ -382,7 +382,7 @@ describe('uploadOrchestrator', () => {
       success: true,
       externalId: 'ext-123',
       warningMessage:
-        'Ride uploaded, but the bike link could not be read, so the app did not set the bike. Check the bike on the activity.',
+        'The bike link could not be read, so the app did not set the bike. Check the bike on the activity.',
     });
     expect(reconcileGear).not.toHaveBeenCalled();
     expect(mockMarkProviderGearLinkStale).not.toHaveBeenCalled();
@@ -399,7 +399,7 @@ describe('uploadOrchestrator', () => {
     const reconcileGear = jest.fn().mockResolvedValue({
       status: 'warning',
       linkInvalid: false,
-      message: 'Ride uploaded, but Strava could not attach the linked bike. Reconnect Strava once, then try again.',
+      message: 'Strava could not attach the linked bike. Reconnect Strava once, then try again.',
     });
     arrangeUpload(createMockProvider({ reconcileGear }));
     mockLoadProviderGearLink.mockResolvedValue(LINKED_GEAR);
@@ -410,8 +410,7 @@ describe('uploadOrchestrator', () => {
       providerId: 'strava',
       success: true,
       externalId: 'ext-123',
-      warningMessage:
-        'Ride uploaded, but Strava could not attach the linked bike. Reconnect Strava once, then try again.',
+      warningMessage: 'Strava could not attach the linked bike. Reconnect Strava once, then try again.',
     });
     expect(mockMarkProviderGearLinkStale).not.toHaveBeenCalled();
   });
@@ -420,7 +419,7 @@ describe('uploadOrchestrator', () => {
     const reconcileGear = jest.fn().mockResolvedValue({
       status: 'warning',
       linkInvalid: true,
-      message: 'Ride uploaded, but the linked bike could not be attached. Relink it in Settings.',
+      message: 'The linked bike could not be attached. Relink it in Settings.',
     });
     arrangeUpload(createMockProvider({ reconcileGear }));
     mockLoadProviderGearLink.mockResolvedValue(LINKED_GEAR);
@@ -434,7 +433,7 @@ describe('uploadOrchestrator', () => {
       providerId: 'strava',
       success: true,
       externalId: 'ext-123',
-      warningMessage: 'Ride uploaded, but the linked bike could not be attached. Relink it in Settings.',
+      warningMessage: 'The linked bike could not be attached. Relink it in Settings.',
     });
     expect(mockMarkProviderGearLinkStale).toHaveBeenCalledWith('strava', 'bike-1', 'bike', 'gear-1');
     expect(useProviderGearLinkStore.getState().links).toEqual(staleLinks);
@@ -444,7 +443,7 @@ describe('uploadOrchestrator', () => {
     const reconcileGear = jest.fn().mockResolvedValue({
       status: 'warning',
       linkInvalid: true,
-      message: 'Ride uploaded, but the linked bike could not be attached. Relink it in Settings.',
+      message: 'The linked bike could not be attached. Relink it in Settings.',
     });
     arrangeUpload(createMockProvider({ reconcileGear }));
     mockLoadProviderGearLink.mockResolvedValue(LINKED_GEAR);
@@ -456,7 +455,7 @@ describe('uploadOrchestrator', () => {
       providerId: 'strava',
       success: true,
       externalId: 'ext-123',
-      warningMessage: 'Ride uploaded, but the linked bike could not be attached. Relink it in Settings.',
+      warningMessage: 'The linked bike could not be attached. Relink it in Settings.',
     });
     expect(mockUpdateProviderUploadState).toHaveBeenLastCalledWith({
       sessionId: 'session-1',

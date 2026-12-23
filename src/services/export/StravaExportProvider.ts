@@ -35,9 +35,8 @@ export class StravaExportProvider implements ExportProvider {
     try {
       accessToken = await getValidAccessToken();
     } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : 'Failed to get Strava access token.';
       console.error('[StravaExportProvider] Failed to get access token:', error);
-      return { success: false, errorMessage: message };
+      return { success: false };
     }
 
     const tcxData = serializeSessionToTcx(session, samples);
@@ -48,18 +47,16 @@ export class StravaExportProvider implements ExportProvider {
     try {
       uploadResponse = await uploadActivity(accessToken, tcxData, activityName, externalId);
     } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : 'Failed to upload activity to Strava.';
       console.error('[StravaExportProvider] Upload request failed:', error);
-      return { success: false, errorMessage: message };
+      return { success: false };
     }
 
     let processedUpload;
     try {
       processedUpload = await waitForProcessing(accessToken, uploadResponse.id);
     } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : 'Failed to poll Strava upload status.';
       console.error('[StravaExportProvider] Processing poll failed:', error);
-      return { success: false, errorMessage: message };
+      return { success: false };
     }
 
     if (processedUpload.error) {

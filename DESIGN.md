@@ -394,12 +394,15 @@ per-second samples the DB already stores rather than only the final instantaneou
   notice is hidden while this screen uploads to it, so it never contradicts `Uploading…`.
 - **Upload alerts**: every send, `Upload Again` included, reports its outcome the same way:
   `Upload Complete` (`Saved to Apple Health` for Apple Health) with any warning appended (the bike
-  was not set, or the app could not store the result), `Upload Failed` with the reason (the
-  provider's own, also when the app could not store the failure),
+  was not set, or the app could not store the result), `Upload Failed` with the provider's own reason
+  for refusing the ride (also when the app could not store the failure), else with
+  `This ride could not be uploaded to <Provider>.`,
   `Already Uploaded` when the ride was already settled as uploaded and nothing was sent, or
   `Upload In Progress` when an earlier send is still running. A storage error behind a button that
-  sends nothing gets its own title with the reason: `Upload Not Updated` for `Already There`,
-  `Upload Not Checked` for `Check`.
+  sends nothing gets its own title: `Upload Not Updated` for `Already There`, `Upload Not Checked`
+  for `Check`. A warning names only the problem, since the sentence before it already says the ride was
+  uploaded. No alert or caption shows the text of a caught Strava or storage error, an id or a module
+  name: those go to the log.
 - **Interrupted upload**: an attempt the app lost track of (process killed mid-upload, or a ride the
   provider accepted but the app could not store as uploaded) reads
   `Check <Provider>` over the caption `<Provider> upload was interrupted. Check <Provider> before
@@ -408,7 +411,7 @@ per-second samples the DB already stores rather than only the final instantaneou
   possible duplicate). The app never chooses for the user: it cannot know whether the provider
   already has the ride. An `Upload Again` that fails keeps the `Check <Provider>` state, so the
   warning is never traded for a plain `Retry`. `Already There` that arrives too late (the attempt
-  moved on) reports `Upload Not Updated`. If an `Upload Again` fails, its error text is stored on
+  moved on) reports `Upload Not Updated`. If an `Upload Again` fails with a reason, that reason is stored on
   the row and appended to the caption on the next visit (`... was interrupted. The retry failed:
   <reason>. Check <Provider> before uploading this ride again.`), so the reason is not lost after
   the transient `Upload Failed` alert closes; the interruption framing stays in place because only

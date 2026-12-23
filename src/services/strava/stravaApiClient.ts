@@ -163,5 +163,5 @@ export async function waitForProcessing(accessToken: string, uploadId: number): 
     // status.status === 'Your activity is being processed.' — keep polling
   }
 
-  return { activityId: null, error: 'Upload processing timed out after maximum poll attempts.' };
+  return { activityId: null, error: 'Strava took too long to process this ride.' };
 }

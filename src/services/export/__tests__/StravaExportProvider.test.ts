@@ -105,22 +105,32 @@ describe('exportSession', () => {
   });
 
   it('returns failure when getValidAccessToken throws', async () => {
-    mockGetValidAccessToken.mockRejectedValue(new Error('Not connected to Strava.'));
+    mockGetValidAccessToken.mockRejectedValue(new Error('[stravaAuthService] Not connected to Strava.'));
 
     const result = await provider.exportSession(BASE_SESSION, SAMPLES);
 
     expect(result.success).toBe(false);
-    expect(result.errorMessage).toContain('Not connected');
+    expect(result.errorMessage).toBeUndefined();
   });
 
   it('returns failure when uploadActivity throws', async () => {
     mockGetValidAccessToken.mockResolvedValue('access-token');
-    mockUploadActivity.mockRejectedValue(new Error('Upload failed (422): Bad request'));
+    mockUploadActivity.mockRejectedValue(new Error('[stravaApiClient] Upload failed (422): Bad request'));
 
     const result = await provider.exportSession(BASE_SESSION, SAMPLES);
 
     expect(result.success).toBe(false);
-    expect(result.errorMessage).toContain('Upload failed');
+    expect(result.errorMessage).toBeUndefined();
+  });
+
+  it('keeps the service error out of the result when polling throws', async () => {
+    mockGetValidAccessToken.mockResolvedValue('access-token');
+    mockUploadActivity.mockResolvedValue({ id: 111, status: 'processing', error: null, activity_id: null });
+    mockWaitForProcessing.mockRejectedValue(new Error('[stravaApiClient] Poll failed (500): {}'));
+
+    const result = await provider.exportSession(BASE_SESSION, SAMPLES);
+
+    expect(result).toEqual({ success: false });
   });
 
   it('returns failure when waitForProcessing returns an error', async () => {
@@ -190,7 +200,7 @@ describe('reconcileGear', () => {
     expect(r).toEqual({
       status: 'warning',
       linkInvalid: true,
-      message: 'Ride uploaded, but the linked bike could not be attached. Relink it in Settings.',
+      message: 'The linked bike could not be attached. Relink it in Settings.',
     });
   });
 
@@ -206,7 +216,7 @@ describe('reconcileGear', () => {
     expect(r).toEqual({
       status: 'warning',
       linkInvalid: false,
-      message: 'Ride uploaded, but Strava could not attach the linked bike. Reconnect Strava once, then try again.',
+      message: 'Strava could not attach the linked bike. Reconnect Strava once, then try again.',
     });
   });
 
@@ -223,7 +233,7 @@ describe('reconcileGear', () => {
     expect(r).toEqual({
       status: 'warning',
       linkInvalid: false,
-      message: 'Ride uploaded, but Strava could not clear its default bike. Reconnect Strava once, then try again.',
+      message: 'Strava could not clear its default bike. Reconnect Strava once, then try again.',
     });
   });
 });

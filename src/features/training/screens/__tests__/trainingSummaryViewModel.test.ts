@@ -308,6 +308,20 @@ describe('deriveUploadNotice', () => {
     ).toBe('Strava upload was interrupted. Check Strava before uploading this ride again.');
   });
 
+  it.each([
+    { reason: 'Rate limited', sentence: 'Rate limited.' },
+    {
+      reason: 'There was an error processing your activity.',
+      sentence: 'There was an error processing your activity.',
+    },
+  ])('ends the reason of a failed retry with one period: $reason', ({ reason, sentence }) => {
+    const upload = { ...providerUpload('interrupted'), errorMessage: reason };
+
+    expect(deriveUploadNotice({ providerLabel: 'Strava', upload, isUploading: false })).toBe(
+      `Strava upload was interrupted. The retry failed: ${sentence} Check Strava before uploading this ride again.`,
+    );
+  });
+
   it.each([failedUpload, providerUpload('interrupted')])(
     'drops the $uploadState notice of the last attempt while a new one runs',
     (upload) => {

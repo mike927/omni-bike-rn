@@ -201,6 +201,6 @@ describe('waitForProcessing', () => {
     const result = await promise;
 
     expect(result.activityId).toBeNull();
-    expect(result.error).toContain('timed out');
+    expect(result.error).toBe('Strava took too long to process this ride.');
   });
 });
