@@ -32,9 +32,21 @@ function parseProviderGearLinks(raw: string | null): LinkedProviderGear[] {
   }
 }
 
+// Each update reads the list the previous one stored. This holds only while every write goes through `updateProviderGearLinks`.
+let lastUpdate: Promise<unknown> = Promise.resolve();
+
+function updateProviderGearLinks(
+  update: (links: LinkedProviderGear[]) => LinkedProviderGear[],
+): Promise<LinkedProviderGear[]> {
+  const updated = lastUpdate.then(() => applyProviderGearLinksUpdate(update));
+  // Its caller gets the failure from `updated`; here it must not block the next update.
+  lastUpdate = updated.catch(() => undefined);
+  return updated;
+}
+
 // Unlike `loadProviderGearLinks`, a failed read throws: an empty list written back here would erase every other link.
 // Returns the written list, so no caller has to read it back: that second read can fail after a good write.
-async function updateProviderGearLinks(
+async function applyProviderGearLinksUpdate(
   update: (links: LinkedProviderGear[]) => LinkedProviderGear[],
 ): Promise<LinkedProviderGear[]> {
   const current = await readProviderGearLinks();
