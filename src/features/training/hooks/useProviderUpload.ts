@@ -55,6 +55,10 @@ function appendWarning(message: string, warningMessage: string | undefined): str
   return warningMessage ? `${message} ${warningMessage}` : message;
 }
 
+function failureReason(error: unknown, fallback: string): string {
+  return error instanceof Error ? error.message : fallback;
+}
+
 export function useProviderUpload(sessionId: string, destination: UploadDestination): ProviderUploadControls {
   const router = useRouter();
   const [upload, setUpload] = useState<PersistedProviderUpload | null>(null);
@@ -68,14 +72,31 @@ export function useProviderUpload(sessionId: string, destination: UploadDestinat
     return stored;
   }, [sessionId, providerId]);
 
-  const acknowledge = () => {
-    const acknowledgement = acknowledgeInterruptedUpload(sessionId, providerId);
-    refresh();
-    // The answer can arrive after the attempt moved on (a resend already in
-    // flight, say). Saying so beats a button that silently does nothing.
-    if (!acknowledgement.success) {
-      Alert.alert('Upload Not Updated', acknowledgement.errorMessage ?? 'This answer could not be recorded.');
+  // A failed read of the row must neither hide nor replace what the rider is told about the step before it.
+  const readUploadBack = () => {
+    try {
+      refresh();
+    } catch (error: unknown) {
+      console.error(`[useProviderUpload] Failed to read the ${providerName} upload back:`, error);
     }
+  };
+
+  const acknowledge = () => {
+    const failureMessage = 'This answer could not be recorded.';
+
+    try {
+      const acknowledgement = acknowledgeInterruptedUpload(sessionId, providerId);
+      // The answer can arrive after the attempt moved on (a resend already in
+      // flight, say). Saying so beats a button that silently does nothing.
+      if (!acknowledgement.success) {
+        Alert.alert('Upload Not Updated', acknowledgement.errorMessage ?? failureMessage);
+      }
+    } catch (error: unknown) {
+      console.error(`[useProviderUpload] Failed to record the answer about ${providerName}:`, error);
+      Alert.alert('Upload Not Updated', failureReason(error, failureMessage));
+    }
+
+    readUploadBack();
   };
 
   // The app cannot tell whether the provider already accepted a ride whose upload
@@ -88,15 +109,6 @@ export function useProviderUpload(sessionId: string, destination: UploadDestinat
       { text: 'Already There', onPress: acknowledge },
       { text: 'Upload Again', onPress: () => void runUpload(resendInterruptedUpload) },
     ]);
-  };
-
-  // A failed read of the row must neither hide nor replace what the rider is told about the upload itself.
-  const refreshAfterUpload = () => {
-    try {
-      refresh();
-    } catch (error: unknown) {
-      console.error(`[useProviderUpload] Failed to read the ${providerName} upload back:`, error);
-    }
   };
 
   const runUpload = async (startUpload: typeof uploadSessionToProvider) => {
@@ -129,10 +141,10 @@ export function useProviderUpload(sessionId: string, destination: UploadDestinat
       Alert.alert(doneTitle, doneMessage);
     } catch (error: unknown) {
       console.error(`[useProviderUpload] Failed to send the ride to ${providerName}:`, error);
-      Alert.alert('Upload Failed', error instanceof Error ? error.message : failureMessage);
+      Alert.alert('Upload Failed', failureReason(error, failureMessage));
     } finally {
       setIsUploading(false);
-      refreshAfterUpload();
+      readUploadBack();
     }
   };
 
@@ -153,7 +165,16 @@ export function useProviderUpload(sessionId: string, destination: UploadDestinat
   // resent without an explicit Retry; an attempt still marked `uploading` goes to the
   // orchestrator, which reports it in progress or turns an orphan into `interrupted`.
   const checkStoredUpload = () => {
-    if (refresh()?.uploadState === 'uploading') {
+    let stored: PersistedProviderUpload | null;
+    try {
+      stored = refresh();
+    } catch (error: unknown) {
+      console.error(`[useProviderUpload] Failed to check the ${providerName} upload:`, error);
+      Alert.alert('Upload Not Checked', failureReason(error, 'The state of this upload could not be read.'));
+      return;
+    }
+
+    if (stored?.uploadState === 'uploading') {
       void sendRide();
     }
   };
