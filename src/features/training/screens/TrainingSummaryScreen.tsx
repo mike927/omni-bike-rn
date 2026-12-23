@@ -101,6 +101,8 @@ export function TrainingSummaryScreen({ sessionId, source, returnTo }: Readonly<
             }
           } catch (error: unknown) {
             console.error('[TrainingSummaryScreen] Failed to delete session:', error);
+            Alert.alert('Couldn’t Delete Workout', 'Something went wrong deleting this session. Please try again.');
+            return;
           }
           router.replace(exitRoute);
         },
