@@ -1,5 +1,5 @@
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { AppState, Linking } from 'react-native';
 
 import { getExportProvider } from '../../../services/export/exportProviderRegistry';
@@ -58,8 +58,6 @@ export function useProviderBikeLinking(
   const [isSaving, setIsSaving] = useState(false);
   const [needsReconnect, setNeedsReconnect] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  // Marking the old link stale while the rider's own change is being written would overwrite that change.
-  const isWritingLink = useRef(false);
 
   const currentLink = localBike === null ? null : findProviderGearLink(links, providerId, localBike.id, 'bike');
   const linkedProviderGearId = currentLink?.providerGearId ?? null;
@@ -126,9 +124,9 @@ export function useProviderBikeLinking(
             latestLink !== null && !latestLink.stale && latestLink.providerGearId === linkedProviderGearId;
           const linkedGearStillExists = gear.some((providerGear) => providerGear.id === linkedProviderGearId);
 
-          if (isRequestedLinkUnmarked && !linkedGearStillExists && !isWritingLink.current) {
+          if (isRequestedLinkUnmarked && !linkedGearStillExists) {
             try {
-              await markLinkStale(providerId, localBike.id, 'bike');
+              await markLinkStale(providerId, localBike.id, 'bike', latestLink.providerGearId);
             } catch (markError: unknown) {
               console.error('[useProviderBikeLinking] Failed to mark provider bike link stale:', markError);
             }
@@ -171,7 +169,6 @@ export function useProviderBikeLinking(
       return false;
     }
 
-    isWritingLink.current = true;
     setIsSaving(true);
 
     try {
@@ -190,7 +187,6 @@ export function useProviderBikeLinking(
       console.error('[useProviderBikeLinking] Failed to save provider bike link:', error);
       return false;
     } finally {
-      isWritingLink.current = false;
       setIsSaving(false);
     }
   };
@@ -200,7 +196,6 @@ export function useProviderBikeLinking(
       return false;
     }
 
-    isWritingLink.current = true;
     setIsSaving(true);
 
     try {
@@ -211,7 +206,6 @@ export function useProviderBikeLinking(
       console.error('[useProviderBikeLinking] Failed to clear provider bike link:', error);
       return false;
     } finally {
-      isWritingLink.current = false;
       setIsSaving(false);
     }
   };

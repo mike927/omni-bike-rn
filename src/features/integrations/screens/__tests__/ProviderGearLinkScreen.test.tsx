@@ -96,7 +96,10 @@ describe('ProviderGearLinkScreen', () => {
       isPrimary: true,
     };
     mockUseLinking.mockReturnValue(
-      makeLinkingResult({ availableGear: [gear], errorMessage: 'Could not load your latest bikes.' }),
+      makeLinkingResult({
+        availableGear: [gear],
+        errorMessage: 'Could not load your latest bikes. Open this screen again to retry.',
+      }),
     );
 
     const { getAllByText } = await render(<ProviderGearLinkScreen providerId="strava" />);

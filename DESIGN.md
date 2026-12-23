@@ -405,7 +405,8 @@ in-screen back chevron + `Link Provider Bike` title, and a **pinned bottom actio
   the rider's pick; when it fails, the bikes stay and the error card appears below them, so no row moves
   under the rider's finger. The error is plain copy, the same in Settings (`Could not load your latest
   bikes. Open this screen again to retry.`), never the service's own message. When Strava does not
-  open, an `Open Failed` alert says so; that is not a load error and changes no card.
+  open, an `Open Failed` alert says so; that is not a load error and changes no card. Lost permission
+  is the exception: the reconnect-required card replaces the list and stays until a list loads.
 - **Actions** — `Link Bike` (disabled until a bike is selected), `Skip for Now`, and `Unlink`
   (danger, shown only when a link exists). The reconnect-required card replaces the action bar and
   carries `Unlink` itself.
