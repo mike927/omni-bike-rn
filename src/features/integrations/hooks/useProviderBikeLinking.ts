@@ -1,5 +1,5 @@
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { AppState, Linking } from 'react-native';
 
 import { getExportProvider } from '../../../services/export/exportProviderRegistry';
@@ -10,7 +10,7 @@ import { useProviderGearLinkStore } from '../../../store/providerGearLinkStore';
 import type { SavedDevice } from '../../../types/gear';
 import type { LinkedProviderGear, ProviderGearSummary } from '../../../types/providerGear';
 
-const LOAD_ERROR_COPY = 'Could not load your latest bikes. Check your connection, then open this screen again.';
+const LOAD_ERROR_COPY = 'Could not load your latest bikes. Open this screen again to retry.';
 const UNSUPPORTED_PROVIDER_COPY = 'This provider does not support bike linking.';
 
 type ProviderGearLinkStatus = 'not_linked' | 'linked' | 'stale' | 'no_provider_gear';
@@ -58,12 +58,15 @@ export function useProviderBikeLinking(
   const [isSaving, setIsSaving] = useState(false);
   const [needsReconnect, setNeedsReconnect] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  // Marking the old link stale while the rider's own change is being written would overwrite that change.
+  const isWritingLink = useRef(false);
 
   const currentLink = localBike === null ? null : findProviderGearLink(links, providerId, localBike.id, 'bike');
   const linkedProviderGearId = currentLink?.providerGearId ?? null;
   const isLoading = availableGear === null && errorMessage === null;
 
-  const listedGearIds = new Set<string | null>(availableGear?.map((providerGear) => providerGear.id));
+  const availableGearIds = availableGear?.map((providerGear) => providerGear.id);
+  const listedGearIds = new Set<string | null>(availableGearIds);
   const linkedListedGearId = listedGearIds.has(linkedProviderGearId) ? linkedProviderGearId : null;
   const selectedGearId = listedGearIds.has(pickedGearId) ? pickedGearId : linkedListedGearId;
 
@@ -123,7 +126,7 @@ export function useProviderBikeLinking(
             latestLink !== null && !latestLink.stale && latestLink.providerGearId === linkedProviderGearId;
           const linkedGearStillExists = gear.some((providerGear) => providerGear.id === linkedProviderGearId);
 
-          if (isRequestedLinkUnmarked && !linkedGearStillExists) {
+          if (isRequestedLinkUnmarked && !linkedGearStillExists && !isWritingLink.current) {
             try {
               await markLinkStale(providerId, localBike.id, 'bike');
             } catch (markError: unknown) {
@@ -138,7 +141,8 @@ export function useProviderBikeLinking(
           console.error('[useProviderBikeLinking] Failed to load provider bikes:', error);
           const isReconnectNeeded = error instanceof Error && error.message.includes(STRAVA_RECONNECT_ERROR_MARKER);
           setErrorMessage(LOAD_ERROR_COPY);
-          setNeedsReconnect(isReconnectNeeded);
+          // Only a loaded list proves the permission is back; another failure says nothing about it.
+          setNeedsReconnect((wasNeeded) => wasNeeded || isReconnectNeeded);
         }
       };
 
@@ -167,6 +171,7 @@ export function useProviderBikeLinking(
       return false;
     }
 
+    isWritingLink.current = true;
     setIsSaving(true);
 
     try {
@@ -185,6 +190,7 @@ export function useProviderBikeLinking(
       console.error('[useProviderBikeLinking] Failed to save provider bike link:', error);
       return false;
     } finally {
+      isWritingLink.current = false;
       setIsSaving(false);
     }
   };
@@ -194,6 +200,7 @@ export function useProviderBikeLinking(
       return false;
     }
 
+    isWritingLink.current = true;
     setIsSaving(true);
 
     try {
@@ -204,6 +211,7 @@ export function useProviderBikeLinking(
       console.error('[useProviderBikeLinking] Failed to clear provider bike link:', error);
       return false;
     } finally {
+      isWritingLink.current = false;
       setIsSaving(false);
     }
   };

@@ -398,14 +398,14 @@ in-screen back chevron + `Link Provider Bike` title, and a **pinned bottom actio
   rows (`BikeGlyph` + name + meta); the selected row carries the 4px indigo accent-bar treatment
   (mirroring the Settings gear-selection pattern), and a mint **Possible match** pill marks computed
   matches. Meta strings come from the pure `providerBikeMetaLabel` view-model.
-- **States** — bike-required, reconnect-required, loading, no-provider-gear, and error each render as a
+- **States**: bike-required, reconnect-required, loading, no-provider-gear, and error each render as a
   noir card; an outlined **Open Strava Gear** action also covers the no-gear path.
 - **Refresh and errors**: the bike list loads again when this screen or Settings gets focus and when
   the app returns to the foreground there. A refresh of a list already on screen is silent and keeps
-  the rider's pick; when it fails, the bikes stay under the error card. The error is plain copy, the
-  same in Settings (`Could not load your latest bikes. Check your connection, then open this screen
-  again.`), never the service's own message. When Strava does not open, an `Open Failed` alert says
-  so; that is not a load error and changes no card.
+  the rider's pick; when it fails, the bikes stay and the error card appears below them, so no row moves
+  under the rider's finger. The error is plain copy, the same in Settings (`Could not load your latest
+  bikes. Open this screen again to retry.`), never the service's own message. When Strava does not
+  open, an `Open Failed` alert says so; that is not a load error and changes no card.
 - **Actions** — `Link Bike` (disabled until a bike is selected), `Skip for Now`, and `Unlink`
   (danger, shown only when a link exists). The reconnect-required card replaces the action bar and
   carries `Unlink` itself.

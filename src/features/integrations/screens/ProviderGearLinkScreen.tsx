@@ -200,13 +200,6 @@ export function ProviderGearLinkScreen({ providerId }: Readonly<ProviderGearLink
           </NoticeCard>
         ) : null}
 
-        {showError ? (
-          <NoticeCard title="Unable to Load Provider Bikes">
-            <Text style={styles.bodyText}>{errorMessage}</Text>
-            <ActionButton variant="secondary" fullWidth label="Back to Settings" onPress={openSettings} />
-          </NoticeCard>
-        ) : null}
-
         {showList ? (
           <AvailableProviderBikeList
             savedBikeName={savedBike.name}
@@ -216,6 +209,13 @@ export function ProviderGearLinkScreen({ providerId }: Readonly<ProviderGearLink
             hasPotentialMatches={potentialMatches.length > 0}
             onSelect={selectGear}
           />
+        ) : null}
+
+        {showError ? (
+          <NoticeCard title="Unable to Load Provider Bikes">
+            <Text style={styles.bodyText}>{errorMessage}</Text>
+            <ActionButton variant="secondary" fullWidth label="Back to Settings" onPress={openSettings} />
+          </NoticeCard>
         ) : null}
 
         {needsReconnect ? null : (

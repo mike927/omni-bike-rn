@@ -84,7 +84,7 @@ describe('ProviderGearLinkScreen', () => {
     expect(getByText('Link Bike')).toBeTruthy();
   });
 
-  it('shows the load error above the bikes when a refresh failed', async () => {
+  it('shows the load error below the bikes when a refresh failed', async () => {
     mockUseSavedGear.mockReturnValue({
       savedBike: { id: '6E400001-B5A3-F393-E0A9-E50E24DCCA9E', name: 'Zipro Rave', type: 'bike' },
     });
@@ -102,7 +102,7 @@ describe('ProviderGearLinkScreen', () => {
     const { getAllByText } = await render(<ProviderGearLinkScreen providerId="strava" />);
     const cards = getAllByText(/^(Unable to Load Provider Bikes|Canyon Aeroad)$/);
 
-    expect(cards.map((card) => card.props.children)).toEqual(['Unable to Load Provider Bikes', 'Canyon Aeroad']);
+    expect(cards.map((card) => card.props.children)).toEqual(['Canyon Aeroad', 'Unable to Load Provider Bikes']);
   });
 
   it('shows the bike-required state when no bike is saved', async () => {

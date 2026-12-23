@@ -57,7 +57,7 @@ const NEW_LINK: LinkedProviderGear = {
   providerGearId: OTHER_PROVIDER_BIKE.id,
   providerGearName: OTHER_PROVIDER_BIKE.name,
 };
-const LOAD_ERROR_COPY = 'Could not load your latest bikes. Check your connection, then open this screen again.';
+const LOAD_ERROR_COPY = 'Could not load your latest bikes. Open this screen again to retry.';
 
 function storeWrittenLinks(links: LinkedProviderGear[]) {
   let stored = JSON.stringify(links);
@@ -331,6 +331,76 @@ describe('useProviderBikeLinking', () => {
     expect(result.current.currentLink).toEqual(STALE_LINK);
     expect(listAvailableGear).toHaveBeenCalledTimes(3);
     expect(mockSetItem).toHaveBeenCalledTimes(1);
+  });
+
+  test('keeps the new link when a refresh finds the old bike gone during the save', async () => {
+    let resolveRefresh!: (gear: ProviderGearSummary[]) => void;
+    const refreshedList = new Promise<ProviderGearSummary[]>((resolve) => {
+      resolveRefresh = resolve;
+    });
+    const listAvailableGear = jest
+      .fn()
+      .mockResolvedValueOnce([PROVIDER_BIKE, OTHER_PROVIDER_BIKE])
+      .mockReturnValueOnce(refreshedList)
+      .mockResolvedValue([OTHER_PROVIDER_BIKE]);
+    mockGetExportProvider.mockReturnValue({ listAvailableGear });
+    storeWrittenLinks([LINK]);
+    const { result } = await renderHook(() => useProviderBikeLinking('strava', BIKE));
+    await waitFor(() => expect(result.current.selectedGearId).toBe(PROVIDER_BIKE.id));
+    await act(() => result.current.selectGear(OTHER_PROVIDER_BIKE.id));
+    await returnToForeground();
+
+    await act(async () => {
+      const confirmation = result.current.confirmSelection();
+      resolveRefresh([OTHER_PROVIDER_BIKE]);
+      await confirmation;
+    });
+
+    expect(result.current.currentLink?.providerGearId).toBe(OTHER_PROVIDER_BIKE.id);
+    expect(result.current.status).toBe('linked');
+  });
+
+  test('keeps the bike unlinked when a refresh finds it gone during the unlink', async () => {
+    let resolveRefresh!: (gear: ProviderGearSummary[]) => void;
+    const refreshedList = new Promise<ProviderGearSummary[]>((resolve) => {
+      resolveRefresh = resolve;
+    });
+    const listAvailableGear = jest
+      .fn()
+      .mockResolvedValueOnce([PROVIDER_BIKE])
+      .mockReturnValueOnce(refreshedList)
+      .mockResolvedValue([OTHER_PROVIDER_BIKE]);
+    mockGetExportProvider.mockReturnValue({ listAvailableGear });
+    storeWrittenLinks([LINK]);
+    const { result } = await renderHook(() => useProviderBikeLinking('strava', BIKE));
+    await waitFor(() => expect(result.current.selectedGearId).toBe(PROVIDER_BIKE.id));
+    await returnToForeground();
+
+    await act(async () => {
+      const removal = result.current.clearLink();
+      resolveRefresh([OTHER_PROVIDER_BIKE]);
+      await removal;
+    });
+
+    expect(result.current.currentLink).toBeNull();
+  });
+
+  test('keeps asking for a reconnect when the next refresh fails for another reason', async () => {
+    const listAvailableGear = jest
+      .fn()
+      .mockResolvedValueOnce([PROVIDER_BIKE])
+      .mockRejectedValueOnce(new Error('Reconnect Strava to refresh bike-linking permissions.'))
+      .mockRejectedValue(new Error('Network request failed'));
+    mockGetExportProvider.mockReturnValue({ listAvailableGear });
+    storeWrittenLinks([]);
+    const { result } = await renderHook(() => useProviderBikeLinking('strava', BIKE));
+    await waitFor(() => expect(result.current.availableGear).toEqual([PROVIDER_BIKE]));
+
+    await returnToForeground();
+    await returnToForeground();
+
+    expect(listAvailableGear).toHaveBeenCalledTimes(3);
+    expect(result.current.needsReconnect).toBe(true);
   });
 
   test('asks the provider nothing when the app returns to the foreground on another screen', async () => {
