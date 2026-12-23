@@ -17,7 +17,6 @@ module.exports = {
     '^expo-constants$': '<rootDir>/src/__mocks__/expo-constants.ts',
     '^expo-file-system$': '<rootDir>/src/__mocks__/expo-file-system.ts',
     '^@expo/vector-icons$': '<rootDir>/src/__mocks__/@expo/vector-icons.tsx',
-    '^expo-linear-gradient$': '<rootDir>/src/__mocks__/expo-linear-gradient.tsx',
   },
   roots: ['<rootDir>/src', '<rootDir>/app', '<rootDir>/scripts'],
   testMatch: ['**/*.test.ts', '**/*.test.tsx'],
