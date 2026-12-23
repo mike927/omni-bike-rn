@@ -129,7 +129,7 @@ describe('ProviderGearLinkScreen', () => {
     alert.mockRestore();
   });
 
-  it('offers only Unlink when a linked bike needs a reconnect', async () => {
+  it('keeps Unlink in place of the action bar when a linked bike needs a reconnect', async () => {
     const clearLink = jest.fn().mockResolvedValue(true);
     mockUseSavedGear.mockReturnValue({ savedBike: { id: LINK.localGearId, name: 'Wahoo KICKR Bike', type: 'bike' } });
     mockUseLinking.mockReturnValue(
@@ -139,6 +139,7 @@ describe('ProviderGearLinkScreen', () => {
     const { getByText, queryByText } = await render(<ProviderGearLinkScreen providerId="strava" />);
     expect(getByText('Reconnect Required')).toBeTruthy();
     expect(queryByText('Link Bike')).toBeNull();
+    expect(queryByText('Skip for Now')).toBeNull();
     await fireEvent.press(getByText('Unlink'));
 
     expect(clearLink).toHaveBeenCalled();

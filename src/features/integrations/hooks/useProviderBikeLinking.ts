@@ -46,7 +46,8 @@ export function useProviderBikeLinking(
   const removeLink = useProviderGearLinkStore((state) => state.removeLink);
   const markLinkStale = useProviderGearLinkStore((state) => state.markLinkStale);
 
-  const [availableGear, setAvailableGear] = useState<ProviderGearSummary[]>([]);
+  // `null` while the provider's list is unknown: a list that failed to load does not mean the rider has no bikes.
+  const [availableGear, setAvailableGear] = useState<ProviderGearSummary[] | null>(null);
   const [selectedGearId, setSelectedGearId] = useState<string | null>(null);
   const [potentialMatches, setPotentialMatches] = useState<ProviderGearSummary[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -61,7 +62,7 @@ export function useProviderBikeLinking(
     ? 'stale'
     : currentLink
       ? 'linked'
-      : !isLoading && !needsReconnect && availableGear.length === 0 && localBike
+      : !isLoading && availableGear?.length === 0 && localBike
         ? 'no_provider_gear'
         : 'not_linked';
 
@@ -70,7 +71,7 @@ export function useProviderBikeLinking(
 
     const loadAvailableGear = async () => {
       if (!localBike || !hydrated) {
-        setAvailableGear([]);
+        setAvailableGear(null);
         setSelectedGearId(null);
         setPotentialMatches([]);
         setNeedsReconnect(false);
@@ -124,7 +125,7 @@ export function useProviderBikeLinking(
         }
 
         const message = error instanceof Error ? error.message : 'Failed to load provider gear.';
-        setAvailableGear([]);
+        setAvailableGear(null);
         setPotentialMatches([]);
         setSelectedGearId(null);
         setErrorMessage(message);
@@ -148,7 +149,7 @@ export function useProviderBikeLinking(
       return false;
     }
 
-    const selectedGear = availableGear.find((providerGear) => providerGear.id === selectedGearId);
+    const selectedGear = availableGear?.find((providerGear) => providerGear.id === selectedGearId);
 
     if (!selectedGear) {
       return false;
@@ -211,7 +212,7 @@ export function useProviderBikeLinking(
 
   return {
     currentLink,
-    availableGear,
+    availableGear: availableGear ?? [],
     selectedGearId,
     potentialMatches,
     status,
