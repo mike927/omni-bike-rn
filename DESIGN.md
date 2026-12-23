@@ -41,7 +41,7 @@ Brand action colors. `secondary`, `success`, and `accent` deliberately alias to 
 
 ## Gradients
 
-Used for brand illustrations. In React Native consume via `expo-linear-gradient`.
+Used for brand illustrations.
 
 | Token | Stops | Angle |
 |---|---|---|
