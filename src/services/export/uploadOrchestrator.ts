@@ -63,6 +63,12 @@ function liveUploadKey(sessionId: string, providerId: string): string {
   return `${sessionId}::${providerId}`;
 }
 
+export function isRideUploading(sessionId: string): boolean {
+  const ridePrefix = liveUploadKey(sessionId, '');
+  const belongsToRide = (key: string) => key.startsWith(ridePrefix);
+  return [...liveUploads].some(belongsToRide);
+}
+
 function interruptionNotice(providerName: string): string {
   return `The last upload to ${providerName} was interrupted before it finished, so the app cannot tell whether ${providerName} already has this ride.`;
 }

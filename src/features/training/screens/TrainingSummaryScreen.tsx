@@ -10,7 +10,8 @@ import {
   shouldShowSummaryHeaderBack,
   type TrainingSummarySource,
 } from '../trainingSummaryRoute';
-import { deleteSession, getSamplesBySessionId, getSessionById } from '../../../services/db/trainingSessionRepository';
+import { getSamplesBySessionId, getSessionById } from '../../../services/db/trainingSessionRepository';
+import { deleteRide } from '../../../services/training/deleteRide';
 import type {
   PersistedProviderUpload,
   PersistedTrainingSample,
@@ -56,6 +57,7 @@ export function TrainingSummaryScreen({ sessionId, source, returnTo }: Readonly<
   const { refresh: refreshStrava } = strava;
   const { refresh: refreshAppleHealth } = appleHealth;
   const isPostFinishSource = source === POST_FINISH_TRAINING_SUMMARY_SOURCE;
+  const isSendingRide = strava.isUploading || appleHealth.isUploading;
   const primaryActionLabel = isPostFinishSource ? 'Save' : 'Done';
   const exitRoute = returnTo ?? HOME_ROUTE;
 
@@ -89,7 +91,14 @@ export function TrainingSummaryScreen({ sessionId, source, returnTo }: Readonly<
         style: 'destructive',
         onPress: () => {
           try {
-            deleteSession(sessionId);
+            // An upload started before this screen was reopened keeps running, and `isSendingRide` does not know it.
+            if (deleteRide(sessionId) === 'uploading') {
+              Alert.alert(
+                'Upload In Progress',
+                'This workout is still being uploaded. Discard it when the upload has finished.',
+              );
+              return;
+            }
           } catch (error: unknown) {
             console.error('[TrainingSummaryScreen] Failed to delete session:', error);
           }
@@ -200,7 +209,14 @@ export function TrainingSummaryScreen({ sessionId, source, returnTo }: Readonly<
       <View style={[styles.actionBar, { paddingBottom: insets.bottom + 14 }]}>
         <View style={styles.actionRow}>
           <View style={styles.actionBtn}>
-            <ActionButton variant="danger" fullWidth label="Discard" onPress={handleDiscard} />
+            <ActionButton
+              variant="danger"
+              fullWidth
+              label="Discard"
+              disabled={isSendingRide}
+              accessibilityHint={isSendingRide ? 'Available when the upload has finished' : undefined}
+              onPress={handleDiscard}
+            />
           </View>
           <View style={styles.actionBtn}>
             <ActionButton variant="primary" fullWidth label={primaryActionLabel} onPress={handlePrimaryAction} />

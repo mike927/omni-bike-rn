@@ -5,7 +5,7 @@ import { POST_FINISH_TRAINING_SUMMARY_SOURCE, SAVED_SESSION_TRAINING_SUMMARY_SOU
 import { TrainingSummaryScreen } from '../TrainingSummaryScreen';
 
 const mockReplace = jest.fn();
-const mockDeleteSession = jest.fn();
+const mockDeleteRide = jest.fn();
 const mockGetSessionById = jest.fn();
 const mockGetSamplesBySessionId = jest.fn();
 const mockGetProviderUpload = jest.fn();
@@ -33,9 +33,12 @@ jest.mock('react-native-safe-area-context', () => {
 });
 
 jest.mock('../../../../services/db/trainingSessionRepository', () => ({
-  deleteSession: (...args: unknown[]) => mockDeleteSession(...args),
   getSessionById: (...args: unknown[]) => mockGetSessionById(...args),
   getSamplesBySessionId: (...args: unknown[]) => mockGetSamplesBySessionId(...args),
+}));
+
+jest.mock('../../../../services/training/deleteRide', () => ({
+  deleteRide: (...args: unknown[]) => mockDeleteRide(...args),
 }));
 
 jest.mock('../../../../services/db/providerUploadRepository', () => ({
@@ -83,6 +86,7 @@ describe('TrainingSummaryScreen', () => {
     mockFeatureFlags.stravaIntegration = true;
     mockGetSessionById.mockReturnValue(session);
     mockGetSamplesBySessionId.mockReturnValue([]);
+    mockDeleteRide.mockReturnValue('deleted');
     mockGetProviderUpload.mockReturnValue(null);
     mockUploadSessionToProvider.mockResolvedValue({ providerId: 'strava', success: true, externalId: 'upload-1' });
     mockResendInterruptedUpload.mockResolvedValue({ providerId: 'strava', success: true, externalId: 'upload-1' });
@@ -158,7 +162,7 @@ describe('TrainingSummaryScreen', () => {
 
     await fireEvent.press(getByText('Discard'));
 
-    expect(mockDeleteSession).toHaveBeenCalledWith('session-1');
+    expect(mockDeleteRide).toHaveBeenCalledWith('session-1');
     expect(mockReplace).toHaveBeenCalledWith('/');
 
     alertSpy.mockRestore();
@@ -179,8 +183,58 @@ describe('TrainingSummaryScreen', () => {
 
     await fireEvent.press(getByText('Discard'));
 
-    expect(mockDeleteSession).toHaveBeenCalledWith('session-1');
+    expect(mockDeleteRide).toHaveBeenCalledWith('session-1');
     expect(mockReplace).toHaveBeenCalledWith('/history');
+
+    alertSpy.mockRestore();
+  });
+
+  it.each(['Strava', 'Apple Health'])('blocks Discard while this screen sends the ride to %s', async (provider) => {
+    let settleUpload!: (result: { providerId: string; success: boolean }) => void;
+    const runningUpload = new Promise((resolve) => {
+      settleUpload = resolve;
+    });
+    mockUploadSessionToProvider.mockReturnValue(runningUpload);
+    const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(jest.fn());
+    const { getByLabelText, getByRole } = await render(
+      <TrainingSummaryScreen sessionId="session-1" source={POST_FINISH_TRAINING_SUMMARY_SOURCE} returnTo="/" />,
+    );
+
+    await fireEvent.press(getByLabelText(`Upload to ${provider}`));
+    const discard = getByRole('button', { name: 'Discard' });
+
+    expect(discard).toBeDisabled();
+
+    await act(async () => {
+      settleUpload({ providerId: 'strava', success: true });
+      await runningUpload;
+    });
+
+    expect(discard).toBeEnabled();
+
+    alertSpy.mockRestore();
+  });
+
+  it('keeps the ride open and says why when an earlier upload still runs at Discard', async () => {
+    mockDeleteRide.mockReturnValue('uploading');
+    const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation((_, __, buttons) => {
+      buttons?.[1]?.onPress?.();
+    });
+    const { getByText } = await render(
+      <TrainingSummaryScreen
+        sessionId="session-1"
+        source={SAVED_SESSION_TRAINING_SUMMARY_SOURCE}
+        returnTo="/history"
+      />,
+    );
+
+    await fireEvent.press(getByText('Discard'));
+
+    expect(alertSpy).toHaveBeenLastCalledWith(
+      'Upload In Progress',
+      'This workout is still being uploaded. Discard it when the upload has finished.',
+    );
+    expect(mockReplace).not.toHaveBeenCalled();
 
     alertSpy.mockRestore();
   });

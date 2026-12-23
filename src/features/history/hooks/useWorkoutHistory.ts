@@ -2,8 +2,9 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 
 import { getProviderUploadsBySessionId } from '../../../services/db/providerUploadRepository';
-import { deleteSession, getFinishedSessions } from '../../../services/db/trainingSessionRepository';
+import { getFinishedSessions } from '../../../services/db/trainingSessionRepository';
 import { KNOWN_PROVIDER_DISPLAY_ORDER, type KnownProviderId } from '../../../services/export/providerIds';
+import { deleteRide, type RideDeletionOutcome } from '../../../services/training/deleteRide';
 import type { PersistedTrainingSession } from '../../../types/sessionPersistence';
 
 interface HistoryListItem {
@@ -51,14 +52,14 @@ export function useWorkoutHistory() {
   );
 
   const deleteWorkout = useCallback(
-    (sessionId: string): boolean => {
+    (sessionId: string): RideDeletionOutcome | 'failed' => {
       try {
-        deleteSession(sessionId);
+        const outcome = deleteRide(sessionId);
         fetchSessions();
-        return true;
+        return outcome;
       } catch (error: unknown) {
         console.error('[useWorkoutHistory] Failed to delete session:', error);
-        return false;
+        return 'failed';
       }
     },
     [fetchSessions],
