@@ -83,15 +83,21 @@ export async function removeProviderGearLink(
   );
 }
 
+// Pass `providerGearId` when a provider rejected that bike: the rider may have linked another one since the request
+// was sent, and the newer link must stay valid.
 export async function markProviderGearLinkStale(
   providerId: string,
   localGearId: string,
   localGearType: GearType,
+  providerGearId?: string,
 ): Promise<LinkedProviderGear[]> {
   return updateProviderGearLinks((links) =>
-    links.map((storedLink) =>
-      isSameLink(storedLink, providerId, localGearId, localGearType) ? { ...storedLink, stale: true } : storedLink,
-    ),
+    links.map((storedLink) => {
+      const isRejectedLink =
+        isSameLink(storedLink, providerId, localGearId, localGearType) &&
+        (providerGearId === undefined || storedLink.providerGearId === providerGearId);
+      return isRejectedLink ? { ...storedLink, stale: true } : storedLink;
+    }),
   );
 }
 

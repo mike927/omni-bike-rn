@@ -336,6 +336,41 @@ describe('TrainingSummaryScreen', () => {
     alertSpy.mockRestore();
   });
 
+  it.each([
+    { provider: 'Strava', message: 'This workout is still being uploaded to Strava.' },
+    { provider: 'Apple Health', message: 'This workout is still being saved to Apple Health.' },
+  ])('does not call an upload to $provider that is still running a failure', async ({ provider, message }) => {
+    mockGetProviderUpload.mockImplementation((sessionId: string, providerId: string) => ({
+      id: 'upload-1',
+      sessionId,
+      providerId,
+      uploadState: 'uploading' as const,
+      externalId: null,
+      errorMessage: null,
+      createdAtMs: 100,
+      updatedAtMs: 200,
+    }));
+    mockUploadSessionToProvider.mockImplementation(async (_sessionId: string, providerId: string) => ({
+      providerId,
+      success: false,
+      alreadyUploading: true,
+    }));
+    const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(jest.fn());
+    const { getByLabelText } = await render(
+      <TrainingSummaryScreen
+        sessionId="session-1"
+        source={SAVED_SESSION_TRAINING_SUMMARY_SOURCE}
+        returnTo="/history"
+      />,
+    );
+
+    await fireEvent.press(getByLabelText(`Check ${provider}`));
+
+    expect(alertSpy).toHaveBeenLastCalledWith('Upload In Progress', message);
+
+    alertSpy.mockRestore();
+  });
+
   it('shows a not-connected alert when upload is tapped without Strava connected', async () => {
     mockStravaGetState.mockReturnValue({ connected: false });
     const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(jest.fn());
@@ -477,6 +512,48 @@ describe('TrainingSummaryScreen', () => {
     expect(getByText('Apple Health upload failed: HealthKit denied')).toBeTruthy();
   });
 
+  it('drops the failure caption while a retry runs and shows it again when the retry fails', async () => {
+    mockGetProviderUpload.mockImplementation((_sessionId: string, providerId: string) =>
+      providerId === 'strava'
+        ? {
+            id: 'upload-1',
+            sessionId: 'session-1',
+            providerId: 'strava',
+            uploadState: 'failed',
+            externalId: null,
+            errorMessage: 'Rate limited',
+            createdAtMs: 100,
+            updatedAtMs: 200,
+          }
+        : null,
+    );
+    let finishRetry!: (outcome: { providerId: string; success: boolean; errorMessage: string }) => void;
+    mockUploadSessionToProvider.mockReturnValue(
+      new Promise((resolve) => {
+        finishRetry = resolve;
+      }),
+    );
+    const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(jest.fn());
+    const { getByText, getByLabelText, queryByText } = await render(
+      <TrainingSummaryScreen
+        sessionId="session-1"
+        source={SAVED_SESSION_TRAINING_SUMMARY_SOURCE}
+        returnTo="/history"
+      />,
+    );
+
+    await fireEvent.press(getByLabelText('Retry Strava'));
+
+    expect(getByLabelText('Uploading to Strava')).toBeDisabled();
+    expect(queryByText('Strava upload failed: Rate limited')).toBeNull();
+
+    await act(async () => finishRetry({ providerId: 'strava', success: false, errorMessage: 'Rate limited' }));
+
+    expect(getByText('Strava upload failed: Rate limited')).toBeTruthy();
+
+    alertSpy.mockRestore();
+  });
+
   it('re-reads a stored uploading row on Check and never resends an attempt that has since failed', async () => {
     const stored = {
       id: 'upload-1',
@@ -508,6 +585,80 @@ describe('TrainingSummaryScreen', () => {
     expect(mockUploadSessionToProvider).not.toHaveBeenCalled();
     expect(getByLabelText('Retry Strava')).toBeTruthy();
   });
+
+  it('says why a stored uploading row could not be checked when storage fails, and sends nothing', async () => {
+    const stored = {
+      id: 'upload-1',
+      sessionId: 'session-1',
+      providerId: 'strava',
+      uploadState: 'uploading' as const,
+      externalId: null,
+      errorMessage: null,
+      createdAtMs: 100,
+      updatedAtMs: 200,
+    };
+    mockGetProviderUpload.mockImplementation((_sessionId: string, providerId: string) =>
+      providerId === 'strava' ? stored : null,
+    );
+    const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(jest.fn());
+    const { getByLabelText } = await render(
+      <TrainingSummaryScreen
+        sessionId="session-1"
+        source={SAVED_SESSION_TRAINING_SUMMARY_SOURCE}
+        returnTo="/history"
+      />,
+    );
+
+    mockGetProviderUpload.mockImplementation(() => {
+      throw new Error('database is locked');
+    });
+    await fireEvent.press(getByLabelText('Check Strava'));
+
+    expect(alertSpy).toHaveBeenLastCalledWith('Upload Not Checked', 'database is locked');
+    expect(mockUploadSessionToProvider).not.toHaveBeenCalled();
+    expect(getByLabelText('Check Strava')).toBeEnabled();
+
+    alertSpy.mockRestore();
+  });
+
+  it.each([
+    { button: 'Check Strava', uploadState: 'uploading' as const, title: 'Upload Not Checked' },
+    { button: 'Check Strava', uploadState: 'interrupted' as const, title: 'Upload Not Checked' },
+    { button: 'Retry Strava', uploadState: 'failed' as const, title: 'Upload Failed' },
+  ])(
+    'shows $title when storage fails behind $button on a stored $uploadState row',
+    async ({ button, uploadState, title }) => {
+      mockGetProviderUpload.mockImplementation((_sessionId: string, providerId: string) =>
+        providerId === 'strava'
+          ? {
+              id: 'upload-1',
+              sessionId: 'session-1',
+              providerId: 'strava',
+              uploadState,
+              externalId: null,
+              errorMessage: null,
+              createdAtMs: 100,
+              updatedAtMs: 200,
+            }
+          : null,
+      );
+      mockUploadSessionToProvider.mockRejectedValue(new Error('database is locked'));
+      const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(jest.fn());
+      const { getByLabelText } = await render(
+        <TrainingSummaryScreen
+          sessionId="session-1"
+          source={SAVED_SESSION_TRAINING_SUMMARY_SOURCE}
+          returnTo="/history"
+        />,
+      );
+
+      await fireEvent.press(getByLabelText(button));
+
+      expect(alertSpy).toHaveBeenLastCalledWith(title, 'database is locked');
+
+      alertSpy.mockRestore();
+    },
+  );
 
   const INTERRUPTED_STRAVA_UPLOAD = {
     id: 'upload-1',
@@ -691,11 +842,14 @@ describe('TrainingSummaryScreen', () => {
   });
 
   // Answers the prompt after the tap that opened it has settled, as on a device.
-  async function pressUploadAgain(alertSpy: jest.SpyInstance): Promise<void> {
+  async function answerInterruptionPrompt(
+    alertSpy: jest.SpyInstance,
+    answer: 'Already There' | 'Upload Again',
+  ): Promise<void> {
     const promptCall = alertSpy.mock.calls.find(([title]) => title === 'Upload Interrupted');
     const buttons = promptCall?.[2] as AlertButton[];
-    const uploadAgain = buttons.find((button) => button.text === 'Upload Again');
-    await act(async () => uploadAgain?.onPress?.());
+    const answerButton = buttons.find((button) => button.text === answer);
+    await act(async () => answerButton?.onPress?.());
   }
 
   it('shows the upload as failed when a storage error stops the resend before it starts', async () => {
@@ -711,7 +865,7 @@ describe('TrainingSummaryScreen', () => {
     );
 
     await fireEvent.press(getByLabelText('Check Strava'));
-    await pressUploadAgain(alertSpy);
+    await answerInterruptionPrompt(alertSpy, 'Upload Again');
 
     expect(alertSpy).toHaveBeenLastCalledWith('Upload Failed', 'database is locked');
     expect(getByLabelText('Check Strava')).toBeEnabled();
@@ -746,7 +900,7 @@ describe('TrainingSummaryScreen', () => {
     mockGetProviderUpload.mockImplementation(() => {
       throw new Error('disk I/O error');
     });
-    await pressUploadAgain(alertSpy);
+    await answerInterruptionPrompt(alertSpy, 'Upload Again');
 
     expect(alertSpy).toHaveBeenLastCalledWith(...alert);
     expect(getByLabelText('Check Strava')).toBeEnabled();
@@ -772,7 +926,7 @@ describe('TrainingSummaryScreen', () => {
     );
 
     await fireEvent.press(getByLabelText('Check Strava'));
-    await pressUploadAgain(alertSpy);
+    await answerInterruptionPrompt(alertSpy, 'Upload Again');
 
     expect(getByLabelText('Uploading to Strava')).toBeDisabled();
 
@@ -901,7 +1055,7 @@ describe('TrainingSummaryScreen', () => {
     );
 
     await fireEvent.press(getByLabelText('Check Apple Health'));
-    await pressUploadAgain(alertSpy);
+    await answerInterruptionPrompt(alertSpy, 'Upload Again');
 
     expect(alertSpy).toHaveBeenLastCalledWith('Saved to Apple Health', 'This workout was saved to Apple Health.');
 
@@ -934,6 +1088,52 @@ describe('TrainingSummaryScreen', () => {
     await waitFor(() => {
       expect(alertSpy).toHaveBeenCalledWith('Upload Not Updated', 'This upload is no longer waiting on a decision.');
     });
+
+    alertSpy.mockRestore();
+  });
+
+  it('says why an already-there answer was not recorded when storage fails', async () => {
+    arrangeInterruptedStravaUpload();
+    mockAcknowledgeInterruptedUpload.mockImplementation(() => {
+      throw new Error('database is locked');
+    });
+    const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(jest.fn());
+    const { getByLabelText } = await render(
+      <TrainingSummaryScreen
+        sessionId="session-1"
+        source={SAVED_SESSION_TRAINING_SUMMARY_SOURCE}
+        returnTo="/history"
+      />,
+    );
+
+    await fireEvent.press(getByLabelText('Check Strava'));
+    await answerInterruptionPrompt(alertSpy, 'Already There');
+
+    expect(alertSpy).toHaveBeenLastCalledWith('Upload Not Updated', 'database is locked');
+    expect(getByLabelText('Check Strava')).toBeEnabled();
+
+    alertSpy.mockRestore();
+  });
+
+  it('does not call an already-there answer lost when only reading the upload back fails', async () => {
+    arrangeInterruptedStravaUpload();
+    const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(jest.fn());
+    const { getByLabelText } = await render(
+      <TrainingSummaryScreen
+        sessionId="session-1"
+        source={SAVED_SESSION_TRAINING_SUMMARY_SOURCE}
+        returnTo="/history"
+      />,
+    );
+
+    await fireEvent.press(getByLabelText('Check Strava'));
+    mockGetProviderUpload.mockImplementation(() => {
+      throw new Error('disk I/O error');
+    });
+    await answerInterruptionPrompt(alertSpy, 'Already There');
+
+    expect(mockAcknowledgeInterruptedUpload).toHaveBeenCalledWith('session-1', 'strava');
+    expect(alertSpy).not.toHaveBeenCalledWith('Upload Not Updated', expect.anything());
 
     alertSpy.mockRestore();
   });

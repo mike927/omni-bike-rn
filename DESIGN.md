@@ -340,12 +340,17 @@ stores rather than only the final instantaneous reading.
   `Uploaded` (no action), `Upload failed` + `Retry`, `Upload interrupted` + `Check`, and
   `Not available right now` with a disabled `Upload` while Strava is switched off. Action labels
   name the provider for screen readers (`Retry Strava`, `Check Apple Health`). The longer notices
-  stay as captions under the panel, followed by the `Recorded on …` gear caption.
+  stay as captions under the panel, followed by the `Recorded on …` gear caption. A provider's
+  notice is hidden while this screen uploads to it, so it never contradicts `Uploading…`.
 - **Upload alerts**: every send, `Upload Again` included, reports its outcome the same way:
-  `Upload Complete` (`Saved to Apple Health` for Apple Health) with any bike warning appended,
-  `Upload Failed` with the reason, or `Already Uploaded` when the ride was already settled as
-  uploaded and nothing was sent.
-- **Interrupted upload**: an attempt the app lost track of (process killed mid-upload) reads
+  `Upload Complete` (`Saved to Apple Health` for Apple Health) with any warning appended (the bike
+  was not set, or the app could not store the result), `Upload Failed` with the reason,
+  `Already Uploaded` when the ride was already settled as uploaded and nothing was sent, or
+  `Upload In Progress` when an earlier send is still running. A storage error behind a button that
+  sends nothing gets its own title with the reason: `Upload Not Updated` for `Already There`,
+  `Upload Not Checked` for `Check`.
+- **Interrupted upload**: an attempt the app lost track of (process killed mid-upload, or a ride the
+  provider accepted but the app could not store as uploaded) reads
   `Check <Provider>` over the caption `<Provider> upload was interrupted. Check <Provider> before
   uploading this ride again.` Tapping it opens the `Upload Interrupted` prompt with `Not Now`,
   `Already There` (records the ride as uploaded locally) and `Upload Again` (resends, accepting a
@@ -402,7 +407,8 @@ in-screen back chevron + `Link Provider Bike` title, and a **pinned bottom actio
   render as a noir card with the original copy; an outlined **Open Strava Gear** action also covers the
   no-gear path.
 - **Actions** — `Link Bike` (disabled until a bike is selected), `Skip for Now`, and `Unlink`
-  (danger, shown only when a link exists).
+  (danger, shown only when a link exists). The reconnect-required card replaces the action bar and
+  carries `Unlink` itself.
 
 ## Watch companion (Calm Noir)
 
