@@ -49,7 +49,7 @@ export default function RootLayout() {
     return (
       <>
         <StatusBar style="light" />
-        <AppScreen title="Unable to open local data" subtitle="Workout storage could not be initialized.">
+        <AppScreen title="Unable to open local data" subtitle="Ride storage could not be initialized.">
           <View style={styles.errorState}>
             <Text style={styles.errorBody}>
               Retry to initialize local storage again. If this keeps failing, restart the app and try once more.

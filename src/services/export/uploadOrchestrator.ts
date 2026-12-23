@@ -47,7 +47,7 @@ interface UploadSessionResult {
 
 const UPLOAD_NOT_STARTED_MESSAGE = 'Upload could not be started.';
 const GEAR_LINK_UNREADABLE_MESSAGE =
-  'Workout uploaded, but the bike link could not be read, so the app did not set the bike. Check the bike on the activity.';
+  'Ride uploaded, but the bike link could not be read, so the app did not set the bike. Check the bike on the activity.';
 const RESULT_NOT_STORED_MESSAGE =
   'The app could not store this result, so it will ask about this ride again. The ride itself does not need to be sent again.';
 
@@ -137,13 +137,13 @@ function resolveUploadContext(sessionId: string, providerId: string): UploadCont
 
   const session = getSessionById(sessionId);
   if (!session) {
-    return { ok: false, failure: { providerId, success: false, errorMessage: `Session "${sessionId}" not found.` } };
+    return { ok: false, failure: { providerId, success: false, errorMessage: `Ride "${sessionId}" not found.` } };
   }
 
   if (session.status !== 'finished') {
     return {
       ok: false,
-      failure: { providerId, success: false, errorMessage: `Session "${sessionId}" is not finished.` },
+      failure: { providerId, success: false, errorMessage: `Ride "${sessionId}" is not finished.` },
     };
   }
 

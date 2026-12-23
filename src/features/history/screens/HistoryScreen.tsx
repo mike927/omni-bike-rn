@@ -34,7 +34,7 @@ export function HistoryScreen() {
   };
 
   const handleDeleteSession = (sessionId: string) => {
-    Alert.alert('Delete Workout?', 'Are you sure you want to delete this session? This cannot be undone.', [
+    Alert.alert('Delete Ride?', 'Are you sure you want to delete this ride? This cannot be undone.', [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Delete',
@@ -44,11 +44,11 @@ export function HistoryScreen() {
           if (outcome === 'uploading') {
             Alert.alert(
               'Upload In Progress',
-              'This workout is still being uploaded. Delete it when the upload has finished.',
+              'This ride is still being uploaded. Delete it when the upload has finished.',
             );
           }
           if (outcome === 'failed') {
-            Alert.alert('Couldn’t Delete Workout', 'Something went wrong deleting this session. Please try again.');
+            Alert.alert('Couldn’t Delete Ride', 'Something went wrong deleting this ride. Please try again.');
           }
         },
       },
@@ -68,7 +68,7 @@ export function HistoryScreen() {
           showsVerticalScrollIndicator={false}>
           <ScreenHead />
           <View style={styles.stateCard}>
-            <Text style={styles.stateBody}>Loading your saved sessions.</Text>
+            <Text style={styles.stateBody}>Loading your saved rides.</Text>
           </View>
         </ScrollView>
       ) : hasLoadError && items.length === 0 ? (
@@ -77,8 +77,8 @@ export function HistoryScreen() {
           showsVerticalScrollIndicator={false}>
           <ScreenHead />
           <View style={styles.stateCard}>
-            <Text style={styles.stateTitle}>Could Not Load Workouts</Text>
-            <Text style={styles.stateBody}>Something went wrong reading your saved sessions.</Text>
+            <Text style={styles.stateTitle}>Could Not Load Rides</Text>
+            <Text style={styles.stateBody}>Something went wrong reading your saved rides.</Text>
             <ActionButton variant="secondary" fullWidth label="Retry" icon="refresh-outline" onPress={refresh} />
           </View>
         </ScrollView>
@@ -88,8 +88,8 @@ export function HistoryScreen() {
           showsVerticalScrollIndicator={false}>
           <ScreenHead />
           <View style={styles.stateCard}>
-            <Text style={styles.stateTitle}>No Workouts Yet</Text>
-            <Text style={styles.stateBody}>Your completed cycling sessions will appear here.</Text>
+            <Text style={styles.stateTitle}>No Rides Yet</Text>
+            <Text style={styles.stateBody}>Your completed rides will appear here.</Text>
             <ActionButton
               variant="primary"
               fullWidth

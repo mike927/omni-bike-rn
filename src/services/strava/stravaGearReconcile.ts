@@ -31,15 +31,15 @@ export function classifyStravaGearFailure(args: { isClear: boolean; rawMessage: 
     return {
       linkInvalid: false,
       message: reconnect
-        ? 'Workout uploaded, but Strava could not clear its default bike. Reconnect Strava once, then try again.'
-        : 'Workout uploaded, but Strava may still apply its default bike. Check your Strava gear settings.',
+        ? 'Ride uploaded, but Strava could not clear its default bike. Reconnect Strava once, then try again.'
+        : 'Ride uploaded, but Strava may still apply its default bike. Check your Strava gear settings.',
     };
   }
 
   return {
     linkInvalid: indicatesStaleGearLink(rawMessage),
     message: reconnect
-      ? 'Workout uploaded, but Strava could not attach the linked bike. Reconnect Strava once, then try again.'
-      : 'Workout uploaded, but the linked bike could not be attached. Relink it in Settings.',
+      ? 'Ride uploaded, but Strava could not attach the linked bike. Reconnect Strava once, then try again.'
+      : 'Ride uploaded, but the linked bike could not be attached. Relink it in Settings.',
   };
 }
