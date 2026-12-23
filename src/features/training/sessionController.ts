@@ -886,7 +886,12 @@ async function runResetSessionAndConnections(): Promise<void> {
       console.error('[sessionController] Bike reset failed before disconnect:', error);
     });
 
-    await disconnectAllDeviceConnections({ updateReconnectState: true, suppressAutoReconnect: true });
+    try {
+      await disconnectAllDeviceConnections({ updateReconnectState: true, suppressAutoReconnect: true });
+    } catch (error: unknown) {
+      // The ride is already saved or discarded, so it has to end here either way.
+      console.error('[sessionController] Device disconnect failed during teardown:', error);
+    }
     // Before the phase turns Idle: a screen must never see an idle ride that still asks to be resumed.
     useWatchStartStore.setState({ restoring: false });
     useTrainingSessionStore.getState().reset();

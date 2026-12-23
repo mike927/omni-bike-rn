@@ -41,15 +41,28 @@ let hrSub: Subscription | null = null;
 let bikeDisconnectSub: Subscription | null = null;
 let hrDisconnectSub: Subscription | null = null;
 
+/**
+ * Remove a native subscription without letting its failure stop the teardown it
+ * belongs to: a throw here would leave the devices connected, and the kept
+ * subscription would throw again on every later connect.
+ */
+function removeSubscription(subscription: Subscription | null): void {
+  try {
+    subscription?.remove();
+  } catch (error: unknown) {
+    console.error('[useDeviceConnection] Subscription remove error:', error);
+  }
+}
+
 /** Release the bike's native disconnection observer if one is registered. */
 function releaseBikeDisconnectObserver(): void {
-  bikeDisconnectSub?.remove();
+  removeSubscription(bikeDisconnectSub);
   bikeDisconnectSub = null;
 }
 
 /** Release the HR strap's native disconnection observer if one is registered. */
 function releaseHrDisconnectObserver(): void {
-  hrDisconnectSub?.remove();
+  removeSubscription(hrDisconnectSub);
   hrDisconnectSub = null;
 }
 
@@ -127,7 +140,7 @@ function updateReconnectStateAfterHrDisconnect(disconnectSucceeded: boolean, sup
 
 export async function handleUnexpectedBikeDisconnect(): Promise<void> {
   releaseBikeDisconnectObserver();
-  bikeMetricsSub?.remove();
+  removeSubscription(bikeMetricsSub);
   bikeMetricsSub = null;
 
   const store = useDeviceConnectionStore.getState();
@@ -156,7 +169,7 @@ async function disconnectBikeConnectionInternal(options?: DisconnectDeviceConnec
   // same native event, and a deliberate teardown must not be reported back to us
   // as an unexpected drop that lifts the suppression it just applied.
   releaseBikeDisconnectObserver();
-  bikeMetricsSub?.remove();
+  removeSubscription(bikeMetricsSub);
   bikeMetricsSub = null;
 
   const store = useDeviceConnectionStore.getState();
@@ -191,7 +204,7 @@ async function disconnectBikeConnectionInternal(options?: DisconnectDeviceConnec
  */
 async function handleUnexpectedHrDisconnect(): Promise<void> {
   releaseHrDisconnectObserver();
-  hrSub?.remove();
+  removeSubscription(hrSub);
   hrSub = null;
 
   const store = useDeviceConnectionStore.getState();
@@ -232,7 +245,7 @@ async function disconnectHrConnectionInternal(options?: DisconnectHrConnectionOp
   // See disconnectBikeConnectionInternal: the observer goes first so our own
   // cancellation is not mistaken for the strap dropping off the air.
   releaseHrDisconnectObserver();
-  hrSub?.remove();
+  removeSubscription(hrSub);
   hrSub = null;
 
   const store = useDeviceConnectionStore.getState();
@@ -267,9 +280,8 @@ export async function disconnectAllDeviceConnections(options?: DisconnectDeviceC
   // reopen the reconnect cycle the teardown is closing.
   releaseDeviceDisconnectObservers();
   // The HR half always runs, even if the bike half throws: both observers were
-  // just disarmed above, so a throw between them (e.g. a subscription's
-  // `remove()` failing) must not leave the HR role live in the store with no
-  // way left to observe a real drop on it.
+  // just disarmed above, so a throw between them must not leave the HR role live
+  // in the store with no way left to observe a real drop on it.
   try {
     await disconnectBikeConnectionInternal(options);
   } finally {

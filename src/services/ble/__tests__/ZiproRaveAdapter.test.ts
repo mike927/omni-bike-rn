@@ -142,6 +142,25 @@ describe('ZiproRaveAdapter', () => {
       await expect(adapter.disconnect()).resolves.toBeUndefined();
     });
 
+    test('the bike is disconnected when removing its metric subscription threw', async () => {
+      const removeFailure = new Error('subscription remove failed');
+      const mockDevice = createMockDevice();
+      mockDevice.monitorCharacteristicForService.mockReturnValue({
+        remove: () => {
+          throw removeFailure;
+        },
+      });
+      (bleManager.connectToDevice as jest.Mock).mockResolvedValue(mockDevice);
+
+      await adapter.connect();
+      const subscription = adapter.subscribeToMetrics(jest.fn());
+
+      expect(() => subscription.remove()).toThrow(removeFailure);
+      await adapter.disconnect();
+
+      expect(bleManager.cancelDeviceConnection).toHaveBeenCalledWith(DEVICE_ID);
+    });
+
     it('should not cancel device connection if not connected', async () => {
       await adapter.disconnect();
       expect(bleManager.cancelDeviceConnection).not.toHaveBeenCalled();

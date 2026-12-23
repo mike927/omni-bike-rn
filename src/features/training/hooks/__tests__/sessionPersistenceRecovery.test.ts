@@ -1,6 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 
 import { getActiveSessionId, useTrainingSessionPersistenceLifecycle } from '../useTrainingSessionPersistenceLifecycle';
+import * as deviceConnectionModule from '../useDeviceConnection';
 import { useInterruptedSession } from '../useInterruptedSession';
 import {
   discardUnsavedSession,
@@ -768,6 +769,24 @@ describe('training session persistence failure recovery (A02)', () => {
       });
 
       expect(observed.restoringWhenIdle).toBe(false);
+    });
+
+    test('the next ride can start when disconnecting the devices failed', async () => {
+      const observed = await restoreInterruptedRide();
+      jest
+        .spyOn(deviceConnectionModule, 'disconnectAllDeviceConnections')
+        .mockRejectedValueOnce(new Error('subscription remove failed'));
+
+      await act(async () => {
+        const outcome = await finishSessionAndDisconnect();
+        expect(outcome).toEqual({ status: 'completed', sessionId: interruptedRide.id });
+      });
+
+      expect(observed.restoringWhenIdle).toBe(false);
+      await act(() => {
+        startSession();
+      });
+      expect(useTrainingSessionStore.getState().phase).toBe(TrainingPhase.Active);
     });
   });
 });
