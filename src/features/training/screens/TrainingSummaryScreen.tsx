@@ -225,8 +225,16 @@ function RideShareActions({ strava, appleHealth }: RideShareActionsProps) {
   const stravaEnabled = featureFlags.stravaIntegration;
   const stravaName = PROVIDER_NAMES[STRAVA_PROVIDER_ID];
   const appleHealthName = PROVIDER_NAMES[APPLE_HEALTH_PROVIDER_ID];
-  const stravaNotice = stravaEnabled ? deriveUploadNotice(strava.upload, stravaName) : null;
-  const appleHealthNotice = appleHealth ? deriveUploadNotice(appleHealth.upload, appleHealthName) : null;
+  const stravaNotice = stravaEnabled
+    ? deriveUploadNotice({ providerLabel: stravaName, upload: strava.upload, isUploading: strava.isUploading })
+    : null;
+  const appleHealthNotice = appleHealth
+    ? deriveUploadNotice({
+        providerLabel: appleHealthName,
+        upload: appleHealth.upload,
+        isUploading: appleHealth.isUploading,
+      })
+    : null;
 
   const rows: ShareRowItem[] = [
     {

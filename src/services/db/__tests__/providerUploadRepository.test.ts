@@ -23,6 +23,9 @@ describe('providerUploadRepository', () => {
       getAllSync: jest.fn(),
       getFirstSync: jest.fn(),
       runSync: jest.fn().mockReturnValue({ changes: 1, lastInsertRowId: 0 }),
+      withTransactionSync: jest.fn((task: () => void) => {
+        task();
+      }),
     };
 
     mockGetSQLiteDatabase.mockReturnValue(database as never);
@@ -332,6 +335,32 @@ describe('providerUploadRepository', () => {
     expect(result?.uploadState).toBe('uploaded');
 
     nowSpy.mockRestore();
+  });
+
+  it('leaves the row interrupted when the acknowledged row cannot be read back', () => {
+    const database = buildDatabase();
+    let storedState = 'interrupted';
+    database.runSync.mockImplementation((_sql: string, nextState: string) => {
+      storedState = nextState;
+      return { changes: 1, lastInsertRowId: 0 };
+    });
+    database.getFirstSync.mockImplementation(() => {
+      throw new Error('disk I/O error');
+    });
+    database.withTransactionSync.mockImplementation((task: () => void) => {
+      const stateBefore = storedState;
+      try {
+        task();
+      } catch (error: unknown) {
+        storedState = stateBefore;
+        throw error;
+      }
+    });
+
+    expect(() => markInterruptedProviderUploadAcknowledged({ sessionId: 'session-1', providerId: 'strava' })).toThrow(
+      'disk I/O error',
+    );
+    expect(storedState).toBe('interrupted');
   });
 
   it('sweeps every upload left uploading by a previous launch', () => {

@@ -7,6 +7,7 @@ export type PersistedSessionStatus = 'active' | 'paused' | 'finished';
  * process. A row left `uploading` by a process that was killed is abandoned, and
  * the app cannot tell whether the provider accepted the ride: that row becomes
  * `interrupted` and waits for a decision instead of silently retrying or failing.
+ * So does a ride the provider accepted but the app could not store as `uploaded`.
  */
 export type SessionUploadState = 'ready' | 'uploading' | 'interrupted' | 'uploaded' | 'failed';
 

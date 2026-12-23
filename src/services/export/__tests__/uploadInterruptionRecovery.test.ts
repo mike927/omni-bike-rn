@@ -217,9 +217,7 @@ describe('interrupted upload recovery', () => {
     const inFlight = uploadSessionToProvider(SESSION_ID, PROVIDER_ID);
     const concurrent = await uploadSessionToProvider(SESSION_ID, PROVIDER_ID);
 
-    expect(concurrent.success).toBe(false);
-    expect(concurrent.errorMessage).toBe('Upload already in progress.');
-    expect(concurrent.needsInterruptionDecision).toBeUndefined();
+    expect(concurrent).toEqual({ providerId: PROVIDER_ID, success: false, alreadyUploading: true });
     expect(persistedState()).toBe('uploading');
 
     releaseExport({ success: true, externalId: 'ext-123' });
@@ -278,6 +276,25 @@ describe('interrupted upload recovery', () => {
       alreadyUploaded: true,
     });
     expect(exportSession).not.toHaveBeenCalled();
+  });
+
+  it('reports a second resend as already uploading while the first one runs', async () => {
+    let releaseExport!: (value: { success: boolean; externalId: string }) => void;
+    const exportSession = jest.fn().mockReturnValue(
+      new Promise((resolve) => {
+        releaseExport = resolve;
+      }),
+    );
+    useProvider(createProvider({ exportSession }));
+    seedRow('interrupted');
+
+    const inFlight = resendInterruptedUpload(SESSION_ID, PROVIDER_ID);
+    const second = await resendInterruptedUpload(SESSION_ID, PROVIDER_ID);
+    releaseExport({ success: true, externalId: 'ext-123' });
+    await inFlight;
+
+    expect(second).toEqual({ providerId: PROVIDER_ID, success: false, alreadyUploading: true });
+    expect(exportSession).toHaveBeenCalledTimes(1);
   });
 
   it('retries a failed upload directly, with no interruption decision', async () => {
@@ -352,6 +369,84 @@ describe('interrupted upload recovery', () => {
     await uploadSessionToProvider(SESSION_ID, PROVIDER_ID);
 
     expect(persistedState()).toBe('failed');
+  });
+
+  const NOT_STORED_WARNING =
+    'The app could not store this result, so it will ask about this ride again. The ride itself does not need to be sent again.';
+
+  function failUploadedWrite(): void {
+    const storeState = (updateProviderUploadState as jest.Mock).getMockImplementation();
+    (updateProviderUploadState as jest.Mock).mockImplementation((input: UpdateProviderUploadStateInput) => {
+      if (input.uploadState === 'uploaded') {
+        throw new Error('database is locked');
+      }
+      storeState?.(input);
+    });
+  }
+
+  it.each([
+    { sentWith: 'a first send', storedState: 'ready' as const, send: uploadSessionToProvider },
+    { sentWith: 'a retry', storedState: 'failed' as const, send: uploadSessionToProvider },
+    { sentWith: 'a resend', storedState: 'interrupted' as const, send: resendInterruptedUpload },
+  ])(
+    'asks before sending again when a ride accepted on $sentWith cannot be stored as uploaded',
+    async ({ storedState, send }) => {
+      const exportSession = useProvider(createProvider());
+      seedRow(storedState);
+      failUploadedWrite();
+
+      const accepted = await send(SESSION_ID, PROVIDER_ID);
+
+      expect(accepted).toEqual({
+        providerId: PROVIDER_ID,
+        success: true,
+        externalId: 'ext-123',
+        warningMessage: NOT_STORED_WARNING,
+      });
+      // No error text: the summary caption would report it as a retry that failed.
+      expect(table.get(rowKey(SESSION_ID, PROVIDER_ID))).toMatchObject({
+        uploadState: 'interrupted',
+        errorMessage: null,
+      });
+
+      const next = await uploadSessionToProvider(SESSION_ID, PROVIDER_ID);
+
+      expect(next.needsInterruptionDecision).toBe(true);
+      expect(exportSession).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it('asks before sending again when an accepted ride cannot be stored at all', async () => {
+    const exportSession = useProvider(createProvider());
+    seedRow('ready');
+    failUploadedWrite();
+    (markProviderUploadInterrupted as jest.Mock).mockImplementationOnce(() => {
+      throw new Error('database is locked');
+    });
+
+    const accepted = await uploadSessionToProvider(SESSION_ID, PROVIDER_ID);
+    const next = await uploadSessionToProvider(SESSION_ID, PROVIDER_ID);
+
+    expect(accepted).toMatchObject({ success: true, warningMessage: NOT_STORED_WARNING });
+    expect(next.needsInterruptionDecision).toBe(true);
+    expect(exportSession).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the bike warning when the accepted ride cannot be stored as uploaded', async () => {
+    const reconcileGear = jest
+      .fn()
+      .mockResolvedValue({ status: 'warning', linkInvalid: false, message: 'The bike was not set.' });
+    useProvider(createProvider({ reconcileGear }));
+    (getSessionById as jest.Mock).mockReturnValue({
+      ...FINISHED_SESSION,
+      savedBikeSnapshot: { id: 'bike-1', name: 'Rave' },
+    });
+    seedRow('ready');
+    failUploadedWrite();
+
+    const accepted = await uploadSessionToProvider(SESSION_ID, PROVIDER_ID);
+
+    expect(accepted.warningMessage).toBe(`The bike was not set. ${NOT_STORED_WARNING}`);
   });
 
   it('treats a repeated "already there" answer as settled rather than an error', () => {
