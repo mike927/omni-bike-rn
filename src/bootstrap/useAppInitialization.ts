@@ -105,6 +105,7 @@ export function useAppInitialization(): AppInitState {
       return;
     }
 
+    // Set before the sweep: one that throws is not repeated, because by then an upload can be live.
     hasSweptAbandonedUploads = true;
 
     try {
