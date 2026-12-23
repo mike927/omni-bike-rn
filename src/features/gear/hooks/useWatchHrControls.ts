@@ -2,7 +2,7 @@ import { Platform } from 'react-native';
 
 import { isAppleWatchAvailable } from '../../../services/watch/isAppleWatchAvailable';
 import { availableHrSources, type HrSource } from '../../../services/hr/hrSource';
-import { useEffectivePrimary } from '../../../services/hr/useEffectiveHrSource';
+import { useEffectivePrimary } from '../../../services/hr/effectiveHrSource';
 import { useHrSourceStore } from '../../../store/hrSourceStore';
 import { useSavedGearStore } from '../../../store/savedGearStore';
 

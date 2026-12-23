@@ -1,6 +1,5 @@
 // Drives Metro without its TTY: `status` finds the Metro that serves this checkout; `reload` and `menu` send
 // the broadcasts of Metro's `r` and `m` keys, only to that Metro.
-
 import { realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 

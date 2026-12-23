@@ -6,7 +6,7 @@ import { MetronomeEngine } from '../../services/metronome/MetronomeEngine';
 import { useTrainingSessionStore } from '../../store/trainingSessionStore';
 import { useDeviceConnectionStore } from '../../store/deviceConnectionStore';
 import { BikeStatus, type BikeAdapter } from '../../services/ble/BikeAdapter';
-import { getEffectivePrimary } from '../../services/hr/useEffectiveHrSource';
+import { getEffectivePrimary } from '../../services/hr/effectiveHrSource';
 import {
   announceWatchRide,
   confirmActiveWatchRide,

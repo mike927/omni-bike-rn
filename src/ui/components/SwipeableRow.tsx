@@ -4,7 +4,7 @@ import { Animated, PanResponder, Pressable, StyleSheet, View } from 'react-nativ
 import { Text } from './Text';
 
 import { noir, noirGlass, noirLayout, noirSurface } from '../theme';
-import { clampSwipeTranslate, resolveSwipeRelease } from './swipeableRowGesture';
+import { clampSwipeTranslate, resolveSwipeRelease } from '../swipeableRowGesture';
 
 /** One action revealed behind a {@link SwipeableRow}. */
 interface SwipeAction {

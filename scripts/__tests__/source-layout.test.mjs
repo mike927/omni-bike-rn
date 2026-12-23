@@ -1,0 +1,116 @@
+// Holds src/ to the "Where a new file goes" table in docs/agents/architecture.md: every file sits in a folder the
+// table names, is named the way the table says, and exports what its name promises.
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { existsSync, readFileSync } from 'node:fs';
+import { basename, dirname, extname, join } from 'node:path';
+import { describe, test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+
+const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+
+const modulePattern = /^(?!use[A-Z])[a-z][A-Za-z0-9]*\.ts$/;
+const hookPattern = /^use[A-Z][A-Za-z0-9]*\.ts$/;
+const componentPattern = /^[A-Z][A-Za-z0-9]*(\.tsx|\.types\.ts)$/;
+
+const layout = [
+  { folder: /^src\/(config|types|ui)$/, names: [modulePattern] },
+  { folder: /^src\/bootstrap$/, names: [modulePattern, hookPattern] },
+  { folder: /^src\/store$/, names: [/^[a-z][A-Za-z0-9]*Store\.ts$/] },
+  { folder: /^src\/ui\/components$/, names: [componentPattern] },
+  { folder: /^src\/ui\/hooks$/, names: [hookPattern] },
+  { folder: /^src\/ui\/navigation$/, names: [componentPattern, modulePattern] },
+  { folder: /^src\/features\/[A-Za-z]+$/, names: [modulePattern] },
+  { folder: /^src\/features\/[A-Za-z]+\/components$/, names: [componentPattern] },
+  { folder: /^src\/features\/[A-Za-z]+\/hooks$/, names: [hookPattern] },
+  {
+    folder: /^src\/features\/[A-Za-z]+\/screens$/,
+    names: [/^[A-Z][A-Za-z0-9]*Screen\.tsx$/, /^[a-z][A-Za-z0-9]*ViewModel\.ts$/],
+  },
+  // A capital letter marks a file named after the class or interface it holds.
+  {
+    folder: /^src\/services\/[A-Za-z]+(\/[a-z]+)?$/,
+    names: [modulePattern, /^[A-Z][A-Za-z0-9]*\.ts$/, /^[a-z][A-Za-z0-9]*\.types\.ts$/],
+  },
+];
+const testNamePattern = /^[A-Za-z0-9.]+\.test\.tsx?$/;
+
+function findMisplacedFiles(files) {
+  return files.filter((file) => {
+    const folder = dirname(file);
+    const isTest = basename(folder) === '__tests__';
+    const rule = layout.find((candidate) => candidate.folder.test(isTest ? dirname(folder) : folder));
+    const names = isTest ? [testNamePattern] : (rule?.names ?? []);
+
+    return !rule || !names.some((name) => name.test(basename(file)));
+  });
+}
+
+function readSourceFiles() {
+  const listed = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', 'src'], {
+    cwd: repoRoot,
+    encoding: 'utf8',
+  });
+
+  return listed
+    .trim()
+    .split('\n')
+    .filter((file) => existsSync(join(repoRoot, file)) && !file.startsWith('src/__mocks__/'));
+}
+
+function promisedExport(file) {
+  const name = basename(file, extname(file));
+  if (dirname(file) === 'src/store') {
+    return `use${name[0].toUpperCase()}${name.slice(1)}`;
+  }
+  return file.endsWith('.tsx') || hookPattern.test(basename(file)) ? name : null;
+}
+
+function exportsName(file, name) {
+  const source = readFileSync(join(repoRoot, file), 'utf8');
+  return new RegExp(`export (async )?(function|const|class) ${name}\\b`).test(source);
+}
+
+const sourceFiles = readSourceFiles();
+const codeFiles = sourceFiles.filter((file) => !file.includes('/__tests__/'));
+
+describe('src/ layout', () => {
+  test('every file sits where the architecture table puts its kind', () => {
+    assert.deepEqual(findMisplacedFiles(sourceFiles), []);
+  });
+
+  test('every component, hook and store exports what its file is named after', () => {
+    const unmatched = codeFiles.filter((file) => {
+      const name = promisedExport(file);
+      return name !== null && !exportsName(file, name);
+    });
+
+    assert.deepEqual(unmatched, []);
+  });
+
+  test('every feature hook mounted at boot is named use<Thing>Lifecycle', () => {
+    const boot = readFileSync(join(repoRoot, 'src/bootstrap/useAppInitialization.ts'), 'utf8');
+    const mountedHooks = [...boot.matchAll(/from '\.\.\/features\/[A-Za-z]+\/hooks\/(\w+)'/g)].map(([, name]) => name);
+
+    assert.ok(mountedHooks.length > 0, 'no feature hook found in useAppInitialization.ts');
+    assert.deepEqual(
+      mountedHooks.filter((name) => !name.endsWith('Lifecycle')),
+      [],
+    );
+  });
+
+  test('reports a file in the wrong folder or under the wrong kind of name', () => {
+    const misplaced = [
+      'src/utils/format.ts',
+      'src/features/training/useRide.ts',
+      'src/features/training/navigation/route.ts',
+      'src/features/training/components/rideGesture.ts',
+      'src/features/training/screens/TrainingSummary.tsx',
+      'src/services/hr/useHeartRate.ts',
+      'src/store/hrSource.ts',
+      'src/ui/components/__tests__/fixtures.ts',
+    ];
+
+    assert.deepEqual(findMisplacedFiles(misplaced), misplaced);
+  });
+});

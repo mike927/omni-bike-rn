@@ -6,7 +6,7 @@ import { WatchHrAdapter } from '../../../services/watch/WatchHrAdapter';
 import { isAppleWatchAvailable } from '../../../services/watch/isAppleWatchAvailable';
 import { useDeviceConnectionStore } from '../../../store/deviceConnectionStore';
 import { useHrSourceStore } from '../../../store/hrSourceStore';
-import { useEffectivePrimary } from '../../../services/hr/useEffectiveHrSource';
+import { useEffectivePrimary } from '../../../services/hr/effectiveHrSource';
 import { useTrainingSessionStore } from '../../../store/trainingSessionStore';
 import { TrainingPhase } from '../../../types/training';
 import { logWc } from '../../../services/watch/wcLog';

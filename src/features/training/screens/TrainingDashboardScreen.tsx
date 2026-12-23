@@ -15,7 +15,7 @@ import { useSavedGear } from '../../gear/hooks/useSavedGear';
 import { POST_FINISH_HOME_ROUTE, resolvePostFinishRoute } from '../trainingSummaryRoute';
 import { resolveHrSourceSummary } from '../../../services/hr/hrStatus';
 import { resolveHrReading } from '../../../services/hr/hrSource';
-import { useEffectiveHrSource } from '../../../services/hr/useEffectiveHrSource';
+import { useEffectiveHrSource } from '../../../services/hr/effectiveHrSource';
 import { useDeviceConnectionStore } from '../../../store/deviceConnectionStore';
 import { useSessionPersistenceStore } from '../../../store/sessionPersistenceStore';
 import { ConnectionFooter } from '../components/ConnectionFooter';

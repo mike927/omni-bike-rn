@@ -1,6 +1,6 @@
 import { renderHook } from '@testing-library/react-native';
 
-import { getEffectiveHrSource, useEffectiveHrSource, useEffectivePrimary } from '../useEffectiveHrSource';
+import { getEffectiveHrSource, useEffectiveHrSource, useEffectivePrimary } from '../effectiveHrSource';
 import { useDeviceConnectionStore } from '../../../store/deviceConnectionStore';
 import { useHrSourceStore } from '../../../store/hrSourceStore';
 import { useSavedGearStore } from '../../../store/savedGearStore';

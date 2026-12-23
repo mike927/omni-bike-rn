@@ -18,7 +18,7 @@ import {
 import { handleUnexpectedBikeDisconnect } from './useDeviceConnection';
 import { useWatchRideRemote } from './useWatchRideRemote';
 import { useHrSourceStore } from '../../../store/hrSourceStore';
-import { getEffectivePrimary } from '../../../services/hr/useEffectiveHrSource';
+import { getEffectivePrimary } from '../../../services/hr/effectiveHrSource';
 import { finishWatchRideLink } from '../../../services/watch/watchRideStart';
 
 /**

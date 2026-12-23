@@ -1,6 +1,6 @@
 import { AppState } from 'react-native';
 import { BikeStatus } from '../../../services/ble/BikeAdapter';
-import { getEffectiveHrSource } from '../../../services/hr/useEffectiveHrSource';
+import { getEffectiveHrSource } from '../../../services/hr/effectiveHrSource';
 import {
   announceWatchRide,
   prepareWatchRide,
