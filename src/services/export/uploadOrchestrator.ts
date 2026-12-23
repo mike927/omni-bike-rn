@@ -43,6 +43,8 @@ const UPLOAD_IN_PROGRESS_MESSAGE = 'Upload already in progress.';
 const UPLOAD_NOT_STARTED_MESSAGE = 'Upload could not be started.';
 const GEAR_LINK_UNREADABLE_MESSAGE =
   'Workout uploaded, but the bike link could not be read, so the app did not set the bike. Check the bike on the activity.';
+const RESULT_NOT_STORED_MESSAGE =
+  'The app could not store this result, so it will ask about this ride again. Do not upload it a second time.';
 
 /**
  * Keys of the uploads this process is currently running. A persisted `uploading`
@@ -166,7 +168,59 @@ async function applyGearReconciliation(
 }
 
 /**
- * Where a claimed upload lands when it does not succeed. An ordinary attempt goes
+ * Finishes an upload the provider has accepted. From here on `failed` would be a lie
+ * a plain retry turns into a duplicate, so an error lands the row in `interrupted`,
+ * without its text: the ride was sent, only the local record is missing.
+ */
+async function settleAcceptedUpload(
+  sessionId: string,
+  providerId: string,
+  { provider, session }: UploadContext,
+  externalId: string | undefined,
+): Promise<UploadSessionResult> {
+  let gearWarning: string | undefined;
+
+  try {
+    if (externalId && session.savedBikeSnapshot && provider.reconcileGear) {
+      gearWarning = await applyGearReconciliation(
+        sessionId,
+        providerId,
+        externalId,
+        session.savedBikeSnapshot.id,
+        provider.reconcileGear.bind(provider),
+      );
+    }
+
+    updateProviderUploadState({
+      sessionId,
+      providerId,
+      uploadState: 'uploaded',
+      externalId: externalId ?? null,
+      // Gear-reconciliation warnings are surfaced once via the return value but not stored
+      // permanently, so the upload record stays clean and doesn't block future retries.
+      errorMessage: null,
+    });
+    return { providerId, success: true, externalId, warningMessage: gearWarning };
+  } catch (error: unknown) {
+    console.error(`[uploadOrchestrator] Failed to store the accepted upload for session "${sessionId}":`, error);
+
+    try {
+      markProviderUploadInterrupted({ sessionId, providerId });
+    } catch (markError: unknown) {
+      // The row stays `uploading` with no live owner, which the next send or launch turns into `interrupted`.
+      console.error(
+        `[uploadOrchestrator] Failed to mark the accepted upload interrupted for session "${sessionId}":`,
+        markError,
+      );
+    }
+
+    const warningMessage = gearWarning ? `${gearWarning} ${RESULT_NOT_STORED_MESSAGE}` : RESULT_NOT_STORED_MESSAGE;
+    return { providerId, success: true, externalId, warningMessage };
+  }
+}
+
+/**
+ * Where a claimed upload lands when the export does not succeed. An ordinary attempt goes
  * to `failed`, which a plain retry may claim. A resend of an interrupted attempt
  * goes back to `interrupted`: this attempt failing says nothing about whether the
  * *earlier* one reached the provider, so the uncertainty has to survive it and the
@@ -182,7 +236,7 @@ type UploadFailureState = Extract<SessionUploadState, 'failed' | 'interrupted'>;
 async function runClaimedUpload(
   sessionId: string,
   providerId: string,
-  { provider, session }: UploadContext,
+  context: UploadContext,
   failureState: UploadFailureState,
 ): Promise<UploadSessionResult> {
   const key = liveUploadKey(sessionId, providerId);
@@ -190,31 +244,10 @@ async function runClaimedUpload(
 
   try {
     const samples = getSamplesBySessionId(sessionId);
-    const exportResult = await provider.exportSession(session, samples);
+    const exportResult = await context.provider.exportSession(context.session, samples);
 
     if (exportResult.success) {
-      let warningMessage: string | undefined;
-
-      if (exportResult.externalId && session.savedBikeSnapshot && provider.reconcileGear) {
-        warningMessage = await applyGearReconciliation(
-          sessionId,
-          providerId,
-          exportResult.externalId,
-          session.savedBikeSnapshot.id,
-          provider.reconcileGear.bind(provider),
-        );
-      }
-
-      updateProviderUploadState({
-        sessionId,
-        providerId,
-        uploadState: 'uploaded',
-        externalId: exportResult.externalId ?? null,
-        // Gear-reconciliation warnings are surfaced once via the return value but not stored
-        // permanently, so the upload record stays clean and doesn't block future retries.
-        errorMessage: null,
-      });
-      return { providerId, success: true, externalId: exportResult.externalId, warningMessage };
+      return await settleAcceptedUpload(sessionId, providerId, context, exportResult.externalId);
     }
 
     updateProviderUploadState({

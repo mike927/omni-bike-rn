@@ -137,7 +137,8 @@ export function claimInterruptedProviderUpload(input: CreateProviderUploadInput)
 }
 
 /**
- * Reclassifies a single abandoned `uploading` row as `interrupted`. Nothing is
+ * Reclassifies a single `uploading` row as `interrupted`: one abandoned by a killed
+ * process, or one whose accepted ride could not be stored as `uploaded`. Nothing is
  * cleared: the transition only restates what the row already is. Today that
  * preserves nothing in practice, because the claim clears `external_id` and only
  * the terminal write sets it, so an `uploading` row's remote id is always null.
