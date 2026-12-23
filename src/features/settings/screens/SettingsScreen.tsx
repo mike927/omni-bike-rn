@@ -17,7 +17,7 @@ import { ActionButton } from '../../../ui/components/ActionButton';
 import { AddGearTile } from '../components/AddGearTile';
 import { featureFlags } from '../../../config/featureFlags';
 import { useMainTabBottomPadding } from '../../../ui/hooks/useMainTabBottomPadding';
-import { noir, noirLayout, providerBrand } from '../../../ui/theme';
+import { noir, noirLayout } from '../../../ui/theme';
 import type { SavedDevice } from '../../../types/gear';
 import type { HrSource } from '../../../services/hr/hrSource';
 import { hrSourceName, hrSourceIdleReadiness } from '../../../services/hr/hrStatus';
@@ -365,9 +365,8 @@ function StravaIntegration({ savedBike }: { readonly savedBike: SavedDevice | nu
 
   return (
     <IntegrationRow
-      icon={<FontAwesome5 name="strava" size={20} color={stravaEnabled ? providerBrand.strava : noir.ink3} />}
+      icon={<FontAwesome5 name="strava" size={20} color={noir.ink3} />}
       name="Strava"
-      brandDotColor={stravaEnabled ? providerBrand.strava : undefined}
       connected={stravaEnabled ? stravaConnected : false}
       statusLabel={stravaEnabled ? stravaStatusLabel : 'Unavailable'}
       unavailable={!stravaEnabled}

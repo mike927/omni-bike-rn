@@ -28,7 +28,7 @@ against `noir.bg` (`#0b0e13`) / `noir.card` (`#161b24`).
 
 Use `noirTypography` for page and navigation headings and `noirLayout` for screen gutters and control sizes. Use `noirSurface.panel` for opaque cards with an 18 pt radius and a thin border, `noirSurface.hero` for major panels with a 24 pt radius, and `noirSurface.iconTile` for the leading icon of a list row. Apply the shared outline, selected, warning, and danger surfaces where their roles match. `noirSurface.rowPanel` is a panel holding one settings row, and `noirTypography.rowTitle` (15 pt, 700) is the first line of any list row or card.
 
-A colour is always a token from `src/ui/theme.ts`; ESLint reports a hex or `rgba()` literal anywhere else in the app. An accent at low opacity (an icon's fill, a badge, a highlighted border) is a `noirTint`. `providerBrand` holds provider colours; only the Strava row in Settings uses it, every other provider icon takes app colours.
+A colour is always a token from `src/ui/theme.ts`; ESLint reports a hex or `rgba()` literal anywhere else in the app. An accent at low opacity (an icon's fill, a badge, a highlighted border) is a `noirTint`. A provider icon always takes app colours, never its brand's.
 
 `GlassBackground` uses iOS Liquid Glass where available and the opaque `noirGlass` colors elsewhere. Use it for the tab bar, back controls, and filled `ActionButton` variants. Use the same pill shape for outline actions. Standard actions are at least 56 pt high and compact actions are at least 44 pt high. The floating bar keeps Home, History, and Settings visible throughout those sections. Its selection slides for 310 ms while the tab content shifts and fades for 250 ms. Reduce Motion disables both transitions.
 
