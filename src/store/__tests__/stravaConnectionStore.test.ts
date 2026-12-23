@@ -16,7 +16,6 @@ const SAMPLE_TOKENS = {
 };
 
 beforeEach(() => {
-  jest.clearAllMocks();
   useStravaConnectionStore.setState({ connected: false, athlete: null, hydrated: false });
 });
 

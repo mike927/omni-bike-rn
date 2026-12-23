@@ -24,8 +24,6 @@ const SAMPLE_TOKENS: StravaTokens = {
 };
 
 describe('stravaTokenStorage', () => {
-  beforeEach(() => jest.clearAllMocks());
-
   describe('saveTokens', () => {
     it('writes all four keys to secure store', async () => {
       mockSetItem.mockResolvedValue(undefined);

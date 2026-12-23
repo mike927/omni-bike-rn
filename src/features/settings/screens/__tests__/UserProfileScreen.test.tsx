@@ -55,7 +55,6 @@ const mockLoadAppleHealth = loadProfileFromAppleHealth as jest.Mock;
 const mockLoadStrava = loadProfileFromStrava as jest.Mock;
 
 beforeEach(() => {
-  jest.clearAllMocks();
   mockFeatureFlags.stravaIntegration = true;
   useUserProfileStore.setState({
     profile: { ...EMPTY_USER_PROFILE, sources: {} },

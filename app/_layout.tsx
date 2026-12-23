@@ -39,7 +39,7 @@ export default function RootLayout() {
   const segments = useSegments();
 
   if (__DEV__) {
-    // eslint-disable-next-line react-hooks/rules-of-hooks
+    // eslint-disable-next-line react-hooks/rules-of-hooks -- `__DEV__` is a build-time constant, so the hook order never changes
     useDrizzleStudio(getSQLiteDatabase());
   }
 

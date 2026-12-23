@@ -5,11 +5,6 @@ import { EMPTY_USER_PROFILE, type UserProfile } from '../../types/userProfile';
 
 // The real storage module over a mocked kv-store, so a failed read travels the
 // same path it does on a device.
-jest.mock('expo-sqlite/kv-store', () => ({
-  getItem: jest.fn(),
-  setItem: jest.fn(),
-}));
-
 const mockGetItem = Storage.getItem as jest.Mock;
 const mockSetItem = Storage.setItem as jest.Mock;
 
@@ -22,7 +17,6 @@ const stored: UserProfile = {
 };
 
 beforeEach(() => {
-  jest.clearAllMocks();
   jest.spyOn(console, 'error').mockImplementation(() => undefined);
   useUserProfileStore.setState({
     profile: { ...EMPTY_USER_PROFILE, sources: {} },

@@ -14,7 +14,6 @@ const bike: SavedDevice = { id: 'bike-uuid', name: 'Zipro Rave', type: 'bike' };
 const hr: SavedDevice = { id: 'hr-uuid', name: 'Garmin HRM', type: 'hr' };
 
 beforeEach(() => {
-  jest.clearAllMocks();
   useSavedGearStore.setState({
     savedBike: null,
     savedHrSource: null,

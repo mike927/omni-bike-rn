@@ -16,7 +16,6 @@ describe('WatchHrAdapter', () => {
   let adapter: WatchHrAdapter;
 
   beforeEach(() => {
-    jest.clearAllMocks();
     (WatchConnectivity.activate as jest.Mock).mockResolvedValue(undefined);
     jest.mocked(WatchConnectivity.controlRide).mockResolvedValue(undefined);
     useWatchRideLinkStore.setState({ link: { attemptId: 'current', rideId: 'ride', status: 'active' } });

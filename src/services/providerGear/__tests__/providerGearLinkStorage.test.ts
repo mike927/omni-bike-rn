@@ -10,12 +10,6 @@ import {
 } from '../providerGearLinkStorage';
 import type { LinkedProviderGear } from '../../../types/providerGear';
 
-jest.mock('expo-sqlite/kv-store', () => ({
-  getItem: jest.fn(),
-  setItem: jest.fn(),
-  removeItem: jest.fn(),
-}));
-
 const mockGetItem = Storage.getItem as jest.Mock;
 const mockSetItem = Storage.setItem as jest.Mock;
 
@@ -31,7 +25,6 @@ const BASE_LINK: LinkedProviderGear = {
 };
 
 beforeEach(() => {
-  jest.clearAllMocks();
   mockSetItem.mockResolvedValue(undefined);
 });
 

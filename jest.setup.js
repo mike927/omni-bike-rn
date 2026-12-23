@@ -7,14 +7,8 @@ const originalConsoleError = console.error;
 console.error = (...args) => {
   const message = args[0];
   if (typeof message === 'string') {
-    // Silence React 18 warning
-    if (message.includes('Warning: ReactDOM.render is no longer supported in React 18.')) {
-      return;
-    }
-
     // Silence expected test errors
     const expectedErrors = [
-      '[useAutoReconnect] Bike connect failed:',
       '[useDeviceConnection] Bike disconnect error:',
       '[ZiproRave] Failed to subscribe:',
       '[gearStorage] Failed to load saved gear:',
@@ -34,6 +28,5 @@ console.error = (...args) => {
     }
   }
 
-  // uncomment if you want to silence all errors
   originalConsoleError(...args);
 };

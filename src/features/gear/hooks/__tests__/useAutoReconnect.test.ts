@@ -60,7 +60,6 @@ function renderAutoReconnect() {
 
 beforeEach(() => {
   jest.restoreAllMocks();
-  jest.clearAllMocks();
   jest.useRealTimers();
   mockAppStateListeners.splice(0, mockAppStateListeners.length);
   jest.spyOn(AppState, 'addEventListener').mockImplementation((eventType, listener) => {

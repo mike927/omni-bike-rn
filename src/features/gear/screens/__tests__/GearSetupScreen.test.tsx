@@ -48,7 +48,6 @@ jest.mock('../../hooks/useGearSetup', () => ({
 
 describe('GearSetupScreen', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
     Object.assign(mockGearSetupState, DEFAULT_MOCK_STATE);
     mockStartScan.mockResolvedValue('granted');
   });

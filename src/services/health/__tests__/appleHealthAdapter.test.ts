@@ -111,7 +111,6 @@ function buildSample(index: number, overrides: SampleOverrides = {}): PersistedT
 
 beforeEach(() => {
   mockAppleHealthAvailable = true;
-  jest.clearAllMocks();
   mockSaveCyclingWorkout.mockReset();
   resetHealthKitInitPromiseForTests();
   delete NativeModules.AppleHealthKit;

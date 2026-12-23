@@ -46,7 +46,6 @@ describe('ZiproRaveAdapter', () => {
   });
 
   beforeEach(() => {
-    jest.clearAllMocks();
     (bleManager.isDeviceConnected as jest.Mock).mockResolvedValue(false);
     adapter = new ZiproRaveAdapter(DEVICE_ID);
   });

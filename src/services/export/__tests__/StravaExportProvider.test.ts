@@ -68,7 +68,6 @@ const SAMPLES: PersistedTrainingSample[] = [];
 let provider: StravaExportProvider;
 
 beforeEach(() => {
-  jest.clearAllMocks();
   provider = new StravaExportProvider();
 });
 

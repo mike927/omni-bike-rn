@@ -8,7 +8,6 @@ module.exports = {
   ],
   moduleNameMapper: {
     '^react-native-ble-plx$': '<rootDir>/src/__mocks__/react-native-ble-plx.ts',
-    '^react-native-health$': '<rootDir>/src/__mocks__/react-native-health.ts',
     '^apple-health-workout$': '<rootDir>/src/__mocks__/apple-health-workout.ts',
     '^expo-sqlite$': '<rootDir>/src/__mocks__/expo-sqlite.ts',
     '^expo-sqlite/kv-store$': '<rootDir>/src/__mocks__/expo-sqlite/kv-store.ts',
@@ -20,7 +19,7 @@ module.exports = {
     '^@expo/vector-icons$': '<rootDir>/src/__mocks__/@expo/vector-icons.tsx',
     '^expo-linear-gradient$': '<rootDir>/src/__mocks__/expo-linear-gradient.tsx',
   },
-  roots: ['<rootDir>/src', '<rootDir>/app'],
+  roots: ['<rootDir>/src', '<rootDir>/app', '<rootDir>/scripts'],
   testMatch: ['**/*.test.ts', '**/*.test.tsx'],
   moduleFileExtensions: ['ts', 'tsx', 'js', 'jsx', 'json'],
 };

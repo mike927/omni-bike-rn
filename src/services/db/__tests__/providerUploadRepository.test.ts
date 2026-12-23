@@ -29,10 +29,6 @@ describe('providerUploadRepository', () => {
     return database;
   };
 
-  beforeEach(() => {
-    jest.clearAllMocks();
-  });
-
   it('returns a provider upload by session and provider', () => {
     const database = buildDatabase();
     database.getFirstSync.mockReturnValue({

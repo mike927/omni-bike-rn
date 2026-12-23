@@ -25,7 +25,6 @@ describe('useInterruptedSessionRecoveryLifecycle', () => {
     >;
 
   beforeEach(() => {
-    jest.clearAllMocks();
     useInterruptedSessionStore.getState().clear();
     useTrainingSessionStore.setState({
       phase: TrainingPhase.Idle,

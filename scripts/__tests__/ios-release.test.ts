@@ -19,7 +19,7 @@ type Invocation = {
   args: string[];
 };
 
-const projectRoot = path.resolve(__dirname, '../../..');
+const projectRoot = path.resolve(__dirname, '../..');
 
 function runReleaseScript(
   mode: string,

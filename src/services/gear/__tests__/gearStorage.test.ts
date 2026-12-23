@@ -3,11 +3,6 @@ import Storage from 'expo-sqlite/kv-store';
 import { loadSavedGear, saveBikeDevice, saveHrDevice, forgetBikeDevice, forgetHrDevice } from '../gearStorage';
 import type { SavedDevice } from '../../../types/gear';
 
-jest.mock('expo-sqlite/kv-store', () => ({
-  getItem: jest.fn(),
-  setItem: jest.fn(),
-}));
-
 const mockGetItem = Storage.getItem as jest.Mock;
 const mockSetItem = Storage.setItem as jest.Mock;
 
@@ -15,7 +10,6 @@ const bike: SavedDevice = { id: 'bike-uuid', name: 'Zipro Rave', type: 'bike' };
 const hr: SavedDevice = { id: 'hr-uuid', name: 'Garmin HRM', type: 'hr' };
 
 beforeEach(() => {
-  jest.clearAllMocks();
   mockSetItem.mockResolvedValue(undefined);
 });
 

@@ -24,7 +24,6 @@ const mockCancel = bleManager.cancelDeviceConnection as jest.Mock;
 const OTHER_HR_CHARACTERISTIC_UUID = '00002a38-0000-1000-8000-00805f9b34fb';
 
 beforeEach(() => {
-  jest.clearAllMocks();
   mockConnectToDevice.mockResolvedValue(mockDevice);
   mockDiscoverAllServicesAndCharacteristics.mockResolvedValue(mockDevice);
   mockCancelDeviceConnection.mockResolvedValue(undefined);

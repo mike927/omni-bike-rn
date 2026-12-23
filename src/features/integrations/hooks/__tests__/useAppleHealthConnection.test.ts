@@ -46,7 +46,6 @@ function mockConnected(connected: boolean) {
 }
 
 beforeEach(() => {
-  jest.clearAllMocks();
   mockConnected(false);
   useDeviceConnectionStore.setState({ watchAvailability: 'connected' });
   mockReadStatuses.mockReturnValue(GRANTED);

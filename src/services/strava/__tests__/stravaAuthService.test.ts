@@ -73,7 +73,6 @@ const MOCK_TOKEN_RESPONSE = {
 };
 
 beforeEach(() => {
-  jest.clearAllMocks();
   global.fetch = jest.fn();
   linkingMock.handler = null;
   linkingMock.removeCount = 0;

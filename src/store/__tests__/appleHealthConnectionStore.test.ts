@@ -10,7 +10,6 @@ const mockLoad = loadAppleHealthConnected as jest.Mock;
 const mockSet = saveAppleHealthConnected as jest.Mock;
 
 beforeEach(() => {
-  jest.clearAllMocks();
   useAppleHealthConnectionStore.setState({ connected: false, hydrated: false });
 });
 

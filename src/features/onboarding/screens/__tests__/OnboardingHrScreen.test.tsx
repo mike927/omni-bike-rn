@@ -34,7 +34,6 @@ describe('OnboardingHrScreen', () => {
   }
 
   beforeEach(() => {
-    jest.clearAllMocks();
     savedHrSource = null;
     watchAvailability = 'connected';
     focusCallbacks = [];

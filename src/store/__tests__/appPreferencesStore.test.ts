@@ -17,7 +17,6 @@ const mockSaveFeatured = saveFeaturedMetric as jest.Mock;
 const mockMarkOnboarding = markOnboardingCompleted as jest.Mock;
 
 beforeEach(() => {
-  jest.clearAllMocks();
   useAppPreferencesStore.setState({ onboardingCompleted: false, featuredMetric: 'power', hydrated: false });
 });
 

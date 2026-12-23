@@ -44,7 +44,6 @@ async function emit(action: string) {
 
 beforeEach(() => {
   mockWcAvailable = true;
-  jest.clearAllMocks();
   for (const key of Object.keys(getMock().__listeners)) {
     delete getMock().__listeners[key];
   }

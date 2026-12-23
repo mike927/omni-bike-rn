@@ -109,7 +109,6 @@ jest.mock('../../../gear/hooks/useAutoReconnect', () => ({
 
 describe('SettingsScreen', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
     mockFeatureFlags.stravaIntegration = false;
     Object.assign(mockConnection, {
       bikeConnected: false,

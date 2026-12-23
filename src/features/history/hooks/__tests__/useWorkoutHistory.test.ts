@@ -74,7 +74,6 @@ function primeFocusCallback(): { trigger: () => void } {
 
 describe('useWorkoutHistory', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
     mockGetProviderUploadsBySessionId.mockReturnValue([]);
   });
 

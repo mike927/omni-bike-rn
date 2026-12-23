@@ -11,10 +11,6 @@ jest.mock('../../../../services/ble/bleClient', () => ({
 }));
 
 describe('useBleScanner', () => {
-  beforeEach(() => {
-    jest.clearAllMocks();
-  });
-
   describe('scanForDevices', () => {
     it('should set an error if Bluetooth is not powered on', async () => {
       (bleManager.state as jest.Mock).mockResolvedValue('PoweredOff');

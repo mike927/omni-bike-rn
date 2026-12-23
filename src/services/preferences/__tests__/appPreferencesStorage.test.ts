@@ -8,16 +8,10 @@ import {
   savePrimaryHrSource,
 } from '../appPreferencesStorage';
 
-jest.mock('expo-sqlite/kv-store', () => ({
-  getItem: jest.fn(),
-  setItem: jest.fn(),
-}));
-
 const mockGetItem = Storage.getItem as jest.Mock;
 const mockSetItem = Storage.setItem as jest.Mock;
 
 beforeEach(() => {
-  jest.clearAllMocks();
   mockSetItem.mockResolvedValue(undefined);
 });
 

@@ -180,7 +180,6 @@ function useProvider(provider: ExportProvider): jest.Mock {
 
 describe('interrupted upload recovery', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
     table.clear();
     wireRepository();
     (getSessionById as jest.Mock).mockReturnValue(FINISHED_SESSION);

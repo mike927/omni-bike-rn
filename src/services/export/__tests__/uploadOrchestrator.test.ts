@@ -102,7 +102,6 @@ function createMockProvider(overrides?: Partial<ExportProvider>): ExportProvider
 
 describe('uploadOrchestrator', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
     mockGetProviderGearLink.mockResolvedValue(null);
     mockMarkProviderGearLinkStale.mockResolvedValue(undefined);
   });

@@ -80,7 +80,6 @@ describe('TrainingSummaryScreen', () => {
   };
 
   beforeEach(() => {
-    jest.clearAllMocks();
     mockFeatureFlags.stravaIntegration = true;
     mockGetSessionById.mockReturnValue(session);
     mockGetSamplesBySessionId.mockReturnValue([]);

@@ -35,7 +35,6 @@ const LINK: LinkedProviderGear = {
 };
 
 beforeEach(() => {
-  jest.clearAllMocks();
   useProviderGearLinkStore.setState({ links: [], hydrated: false });
   mockSave.mockResolvedValue(undefined);
   mockRemove.mockResolvedValue(undefined);

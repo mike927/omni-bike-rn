@@ -21,7 +21,7 @@ strap / bike pulse), lock it for the session, and show one honest status per dev
 | 7 | **Unified `DeviceStatus` vocabulary** + completion (paused/connecting states, bike gating) | `2026-05-27-unify-device-status-labels` | ✅ done — §2 gaps resolved (I1–I3 done, I4–I5 decided) |
 | 8 | **Background HR sync** (instant recovery on foreground mid-ride) | `2026-05-26-watch-background-hr-sync` | ⏸️ **deferred to its own branch** (per §4.4) — on-device diagnosis task, spec+plan ready |
 
-Canonical vocabulary (`src/services/status/deviceStatus.ts`): `notSetUp` "Not set up" ·
+Canonical vocabulary (`src/types/deviceStatus.ts`): `notSetUp` "Not set up" ·
 `connecting` "Connecting..." · `ready` "Ready" · `noSignal` "No signal" · `unavailable`
 "Unavailable" · `off` "Off". Reference: `docs/apple-watch/watch-iphone-communication.md`.
 

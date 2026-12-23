@@ -99,7 +99,6 @@ jest.mock('../../../../services/ble/StandardHrAdapter', () => ({
 
 describe('useDeviceConnection', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
     disconnectObservers.length = 0;
     mockOnDeviceDisconnected.mockImplementation((deviceId, listener) => {
       const observer: RegisteredDisconnectObserver = {

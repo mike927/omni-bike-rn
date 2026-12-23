@@ -19,7 +19,7 @@ const createMockDatabase = () => ({
   }),
 });
 
-let mockDatabase = createMockDatabase();
+const mockDatabase = createMockDatabase();
 
 export const addDatabaseChangeListener = jest.fn(() => ({
   remove: jest.fn(),
@@ -27,14 +27,3 @@ export const addDatabaseChangeListener = jest.fn(() => ({
 
 export const openDatabaseAsync = jest.fn(async () => mockDatabase);
 export const openDatabaseSync = jest.fn(() => mockDatabase);
-
-export function __setMockDatabase(database: ReturnType<typeof createMockDatabase>): void {
-  mockDatabase = database;
-}
-
-export function __resetExpoSQLiteMock(): void {
-  mockDatabase = createMockDatabase();
-  openDatabaseAsync.mockClear();
-  openDatabaseSync.mockClear();
-  addDatabaseChangeListener.mockClear();
-}

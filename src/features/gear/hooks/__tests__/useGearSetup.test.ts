@@ -51,7 +51,6 @@ const mockBikeAdapter = {
 };
 
 beforeEach(() => {
-  jest.clearAllMocks();
   jest.useFakeTimers();
   useDeviceConnectionStore.setState(useDeviceConnectionStore.getInitialState(), true);
   useSavedGearStore.setState({

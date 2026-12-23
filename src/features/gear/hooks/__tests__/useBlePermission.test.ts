@@ -17,10 +17,6 @@ const mockRequestMultiple = jest.fn();
 (PermissionsAndroid as unknown as Record<string, unknown>).requestMultiple = mockRequestMultiple;
 
 describe('useBlePermission', () => {
-  beforeEach(() => {
-    jest.clearAllMocks();
-  });
-
   describe('initial state', () => {
     it('should start with status unknown', async () => {
       const { result } = await renderHook(() => useBlePermission());

@@ -16,10 +16,6 @@ describe('useLatestWorkout', () => {
   const mockUseFocusEffect = useFocusEffect as jest.MockedFunction<typeof useFocusEffect>;
   const mockGetLatestFinishedSession = getLatestFinishedSession as jest.MockedFunction<typeof getLatestFinishedSession>;
 
-  beforeEach(() => {
-    jest.clearAllMocks();
-  });
-
   it('refreshes the latest workout whenever the screen gains focus', async () => {
     let focusCallback: (() => void) | undefined;
 

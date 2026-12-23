@@ -7,7 +7,6 @@ const mockLoad = storage.loadPrimaryHrSource as jest.Mock;
 const mockSet = storage.savePrimaryHrSource as jest.Mock;
 
 beforeEach(() => {
-  jest.clearAllMocks();
   useHrSourceStore.setState({ primary: null, hydrated: false });
   mockSet.mockResolvedValue(undefined);
 });

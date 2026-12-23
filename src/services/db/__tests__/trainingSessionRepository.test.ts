@@ -55,10 +55,6 @@ describe('trainingSessionRepository', () => {
     return Object.fromEntries(columns.map((column, index) => [column, values[index]]));
   };
 
-  beforeEach(() => {
-    jest.clearAllMocks();
-  });
-
   it('creates a draft session row', () => {
     const database = buildDatabase();
 

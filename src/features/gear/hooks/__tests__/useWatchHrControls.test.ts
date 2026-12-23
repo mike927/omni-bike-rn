@@ -32,7 +32,6 @@ function getIsAppleWatchAvailableMock() {
 }
 
 beforeEach(() => {
-  jest.clearAllMocks();
   useHrSourceStore.setState({ primary: null, hydrated: false });
   useSavedGearStore.setState({ savedHrSource: null, hydrated: false });
   useDeviceConnectionStore.setState({ watchAvailability: 'unavailable' });

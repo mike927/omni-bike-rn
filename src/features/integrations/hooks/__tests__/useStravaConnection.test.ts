@@ -45,7 +45,6 @@ const SAMPLE_TOKENS = {
 
 describe('useStravaConnection', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
     mockUseStore.mockImplementation((selector: (s: MockStoreState) => unknown) =>
       selector({
         connected: false,

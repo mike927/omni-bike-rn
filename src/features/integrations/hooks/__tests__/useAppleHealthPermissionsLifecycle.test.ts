@@ -35,7 +35,6 @@ function mockStore(state: StoreState) {
 }
 
 beforeEach(() => {
-  jest.clearAllMocks();
   mockInit.mockResolvedValue(undefined);
   mockReadStatuses.mockReturnValue(GRANTED_HR);
   useAppleHealthWriteAccessStore.setState({ statuses: null });

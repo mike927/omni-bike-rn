@@ -46,7 +46,6 @@ async function renderTrainingSession() {
 
 describe('useTrainingSession', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
     mockSetControlState.mockResolvedValue(undefined);
     useDeviceConnectionStore.setState(useDeviceConnectionStore.getInitialState(), true);
     useTrainingSessionStore.setState({

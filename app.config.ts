@@ -105,9 +105,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     ],
     'expo-web-browser',
     ['expo-secure-store', { faceIDPermission: 'Allow Omni Bike to access your Face ID biometric data.' }],
-    // Custom minimal HealthKit plugin — replaces `react-native-health`'s bundled
-    // plugin to avoid the Clinical Records (`com.apple.developer.healthkit.access`)
-    // entitlement it writes unconditionally. The rn-health pod is still autolinked.
+    // Minimal HealthKit entitlement and usage strings. It leaves out the Clinical Records
+    // entitlement (`com.apple.developer.healthkit.access`), which the app does not use.
     [
       './plugins/with-healthkit-minimal',
       {

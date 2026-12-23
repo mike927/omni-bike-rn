@@ -3,11 +3,6 @@ import Storage from 'expo-sqlite/kv-store';
 import { loadUserProfile, saveUserProfile } from '../userProfileStorage';
 import type { UserProfile } from '../../../types/userProfile';
 
-jest.mock('expo-sqlite/kv-store', () => ({
-  getItem: jest.fn(),
-  setItem: jest.fn(),
-}));
-
 const mockGetItem = Storage.getItem as jest.Mock;
 const mockSetItem = Storage.setItem as jest.Mock;
 
@@ -20,7 +15,6 @@ const sampleProfile: UserProfile = {
 };
 
 beforeEach(() => {
-  jest.clearAllMocks();
   mockSetItem.mockResolvedValue(undefined);
 });
 

@@ -97,7 +97,6 @@ const SAVED_STRAP = { id: 'strap-1', name: 'Polar H10' } as never;
 
 beforeEach(() => {
   jest.useFakeTimers();
-  jest.clearAllMocks();
   resetStores();
 
   const wc = getWatchConnectivityMock();

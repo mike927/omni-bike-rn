@@ -99,7 +99,6 @@ function setAllHydrated(onboardingCompleted = false) {
 }
 
 beforeEach(() => {
-  jest.clearAllMocks();
   mockMarkAbandonedUploads.mockReturnValue(0);
   setAllHydrated();
 });

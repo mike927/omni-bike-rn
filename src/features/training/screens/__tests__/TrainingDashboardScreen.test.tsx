@@ -156,7 +156,6 @@ function getIsAppleWatchAvailableMock() {
 
 describe('TrainingDashboardScreen', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
     getIsAppleWatchAvailableMock().mockReturnValue(true);
     Object.assign(mockSession, {
       phase: 'idle',

@@ -152,7 +152,6 @@ describe('RootLayout onboarding gate', () => {
   };
 
   beforeEach(() => {
-    jest.clearAllMocks();
     (initializeDatabase as jest.Mock).mockResolvedValue(undefined);
     mockUseSegments.mockReturnValue([]);
     (useSavedGearStore as unknown as jest.Mock).mockImplementation((selector: (state: object) => unknown) =>

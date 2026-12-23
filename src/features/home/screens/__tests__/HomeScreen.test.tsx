@@ -114,7 +114,6 @@ jest.mock('../../../gear/hooks/useWatchHrControls', () => ({
 
 describe('HomeScreen', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
     Object.assign(mockSession, {
       phase: TrainingPhase.Idle,
     });

@@ -35,7 +35,6 @@ const SAMPLES: PersistedTrainingSample[] = [];
 let provider: AppleHealthExportProvider;
 
 beforeEach(() => {
-  jest.clearAllMocks();
   provider = new AppleHealthExportProvider();
 });
 

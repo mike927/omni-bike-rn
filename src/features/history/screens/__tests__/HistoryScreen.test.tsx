@@ -51,7 +51,6 @@ function buildSession(id: string): PersistedTrainingSession {
 
 describe('HistoryScreen', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
     mockDeleteWorkout.mockReturnValue(true);
     mockUseWorkoutHistory.mockReturnValue({
       items: [],

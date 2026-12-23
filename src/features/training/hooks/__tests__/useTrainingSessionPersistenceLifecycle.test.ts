@@ -58,7 +58,6 @@ describe('useTrainingSessionPersistenceLifecycle', () => {
   };
 
   beforeEach(() => {
-    jest.clearAllMocks();
     useTrainingSessionStore.setState({
       phase: TrainingPhase.Idle,
       elapsedSeconds: 0,

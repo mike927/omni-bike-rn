@@ -94,7 +94,6 @@ function renderAutoReconnect() {
 
 beforeEach(() => {
   jest.restoreAllMocks();
-  jest.clearAllMocks();
   jest.useRealTimers();
   disconnectObservers.length = 0;
   appStateListeners.length = 0;
