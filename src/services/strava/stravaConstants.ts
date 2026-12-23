@@ -37,7 +37,7 @@ export const STRAVA_REDIRECT_URI = `${STRAVA_APP_SCHEME}://${rawCallbackDomain}/
 export const STRAVA_NEEDED_PERMISSIONS = [
   { scope: 'activity:write', purpose: 'upload your rides' },
   { scope: 'activity:read_all', purpose: 'see all your activities, private ones included, to set your bike on a ride' },
-  { scope: 'profile:read_all', purpose: 'see your full profile, to list your bikes' },
+  { scope: 'profile:read_all', purpose: 'see your full profile, to list your bikes and sync your weight' },
 ];
 
 // `read` is requested too, but nothing the app calls needs it.

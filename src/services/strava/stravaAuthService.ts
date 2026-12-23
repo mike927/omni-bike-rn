@@ -47,8 +47,8 @@ function listMissingPermissions(acceptedScope: string | null): string[] {
   // Strava does not document the separator of the redirect; its token response uses spaces, redirects seen use commas.
   const acceptedScopeNames = acceptedScope.split(/[\s,]+/);
   const acceptedScopes = new Set(acceptedScopeNames);
-  const missingPermissions = STRAVA_NEEDED_PERMISSIONS.filter(({ scope }) => !acceptedScopes.has(scope));
-  return missingPermissions.map(({ purpose }) => purpose);
+  const isMissing = ({ scope }: { scope: string }) => !acceptedScopes.has(scope);
+  return STRAVA_NEEDED_PERMISSIONS.filter(isMissing).map(({ purpose }) => purpose);
 }
 
 function buildMissingPermissionsMessage(missingPermissions: string[]): string {

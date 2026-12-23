@@ -201,7 +201,8 @@ describe('authorizeWithStrava', () => {
     const EVERY_SCOPE = '&scope=read,activity:write,activity:read_all,profile:read_all';
 
     function authorizeWithRedirectQuery(query: string): Promise<StravaTokens> {
-      mockOpenBrowser.mockReturnValue(deferredBrowserResult().promise);
+      const browser = deferredBrowserResult();
+      mockOpenBrowser.mockReturnValue(browser.promise);
       mockSaveTokens.mockResolvedValue(undefined);
 
       const pending = authorizeWithStrava();
