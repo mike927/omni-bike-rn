@@ -423,7 +423,7 @@ describe('TrainingDashboardScreen', () => {
 
     expect(getByText('Smart Bike connection required')).toBeTruthy();
     expect(
-      getByText('Reconnect your saved Smart Bike or choose one in setup before you resume this interrupted workout.'),
+      getByText('Reconnect your saved Smart Bike or choose one in setup before you resume this interrupted ride.'),
     ).toBeTruthy();
   });
 
