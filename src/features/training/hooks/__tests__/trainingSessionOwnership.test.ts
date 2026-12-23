@@ -4,7 +4,7 @@ import { useTrainingSession } from '../useTrainingSession';
 import { useTrainingSessionLifecycle } from '../useTrainingSessionLifecycle';
 import * as trainingSessionPersistenceModule from '../useTrainingSessionPersistence';
 import { isSessionEngineRunning } from '../../sessionController';
-import { buildTrainingSummaryRoute, POST_FINISH_TRAINING_SUMMARY_SOURCE } from '../../navigation/trainingSummaryRoute';
+import { buildTrainingSummaryRoute, POST_FINISH_TRAINING_SUMMARY_SOURCE } from '../../trainingSummaryRoute';
 import { useDeviceConnectionStore } from '../../../../store/deviceConnectionStore';
 import { useSessionPersistenceStore } from '../../../../store/sessionPersistenceStore';
 import { useSavedGearStore } from '../../../../store/savedGearStore';

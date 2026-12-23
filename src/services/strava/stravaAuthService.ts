@@ -13,7 +13,7 @@ import {
   TOKEN_EXPIRY_BUFFER_MS,
 } from './stravaConstants';
 import { clearTokens, loadTokens, saveTokens } from './stravaTokenStorage';
-import type { StravaAthlete, StravaTokenResponse, StravaTokens } from './types';
+import type { StravaAthlete, StravaTokenResponse, StravaTokens } from './strava.types';
 
 /** Promise-based mutex to prevent concurrent token refreshes. */
 let refreshPromise: Promise<StravaTokens> | null = null;

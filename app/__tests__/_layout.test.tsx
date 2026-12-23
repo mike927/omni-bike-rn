@@ -2,7 +2,7 @@ import { Children, isValidElement, type ReactNode } from 'react';
 import { render, screen, waitFor } from '@testing-library/react-native';
 import type * as ReactNative from 'react-native';
 
-import RootLayout, { getOnboardingGateRedirect } from '../_layout';
+import RootLayout from '../_layout';
 import { initializeDatabase } from '../../src/services/db/migrations';
 import { useSavedGearStore } from '../../src/store/savedGearStore';
 import { useAppPreferencesStore } from '../../src/store/appPreferencesStore';
@@ -187,10 +187,6 @@ describe('RootLayout onboarding gate', () => {
     });
   });
 
-  it('does not redirect first launch users who are already on onboarding', () => {
-    expect(getOnboardingGateRedirect(['onboarding'], false)).toBeNull();
-  });
-
   it('redirects completed users away from onboarding', async () => {
     appPreferencesState.onboardingCompleted = true;
     mockUseSegments.mockReturnValue(['onboarding']);
@@ -201,25 +197,5 @@ describe('RootLayout onboarding gate', () => {
       expect(screen.getByText('Redirect:/')).toBeTruthy();
       expect(mockRedirect).toHaveBeenCalledWith('/');
     });
-  });
-
-  it('does not redirect completed users who are already inside tabs', () => {
-    expect(getOnboardingGateRedirect(['(tabs)'], true)).toBeNull();
-  });
-
-  it('allows the onboarding-gear-setup modal route during onboarding', () => {
-    expect(getOnboardingGateRedirect(['onboarding-gear-setup'], false)).toBeNull();
-  });
-
-  it('does not bounce completed users who hit the onboarding-gear-setup route', () => {
-    expect(getOnboardingGateRedirect(['onboarding-gear-setup'], true)).toBeNull();
-  });
-
-  it.each(['onboarding-hr', 'onboarding-profile'])('allows %s during onboarding', (segment) => {
-    expect(getOnboardingGateRedirect([segment], false)).toBeNull();
-  });
-
-  it.each(['onboarding-hr', 'onboarding-profile'])('does not bounce completed users from %s', (segment) => {
-    expect(getOnboardingGateRedirect([segment], true)).toBeNull();
   });
 });

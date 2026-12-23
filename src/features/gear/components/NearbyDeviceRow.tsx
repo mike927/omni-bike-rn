@@ -5,10 +5,9 @@ import { Text } from '../../../ui/components/Text';
 import type { GearType } from '../../../types/gear';
 import { StatusPill } from '../../../ui/components/StatusPill';
 import { noir, noirSurface } from '../../../ui/theme';
-import { BikeGlyph } from './BikeGlyph';
+import { BikeGlyph } from '../../../ui/components/BikeGlyph';
 import { HrGlyph } from './HrGlyph';
-
-export type NearbyDeviceRowState = 'idle' | 'connecting' | 'error';
+import type { NearbyDeviceRowState } from './NearbyDeviceRow.types';
 
 interface NearbyDeviceRowProps {
   readonly name: string | null;

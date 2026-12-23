@@ -5,7 +5,7 @@ import { connectToBleDeviceWithOptions } from './bleConnectionUtils';
 import { Buffer } from 'buffer';
 import type { BleConnectionOptions } from './BleConnectionOptions';
 import { HR_MEASUREMENT_CHARACTERISTIC_UUID_SHORT, HR_SERVICE_UUID, HR_SERVICE_UUID_SHORT } from './bleUuids';
-import { isExpectedBleDisconnectError } from './isExpectedBleDisconnectError';
+import { isExpectedBleDisconnectError } from './bleErrors';
 
 export class StandardHrAdapter implements HrAdapter {
   private device: Device | null = null;

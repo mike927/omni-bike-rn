@@ -4,11 +4,12 @@ import {
   finalizeStaleOpenSessions,
   getLatestOpenSession,
   normalizeRecoveredSessionToPaused,
-  STALE_SESSION_MAX_AGE_MS,
 } from '../../../services/db/trainingSessionRepository';
 import { useInterruptedSessionStore } from '../../../store/interruptedSessionStore';
 import { useTrainingSessionStore } from '../../../store/trainingSessionStore';
 import { TrainingPhase } from '../../../types/training';
+
+const STALE_SESSION_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 
 export function useInterruptedSessionRecovery(isEnabled: boolean): void {
   const hasRunRef = useRef(false);

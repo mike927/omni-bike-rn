@@ -1,3 +1,4 @@
+import type { PersistedTrainingSession } from '../../../types/sessionPersistence';
 import { Ionicons } from '@expo/vector-icons';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '../../../ui/components/Text';
@@ -5,7 +6,12 @@ import { Text } from '../../../ui/components/Text';
 import { ActionButton } from '../../../ui/components/ActionButton';
 import { formatDistanceKm, formatDuration, formatSessionDate } from '../../../ui/formatters';
 import { noir, noirSurface } from '../../../ui/theme';
-import type { InterruptedSessionCardProps } from './InterruptedSessionCard.types';
+
+interface InterruptedSessionCardProps {
+  session: PersistedTrainingSession;
+  onResume: () => void;
+  onDiscard: () => void;
+}
 
 export function InterruptedSessionCard({ session, onResume, onDiscard }: Readonly<InterruptedSessionCardProps>) {
   return (

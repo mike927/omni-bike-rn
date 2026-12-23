@@ -3,7 +3,7 @@ import { act, renderHook, waitFor } from '@testing-library/react-native';
 import { disconnectAllDeviceConnections, useDeviceConnection } from '../useDeviceConnection';
 import { useDeviceConnectionStore } from '../../../../store/deviceConnectionStore';
 import { useSavedGearStore } from '../../../../store/savedGearStore';
-import { ConnectInProgressError } from '../../../../services/ble/ConnectInProgressError';
+import { ConnectInProgressError } from '../../../../services/ble/bleErrors';
 import { bleManager } from '../../../../services/ble/bleClient';
 import { hrSourceIdleReadiness } from '../../../../services/hr/hrStatus';
 

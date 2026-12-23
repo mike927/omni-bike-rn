@@ -1,6 +1,8 @@
-import { isExpectedBleConnectTimeoutError } from '../../services/ble/isExpectedBleConnectTimeoutError';
-import { isExpectedBleDisconnectError } from '../../services/ble/isExpectedBleDisconnectError';
-import { isConnectInProgressError } from '../../services/ble/ConnectInProgressError';
+import {
+  isConnectInProgressError,
+  isExpectedBleConnectTimeoutError,
+  isExpectedBleDisconnectError,
+} from '../../services/ble/bleErrors';
 import {
   connectBikeDevice,
   connectHrDevice,

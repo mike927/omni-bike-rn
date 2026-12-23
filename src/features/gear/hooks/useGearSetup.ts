@@ -1,8 +1,8 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import type { Device } from 'react-native-ble-plx';
 
-import { useBleScanner } from '../../devices/hooks/useBleScanner';
-import { useBlePermission, type BlePermissionStatus } from '../../devices/hooks/useBlePermission';
+import { useBleScanner } from './useBleScanner';
+import { useBlePermission, type BlePermissionStatus } from './useBlePermission';
 import { useDeviceConnection } from '../../training/hooks/useDeviceConnection';
 import { useDeviceConnectionStore } from '../../../store/deviceConnectionStore';
 import { useSavedGearStore } from '../../../store/savedGearStore';

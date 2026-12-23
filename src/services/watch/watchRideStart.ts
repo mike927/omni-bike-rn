@@ -1,10 +1,11 @@
-import { create } from 'zustand';
 import {
   isWatchConnectivityAvailable,
   WatchConnectivity,
   type WatchRideReply,
   type WatchRideStatus,
 } from 'watch-connectivity';
+
+import { useWatchRideLinkStore, type WatchRideLink } from '../../store/watchRideLinkStore';
 import { logWc } from './wcLog';
 
 const ACTIVATION_TIMEOUT_MS = 10_000;
@@ -46,19 +47,8 @@ export interface PreparedWatchRide {
 export type WatchConnectionProgress = 'waiting-for-watch' | 'checking';
 type ReportWatchConnectionProgress = (progress: WatchConnectionProgress) => void;
 
-interface WatchRideLink {
-  readonly attemptId: string;
-  readonly rideId: string;
-  readonly status: 'confirming' | 'active' | 'unconfirmed' | 'lost';
-  readonly reason?: 'workout-interrupted';
-}
 let deferredControl: { attemptId: string; command: 'pause' | 'resume' } | null = null;
 let accessRevision = 0;
-
-export const useWatchRideLink = create<{ link: WatchRideLink | null; access: WatchRideStatus | null }>(() => ({
-  link: null,
-  access: null,
-}));
 
 function bounded<T>(work: Promise<T>, waitMs: number, status: WatchRideFailure, signal?: AbortSignal): Promise<T> {
   return new Promise((resolve, reject) => {
@@ -289,21 +279,21 @@ export async function refreshWatchRideAccess(): Promise<void> {
 
 export function updateWatchRideAccess(access: WatchRideStatus | null): void {
   accessRevision += 1;
-  useWatchRideLink.setState({ access });
+  useWatchRideLinkStore.setState({ access });
 }
 
 export function finishWatchRideLink(): void {
-  const { link } = useWatchRideLink.getState();
+  const { link } = useWatchRideLinkStore.getState();
   if (!link) {
     return;
   }
-  useWatchRideLink.setState({ link: null });
+  useWatchRideLinkStore.setState({ link: null });
   deferredControl = null;
   stopWatchRideAttempt(link.attemptId);
 }
 
 export function sendWatchRideControl(command: 'pause' | 'resume'): Promise<void> {
-  const { link } = useWatchRideLink.getState();
+  const { link } = useWatchRideLinkStore.getState();
   if (link?.status === 'unconfirmed' || link?.status === 'confirming') {
     deferredControl = { attemptId: link.attemptId, command };
     return Promise.resolve();
@@ -312,11 +302,11 @@ export function sendWatchRideControl(command: 'pause' | 'resume'): Promise<void>
 }
 
 export function confirmActiveWatchRide(attemptId: string): void {
-  const { link } = useWatchRideLink.getState();
+  const { link } = useWatchRideLinkStore.getState();
   if (link?.attemptId !== attemptId) {
     return;
   }
-  useWatchRideLink.setState({ link: { ...link, status: 'active' } });
+  useWatchRideLinkStore.setState({ link: { ...link, status: 'active' } });
   if (deferredControl?.attemptId === attemptId) {
     const { command } = deferredControl;
     deferredControl = null;
@@ -325,9 +315,9 @@ export function confirmActiveWatchRide(attemptId: string): void {
 }
 
 export function reportWatchRideLoss(attemptId: string, reason?: 'workout-interrupted'): void {
-  const { link } = useWatchRideLink.getState();
+  const { link } = useWatchRideLinkStore.getState();
   if (link?.attemptId === attemptId) {
-    useWatchRideLink.setState({ link: { ...link, status: 'lost', reason: reason ?? link.reason } });
+    useWatchRideLinkStore.setState({ link: { ...link, status: 'lost', reason: reason ?? link.reason } });
   }
 }
 
@@ -338,9 +328,9 @@ export async function announceWatchRide(
 ): Promise<void> {
   const { attemptId, handoffDeadline } = prepared;
   const link: WatchRideLink = { attemptId, rideId, status: 'confirming' };
-  useWatchRideLink.setState({ link });
+  useWatchRideLinkStore.setState({ link });
   const isCurrent = () => {
-    const current = useWatchRideLink.getState().link;
+    const current = useWatchRideLinkStore.getState().link;
     return current?.attemptId === attemptId && current.status === 'confirming';
   };
   while (isCurrent() && performance.now() < handoffDeadline) {
@@ -370,6 +360,6 @@ export async function announceWatchRide(
     }
   }
   if (isCurrent()) {
-    useWatchRideLink.setState({ link: { ...link, status: 'unconfirmed' } });
+    useWatchRideLinkStore.setState({ link: { ...link, status: 'unconfirmed' } });
   }
 }

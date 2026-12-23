@@ -8,12 +8,18 @@ import { useSavedGearStore } from '../../../store/savedGearStore';
 import type { BikeAdapter, BikeMetrics } from '../../../services/ble/BikeAdapter';
 import type { HrAdapter } from '../../../services/ble/HrAdapter';
 import type { BleConnectionOptions } from '../../../services/ble/BleConnectionOptions';
-import type { DisconnectDeviceConnectionsOptions } from './DisconnectDeviceConnectionsOptions';
 import type { Subscription } from 'react-native-ble-plx';
-import { isExpectedBleConnectTimeoutError } from '../../../services/ble/isExpectedBleConnectTimeoutError';
-import { isExpectedBleDisconnectError } from '../../../services/ble/isExpectedBleDisconnectError';
-import { ConnectInProgressError } from '../../../services/ble/ConnectInProgressError';
+import {
+  ConnectInProgressError,
+  isExpectedBleConnectTimeoutError,
+  isExpectedBleDisconnectError,
+} from '../../../services/ble/bleErrors';
 import type { WatchAvailability } from '../../../types/watch';
+
+interface DisconnectDeviceConnectionsOptions {
+  updateReconnectState?: boolean;
+  suppressAutoReconnect?: boolean;
+}
 
 /** Active BLE subscriptions, managed outside React state to avoid teardown races. */
 let bikeMetricsSub: Subscription | null = null;

@@ -2,11 +2,13 @@ import { useCallback, useEffect, useState } from 'react';
 import { Linking } from 'react-native';
 
 import { getExportProvider } from '../../../services/export/exportProviderRegistry';
-import { listPotentialProviderGearMatches } from '../../../services/export/providerGearMatcher';
+import { listPotentialProviderGearMatches } from '../../../services/providerGear/providerGearMatcher';
 import { STRAVA_GEAR_SETTINGS_URL, STRAVA_RECONNECT_ERROR_MARKER } from '../../../services/strava/stravaConstants';
 import { useProviderGearLinkStore } from '../../../store/providerGearLinkStore';
 import type { SavedDevice } from '../../../types/gear';
-import type { LinkedProviderGear, ProviderGearLinkStatus, ProviderGearSummary } from '../../../types/providerGear';
+import type { LinkedProviderGear, ProviderGearSummary } from '../../../types/providerGear';
+
+type ProviderGearLinkStatus = 'not_linked' | 'linked' | 'stale' | 'no_provider_gear';
 
 export interface UseProviderBikeLinkingResult {
   currentLink: LinkedProviderGear | null;

@@ -2,7 +2,7 @@ import type { Device, Subscription } from 'react-native-ble-plx';
 import { BikeStatus, type BikeAdapter, type BikeMetrics } from './BikeAdapter';
 import { bleManager } from './bleClient';
 import { connectToBleDeviceWithOptions, waitForBleDeviceDisconnect } from './bleConnectionUtils';
-import { isExpectedBleDisconnectError } from './isExpectedBleDisconnectError';
+import { isExpectedBleDisconnectError } from './bleErrors';
 import type { BleConnectionOptions } from './BleConnectionOptions';
 import {
   FTMS_CONTROL_POINT_UUID,

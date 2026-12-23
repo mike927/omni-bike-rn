@@ -2,7 +2,7 @@ import { StyleSheet, View } from 'react-native';
 import { Text } from '../../../ui/components/Text';
 
 import { noir, noirSurface } from '../../../ui/theme';
-import type { SecondaryMetric } from '../screens/trainingViewModel';
+import type { SecondaryMetric } from '../screens/trainingDashboardViewModel';
 
 interface SecondaryMetricsGridProps {
   readonly metrics: readonly SecondaryMetric[];

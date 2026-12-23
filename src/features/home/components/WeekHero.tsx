@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { Text } from '../../../ui/components/Text';
 import { formatCompactDuration } from '../../../ui/formatters';
 import { noir } from '../../../ui/theme';
-import { MetricHeadline } from '../../training/components/MetricHeadline';
+import { MetricHeadline } from '../../../ui/components/MetricHeadline';
 import type { WeekDay, WeekSummary } from '../weekSummary';
 
 const BAR_AREA = 70;

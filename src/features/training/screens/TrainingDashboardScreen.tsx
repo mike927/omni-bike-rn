@@ -12,7 +12,7 @@ import { useLatestReadings } from '../hooks/useLatestReadings';
 import { useAutoReconnect } from '../../gear/hooks/useAutoReconnect';
 import { bleDeviceStatus } from '../../../types/deviceStatus';
 import { useSavedGear } from '../../gear/hooks/useSavedGear';
-import { POST_FINISH_HOME_ROUTE, resolvePostFinishRoute } from '../navigation/trainingSummaryRoute';
+import { POST_FINISH_HOME_ROUTE, resolvePostFinishRoute } from '../trainingSummaryRoute';
 import { resolveHrSourceSummary } from '../../../services/hr/hrStatus';
 import { resolveHrReading } from '../../../services/hr/hrSource';
 import { useEffectiveHrSource } from '../../../services/hr/useEffectiveHrSource';
@@ -24,19 +24,21 @@ import { RideStorageNotice } from '../components/RideStorageNotice';
 import { FeaturedMetricPicker } from '../components/FeaturedMetricPicker';
 import { LiveMetricChart } from '../components/LiveMetricChart';
 import { RideControls } from '../components/RideControls';
-import { WatchReconnectNotice, WatchStartControls } from '../components/WatchStartControls';
-import { RideReadings, type RideState } from '../components/RideReadings';
+import { WatchReconnectNotice } from '../components/WatchReconnectNotice';
+import { WatchStartControls } from '../components/WatchStartControls';
+import { RideReadings } from '../components/RideReadings';
+import type { RideState } from '../components/RideReadings.types';
 import { SecondaryMetricsGrid } from '../components/SecondaryMetricsGrid';
-import { deriveStorageNotice, deriveTrainingView } from './trainingViewModel';
+import { deriveStorageNotice, deriveTrainingView } from './trainingDashboardViewModel';
 import { GlassScreenHeader } from '../../../ui/components/GlassScreenHeader';
 import { noir, noirLayout, noirSurface, noirTypography } from '../../../ui/theme';
 import { logWc } from '../../../services/watch/wcLog';
-import { useWatchStartState } from '../sessionController';
+import { useWatchStartStore } from '../../../store/watchStartStore';
 import { TrainingPhase } from '../../../types/training';
 import { useTrainingSessionStore } from '../../../store/trainingSessionStore';
 import { useAppPreferencesStore } from '../../../store/appPreferencesStore';
-import { useReduceMotion } from '../../../ui/navigation/useReduceMotion';
-import { useWatchRideLink } from '../../../services/watch/watchRideStart';
+import { useReduceMotion } from '../../../ui/hooks/useReduceMotion';
+import { useWatchRideLinkStore } from '../../../store/watchRideLinkStore';
 
 const HOME_ROUTE = POST_FINISH_HOME_ROUTE;
 const BIKE_SETUP_ROUTE = '/gear-setup?target=bike';
@@ -70,11 +72,11 @@ export function TrainingDashboardScreen() {
   // Single shared reactive hook: session-locked source → user-configured primary → hardware default.
   const effectiveHrSource = useEffectiveHrSource();
   const withoutHeartRate = useTrainingSessionStore((state) => state.withoutHeartRate);
-  const watchHealthAccess = useWatchRideLink((state) => state.access);
-  const watchLinkStatus = useWatchRideLink((state) => state.link?.status);
-  const restoring = useWatchStartState((state) => state.restoring);
+  const watchHealthAccess = useWatchRideLinkStore((state) => state.access);
+  const watchLinkStatus = useWatchRideLinkStore((state) => state.link?.status);
+  const restoring = useWatchStartStore((state) => state.restoring);
   // A Start that could not get Watch heart rate still starts the ride; its reason is shown here.
-  const watchStartFailed = useWatchStartState((state) => state.start.kind === 'failed');
+  const watchStartFailed = useWatchStartStore((state) => state.start.kind === 'failed');
   const watchStart =
     isWatchConnectivityAvailable &&
     effectiveHrSource === 'watch' &&

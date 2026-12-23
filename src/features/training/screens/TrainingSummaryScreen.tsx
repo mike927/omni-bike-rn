@@ -9,7 +9,7 @@ import {
   POST_FINISH_TRAINING_SUMMARY_SOURCE,
   shouldShowSummaryHeaderBack,
   type TrainingSummarySource,
-} from '../navigation/trainingSummaryRoute';
+} from '../trainingSummaryRoute';
 import { deleteSession, getSamplesBySessionId, getSessionById } from '../../../services/db/trainingSessionRepository';
 import { getProviderUpload } from '../../../services/db/providerUploadRepository';
 import { APPLE_HEALTH_PROVIDER_ID, STRAVA_PROVIDER_ID } from '../../../services/export/providerIds';
@@ -29,13 +29,14 @@ import { featureFlags } from '../../../config/featureFlags';
 import { ActionButton } from '../../../ui/components/ActionButton';
 import { noir, noirLayout, noirSurface } from '../../../ui/theme';
 import { FontAwesome5, Ionicons } from '@expo/vector-icons';
-import { chartScale } from '../components/LiveMetricChart';
-import { MetricHeadline } from '../components/MetricHeadline';
+import { deriveChartScale } from '../chartScale';
+import { MetricHeadline } from '../../../ui/components/MetricHeadline';
 import { MetricPlot } from '../components/MetricPlot';
 import { SecondaryMetricsGrid } from '../components/SecondaryMetricsGrid';
-import { ShareRows, type ShareRowItem } from '../components/ShareRows';
+import { ShareRows } from '../components/ShareRows';
+import type { ShareRowItem } from '../components/ShareRows.types';
 import { deriveShareRow } from './shareRowModel';
-import { deriveSummaryView } from './summaryViewModel';
+import { deriveSummaryView } from './trainingSummaryViewModel';
 import { isAppleHealthSupported } from '../../../services/health/isAppleHealthSupported';
 
 const HOME_ROUTE = '/';
@@ -368,7 +369,7 @@ export function TrainingSummaryScreen({ sessionId, source, returnTo }: Readonly<
             />
             <MetricPlot
               samples={vm.powerTrend}
-              scale={chartScale(
+              scale={deriveChartScale(
                 'power',
                 vm.powerTrend.filter((watts) => watts !== null),
               )}

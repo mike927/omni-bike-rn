@@ -3,15 +3,11 @@ import Svg, { Circle, Defs, Line, LinearGradient, Path, Stop } from 'react-nativ
 
 import { Text } from '../../../ui/components/Text';
 import { noir } from '../../../ui/theme';
+import type { ChartScale } from '../chartScale';
 
 const PLOT_WIDTH = 300;
 const PLOT_INSET = 4;
 export const PLOT_HEIGHT = 136;
-
-export interface ChartScale {
-  readonly min: number;
-  readonly max: number;
-}
 
 interface MetricPlotProps {
   /** Readings from oldest to newest; `null` is a gap, never 0. */

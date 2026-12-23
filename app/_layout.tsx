@@ -5,9 +5,10 @@ import { Text } from '../src/ui/components/Text';
 
 import { useDrizzleStudio } from 'expo-drizzle-studio-plugin';
 import { getSQLiteDatabase } from '../src/services/db/database';
+import { getOnboardingGateRedirect } from '../src/bootstrap/onboardingGate';
 import { useAppInitialization } from '../src/bootstrap/useAppInitialization';
 import { ActionButton } from '../src/ui/components/ActionButton';
-import { AppScreen } from '../src/ui/layout/AppScreen';
+import { AppScreen } from '../src/ui/components/AppScreen';
 import { noir, noirFont } from '../src/ui/theme';
 // Expo Router renders the route module's `ErrorBoundary` export around the
 // whole app tree, so a screen-level render error shows a recoverable fallback
@@ -33,28 +34,6 @@ const navigationTheme: typeof DarkTheme = {
     heavy: { fontFamily: noirFont.family, fontWeight: '800' },
   },
 };
-
-const ONBOARDING_ROUTE_SEGMENTS: ReadonlySet<string> = new Set([
-  'onboarding',
-  'onboarding-gear-setup',
-  'onboarding-hr',
-  'onboarding-profile',
-]);
-
-export function getOnboardingGateRedirect(segments: readonly string[], onboardingCompleted: boolean): string | null {
-  const segment = segments[0] ?? '';
-  const isOnboardingSegment = ONBOARDING_ROUTE_SEGMENTS.has(segment);
-
-  if (!onboardingCompleted && !isOnboardingSegment) {
-    return '/onboarding';
-  }
-
-  if (onboardingCompleted && segment === 'onboarding') {
-    return '/';
-  }
-
-  return null;
-}
 
 export default function RootLayout() {
   const segments = useSegments();

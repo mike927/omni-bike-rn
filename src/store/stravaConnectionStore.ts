@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 
 import { loadTokens } from '../services/strava/stravaTokenStorage';
-import type { StravaAthlete } from '../services/strava/types';
+import type { StravaAthlete } from '../services/strava/strava.types';
 
 interface StravaConnectionStore {
   connected: boolean;

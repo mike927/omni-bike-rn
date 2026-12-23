@@ -5,7 +5,7 @@ import { Text } from '../../../ui/components/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { hrSourceIdleReadiness, WATCH_HR_UNAVAILABLE_HINT } from '../../../services/hr/hrStatus';
-import { useWatchRideLink } from '../../../services/watch/watchRideStart';
+import { useWatchRideLinkStore } from '../../../store/watchRideLinkStore';
 import { bleDeviceStatus } from '../../../types/deviceStatus';
 import { ActionButton } from '../../../ui/components/ActionButton';
 import { GlassScreenHeader } from '../../../ui/components/GlassScreenHeader';
@@ -22,7 +22,7 @@ export function OnboardingHrScreen() {
   const { savedHrSource } = useSavedGear();
   const { hrConnected, watchAvailability } = useDeviceConnection();
   const { hrReconnectState } = useAutoReconnect();
-  const watchHealthAccess = useWatchRideLink((state) => state.access);
+  const watchHealthAccess = useWatchRideLinkStore((state) => state.access);
 
   // A strap saved while this screen was away (pairing pushes over it) becomes the
   // primary source; one that was already saved at mount is left alone.

@@ -6,7 +6,12 @@ import type { TrainingSessionRestoreInput } from '../../../types/training';
 import type { PersistedTrainingSession } from '../../../types/sessionPersistence';
 import { restoreSession } from '../sessionController';
 import { seedFromPersistedSession } from './useTrainingSessionPersistence';
-import type { UseInterruptedSessionReturn } from './InterruptedSessionTypes';
+
+interface UseInterruptedSessionReturn {
+  interruptedSession: PersistedTrainingSession | null;
+  resumeInterruptedSession: () => boolean;
+  discardInterruptedSession: () => boolean;
+}
 
 function toRestoreInput(session: PersistedTrainingSession): TrainingSessionRestoreInput {
   return {

@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../../../ui/components/Text';
 
-import { BikeGlyph } from '../../gear/components/BikeGlyph';
+import { BikeGlyph } from '../../../ui/components/BikeGlyph';
 import { deviceStatusLabel } from '../../../types/deviceStatus';
 import { StatusPill } from '../../../ui/components/StatusPill';
 import { TonePill } from '../../../ui/components/TonePill';

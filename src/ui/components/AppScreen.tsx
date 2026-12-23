@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { Text } from '../components/Text';
+import { Text } from './Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { noir, noirLayout, noirTypography } from '../theme';

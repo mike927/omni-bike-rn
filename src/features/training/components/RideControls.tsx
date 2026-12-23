@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 
 import { ActionButton } from '../../../ui/components/ActionButton';
-import type { TrainingControls } from '../screens/trainingViewModel';
+import type { TrainingControls } from '../screens/trainingDashboardViewModel';
 
 interface RideControlsProps {
   readonly controls: TrainingControls;

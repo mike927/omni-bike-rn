@@ -4,24 +4,21 @@ import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { hrSourceIdleReadiness } from '../../../services/hr/hrStatus';
-import { useWatchRideLink } from '../../../services/watch/watchRideStart';
+import { useWatchRideLinkStore } from '../../../store/watchRideLinkStore';
 import { bleDeviceStatus } from '../../../types/deviceStatus';
 import { ActionButton } from '../../../ui/components/ActionButton';
 import { Text } from '../../../ui/components/Text';
-import { useMainTabBottomPadding } from '../../../ui/navigation/tabBarLayout';
+import { useMainTabBottomPadding } from '../../../ui/hooks/useMainTabBottomPadding';
 import { noir, noirLayout } from '../../../ui/theme';
 import { useAutoReconnect } from '../../gear/hooks/useAutoReconnect';
 import { useSavedGear } from '../../gear/hooks/useSavedGear';
 import { useWatchHrControls } from '../../gear/hooks/useWatchHrControls';
 import { useDeviceConnection } from '../../training/hooks/useDeviceConnection';
 import { useInterruptedSession } from '../../training/hooks/useInterruptedSession';
-import { useLatestWorkout } from '../../training/hooks/useLatestWorkout';
+import { useLatestWorkout } from '../hooks/useLatestWorkout';
 import { useTrainingSession } from '../../training/hooks/useTrainingSession';
-import {
-  buildTrainingSummaryRoute,
-  SAVED_SESSION_TRAINING_SUMMARY_SOURCE,
-} from '../../training/navigation/trainingSummaryRoute';
-import { useWatchStartState } from '../../training/sessionController';
+import { buildTrainingSummaryRoute, SAVED_SESSION_TRAINING_SUMMARY_SOURCE } from '../../training/trainingSummaryRoute';
+import { useWatchStartStore } from '../../../store/watchStartStore';
 import { GearChip } from '../components/GearChip';
 import { HomeHeader } from '../components/HomeHeader';
 import { InterruptedSessionCard } from '../components/InterruptedSessionCard';
@@ -40,8 +37,8 @@ export function HomeScreen() {
   const { interruptedSession, resumeInterruptedSession, discardInterruptedSession } = useInterruptedSession();
   const { bikeConnected, hrConnected, watchAvailability } = useDeviceConnection();
   const { effectivePrimary } = useWatchHrControls();
-  const watchHealthAccess = useWatchRideLink((state) => state.access);
-  const watchStart = useWatchStartState((state) => state.start);
+  const watchHealthAccess = useWatchRideLinkStore((state) => state.access);
+  const watchStart = useWatchStartStore((state) => state.start);
   const { savedBike, savedHrSource } = useSavedGear();
   const { bikeReconnectState, hrReconnectState } = useAutoReconnect();
   const latestWorkout = useLatestWorkout();

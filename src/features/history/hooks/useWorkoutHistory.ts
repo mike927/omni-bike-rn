@@ -5,7 +5,11 @@ import { getProviderUploadsBySessionId } from '../../../services/db/providerUplo
 import { deleteSession, getFinishedSessions } from '../../../services/db/trainingSessionRepository';
 import { KNOWN_PROVIDER_DISPLAY_ORDER, type KnownProviderId } from '../../../services/export/providerIds';
 import type { PersistedTrainingSession } from '../../../types/sessionPersistence';
-import type { HistoryListItem } from './useWorkoutHistory.types';
+
+interface HistoryListItem {
+  session: PersistedTrainingSession;
+  uploadedProviderIds: readonly KnownProviderId[];
+}
 
 function deriveUploadedProviderIds(session: PersistedTrainingSession): readonly KnownProviderId[] {
   const uploads = getProviderUploadsBySessionId(session.id);

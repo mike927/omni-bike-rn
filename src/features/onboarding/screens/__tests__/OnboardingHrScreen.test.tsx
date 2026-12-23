@@ -16,10 +16,6 @@ jest.mock('../../../gear/hooks/useSavedGear', () => ({ useSavedGear: jest.fn() }
 jest.mock('../../../gear/hooks/useAutoReconnect', () => ({ useAutoReconnect: jest.fn() }));
 jest.mock('../../../gear/hooks/useWatchHrControls', () => ({ useWatchHrControls: jest.fn() }));
 jest.mock('../../../training/hooks/useDeviceConnection', () => ({ useDeviceConnection: jest.fn() }));
-jest.mock('../../../../services/watch/watchRideStart', () => ({
-  useWatchRideLink: jest.fn((selector: (state: object) => unknown) => selector({ access: undefined })),
-}));
-
 const STRAP = { name: 'Polar H10 8C2D1E' };
 
 describe('OnboardingHrScreen', () => {

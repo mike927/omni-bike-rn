@@ -3,7 +3,7 @@ import { Alert } from 'react-native';
 
 import type { SavedDevice } from '../../../../types/gear';
 import { useAppPreferencesStore } from '../../../../store/appPreferencesStore';
-import { buildTrainingSummaryRoute, POST_FINISH_TRAINING_SUMMARY_SOURCE } from '../../navigation/trainingSummaryRoute';
+import { buildTrainingSummaryRoute, POST_FINISH_TRAINING_SUMMARY_SOURCE } from '../../trainingSummaryRoute';
 import { TrainingDashboardScreen } from '../TrainingDashboardScreen';
 
 const mockPush = jest.fn();

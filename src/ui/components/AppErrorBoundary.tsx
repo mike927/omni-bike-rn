@@ -3,7 +3,7 @@ import { StatusBar } from 'expo-status-bar';
 import { StyleSheet, View } from 'react-native';
 import { Text } from './Text';
 
-import { AppScreen } from '../layout/AppScreen';
+import { AppScreen } from './AppScreen';
 import { noir } from '../theme';
 import { ActionButton } from './ActionButton';
 

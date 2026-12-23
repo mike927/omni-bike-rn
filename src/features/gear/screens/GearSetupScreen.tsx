@@ -5,7 +5,8 @@ import { Text } from '../../../ui/components/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useGearSetup } from '../hooks/useGearSetup';
-import { NearbyDeviceRow, type NearbyDeviceRowState } from '../components/NearbyDeviceRow';
+import { NearbyDeviceRow } from '../components/NearbyDeviceRow';
+import type { NearbyDeviceRowState } from '../components/NearbyDeviceRow.types';
 import { ActionButton } from '../../../ui/components/ActionButton';
 import { GlassScreenHeader } from '../../../ui/components/GlassScreenHeader';
 import { noir, noirLayout, noirSurface } from '../../../ui/theme';

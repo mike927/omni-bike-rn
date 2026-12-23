@@ -10,7 +10,6 @@ jest.mock('../../../../services/db/trainingSessionRepository', () => ({
   finalizeStaleOpenSessions: jest.fn(),
   getLatestOpenSession: jest.fn(),
   normalizeRecoveredSessionToPaused: jest.fn(),
-  STALE_SESSION_MAX_AGE_MS: 24 * 60 * 60 * 1000,
 }));
 
 describe('useInterruptedSessionRecovery', () => {
@@ -50,10 +49,7 @@ describe('useInterruptedSessionRecovery', () => {
 
     await renderHook(() => useInterruptedSessionRecovery(true));
 
-    expect(mockFinalizeStaleOpenSessions).toHaveBeenCalledWith(
-      1234,
-      trainingSessionRepository.STALE_SESSION_MAX_AGE_MS,
-    );
+    expect(mockFinalizeStaleOpenSessions).toHaveBeenCalledWith(1234, 24 * 60 * 60 * 1000);
 
     nowSpy.mockRestore();
   });

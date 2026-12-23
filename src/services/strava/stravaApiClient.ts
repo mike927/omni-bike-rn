@@ -1,7 +1,7 @@
 import { Paths, type File } from 'expo-file-system';
 
 import { STRAVA_UPLOAD_URL } from './stravaConstants';
-import type { StravaUploadResponse, StravaUploadResult } from './types';
+import type { StravaUploadResponse, StravaUploadResult } from './strava.types';
 
 const STRAVA_SPORT_TYPE = 'VirtualRide';
 const STRAVA_DATA_TYPE = 'tcx';

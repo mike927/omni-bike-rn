@@ -5,7 +5,7 @@ import { useAutoReconnect } from '../useAutoReconnect';
 import { useAutoReconnectLifecycle } from '../useAutoReconnectLifecycle';
 import { useDeviceConnectionStore } from '../../../../store/deviceConnectionStore';
 import { useSavedGearStore } from '../../../../store/savedGearStore';
-import { ConnectInProgressError } from '../../../../services/ble/ConnectInProgressError';
+import { ConnectInProgressError } from '../../../../services/ble/bleErrors';
 
 const mockAppStateListeners: ((nextState: 'active' | 'background' | 'inactive') => void)[] = [];
 

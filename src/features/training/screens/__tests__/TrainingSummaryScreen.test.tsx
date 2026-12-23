@@ -1,10 +1,7 @@
 import { Alert } from 'react-native';
 import { fireEvent, render, waitFor, within } from '@testing-library/react-native';
 
-import {
-  POST_FINISH_TRAINING_SUMMARY_SOURCE,
-  SAVED_SESSION_TRAINING_SUMMARY_SOURCE,
-} from '../../navigation/trainingSummaryRoute';
+import { POST_FINISH_TRAINING_SUMMARY_SOURCE, SAVED_SESSION_TRAINING_SUMMARY_SOURCE } from '../../trainingSummaryRoute';
 import { TrainingSummaryScreen } from '../TrainingSummaryScreen';
 
 const mockReplace = jest.fn();

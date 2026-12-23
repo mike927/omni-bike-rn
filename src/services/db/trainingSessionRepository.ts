@@ -16,8 +16,6 @@ import type { MetricSnapshot } from '../../types/training';
 
 const COMPLETED_UPLOAD_STATE: SessionUploadState = 'ready';
 const EMPTY_PAUSE_EVENTS = '[]';
-export const STALE_SESSION_MAX_AGE_MS = 24 * 60 * 60 * 1000;
-
 interface PersistedTrainingSessionRow {
   id: string;
   status: PersistedSessionStatus;

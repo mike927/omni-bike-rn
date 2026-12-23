@@ -6,14 +6,28 @@ import {
   deriveAppleHealthIntegration,
   deriveWriteAccess,
   writeAccessRecoveryMessage,
+  type AppleHealthIntegration,
 } from '../../../services/health/appleHealthWriteAccess';
 import { useAppleHealthConnectionStore } from '../../../store/appleHealthConnectionStore';
 import { useAppleHealthWriteAccessStore } from '../../../store/appleHealthWriteAccessStore';
 import { useDeviceConnectionStore } from '../../../store/deviceConnectionStore';
 import { useSavedGearStore } from '../../../store/savedGearStore';
-import type { UseAppleHealthConnectionResult } from './useAppleHealthConnectionTypes';
 
-export type { AppleHealthConnectResult, UseAppleHealthConnectionResult } from './useAppleHealthConnectionTypes';
+interface AppleHealthConnectResult {
+  success: boolean;
+  errorMessage?: string;
+  /** Set when connecting worked but a core write type is still denied in Health. */
+  recoveryMessage?: string;
+}
+
+interface UseAppleHealthConnectionResult {
+  isConnected: boolean;
+  isLoading: boolean;
+  integration: AppleHealthIntegration;
+  /** Asks for access (again) and marks Apple Health connected; also the fix for missing access. */
+  connect: () => Promise<AppleHealthConnectResult>;
+  disconnect: () => Promise<{ success: boolean; errorMessage?: string }>;
+}
 
 export function useAppleHealthConnection(): UseAppleHealthConnectionResult {
   const connected = useAppleHealthConnectionStore((s) => s.connected);

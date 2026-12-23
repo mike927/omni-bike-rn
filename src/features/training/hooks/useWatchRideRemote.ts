@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 
 import { useTrainingSessionStore } from '../../../store/trainingSessionStore';
 import { TrainingPhase } from '../../../types/training';
-import { resolvePostFinishRoute, RIDE_ROUTE } from '../navigation/trainingSummaryRoute';
+import { resolvePostFinishRoute, RIDE_ROUTE } from '../trainingSummaryRoute';
 import { finishSessionAndDisconnect, pauseSession, resumeSession } from '../sessionController';
 import { useWatchRemoteControl } from './useWatchRemoteControl';
 

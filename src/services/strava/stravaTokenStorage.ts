@@ -6,7 +6,7 @@ import {
   SECURE_STORE_EXPIRES_AT_KEY,
   SECURE_STORE_REFRESH_TOKEN_KEY,
 } from './stravaConstants';
-import type { StravaTokens } from './types';
+import type { StravaTokens } from './strava.types';
 
 export async function saveTokens(tokens: StravaTokens): Promise<void> {
   await Promise.all([

@@ -1,7 +1,6 @@
 import { AppState } from 'react-native';
 import { randomUUID } from 'expo-crypto';
 import { isWatchConnectivityAvailable } from 'watch-connectivity';
-import { create } from 'zustand';
 
 import { MetronomeEngine } from '../../services/metronome/MetronomeEngine';
 import { useTrainingSessionStore } from '../../store/trainingSessionStore';
@@ -17,15 +16,16 @@ import {
   queryWatchRide,
   reportWatchRideLoss,
   stopWatchRideAttempt,
-  useWatchRideLink,
   waitForWatchRideOnReconnect,
   type PreparedWatchRide,
   type WatchConnectionProgress,
   WatchRideCheckError,
   type WatchRideFailure,
 } from '../../services/watch/watchRideStart';
+import { useWatchRideLinkStore } from '../../store/watchRideLinkStore';
 import { logWc } from '../../services/watch/wcLog';
 import { useHrSourceStore } from '../../store/hrSourceStore';
+import { useWatchStartStore } from '../../store/watchStartStore';
 import { TrainingPhase, type TrainingSessionRestoreInput } from '../../types/training';
 import { disconnectAllDeviceConnections, releaseDeviceDisconnectObservers } from './hooks/useDeviceConnection';
 import {
@@ -45,12 +45,6 @@ const TRAINER_DECISION_TIMEOUT_MS = 30_000;
  */
 export const RIDE_START_HEART_RATE_WAIT_MS = 10_000;
 
-type WatchStartState =
-  | { kind: 'idle' }
-  | { kind: 'trainer'; origin: 'trainer' }
-  | { kind: 'checking'; origin: 'phone' | 'trainer'; status: WatchConnectionProgress }
-  | { kind: 'failed'; origin: 'phone' | 'trainer'; status: WatchRideFailure };
-
 type StartPhase = TrainingPhase.Idle | TrainingPhase.Paused | TrainingPhase.Active;
 type PendingWatchStart = {
   id: string;
@@ -65,10 +59,6 @@ type PendingWatchStart = {
   startedRide: boolean;
 };
 
-export const useWatchStartState = create<{ start: WatchStartState; restoring: boolean }>(() => ({
-  start: { kind: 'idle' },
-  restoring: false,
-}));
 let pendingWatchStart: PendingWatchStart | null = null;
 let trainerDecisionTimer: ReturnType<typeof setTimeout> | null = null;
 let lastMachineStatus: BikeStatus | undefined;
@@ -171,7 +161,7 @@ export function startSession(): void {
   }
 
   if (requiresWatchCheck()) {
-    const state = useWatchStartState.getState().start;
+    const state = useWatchStartStore.getState().start;
     const origin = state.kind === 'idle' ? 'phone' : state.origin;
     if (origin === 'trainer' && lastMachineStatus !== BikeStatus.Started) {
       return;
@@ -193,8 +183,8 @@ function commitStart(
 ): void {
   const session = useTrainingSessionStore.getState();
   manualPauseActive = false;
-  if (useWatchStartState.getState().restoring) {
-    useWatchStartState.setState({ restoring: false });
+  if (useWatchStartStore.getState().restoring) {
+    useWatchStartStore.setState({ restoring: false });
   }
   if (phase === TrainingPhase.Paused) {
     session.resume();
@@ -222,8 +212,8 @@ export function cancelWatchStart(): void {
     pending.abort.abort();
     stopWatchRideAttempt(pending.id);
   }
-  if (useWatchStartState.getState().start.kind !== 'idle') {
-    useWatchStartState.setState({ start: { kind: 'idle' } });
+  if (useWatchStartStore.getState().start.kind !== 'idle') {
+    useWatchStartStore.setState({ start: { kind: 'idle' } });
   }
 }
 
@@ -261,7 +251,7 @@ export async function reconcileWatchContact(): Promise<void> {
     if (generation !== watchStartGeneration) {
       return;
     }
-    const { link } = useWatchRideLink.getState();
+    const { link } = useWatchRideLinkStore.getState();
     if (reply.attemptId && reply.attemptId === link?.attemptId && reply.rideId === link.rideId) {
       if (reply.status === 'active') {
         confirmActiveWatchRide(link.attemptId);
@@ -324,7 +314,7 @@ function phoneIsActive(): boolean {
 }
 
 async function recoverHealthyWatchLink(pending: PendingWatchStart): Promise<boolean> {
-  const { link } = useWatchRideLink.getState();
+  const { link } = useWatchRideLinkStore.getState();
   const current = await waitForWatchRideOnReconnect(pending.abort.signal, (status) =>
     reportWatchStartProgress(pending, status),
   );
@@ -347,7 +337,7 @@ async function recoverHealthyWatchLink(pending: PendingWatchStart): Promise<bool
   pendingWatchStart = null;
   confirmActiveWatchRide(link.attemptId);
   useDeviceConnectionStore.getState().updateAppleWatchHr(current.bpm);
-  useWatchStartState.setState({ start: { kind: 'idle' } });
+  useWatchStartStore.setState({ start: { kind: 'idle' } });
   return true;
 }
 
@@ -355,7 +345,7 @@ function reportWatchStartProgress(pending: PendingWatchStart, status: WatchConne
   if (pendingWatchStart !== pending) {
     return;
   }
-  useWatchStartState.setState({ start: { kind: 'checking', origin: pending.origin, status } });
+  useWatchStartStore.setState({ start: { kind: 'checking', origin: pending.origin, status } });
 }
 
 async function startWithWatch(
@@ -442,7 +432,7 @@ function beginWatchStart(
   };
   watchStartGeneration += 1;
   pendingWatchStart = pending;
-  useWatchStartState.setState({ start: { kind: 'checking', origin, status: 'checking' } });
+  useWatchStartStore.setState({ start: { kind: 'checking', origin, status: 'checking' } });
   if (phase !== TrainingPhase.Active) {
     pending.heartRateWait = setTimeout(() => startRideBeforeHeartRate(pending), RIDE_START_HEART_RATE_WAIT_MS);
   }
@@ -488,7 +478,7 @@ function settleRideWithoutWatch(pending: PendingWatchStart, status: WatchRideFai
     useTrainingSessionStore.getState().disableHeartRate();
   }
   const rideRuns = useTrainingSessionStore.getState().phase !== TrainingPhase.Idle;
-  useWatchStartState.setState({
+  useWatchStartStore.setState({
     start: rideRuns && !quietRide ? { kind: 'failed', origin: pending.origin, status } : { kind: 'idle' },
   });
 }
@@ -533,7 +523,7 @@ function commitWithWatch(pending: PendingWatchStart, prepared: Awaited<ReturnTyp
   }
   pendingWatchStart = null;
   clearHeartRateWait(pending);
-  useWatchStartState.setState({ start: { kind: 'idle' } });
+  useWatchStartStore.setState({ start: { kind: 'idle' } });
   const devices = useDeviceConnectionStore.getState();
   devices.updateAppleWatchActiveKcal(null);
   devices.updateAppleWatchHr(prepared.bpm);
@@ -572,7 +562,7 @@ export function resumeSession(): void {
   }
 
   if (
-    useWatchStartState.getState().restoring &&
+    useWatchStartStore.getState().restoring &&
     !useTrainingSessionStore.getState().withoutHeartRate &&
     requiresWatchCheck()
   ) {
@@ -604,7 +594,7 @@ export function restoreSession(input: TrainingSessionRestoreInput): boolean {
   }
 
   useTrainingSessionStore.getState().restore(input);
-  useWatchStartState.setState({ restoring: true });
+  useWatchStartStore.setState({ restoring: true });
   manualPauseActive = true;
 
   return true;
@@ -744,7 +734,7 @@ export function syncSessionFromBikeStatus(status: BikeStatus): void {
         if (previousMachineStatus === BikeStatus.Started || AppState.currentState !== 'active') {
           return;
         }
-        useWatchStartState.setState({ start: { kind: 'trainer', origin: 'trainer' } });
+        useWatchStartStore.setState({ start: { kind: 'trainer', origin: 'trainer' } });
         clearTrainerDecisionTimer();
         trainerDecisionTimer = setTimeout(cancelWatchStart, TRAINER_DECISION_TIMEOUT_MS);
         return;

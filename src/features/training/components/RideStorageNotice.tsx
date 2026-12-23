@@ -3,7 +3,7 @@ import { Text } from '../../../ui/components/Text';
 
 import { ActionButton } from '../../../ui/components/ActionButton';
 import { noir, noirSurface } from '../../../ui/theme';
-import type { StorageNotice } from '../screens/trainingViewModel';
+import type { StorageNotice } from '../screens/trainingDashboardViewModel';
 
 interface RideStorageNoticeProps {
   readonly notice: StorageNotice;

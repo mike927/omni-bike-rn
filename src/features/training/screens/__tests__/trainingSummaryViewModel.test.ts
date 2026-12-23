@@ -1,5 +1,5 @@
 import type { PersistedTrainingSample, PersistedTrainingSession } from '../../../../types/sessionPersistence';
-import { deriveSummaryView, downsamplePower, type EffortStat } from '../summaryViewModel';
+import { deriveSummaryView, downsamplePower, type EffortStat } from '../trainingSummaryViewModel';
 
 const baseSession: PersistedTrainingSession = {
   id: 's1',

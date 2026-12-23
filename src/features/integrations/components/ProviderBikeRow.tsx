@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../../../ui/components/Text';
 
-import { BikeGlyph } from '../../gear/components/BikeGlyph';
+import { BikeGlyph } from '../../../ui/components/BikeGlyph';
 import { noir, noirSurface } from '../../../ui/theme';
 
 interface ProviderBikeRowProps {

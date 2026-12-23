@@ -3,7 +3,7 @@ import { fireEvent, render, within } from '@testing-library/react-native';
 import {
   buildTrainingSummaryRoute,
   SAVED_SESSION_TRAINING_SUMMARY_SOURCE,
-} from '../../../training/navigation/trainingSummaryRoute';
+} from '../../../training/trainingSummaryRoute';
 import { TrainingPhase } from '../../../../types/training';
 import { HomeScreen } from '../HomeScreen';
 
@@ -90,7 +90,7 @@ jest.mock('../../../gear/hooks/useAutoReconnect', () => ({
   useAutoReconnect: () => mockAutoReconnect,
 }));
 
-jest.mock('../../../training/hooks/useLatestWorkout', () => ({
+jest.mock('../../hooks/useLatestWorkout', () => ({
   useLatestWorkout: () => mockLatestWorkoutHook(),
 }));
 

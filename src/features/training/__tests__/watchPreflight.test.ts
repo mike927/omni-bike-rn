@@ -21,8 +21,8 @@ import {
   RIDE_START_HEART_RATE_WAIT_MS,
   startSession,
   syncSessionFromBikeStatus,
-  useWatchStartState,
 } from '../sessionController';
+import { useWatchStartStore } from '../../../store/watchStartStore';
 
 jest.mock('watch-connectivity', () => ({ isWatchConnectivityAvailable: true }));
 jest.mock('../../../services/watch/watchRideStart', () => ({
@@ -31,7 +31,6 @@ jest.mock('../../../services/watch/watchRideStart', () => ({
   prepareWatchRide: jest.fn(),
   queryWatchRide: jest.fn(),
   stopWatchRideAttempt: jest.fn(),
-  useWatchRideLink: { getState: () => ({ link: null }) },
 }));
 
 const setControlState = jest.fn().mockResolvedValue(undefined);
@@ -134,7 +133,7 @@ it('waits a bounded time for heart rate, then starts without it and attaches a l
   expect(announceWatchRide).toHaveBeenCalledTimes(1);
   expect(useDeviceConnectionStore.getState().latestAppleWatchHr).toBe(128);
   expect(setControlState).toHaveBeenCalledTimes(1);
-  expect(useWatchStartState.getState().start).toEqual({ kind: 'idle' });
+  expect(useWatchStartStore.getState().start).toEqual({ kind: 'idle' });
 });
 
 it('keeps the late heart-rate attach alive when the phone goes to the background', async () => {
@@ -175,7 +174,7 @@ it('ends a start that has not started the ride when the phone goes to the backgr
   onPhoneBackgrounded();
 
   expect(stopWatchRideAttempt).toHaveBeenCalled();
-  expect(useWatchStartState.getState().start).toEqual({ kind: 'idle' });
+  expect(useWatchStartStore.getState().start).toEqual({ kind: 'idle' });
   expect(useTrainingSessionStore.getState().phase).toBe(TrainingPhase.Idle);
 });
 
@@ -187,7 +186,7 @@ it('shows the in-ride notice, not a quiet ride, when the start fails unexpectedl
 
   expect(useTrainingSessionStore.getState().phase).toBe(TrainingPhase.Active);
   expect(useTrainingSessionStore.getState().withoutHeartRate).toBe(false);
-  expect(useWatchStartState.getState().start).toEqual({ kind: 'failed', origin: 'phone', status: 'failed' });
+  expect(useWatchStartStore.getState().start).toEqual({ kind: 'failed', origin: 'phone', status: 'failed' });
 });
 
 it('starts at once without heart rate when the Watch check fails, keeping the reason for the ride', async () => {
@@ -202,7 +201,7 @@ it('starts at once without heart rate when the Watch check fails, keeping the re
   expect(stopWatchRideAttempt).toHaveBeenCalled();
   expect(announceWatchRide).not.toHaveBeenCalled();
   expect(getEffectiveHrSource()).toBe('watch');
-  expect(useWatchStartState.getState().start).toEqual({ kind: 'failed', origin: 'phone', status: 'no-heart-rate' });
+  expect(useWatchStartStore.getState().start).toEqual({ kind: 'failed', origin: 'phone', status: 'no-heart-rate' });
 });
 
 function watchThatNeverAnswers(): { fail: (status: WatchRideCheckError['status']) => void } {
@@ -241,7 +240,7 @@ it('turns heart rate off quietly when the Watch never answers after the ride sta
 
   expect(useTrainingSessionStore.getState().withoutHeartRate).toBe(true);
   expect(getEffectiveHrSource()).toBeNull();
-  expect(useWatchStartState.getState().start).toEqual({ kind: 'idle' });
+  expect(useWatchStartStore.getState().start).toEqual({ kind: 'idle' });
   expect(stopWatchRideAttempt).toHaveBeenCalled();
 });
 
@@ -249,7 +248,7 @@ it('starts a trainer-origin ride after the wait without writing FTMS Start', asy
   jest.useFakeTimers();
   watchThatNeverAnswers();
   syncSessionFromBikeStatus(BikeStatus.Started);
-  expect(useWatchStartState.getState().start).toEqual({ kind: 'trainer', origin: 'trainer' });
+  expect(useWatchStartStore.getState().start).toEqual({ kind: 'trainer', origin: 'trainer' });
 
   startSession();
   await jest.advanceTimersByTimeAsync(RIDE_START_HEART_RATE_WAIT_MS);
@@ -262,13 +261,13 @@ it('resumes a restored ride after the wait and leaves restoring', async () => {
   jest.useFakeTimers();
   watchThatNeverAnswers();
   useTrainingSessionStore.setState({ phase: TrainingPhase.Paused });
-  useWatchStartState.setState({ restoring: true });
+  useWatchStartStore.setState({ restoring: true });
 
   resumeSession();
   await jest.advanceTimersByTimeAsync(RIDE_START_HEART_RATE_WAIT_MS);
 
   expect(useTrainingSessionStore.getState().phase).toBe(TrainingPhase.Active);
-  expect(useWatchStartState.getState().restoring).toBe(false);
+  expect(useWatchStartStore.getState().restoring).toBe(false);
   expect(setControlState).toHaveBeenCalledWith(BikeStatus.Started);
 });
 

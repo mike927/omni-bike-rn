@@ -3,7 +3,8 @@ import { AccessibilityInfo, Platform, StyleSheet, View } from 'react-native';
 import { Text } from '../../../ui/components/Text';
 
 import { noir, noirSurface } from '../../../ui/theme';
-import type { SecondaryMetric } from '../screens/trainingViewModel';
+import type { SecondaryMetric } from '../screens/trainingDashboardViewModel';
+import type { RideState } from './RideReadings.types';
 
 interface RideReadingsProps {
   readonly elapsedLabel: string;
@@ -13,8 +14,6 @@ interface RideReadingsProps {
   /** Heart rate, or Power while heart rate is the featured metric. */
   readonly reading: SecondaryMetric;
 }
-
-export type RideState = 'active' | 'paused' | 'ending';
 
 export function RideReadings({ elapsedLabel, elapsed, rideState, reading }: RideReadingsProps) {
   const paused = rideState === 'paused';

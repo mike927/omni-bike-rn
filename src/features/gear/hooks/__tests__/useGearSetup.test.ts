@@ -19,10 +19,10 @@ const mockUseBleScanner = jest.fn(() => ({
   scanForDevices: mockScanForDevices,
   stopScanning: mockStopScanning,
 }));
-jest.mock('../../../../features/devices/hooks/useBlePermission', () => ({
+jest.mock('../useBlePermission', () => ({
   useBlePermission: () => ({ requestBlePermission: mockRequestBlePermission }),
 }));
-jest.mock('../../../../features/devices/hooks/useBleScanner', () => ({
+jest.mock('../useBleScanner', () => ({
   useBleScanner: (...args: unknown[]) => mockUseBleScanner(...(args as [])),
 }));
 const mockDisconnectBike = jest.fn();

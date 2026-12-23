@@ -1,7 +1,7 @@
 import { useAppleHealthConnection } from '../../integrations/hooks/useAppleHealthConnection';
 import { hrSourceIdleReadiness } from '../../../services/hr/hrStatus';
 import { isAppleHealthSupported } from '../../../services/health/isAppleHealthSupported';
-import { useWatchRideLink } from '../../../services/watch/watchRideStart';
+import { useWatchRideLinkStore } from '../../../store/watchRideLinkStore';
 import { isAppleWatchAvailable } from '../../../services/watch/isAppleWatchAvailable';
 import { useUserProfileStore } from '../../../store/userProfileStore';
 import { bleDeviceStatus } from '../../../types/deviceStatus';
@@ -37,7 +37,7 @@ export function useOnboardingRows(): OnboardingRows {
   const { bikeReconnectState, hrReconnectState } = useAutoReconnect();
   const { savedBike, savedHrSource } = useSavedGear();
   const { effectivePrimary } = useWatchHrControls();
-  const watchHealthAccess = useWatchRideLink((state) => state.access);
+  const watchHealthAccess = useWatchRideLinkStore((state) => state.access);
   const { integration: appleHealth } = useAppleHealthConnection();
   const profile = useUserProfileStore((s) => s.profile);
 

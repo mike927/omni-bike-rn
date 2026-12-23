@@ -1,7 +1,7 @@
 import type { BiologicalSex } from '../../types/userProfile';
 import { getValidAccessToken } from './stravaAuthService';
 import { STRAVA_API_URL } from './stravaConstants';
-import type { StravaDetailedAthleteResponse } from './types';
+import type { StravaDetailedAthleteResponse } from './strava.types';
 
 interface StravaProfilePartial {
   sex?: BiologicalSex;

@@ -2,7 +2,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../../../ui/components/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { BikeGlyph } from '../../gear/components/BikeGlyph';
+import { BikeGlyph } from '../../../ui/components/BikeGlyph';
 import { ActionButton } from '../../../ui/components/ActionButton';
 import { noir, noirLayout, noirSurface, noirTypography } from '../../../ui/theme';
 

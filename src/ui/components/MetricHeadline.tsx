@@ -2,8 +2,8 @@ import { Ionicons } from '@expo/vector-icons';
 import type { ComponentProps } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { Text } from '../../../ui/components/Text';
-import { noir } from '../../../ui/theme';
+import { Text } from './Text';
+import { noir } from '../theme';
 
 interface MetricHeadlineProps {
   readonly icon: ComponentProps<typeof Ionicons>['name'];

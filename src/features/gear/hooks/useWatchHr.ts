@@ -18,7 +18,8 @@ import {
   sendWatchRideControl,
   updateWatchRideAccess,
 } from '../../../services/watch/watchRideStart';
-import { reconcileWatchContact, useWatchStartState } from '../../training/sessionController';
+import { reconcileWatchContact } from '../../training/sessionController';
+import { useWatchStartStore } from '../../../store/watchStartStore';
 import { HR_NO_SIGNAL_TIMEOUT_MS } from '../../../services/hr/hrSource';
 
 // Cadence of the mid-ride HR-drop watchdog. A drop is detected within roughly one
@@ -448,7 +449,7 @@ export function useWatchHr(): void {
 }
 
 function refreshIdleWatchAccess(): void {
-  if (useWatchStartState.getState().start.kind !== 'checking') {
+  if (useWatchStartStore.getState().start.kind !== 'checking') {
     void refreshWatchRideAccess();
   }
 }

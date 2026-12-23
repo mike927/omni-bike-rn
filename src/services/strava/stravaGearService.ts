@@ -2,7 +2,7 @@ import type { GearType } from '../../types/gear';
 import type { ProviderGearSummary } from '../../types/providerGear';
 import { getValidAccessToken } from './stravaAuthService';
 import { STRAVA_API_URL, STRAVA_CLEAR_GEAR_ID, STRAVA_RECONNECT_ERROR_MARKER } from './stravaConstants';
-import type { StravaDetailedAthleteResponse } from './types';
+import type { StravaDetailedAthleteResponse } from './strava.types';
 
 const STRAVA_PROVIDER_ID = 'strava';
 const ATTACH_GEAR_RETRY_DELAYS_MS = [1500, 3000];

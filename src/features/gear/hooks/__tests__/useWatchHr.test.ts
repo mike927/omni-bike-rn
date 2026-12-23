@@ -8,7 +8,7 @@ import { useHrSourceStore } from '../../../../store/hrSourceStore';
 import { useSavedGearStore } from '../../../../store/savedGearStore';
 import { TrainingPhase } from '../../../../types/training';
 import { HR_NO_SIGNAL_TIMEOUT_MS } from '../../../../services/hr/hrSource';
-import { useWatchRideLink } from '../../../../services/watch/watchRideStart';
+import { useWatchRideLinkStore } from '../../../../store/watchRideLinkStore';
 
 // ── Module mocks ──────────────────────────────────────────────────────────────
 
@@ -391,7 +391,7 @@ describe('useWatchHr', () => {
     it('stops the stream and ends the Watch ride when primary changes away from watch mid-session', async () => {
       useHrSourceStore.setState({ primary: 'watch', hydrated: true });
       useTrainingSessionStore.setState({ phase: TrainingPhase.Active } as never);
-      useWatchRideLink.setState({ link: { attemptId: 'current', rideId: 'ride', status: 'active' } });
+      useWatchRideLinkStore.setState({ link: { attemptId: 'current', rideId: 'ride', status: 'active' } });
 
       const { rerender } = await renderHook(() => useWatchHr());
 
@@ -417,7 +417,7 @@ describe('useWatchHr', () => {
         const inst = WatchHrAdapter.mock.results[0]?.value as { disconnect: jest.Mock } | undefined;
         expect(inst?.disconnect).toHaveBeenCalled();
       });
-      expect(useWatchRideLink.getState().link).toBeNull();
+      expect(useWatchRideLinkStore.getState().link).toBeNull();
     });
 
     it('cancels a pending start when primary changes away from watch before connect resolves', async () => {

@@ -5,10 +5,7 @@ import {
   type HeartRateSampleInput,
   type SaveCyclingWorkoutOptions,
 } from 'apple-health-workout';
-import {
-  appendAppleHealthDiagnostic,
-  getAppleHealthDiagnosticsRelativePath,
-} from '../diagnostics/appleHealthDiagnostics';
+import { appendAppleHealthDiagnostic, getAppleHealthDiagnosticsRelativePath } from './appleHealthDiagnostics';
 import { basalKcalForWindow } from '../calories/mifflinStJeor';
 import { samplesWithMeasuredPower } from '../training/measuredPower';
 import { impliedActiveSeconds, toWorkoutEvents } from './workoutPauseEvents';

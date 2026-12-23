@@ -1,5 +1,5 @@
 import { WatchHrAdapter } from '../WatchHrAdapter';
-import { useWatchRideLink } from '../watchRideStart';
+import { useWatchRideLinkStore } from '../../../store/watchRideLinkStore';
 import { WatchConnectivity } from 'watch-connectivity';
 import type { HrAdapter } from '../../ble/HrAdapter';
 
@@ -19,7 +19,7 @@ describe('WatchHrAdapter', () => {
     jest.clearAllMocks();
     (WatchConnectivity.activate as jest.Mock).mockResolvedValue(undefined);
     jest.mocked(WatchConnectivity.controlRide).mockResolvedValue(undefined);
-    useWatchRideLink.setState({ link: { attemptId: 'current', rideId: 'ride', status: 'active' } });
+    useWatchRideLinkStore.setState({ link: { attemptId: 'current', rideId: 'ride', status: 'active' } });
     adapter = new WatchHrAdapter();
   });
 

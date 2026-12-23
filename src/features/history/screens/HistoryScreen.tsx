@@ -7,12 +7,9 @@ import { WorkoutHistoryListItem } from '../components/WorkoutHistoryListItem';
 import { HistorySummaryStrip } from '../components/HistorySummaryStrip';
 import { deriveHistorySummary } from '../historySummary';
 import { useWorkoutHistory } from '../hooks/useWorkoutHistory';
-import {
-  buildTrainingSummaryRoute,
-  SAVED_SESSION_TRAINING_SUMMARY_SOURCE,
-} from '../../training/navigation/trainingSummaryRoute';
+import { buildTrainingSummaryRoute, SAVED_SESSION_TRAINING_SUMMARY_SOURCE } from '../../training/trainingSummaryRoute';
 import { ActionButton } from '../../../ui/components/ActionButton';
-import { useMainTabBottomPadding } from '../../../ui/navigation/tabBarLayout';
+import { useMainTabBottomPadding } from '../../../ui/hooks/useMainTabBottomPadding';
 import { noir, noirLayout, noirTypography, noirSurface } from '../../../ui/theme';
 
 const HISTORY_ROUTE = '/history';

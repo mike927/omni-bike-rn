@@ -1,7 +1,7 @@
 import * as SecureStore from 'expo-secure-store';
 
 import { clearTokens, loadTokens, saveTokens } from '../stravaTokenStorage';
-import type { StravaTokens } from '../types';
+import type { StravaTokens } from '../strava.types';
 
 jest.mock('expo-secure-store');
 

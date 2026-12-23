@@ -20,7 +20,7 @@ src/services/ <--> src/store/       src/ui/  src/config/
 src/types/  <--------------------------+
 ```
 
-An arrow is an allowed import direction, and it skips layers (a feature imports `src/types/` directly); nothing imports upward. The table is exact. `modules/` (native Expo modules) is imported by services and features; `ios/` holds the native iOS app and the Watch app.
+An arrow is an allowed import direction, and it skips layers (a feature imports `src/types/` directly); nothing imports upward. The table is exact. `modules/` (native Expo modules) is imported by services, stores (types only) and features; `ios/` holds the native iOS app and the Watch app.
 
 | Folder                   | Holds                                                          | Imports from `src/`                                |
 | ------------------------ | -------------------------------------------------------------- | -------------------------------------------------- |
@@ -29,7 +29,7 @@ An arrow is an allowed import direction, and it skips layers (a feature imports 
 | `src/features/<name>/`   | one feature's screens, components, hooks, controllers          | other features, services, store, ui, types, config |
 | `src/services/<domain>/` | BLE, HR, Watch, health, export, storage, db, pure domain logic | services, store, types                             |
 | `src/store/`             | zustand stores; they load and save through service storage     | services, store, types                             |
-| `src/ui/`                | design tokens (`theme.ts`), shared components, layout, tab bar | ui, types                                          |
+| `src/ui/`                | design tokens (`theme.ts`), shared components, hooks, tab bar  | ui, types                                          |
 | `src/types/`             | types and constants shared by two or more layers               | types                                              |
 | `src/config/`            | build-time switches (`featureFlags`)                           | nothing                                            |
 
@@ -51,6 +51,7 @@ ESLint enforces the last column and bans import cycles (`eslint.config.mjs`, "Ar
 | SQLite access                   | `src/services/db/`                | `<thing>Repository.ts`; schema change through `npm run db:generate`                                                      |
 | Store                           | `src/store/`                      | `<thing>Store.ts` exporting `use<Thing>Store`                                                                            |
 | Shared component                | `src/ui/components/`              | `<Thing>.tsx`, only when two features use it                                                                             |
+| Shared UI hook                  | `src/ui/hooks/`                   | `use<Thing>.ts`, no store or service behind it                                                                           |
 | Shared type                     | `src/types/`                      | `<domain>.ts`, only when two layers use it; otherwise it stays with its code                                             |
 | Test                            | `__tests__/` beside the code      | `<file>.test.ts(x)`; tests of `scripts/*.mjs` in `scripts/__tests__/` (`node --test`) or `src/scripts/__tests__/` (jest) |
 | Jest module mock                | `src/__mocks__/`                  | the module's name                                                                                                        |

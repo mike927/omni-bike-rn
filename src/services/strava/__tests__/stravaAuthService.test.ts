@@ -3,7 +3,7 @@ import { Linking } from 'react-native';
 
 import { authorizeWithStrava, disconnectStrava, getValidAccessToken, refreshAccessToken } from '../stravaAuthService';
 import { clearTokens, loadTokens, saveTokens } from '../stravaTokenStorage';
-import type { StravaTokens } from '../types';
+import type { StravaTokens } from '../strava.types';
 
 jest.mock('expo-web-browser', () => ({
   openBrowserAsync: jest.fn(),

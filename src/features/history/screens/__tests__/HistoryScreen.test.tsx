@@ -4,7 +4,7 @@ import { fireEvent, render } from '@testing-library/react-native';
 import {
   buildTrainingSummaryRoute,
   SAVED_SESSION_TRAINING_SUMMARY_SOURCE,
-} from '../../../training/navigation/trainingSummaryRoute';
+} from '../../../training/trainingSummaryRoute';
 import { STRAVA_PROVIDER_ID } from '../../../../services/export/providerIds';
 import { HistoryScreen } from '../HistoryScreen';
 import { formatHistoryDate } from '../../../../ui/formatters';

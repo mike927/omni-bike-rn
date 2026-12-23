@@ -1,3 +1,5 @@
+import type { PersistedTrainingSession } from '../../../types/sessionPersistence';
+import type { KnownProviderId } from '../../../services/export/providerIds';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../../../ui/components/Text';
 
@@ -6,7 +8,13 @@ import { SwipeableRow } from '../../../ui/components/SwipeableRow';
 import { formatCompactDuration, formatDistanceKmShort, formatHistoryDate } from '../../../ui/formatters';
 import { noir, noirLayout } from '../../../ui/theme';
 import { ProviderStatusIcons } from './ProviderStatusIcons';
-import type { WorkoutHistoryListItemProps } from './WorkoutHistoryListItem.types';
+
+interface WorkoutHistoryListItemProps {
+  session: PersistedTrainingSession;
+  uploadedProviderIds: readonly KnownProviderId[];
+  onPress: () => void;
+  onDelete: () => void;
+}
 
 // Keeps deletion reachable by assistive tech (VoiceOver "Actions" rotor) in addition to the
 // visible swipe button — swipe and long press are pointer-only gestures.

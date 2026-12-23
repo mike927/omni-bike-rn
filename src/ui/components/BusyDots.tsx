@@ -10,7 +10,7 @@ import Animated, {
   type SharedValue,
 } from 'react-native-reanimated';
 
-import { useReduceMotion } from '../navigation/useReduceMotion';
+import { useReduceMotion } from '../hooks/useReduceMotion';
 
 const DOTS = [0, 1, 2] as const;
 // Beat 0 shows no dot lit, then one, two and three: the row reads " . .. ..." and repeats.

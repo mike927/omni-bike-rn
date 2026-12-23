@@ -1,5 +1,5 @@
 import { TrainingPhase } from '../../../../types/training';
-import { deriveStorageNotice, deriveTrainingView, type TrainingViewInput } from '../trainingViewModel';
+import { deriveStorageNotice, deriveTrainingView, type TrainingViewInput } from '../trainingDashboardViewModel';
 
 const base: TrainingViewInput = {
   phase: TrainingPhase.Idle,

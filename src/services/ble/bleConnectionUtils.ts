@@ -1,8 +1,7 @@
 import type { Device } from 'react-native-ble-plx';
 
 import { bleManager } from './bleClient';
-import { isExpectedBleConnectTimeoutError } from './isExpectedBleConnectTimeoutError';
-import { isExpectedBleDisconnectError } from './isExpectedBleDisconnectError';
+import { isExpectedBleConnectTimeoutError, isExpectedBleDisconnectError } from './bleErrors';
 import type { BleConnectionOptions } from './BleConnectionOptions';
 
 const BLE_CONNECT_TIMEOUT_MS = 10000;
