@@ -177,8 +177,8 @@ Home follows the Training glass language (mockup
 - **Interrupted ride** (`InterruptedSessionCard`) - a `noirSurface.warning` card above the week, only
   while a ride from an earlier launch is still open: its time, distance and kcal, with `Resume` and
   `Discard`. When either one does not work the card stays and an alert says why: `Couldn’t Resume Ride`
-  tells an open ride (`Finish or discard your current ride first.`) from a storage error that is worth
-  another try, and `Couldn’t Discard Ride` is always the latter.
+  tells an open ride (`Another ride is still open. Finish or discard it in Training first.`) from a
+  storage error that is worth another try, and `Couldn’t Discard Ride` is always the latter.
 - **Week headline** (`WeekHero`) - no card: a chart-ink `This week` label row with the range
   caption (`Dec 14 - 20`, a plain hyphen; both months across a month boundary), the week's
   distance at 64 pt + `km`, a `3 rides · 2h 06m` line, and one bar per day, Monday first. Ridden

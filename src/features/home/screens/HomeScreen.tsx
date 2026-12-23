@@ -30,7 +30,7 @@ import { deriveHeader, deriveHrChip, deriveRideHero } from './homeViewModel';
 const SETTINGS_ROUTE = '/(tabs)/settings';
 const ACTION_GAP = 10;
 const RESUME_ERROR_MESSAGES = {
-  refused: 'Finish or discard your current ride first.',
+  refused: 'Another ride is still open. Finish or discard it in Training first.',
   failed: 'Something went wrong loading this ride. Please try again.',
 };
 

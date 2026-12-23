@@ -162,6 +162,10 @@ describe('HomeScreen', () => {
     });
   });
 
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
   it('shows the setup hero when no bike is saved', async () => {
     // savedBike null (default mock), idle phase
     const { getByText } = await render(<HomeScreen />);
@@ -323,11 +327,10 @@ describe('HomeScreen', () => {
   });
 
   test.each([
-    ['another ride is open', 'refused', 'Finish or discard your current ride first.'],
+    ['another ride is open', 'refused', 'Another ride is still open. Finish or discard it in Training first.'],
     ['the ride could not be read', 'failed', 'Something went wrong loading this ride. Please try again.'],
   ])('Resume says why the interrupted ride did not open when %s', async (_reason, outcome, message) => {
     const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation();
-    mockPush.mockClear();
     mockInterruptedSessionHook.mockReturnValue({
       interruptedSession: interruptedRide,
       resumeInterruptedSession: () => outcome,
@@ -339,8 +342,6 @@ describe('HomeScreen', () => {
 
     expect(alertSpy).toHaveBeenCalledWith('Couldn’t Resume Ride', message);
     expect(mockPush).not.toHaveBeenCalled();
-
-    alertSpy.mockRestore();
   });
 
   test.each([
@@ -365,8 +366,6 @@ describe('HomeScreen', () => {
     await fireEvent.press(getByText('Discard'));
 
     expect(alertSpy.mock.lastCall?.slice(0, 2)).toEqual([title, message]);
-
-    alertSpy.mockRestore();
   });
 
   it('does not show the interrupted session card when no session is interrupted', async () => {
