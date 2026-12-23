@@ -15,6 +15,19 @@ import {
 import { removeTokens, loadTokens, saveTokens } from './stravaTokenStorage';
 import type { StravaAthlete, StravaTokenResponse, StravaTokens } from './strava.types';
 
+/** `read` is requested too, but nothing the app calls needs it. */
+const NEEDED_PERMISSIONS = [
+  { scope: 'activity:write', purpose: 'upload your rides' },
+  { scope: 'activity:read_all', purpose: 'see all your activities, private ones included, to set your bike on a ride' },
+  { scope: 'profile:read_all', purpose: 'see your full profile, to list your bikes' },
+];
+
+interface StravaRedirect {
+  code: string;
+  /** `null` when the redirect does not say what the rider accepted. */
+  acceptedScope: string | null;
+}
+
 /** Promise-based mutex to prevent concurrent token refreshes. */
 let refreshPromise: Promise<StravaTokens> | null = null;
 
@@ -27,6 +40,22 @@ function parseAthleteFromResponse(raw: StravaTokenResponse['athlete']): StravaAt
     firstName: raw?.firstname ?? '',
     lastName: raw?.lastname ?? '',
   };
+}
+
+function listMissingPermissions(acceptedScope: string | null): string[] {
+  // Not a refusal: treating it as one would lock out every rider if Strava left the parameter out.
+  if (acceptedScope === null) {
+    return [];
+  }
+
+  // Strava documents no separator for the redirect: commas in practice, spaces in the token response.
+  const acceptedScopes = new Set(acceptedScope.split(/[\s,]+/));
+  return NEEDED_PERMISSIONS.filter(({ scope }) => !acceptedScopes.has(scope)).map(({ purpose }) => purpose);
+}
+
+function buildMissingPermissionsMessage(missingPermissions: string[]): string {
+  const permissionList = missingPermissions.map((permission) => `• ${permission}`).join('\n');
+  return `Omni Bike still needs your permission to:\n\n${permissionList}\n\nTap Connect again and leave every box on the Strava page checked.`;
 }
 
 async function exchangeCodeForTokens(code: string): Promise<StravaTokens> {
@@ -47,14 +76,12 @@ async function exchangeCodeForTokens(code: string): Promise<StravaTokens> {
   }
 
   const tokenResponse = (await response.json()) as StravaTokenResponse;
-  const tokens: StravaTokens = {
+  return {
     accessToken: tokenResponse.access_token,
     refreshToken: tokenResponse.refresh_token,
     expiresAt: tokenResponse.expires_at,
     athlete: parseAthleteFromResponse(tokenResponse.athlete),
   };
-  await saveTokens(tokens);
-  return tokens;
 }
 
 export async function authorizeWithStrava(): Promise<StravaTokens> {
@@ -78,8 +105,18 @@ async function runAuthorize(): Promise<StravaTokens> {
   });
   const authUrl = `${STRAVA_AUTH_URL}?${params.toString()}`;
 
-  const code = await awaitRedirectCode(authUrl, state);
-  return exchangeCodeForTokens(code);
+  const { code, acceptedScope } = await awaitRedirect(authUrl, state);
+  const tokens = await exchangeCodeForTokens(code);
+
+  const missingPermissions = listMissingPermissions(acceptedScope);
+  if (missingPermissions.length > 0) {
+    // Strava remembers the partial grant, and `approval_prompt: auto` may then skip the consent page on the next try.
+    await revokeStravaAccess(tokens.accessToken);
+    throw new Error(buildMissingPermissionsMessage(missingPermissions));
+  }
+
+  await saveTokens(tokens);
+  return tokens;
 }
 
 /** Exact protocol + host + path match for the OAuth callback, ignoring query. */
@@ -99,7 +136,7 @@ function isStravaRedirect(url: string): boolean {
 
 /**
  * Opens Strava's authorize page in an in-app Safari sheet and resolves with the
- * authorization code when iOS dispatches the `omnibike://` deep-link callback.
+ * authorization code and the accepted scope when iOS dispatches the `omnibike://` deep-link callback.
  *
  * Why `openBrowserAsync` + `Linking` instead of `openAuthSessionAsync`:
  * the latter wraps `ASWebAuthenticationSession`, which hangs on
@@ -107,8 +144,8 @@ function isStravaRedirect(url: string): boolean {
  * Google-linked accounts. `SFSafariViewController` behaves as standard Safari
  * to Google's auth flow and completes the handshake correctly.
  */
-async function awaitRedirectCode(authUrl: string, expectedState: string): Promise<string> {
-  return new Promise<string>((resolve, reject) => {
+async function awaitRedirect(authUrl: string, expectedState: string): Promise<StravaRedirect> {
+  return new Promise<StravaRedirect>((resolve, reject) => {
     let settled = false;
 
     const subscription = Linking.addEventListener('url', ({ url }) => {
@@ -129,7 +166,7 @@ async function awaitRedirectCode(authUrl: string, expectedState: string): Promis
 
       const returnedCode = parsed.searchParams.get('code');
       if (returnedCode) {
-        resolve(returnedCode);
+        resolve({ code: returnedCode, acceptedScope: parsed.searchParams.get('scope') });
       } else {
         const error = parsed.searchParams.get('error') ?? 'unknown';
         reject(new Error(`[stravaAuthService] No authorization code returned. Strava error: ${error}`));
@@ -210,17 +247,21 @@ export async function getValidAccessToken(): Promise<string> {
   return refreshed.accessToken;
 }
 
+async function revokeStravaAccess(accessToken: string): Promise<void> {
+  try {
+    await fetch(STRAVA_DEAUTH_URL, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+  } catch (error: unknown) {
+    console.error('[stravaAuthService] Deauth request failed (continuing without it):', error);
+  }
+}
+
 export async function disconnectStrava(): Promise<void> {
   const stored = await loadTokens();
   if (stored) {
-    try {
-      await fetch(STRAVA_DEAUTH_URL, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${stored.accessToken}` },
-      });
-    } catch (error: unknown) {
-      console.error('[stravaAuthService] Deauth request failed (continuing with local clear):', error);
-    }
+    await revokeStravaAccess(stored.accessToken);
   }
   await removeTokens();
 }
