@@ -36,6 +36,13 @@ function getManageGearUrl(providerId: string): string | null {
   }
 }
 
+function findBikeLink(links: LinkedProviderGear[], providerId: string, localBikeId: string): LinkedProviderGear | null {
+  const bikeLink = links.find(
+    (link) => link.providerId === providerId && link.localGearId === localBikeId && link.localGearType === 'bike',
+  );
+  return bikeLink ?? null;
+}
+
 export function useProviderBikeLinking(
   providerId: string,
   localBike: SavedDevice | null,
@@ -54,13 +61,8 @@ export function useProviderBikeLinking(
   const [needsReconnect, setNeedsReconnect] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  const currentLink =
-    localBike === null
-      ? null
-      : (links.find(
-          (link) =>
-            link.providerId === providerId && link.localGearId === localBike.id && link.localGearType === 'bike',
-        ) ?? null);
+  const currentLink = localBike === null ? null : findBikeLink(links, providerId, localBike.id);
+  const linkedProviderGearId = currentLink?.providerGearId ?? null;
 
   const status: ProviderGearLinkStatus = currentLink?.stale
     ? 'stale'
@@ -94,10 +96,14 @@ export function useProviderBikeLinking(
     try {
       const gear = await provider.listAvailableGear('bike');
       const nextPotentialMatches = listPotentialProviderGearMatches(localBike.name, gear);
-      const linkedGearStillExists =
-        currentLink !== null && gear.some((providerGear) => providerGear.id === currentLink.providerGearId);
+      const linkedGearStillExists = gear.some((providerGear) => providerGear.id === linkedProviderGearId);
 
-      if (currentLink && !linkedGearStillExists) {
+      // Read from the store: a dependency on the stale flag would fetch the list again after every mark.
+      const latestLink = findBikeLink(useProviderGearLinkStore.getState().links, providerId, localBike.id);
+      const isUnmarkedLink =
+        latestLink !== null && !latestLink.stale && latestLink.providerGearId === linkedProviderGearId;
+
+      if (!linkedGearStillExists && isUnmarkedLink) {
         try {
           await markLinkStale(providerId, localBike.id, 'bike');
         } catch (markError: unknown) {
@@ -108,7 +114,7 @@ export function useProviderBikeLinking(
       setAvailableGear(gear);
       setPotentialMatches(nextPotentialMatches);
 
-      const nextSelectedGearId = linkedGearStillExists ? currentLink.providerGearId : null;
+      const nextSelectedGearId = linkedGearStillExists ? linkedProviderGearId : null;
 
       setSelectedGearId(nextSelectedGearId);
     } catch (error: unknown) {
@@ -121,7 +127,7 @@ export function useProviderBikeLinking(
     } finally {
       setIsLoading(false);
     }
-  }, [currentLink, hydrated, localBike, markLinkStale, providerId]);
+  }, [hydrated, linkedProviderGearId, localBike, markLinkStale, providerId]);
 
   useEffect(() => {
     void refresh();

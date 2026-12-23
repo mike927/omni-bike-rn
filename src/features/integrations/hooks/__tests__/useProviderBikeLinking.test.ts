@@ -21,6 +21,12 @@ const PROVIDER_BIKE: ProviderGearSummary = {
   name: 'Rave',
   isPrimary: true,
 };
+const OTHER_PROVIDER_BIKE: ProviderGearSummary = {
+  ...PROVIDER_BIKE,
+  id: 'b87654321',
+  name: 'Gravel',
+  isPrimary: false,
+};
 const LINK: LinkedProviderGear = {
   providerId: 'strava',
   localGearId: BIKE.id,
@@ -31,6 +37,16 @@ const LINK: LinkedProviderGear = {
   stale: false,
   lastSyncedAtMs: 1766480000000,
 };
+
+function storeWrittenLinks(links: LinkedProviderGear[]) {
+  let stored = JSON.stringify(links);
+  mockGetItem.mockImplementation(() => Promise.resolve(stored));
+  mockSetItem.mockImplementation((_key: string, value: string) => {
+    stored = value;
+    return Promise.resolve();
+  });
+  useProviderGearLinkStore.setState({ links, hydrated: true });
+}
 
 async function renderLinking(links: LinkedProviderGear[]) {
   mockGetItem.mockResolvedValue(JSON.stringify(links));
@@ -87,5 +103,61 @@ describe('useProviderBikeLinking', () => {
     expect(result.current.currentLink).toEqual(LINK);
     expect(result.current.errorMessage).toBeNull();
     expect(result.current.isSaving).toBe(false);
+  });
+
+  test('preselects the linked bike when the provider still lists it', async () => {
+    const { result } = await renderLinking([LINK]);
+
+    expect(result.current.selectedGearId).toBe(PROVIDER_BIKE.id);
+    expect(result.current.status).toBe('linked');
+  });
+
+  test('marks the link stale and asks the provider once when the linked bike is gone', async () => {
+    const listAvailableGear = jest.fn(
+      () => new Promise<ProviderGearSummary[]>((resolve) => setTimeout(() => resolve([OTHER_PROVIDER_BIKE]), 10)),
+    );
+    mockGetExportProvider.mockReturnValue({ listAvailableGear });
+    storeWrittenLinks([LINK]);
+    const { result, unmount } = await renderHook(() => useProviderBikeLinking('strava', BIKE));
+
+    await waitFor(() => expect(result.current.status).toBe('stale'));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 200)));
+    const { availableGear, currentLink, selectedGearId } = result.current;
+    await unmount();
+
+    expect(currentLink).toEqual({ ...LINK, stale: true });
+    expect(availableGear).toEqual([OTHER_PROVIDER_BIKE]);
+    expect(selectedGearId).toBeNull();
+    expect(listAvailableGear).toHaveBeenCalledTimes(1);
+  });
+
+  test('leaves the stored links alone when the missing bike is already marked stale', async () => {
+    mockGetExportProvider.mockReturnValue({ listAvailableGear: () => Promise.resolve([OTHER_PROVIDER_BIKE]) });
+    const staleLink = { ...LINK, stale: true };
+    storeWrittenLinks([staleLink]);
+    const { result } = await renderHook(() => useProviderBikeLinking('strava', BIKE));
+
+    await waitFor(() => expect(result.current.availableGear).toEqual([OTHER_PROVIDER_BIKE]));
+
+    expect(result.current.currentLink).toEqual(staleLink);
+    expect(result.current.selectedGearId).toBeNull();
+    expect(mockSetItem).not.toHaveBeenCalled();
+  });
+
+  test('keeps a new link unmarked when it is saved while the list for the old one is loading', async () => {
+    let resolveFirstList!: (gear: ProviderGearSummary[]) => void;
+    const firstList = new Promise<ProviderGearSummary[]>((resolve) => {
+      resolveFirstList = resolve;
+    });
+    const listAvailableGear = jest.fn().mockReturnValueOnce(firstList).mockResolvedValue([OTHER_PROVIDER_BIKE]);
+    mockGetExportProvider.mockReturnValue({ listAvailableGear });
+    storeWrittenLinks([LINK]);
+    const { result } = await renderHook(() => useProviderBikeLinking('strava', BIKE));
+    const newLink = { ...LINK, providerGearId: OTHER_PROVIDER_BIKE.id, providerGearName: OTHER_PROVIDER_BIKE.name };
+
+    await act(() => useProviderGearLinkStore.getState().persistLink(newLink));
+    await act(async () => resolveFirstList([]));
+
+    expect(result.current.currentLink).toEqual(newLink);
   });
 });
