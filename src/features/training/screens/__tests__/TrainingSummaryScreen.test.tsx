@@ -8,7 +8,7 @@ const mockReplace = jest.fn();
 const mockDeleteRide = jest.fn();
 const mockGetSessionById = jest.fn();
 const mockGetSamplesBySessionId = jest.fn();
-const mockGetProviderUpload = jest.fn();
+const mockLoadProviderUpload = jest.fn();
 const mockUploadSessionToProvider = jest.fn();
 const mockResendInterruptedUpload = jest.fn();
 const mockAcknowledgeInterruptedUpload = jest.fn();
@@ -41,11 +41,8 @@ jest.mock('../../../../services/training/deleteRide', () => ({
   deleteRide: (...args: unknown[]) => mockDeleteRide(...args),
 }));
 
-jest.mock('../../../../services/db/providerUploadRepository', () => ({
-  getProviderUpload: (...args: unknown[]) => mockGetProviderUpload(...args),
-}));
-
 jest.mock('../../../../services/export/uploadOrchestrator', () => ({
+  loadProviderUpload: (...args: unknown[]) => mockLoadProviderUpload(...args),
   uploadSessionToProvider: (...args: unknown[]) => mockUploadSessionToProvider(...args),
   resendInterruptedUpload: (...args: unknown[]) => mockResendInterruptedUpload(...args),
   acknowledgeInterruptedUpload: (...args: unknown[]) => mockAcknowledgeInterruptedUpload(...args),
@@ -87,7 +84,7 @@ describe('TrainingSummaryScreen', () => {
     mockGetSessionById.mockReturnValue(session);
     mockGetSamplesBySessionId.mockReturnValue([]);
     mockDeleteRide.mockReturnValue('deleted');
-    mockGetProviderUpload.mockReturnValue(null);
+    mockLoadProviderUpload.mockReturnValue(null);
     mockUploadSessionToProvider.mockResolvedValue({ providerId: 'strava', success: true, externalId: 'upload-1' });
     mockResendInterruptedUpload.mockResolvedValue({ providerId: 'strava', success: true, externalId: 'upload-1' });
     mockAcknowledgeInterruptedUpload.mockReturnValue({ providerId: 'strava', success: true });
@@ -307,7 +304,7 @@ describe('TrainingSummaryScreen', () => {
       updatedAtMs: 200,
     };
     const stravaCalls: number[] = [];
-    mockGetProviderUpload.mockImplementation((_sessionId: string, providerId: string) => {
+    mockLoadProviderUpload.mockImplementation((_sessionId: string, providerId: string) => {
       if (providerId !== 'strava') {
         return null;
       }
@@ -394,7 +391,7 @@ describe('TrainingSummaryScreen', () => {
     { provider: 'Strava', message: 'This workout is still being uploaded to Strava.' },
     { provider: 'Apple Health', message: 'This workout is still being saved to Apple Health.' },
   ])('does not call an upload to $provider that is still running a failure', async ({ provider, message }) => {
-    mockGetProviderUpload.mockImplementation((sessionId: string, providerId: string) => ({
+    mockLoadProviderUpload.mockImplementation((sessionId: string, providerId: string) => ({
       id: 'upload-1',
       sessionId,
       providerId,
@@ -459,7 +456,7 @@ describe('TrainingSummaryScreen', () => {
       updatedAtMs: 200,
     };
     const appleCalls: number[] = [];
-    mockGetProviderUpload.mockImplementation((_sessionId: string, providerId: string) => {
+    mockLoadProviderUpload.mockImplementation((_sessionId: string, providerId: string) => {
       if (providerId !== 'apple_health') {
         return null;
       }
@@ -515,7 +512,7 @@ describe('TrainingSummaryScreen', () => {
   });
 
   it('shows a retry state when the latest Strava upload failed', async () => {
-    mockGetProviderUpload.mockReturnValue({
+    mockLoadProviderUpload.mockReturnValue({
       id: 'upload-1',
       sessionId: 'session-1',
       providerId: 'strava',
@@ -539,7 +536,7 @@ describe('TrainingSummaryScreen', () => {
   });
 
   it('shows a retry state when the latest Apple Health upload failed', async () => {
-    mockGetProviderUpload.mockImplementation((_sessionId: string, providerId: string) =>
+    mockLoadProviderUpload.mockImplementation((_sessionId: string, providerId: string) =>
       providerId === 'apple_health'
         ? {
             id: 'upload-2',
@@ -567,7 +564,7 @@ describe('TrainingSummaryScreen', () => {
   });
 
   it('drops the failure caption while a retry runs and shows it again when the retry fails', async () => {
-    mockGetProviderUpload.mockImplementation((_sessionId: string, providerId: string) =>
+    mockLoadProviderUpload.mockImplementation((_sessionId: string, providerId: string) =>
       providerId === 'strava'
         ? {
             id: 'upload-1',
@@ -619,7 +616,7 @@ describe('TrainingSummaryScreen', () => {
       createdAtMs: 100,
       updatedAtMs: 200,
     };
-    mockGetProviderUpload.mockImplementation((_sessionId: string, providerId: string) =>
+    mockLoadProviderUpload.mockImplementation((_sessionId: string, providerId: string) =>
       providerId === 'strava' ? stored : null,
     );
 
@@ -631,7 +628,7 @@ describe('TrainingSummaryScreen', () => {
       />,
     );
 
-    mockGetProviderUpload.mockImplementation((_sessionId: string, providerId: string) =>
+    mockLoadProviderUpload.mockImplementation((_sessionId: string, providerId: string) =>
       providerId === 'strava' ? { ...stored, uploadState: 'failed', errorMessage: 'Rate limited' } : null,
     );
     await fireEvent.press(getByLabelText('Check Strava'));
@@ -651,7 +648,7 @@ describe('TrainingSummaryScreen', () => {
       createdAtMs: 100,
       updatedAtMs: 200,
     };
-    mockGetProviderUpload.mockImplementation((_sessionId: string, providerId: string) =>
+    mockLoadProviderUpload.mockImplementation((_sessionId: string, providerId: string) =>
       providerId === 'strava' ? stored : null,
     );
     const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(jest.fn());
@@ -663,7 +660,7 @@ describe('TrainingSummaryScreen', () => {
       />,
     );
 
-    mockGetProviderUpload.mockImplementation(() => {
+    mockLoadProviderUpload.mockImplementation(() => {
       throw new Error('database is locked');
     });
     await fireEvent.press(getByLabelText('Check Strava'));
@@ -682,7 +679,7 @@ describe('TrainingSummaryScreen', () => {
   ])(
     'shows $title when storage fails behind $button on a stored $uploadState row',
     async ({ button, uploadState, title }) => {
-      mockGetProviderUpload.mockImplementation((_sessionId: string, providerId: string) =>
+      mockLoadProviderUpload.mockImplementation((_sessionId: string, providerId: string) =>
         providerId === 'strava'
           ? {
               id: 'upload-1',
@@ -729,7 +726,7 @@ describe('TrainingSummaryScreen', () => {
     'The last upload to Strava was interrupted before it finished, so the app cannot tell whether Strava already has this ride.';
 
   function arrangeInterruptedStravaUpload(): void {
-    mockGetProviderUpload.mockImplementation((_sessionId: string, providerId: string) =>
+    mockLoadProviderUpload.mockImplementation((_sessionId: string, providerId: string) =>
       providerId === 'strava' ? INTERRUPTED_STRAVA_UPLOAD : null,
     );
     mockUploadSessionToProvider.mockResolvedValue({
@@ -756,7 +753,7 @@ describe('TrainingSummaryScreen', () => {
   });
 
   it('surfaces a failed retry on an interrupted upload without claiming to know the remote outcome', async () => {
-    mockGetProviderUpload.mockImplementation((_sessionId: string, providerId: string) =>
+    mockLoadProviderUpload.mockImplementation((_sessionId: string, providerId: string) =>
       providerId === 'strava' ? { ...INTERRUPTED_STRAVA_UPLOAD, errorMessage: 'Network request failed' } : null,
     );
     mockUploadSessionToProvider.mockResolvedValue({
@@ -951,7 +948,7 @@ describe('TrainingSummaryScreen', () => {
     );
 
     await fireEvent.press(getByLabelText('Check Strava'));
-    mockGetProviderUpload.mockImplementation(() => {
+    mockLoadProviderUpload.mockImplementation(() => {
       throw new Error('disk I/O error');
     });
     await answerInterruptionPrompt(alertSpy, 'Upload Again');
@@ -1006,7 +1003,7 @@ describe('TrainingSummaryScreen', () => {
     'The last upload to Apple Health was interrupted before it finished, so the app cannot tell whether Apple Health already has this ride.';
 
   function arrangeInterruptedAppleHealthUpload(): void {
-    mockGetProviderUpload.mockImplementation((_sessionId: string, providerId: string) =>
+    mockLoadProviderUpload.mockImplementation((_sessionId: string, providerId: string) =>
       providerId === 'apple_health' ? INTERRUPTED_APPLE_HEALTH_UPLOAD : null,
     );
     mockUploadSessionToProvider.mockResolvedValue({
@@ -1181,7 +1178,7 @@ describe('TrainingSummaryScreen', () => {
     );
 
     await fireEvent.press(getByLabelText('Check Strava'));
-    mockGetProviderUpload.mockImplementation(() => {
+    mockLoadProviderUpload.mockImplementation(() => {
       throw new Error('disk I/O error');
     });
     await answerInterruptionPrompt(alertSpy, 'Already There');

@@ -2,7 +2,6 @@ import { useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Alert } from 'react-native';
 
-import { getProviderUpload } from '../../../services/db/providerUploadRepository';
 import {
   APPLE_HEALTH_PROVIDER_ID,
   PROVIDER_NAMES,
@@ -11,6 +10,7 @@ import {
 } from '../../../services/export/providerIds';
 import {
   acknowledgeInterruptedUpload,
+  loadProviderUpload,
   resendInterruptedUpload,
   uploadSessionToProvider,
 } from '../../../services/export/uploadOrchestrator';
@@ -70,7 +70,7 @@ export function useProviderUpload(sessionId: string, destination: UploadDestinat
   const providerName = PROVIDER_NAMES[providerId];
 
   const refresh = useCallback(() => {
-    const stored = getProviderUpload(sessionId, providerId);
+    const stored = loadProviderUpload(sessionId, providerId);
     setUpload(stored);
     return stored;
   }, [sessionId, providerId]);

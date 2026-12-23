@@ -1,4 +1,9 @@
-import { acknowledgeInterruptedUpload, resendInterruptedUpload, uploadSessionToProvider } from '../uploadOrchestrator';
+import {
+  acknowledgeInterruptedUpload,
+  loadProviderUpload,
+  resendInterruptedUpload,
+  uploadSessionToProvider,
+} from '../uploadOrchestrator';
 import { getExportProvider } from '../exportProviderRegistry';
 import { getSamplesBySessionId, getSessionById } from '../../db/trainingSessionRepository';
 import {
@@ -447,6 +452,98 @@ describe('interrupted upload recovery', () => {
     const accepted = await uploadSessionToProvider(SESSION_ID, PROVIDER_ID);
 
     expect(accepted.warningMessage).toBe(`The bike was not set. ${NOT_STORED_WARNING}`);
+  });
+
+  function failStateWrites(): { restoreStorage: () => void } {
+    const storeState = (updateProviderUploadState as jest.Mock).getMockImplementation();
+    (updateProviderUploadState as jest.Mock).mockImplementation(() => {
+      throw new Error('database or disk is full');
+    });
+    return { restoreStorage: () => (updateProviderUploadState as jest.Mock).mockImplementation(storeState) };
+  }
+
+  it.each([
+    {
+      sentWith: 'a first send',
+      storedState: 'ready' as const,
+      reject: () => Promise.resolve({ success: false, errorMessage: 'Rate limited' }),
+    },
+    {
+      sentWith: 'a retry whose export throws',
+      storedState: 'failed' as const,
+      reject: () => Promise.reject(new Error('Rate limited')),
+    },
+  ])(
+    'keeps the reason of the provider and a plain retry when the failure of $sentWith cannot be stored',
+    async ({ storedState, reject }) => {
+      const exportSession = jest
+        .fn()
+        .mockImplementationOnce(reject)
+        .mockResolvedValueOnce({ success: true, externalId: 'ext-123' });
+      useProvider(createProvider({ exportSession }));
+      seedRow(storedState);
+      const { restoreStorage } = failStateWrites();
+
+      const rejected = await uploadSessionToProvider(SESSION_ID, PROVIDER_ID);
+
+      expect(rejected).toEqual({ providerId: PROVIDER_ID, success: false, errorMessage: 'Rate limited' });
+      expect(loadProviderUpload(SESSION_ID, PROVIDER_ID)).toMatchObject({
+        uploadState: 'failed',
+        errorMessage: 'Rate limited',
+      });
+
+      restoreStorage();
+      const retried = await uploadSessionToProvider(SESSION_ID, PROVIDER_ID);
+
+      expect(retried).toEqual({ providerId: PROVIDER_ID, success: true, externalId: 'ext-123' });
+      expect(loadProviderUpload(SESSION_ID, PROVIDER_ID)).toMatchObject({
+        uploadState: 'uploaded',
+        errorMessage: null,
+      });
+    },
+  );
+
+  it('keeps the reason of the provider and still asks when the failure of a resend cannot be stored', async () => {
+    const exportSession = jest.fn().mockResolvedValue({ success: false, errorMessage: 'Rate limited' });
+    useProvider(createProvider({ exportSession }));
+    seedRow('interrupted');
+    const { restoreStorage } = failStateWrites();
+
+    const rejected = await resendInterruptedUpload(SESSION_ID, PROVIDER_ID);
+
+    expect(rejected).toEqual({ providerId: PROVIDER_ID, success: false, errorMessage: 'Rate limited' });
+    expect(loadProviderUpload(SESSION_ID, PROVIDER_ID)).toMatchObject({
+      uploadState: 'interrupted',
+      errorMessage: 'Rate limited',
+    });
+
+    restoreStorage();
+    const next = await uploadSessionToProvider(SESSION_ID, PROVIDER_ID);
+
+    expect(next.needsInterruptionDecision).toBe(true);
+    expect(exportSession).toHaveBeenCalledTimes(1);
+    expect(table.get(rowKey(SESSION_ID, PROVIDER_ID))).toMatchObject({
+      uploadState: 'interrupted',
+      errorMessage: 'Rate limited',
+    });
+  });
+
+  it('sends nothing while a known failure still cannot be stored, and forgets nothing', async () => {
+    const exportSession = jest.fn().mockResolvedValue({ success: false, errorMessage: 'Rate limited' });
+    useProvider(createProvider({ exportSession }));
+    seedRow('ready');
+    const { restoreStorage } = failStateWrites();
+    await uploadSessionToProvider(SESSION_ID, PROVIDER_ID);
+
+    await expect(uploadSessionToProvider(SESSION_ID, PROVIDER_ID)).rejects.toThrow('database or disk is full');
+
+    expect(exportSession).toHaveBeenCalledTimes(1);
+
+    restoreStorage();
+    const retried = await uploadSessionToProvider(SESSION_ID, PROVIDER_ID);
+
+    expect(retried.needsInterruptionDecision).toBeUndefined();
+    expect(exportSession).toHaveBeenCalledTimes(2);
   });
 
   it('treats a repeated "already there" answer as settled rather than an error', () => {
