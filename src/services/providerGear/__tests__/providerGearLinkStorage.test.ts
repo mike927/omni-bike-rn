@@ -23,6 +23,17 @@ const BASE_LINK: LinkedProviderGear = {
   stale: false,
   lastSyncedAtMs: 123,
 };
+const OTHER_PROVIDER_LINK: LinkedProviderGear = { ...BASE_LINK, providerId: 'garmin', providerGearId: 'g-2' };
+
+function mockStoredLinks(links: LinkedProviderGear[]): () => LinkedProviderGear[] {
+  let stored = JSON.stringify(links);
+  mockGetItem.mockImplementation(() => Promise.resolve(stored));
+  mockSetItem.mockImplementation((_key: string, value: string) => {
+    stored = value;
+    return Promise.resolve();
+  });
+  return () => JSON.parse(stored) as LinkedProviderGear[];
+}
 
 beforeEach(() => {
   mockSetItem.mockResolvedValue(undefined);
@@ -142,13 +153,8 @@ describe('providerGearLinkStorage', () => {
     ['marking a link stale', () => markProviderGearLinkStale('strava', 'bike-1', 'bike')],
     ["removing a provider's links", () => removeProviderGearLinksForProvider('strava')],
   ])('rejects and keeps the stored links when the read fails while %s', async (_action, write) => {
-    const links = [BASE_LINK, { ...BASE_LINK, providerId: 'garmin', providerGearId: 'g-2' }];
-    let stored = JSON.stringify(links);
-    mockSetItem.mockImplementation((_key: string, value: string) => {
-      stored = value;
-      return Promise.resolve();
-    });
-    mockGetItem.mockImplementation(() => Promise.resolve(stored));
+    const links = [BASE_LINK, OTHER_PROVIDER_LINK];
+    mockStoredLinks(links);
     mockGetItem.mockRejectedValueOnce(new Error('storage failure'));
 
     const outcome = await write().then(
@@ -158,6 +164,36 @@ describe('providerGearLinkStorage', () => {
 
     expect(await loadProviderGearLinks()).toEqual(links);
     expect(outcome).toBe('rejected');
+  });
+
+  it('keeps both changes when two writes overlap', async () => {
+    const readStoredLinks = mockStoredLinks([BASE_LINK, OTHER_PROVIDER_LINK]);
+
+    const writtenLists = await Promise.all([
+      markProviderGearLinkStale('strava', 'bike-1', 'bike'),
+      removeProviderGearLinksForProvider('garmin'),
+    ]);
+
+    const staleLink = { ...BASE_LINK, stale: true };
+    expect(writtenLists).toEqual([[staleLink, OTHER_PROVIDER_LINK], [staleLink]]);
+    expect(readStoredLinks()).toEqual([staleLink]);
+  });
+
+  it.each([
+    ['read', () => mockGetItem.mockRejectedValueOnce(new Error('storage failure'))],
+    ['store', () => mockSetItem.mockRejectedValueOnce(new Error('storage failure'))],
+  ])('stores the next write when the one before it fails to %s the links', async (_step, failOnce) => {
+    const readStoredLinks = mockStoredLinks([BASE_LINK, OTHER_PROVIDER_LINK]);
+    failOnce();
+
+    const [failedWrite, nextWrite] = await Promise.allSettled([
+      markProviderGearLinkStale('strava', 'bike-1', 'bike'),
+      removeProviderGearLinksForProvider('garmin'),
+    ]);
+
+    expect(failedWrite).toEqual({ status: 'rejected', reason: new Error('storage failure') });
+    expect(nextWrite).toEqual({ status: 'fulfilled', value: [BASE_LINK] });
+    expect(readStoredLinks()).toEqual([BASE_LINK]);
   });
 
   it('starts the next write from an empty list when the stored record is unparsable', async () => {

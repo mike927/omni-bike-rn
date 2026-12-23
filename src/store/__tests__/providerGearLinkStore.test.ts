@@ -72,6 +72,16 @@ describe('useProviderGearLinkStore', () => {
     expect(JSON.parse(storedLinks)).toEqual(written);
   });
 
+  test('shows the last stored links when two writes overlap', async () => {
+    const { markLinkStale, removeLinksForProvider } = useProviderGearLinkStore.getState();
+
+    await Promise.all([removeLinksForProvider('garmin'), markLinkStale('strava', LINK.localGearId, 'bike')]);
+
+    const staleLink = { ...LINK, stale: true };
+    expect(useProviderGearLinkStore.getState().links).toEqual([staleLink]);
+    expect(JSON.parse(storedLinks)).toEqual([staleLink]);
+  });
+
   test('keeps the links it shows when a write is rejected', async () => {
     useProviderGearLinkStore.setState({ links: [LINK, OTHER_PROVIDER_LINK], hydrated: true });
     mockSetItem.mockRejectedValue(new Error('storage failure'));
