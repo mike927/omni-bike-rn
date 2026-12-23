@@ -194,6 +194,18 @@ describe('providerGearLinkStorage', () => {
     expect(readStoredLinks()).toEqual([staleLink]);
   });
 
+  it('keeps the newly linked bike when marking the rejected one overlaps the relink', async () => {
+    const readStoredLinks = mockStoredLinks([BASE_LINK]);
+    const relinked = { ...BASE_LINK, providerGearId: 'gear-9', providerGearName: 'Rave 2' };
+
+    await Promise.all([
+      saveProviderGearLink(relinked),
+      markProviderGearLinkStale('strava', 'bike-1', 'bike', BASE_LINK.providerGearId),
+    ]);
+
+    expect(readStoredLinks()).toEqual([relinked]);
+  });
+
   it.each([
     ['read', () => mockGetItem.mockRejectedValueOnce(new Error('storage failure'))],
     ['store', () => mockSetItem.mockRejectedValueOnce(new Error('storage failure'))],
