@@ -577,7 +577,7 @@ describe('TrainingSummaryScreen', () => {
     );
 
     expect(getByLabelText('Retry Strava')).toBeTruthy();
-    expect(getByText('Strava upload failed: Rate limited')).toBeTruthy();
+    expect(getByText('Strava upload failed: Rate limited.')).toBeTruthy();
   });
 
   it('shows a retry state when the latest Apple Health upload failed', async () => {
@@ -605,7 +605,7 @@ describe('TrainingSummaryScreen', () => {
     );
 
     expect(getByLabelText('Retry Apple Health')).toBeTruthy();
-    expect(getByText('Apple Health upload failed: HealthKit denied')).toBeTruthy();
+    expect(getByText('Apple Health upload failed: HealthKit denied.')).toBeTruthy();
   });
 
   it('drops the failure caption while a retry runs and shows it again when the retry fails', async () => {
@@ -641,11 +641,11 @@ describe('TrainingSummaryScreen', () => {
     await fireEvent.press(getByLabelText('Retry Strava'));
 
     expect(getByLabelText('Uploading to Strava')).toBeDisabled();
-    expect(queryByText('Strava upload failed: Rate limited')).toBeNull();
+    expect(queryByText('Strava upload failed: Rate limited.')).toBeNull();
 
     await act(async () => finishRetry({ providerId: 'strava', success: false, errorMessage: 'Rate limited' }));
 
-    expect(getByText('Strava upload failed: Rate limited')).toBeTruthy();
+    expect(getByText('Strava upload failed: Rate limited.')).toBeTruthy();
 
     alertSpy.mockRestore();
   });

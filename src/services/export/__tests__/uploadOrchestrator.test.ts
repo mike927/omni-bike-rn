@@ -164,7 +164,7 @@ describe('uploadOrchestrator', () => {
     const result = await uploadSessionToProvider('session-1', 'unknown');
 
     expect(result.success).toBe(false);
-    expect(result.errorMessage).toBeUndefined();
+    expect(result.errorMessage).toBe('Upload could not be started.');
   });
 
   it('fails gracefully when provider is not configured', async () => {
@@ -174,7 +174,7 @@ describe('uploadOrchestrator', () => {
     const result = await uploadSessionToProvider('session-1', 'strava');
 
     expect(result.success).toBe(false);
-    expect(result.errorMessage).toBeUndefined();
+    expect(result.errorMessage).toBe('Upload could not be started.');
   });
 
   it('fails gracefully when session is not found', async () => {

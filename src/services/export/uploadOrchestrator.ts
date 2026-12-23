@@ -119,7 +119,7 @@ interface UploadContext {
 
 type UploadContextResult = { ok: true; context: UploadContext } | { ok: false; failure: UploadSessionResult };
 
-function refuseUpload(providerId: string, cause: string, errorMessage?: string): UploadContextResult {
+function refuseUpload(providerId: string, cause: string, errorMessage: string): UploadContextResult {
   console.error(`[uploadOrchestrator] Upload to "${providerId}" refused: ${cause}`);
   return { ok: false, failure: { providerId, success: false, errorMessage } };
 }
@@ -127,11 +127,11 @@ function refuseUpload(providerId: string, cause: string, errorMessage?: string):
 function resolveUploadContext(sessionId: string, providerId: string): UploadContextResult {
   const provider = getExportProvider(providerId);
   if (!provider) {
-    return refuseUpload(providerId, 'the provider is not registered.');
+    return refuseUpload(providerId, 'the provider is not registered.', UPLOAD_NOT_STARTED_MESSAGE);
   }
 
   if (!provider.isConfigured()) {
-    return refuseUpload(providerId, 'the provider is not configured.');
+    return refuseUpload(providerId, 'the provider is not configured.', UPLOAD_NOT_STARTED_MESSAGE);
   }
 
   const session = getSessionById(sessionId);

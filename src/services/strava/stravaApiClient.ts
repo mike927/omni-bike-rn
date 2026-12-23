@@ -1,6 +1,7 @@
 import { Paths, type File } from 'expo-file-system';
 
 import { STRAVA_UPLOAD_URL } from './stravaConstants';
+import { STRAVA_UNCONFIRMED_MESSAGE, StravaResponseError } from './stravaErrors';
 import type { StravaUploadResponse, StravaUploadResult } from './strava.types';
 
 const STRAVA_SPORT_TYPE = 'VirtualRide';
@@ -71,7 +72,7 @@ export async function uploadActivity(
 
     if (!response.ok) {
       const text = await response.text();
-      throw new Error(`[stravaApiClient] Upload failed (${response.status}): ${text}`);
+      throw new StravaResponseError(`[stravaApiClient] Upload failed (${response.status}): ${text}`, response.status);
     }
 
     return (await response.json()) as StravaUploadResponse;
@@ -100,7 +101,7 @@ export async function pollUploadStatus(accessToken: string, uploadId: number): P
 
   if (!response.ok) {
     const text = await response.text();
-    throw new Error(`[stravaApiClient] Poll failed (${response.status}): ${text}`);
+    throw new StravaResponseError(`[stravaApiClient] Poll failed (${response.status}): ${text}`, response.status);
   }
 
   return (await response.json()) as StravaUploadResponse;
@@ -163,5 +164,5 @@ export async function waitForProcessing(accessToken: string, uploadId: number): 
     // status.status === 'Your activity is being processed.' — keep polling
   }
 
-  return { activityId: null, error: 'Strava took too long to process this ride.' };
+  return { activityId: null, error: STRAVA_UNCONFIRMED_MESSAGE };
 }

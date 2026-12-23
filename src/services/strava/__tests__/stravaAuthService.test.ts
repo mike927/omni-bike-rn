@@ -2,6 +2,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { Linking } from 'react-native';
 
 import { authorizeWithStrava, disconnectStrava, getValidAccessToken, refreshAccessToken } from '../stravaAuthService';
+import { StravaConnectionLostError, StravaResponseError } from '../stravaErrors';
 import { removeTokens, loadTokens, saveTokens } from '../stravaTokenStorage';
 import type { StravaTokens } from '../strava.types';
 
@@ -302,7 +303,18 @@ describe('refreshAccessToken', () => {
 
   it('throws when no tokens are stored', async () => {
     mockLoadTokens.mockResolvedValue(null);
-    await expect(refreshAccessToken()).rejects.toThrow('no tokens stored');
+    await expect(refreshAccessToken()).rejects.toThrow(StravaConnectionLostError);
+  });
+
+  it.each([
+    { status: 400, error: StravaConnectionLostError },
+    { status: 401, error: StravaConnectionLostError },
+    { status: 503, error: StravaResponseError },
+  ])('throws a $error.name when Strava answers the refresh with $status', async ({ status, error }) => {
+    mockLoadTokens.mockResolvedValue(SAMPLE_TOKENS);
+    (global.fetch as jest.Mock).mockResolvedValue({ ok: false, status, text: async () => '{}' });
+
+    await expect(refreshAccessToken()).rejects.toThrow(error);
   });
 });
 
@@ -329,7 +341,7 @@ describe('getValidAccessToken', () => {
 
   it('throws when not connected', async () => {
     mockLoadTokens.mockResolvedValue(null);
-    await expect(getValidAccessToken()).rejects.toThrow('Not connected');
+    await expect(getValidAccessToken()).rejects.toThrow(StravaConnectionLostError);
   });
 
   it('issues only one refresh request when called concurrently with an expired token', async () => {

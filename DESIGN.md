@@ -394,9 +394,9 @@ per-second samples the DB already stores rather than only the final instantaneou
   notice is hidden while this screen uploads to it, so it never contradicts `Uploading…`.
 - **Upload alerts**: every send, `Upload Again` included, reports its outcome the same way:
   `Upload Complete` (`Saved to Apple Health` for Apple Health) with any warning appended (the bike
-  was not set, or the app could not store the result), `Upload Failed` with the provider's own reason
-  for refusing the ride (also when the app could not store the failure), else with
-  `This ride could not be uploaded to <Provider>.`,
+  was not set, or the app could not store the result), `Upload Failed` with a reason the rider can
+  use (the provider's own, `Reconnect Strava in Settings`, a rate limit; also when the app could not
+  store the failure), else with `This ride could not be uploaded to <Provider>.`,
   `Already Uploaded` when the ride was already settled as uploaded and nothing was sent, or
   `Upload In Progress` when an earlier send is still running. A storage error behind a button that
   sends nothing gets its own title: `Upload Not Updated` for `Already There`, `Upload Not Checked`

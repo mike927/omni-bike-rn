@@ -279,7 +279,8 @@ export function deriveShareRow({ providerLabel, upload, isUploading, available }
 }
 
 function endSentence(text: string): string {
-  return /[.!?]$/.test(text) ? text : `${text}.`;
+  const trimmed = text.trimEnd();
+  return /[.!?]$/.test(trimmed) ? trimmed : `${trimmed}.`;
 }
 
 type UploadNoticeInput = Omit<ShareRowInput, 'available'>;
@@ -301,6 +302,6 @@ export function deriveUploadNotice({ providerLabel, upload, isUploading }: Uploa
     return null;
   }
   return upload.errorMessage
-    ? `${providerLabel} upload failed: ${upload.errorMessage}`
+    ? `${providerLabel} upload failed: ${endSentence(upload.errorMessage)}`
     : `${providerLabel} upload failed.`;
 }

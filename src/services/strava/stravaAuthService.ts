@@ -13,6 +13,7 @@ import {
   STRAVA_TOKEN_URL,
   TOKEN_EXPIRY_BUFFER_MS,
 } from './stravaConstants';
+import { StravaConnectionLostError, StravaResponseError } from './stravaErrors';
 import { removeTokens, loadTokens, saveTokens } from './stravaTokenStorage';
 import type { StravaAthlete, StravaTokenResponse, StravaTokens } from './strava.types';
 
@@ -194,7 +195,7 @@ async function awaitRedirect(authUrl: string, expectedState: string): Promise<St
 export async function refreshAccessToken(): Promise<StravaTokens> {
   const stored = await loadTokens();
   if (!stored) {
-    throw new Error('[stravaAuthService] Cannot refresh — no tokens stored.');
+    throw new StravaConnectionLostError('[stravaAuthService] Cannot refresh: no tokens stored.');
   }
 
   const response = await fetch(STRAVA_TOKEN_URL, {
@@ -210,7 +211,9 @@ export async function refreshAccessToken(): Promise<StravaTokens> {
 
   if (!response.ok) {
     const text = await response.text();
-    throw new Error(`[stravaAuthService] Token refresh failed (${response.status}): ${text}`);
+    const message = `[stravaAuthService] Token refresh failed (${response.status}): ${text}`;
+    const refusesTokens = response.status === 400 || response.status === 401;
+    throw refusesTokens ? new StravaConnectionLostError(message) : new StravaResponseError(message, response.status);
   }
 
   const tokenResponse = (await response.json()) as StravaTokenResponse;
@@ -227,7 +230,7 @@ export async function refreshAccessToken(): Promise<StravaTokens> {
 export async function getValidAccessToken(): Promise<string> {
   const stored = await loadTokens();
   if (!stored) {
-    throw new Error('[stravaAuthService] Not connected to Strava.');
+    throw new StravaConnectionLostError('[stravaAuthService] Not connected to Strava.');
   }
 
   const nowMs = Date.now();

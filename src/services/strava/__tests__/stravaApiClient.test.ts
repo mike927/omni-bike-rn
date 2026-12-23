@@ -85,7 +85,9 @@ describe('uploadActivity', () => {
 
   it('throws when the server returns a non-ok response', async () => {
     (global.fetch as jest.Mock).mockResolvedValue({ ok: false, status: 422, text: async () => 'Unprocessable' });
-    await expect(uploadActivity(ACCESS_TOKEN, '<tcx/>', 'name', 'session-1.tcx')).rejects.toThrow('422');
+    await expect(uploadActivity(ACCESS_TOKEN, '<tcx/>', 'name', 'session-1.tcx')).rejects.toMatchObject({
+      status: 422,
+    });
   });
 
   it('writes a temporary tcx file and deletes it after upload', async () => {
@@ -116,7 +118,7 @@ describe('pollUploadStatus', () => {
 
   it('throws when poll returns non-ok status', async () => {
     (global.fetch as jest.Mock).mockResolvedValue({ ok: false, status: 404, text: async () => 'Not found' });
-    await expect(pollUploadStatus(ACCESS_TOKEN, UPLOAD_ID)).rejects.toThrow('404');
+    await expect(pollUploadStatus(ACCESS_TOKEN, UPLOAD_ID)).rejects.toMatchObject({ status: 404 });
   });
 });
 
@@ -201,6 +203,6 @@ describe('waitForProcessing', () => {
     const result = await promise;
 
     expect(result.activityId).toBeNull();
-    expect(result.error).toBe('Strava took too long to process this ride.');
+    expect(result.error).toBe('Strava received this ride but has not confirmed it.');
   });
 });

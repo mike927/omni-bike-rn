@@ -6,6 +6,7 @@ import {
   listStravaGear,
 } from '../../strava/stravaGearService';
 import { useStravaConnectionStore } from '../../../store/stravaConnectionStore';
+import { StravaConnectionLostError, StravaResponseError } from '../../strava/stravaErrors';
 import { StravaExportProvider } from '../StravaExportProvider';
 import type { PersistedTrainingSession, PersistedTrainingSample } from '../../../types/sessionPersistence';
 
@@ -105,17 +106,30 @@ describe('exportSession', () => {
   });
 
   it('returns failure when getValidAccessToken throws', async () => {
-    mockGetValidAccessToken.mockRejectedValue(new Error('[stravaAuthService] Not connected to Strava.'));
+    mockGetValidAccessToken.mockRejectedValue(
+      new StravaConnectionLostError('[stravaAuthService] Not connected to Strava.'),
+    );
 
     const result = await provider.exportSession(BASE_SESSION, SAMPLES);
 
     expect(result.success).toBe(false);
-    expect(result.errorMessage).toBeUndefined();
+    expect(result.errorMessage).toBe('The connection to Strava has expired. Reconnect Strava in Settings.');
+  });
+
+  it('names a cause the rider can act on when Strava refuses the upload', async () => {
+    mockGetValidAccessToken.mockResolvedValue('access-token');
+    mockUploadActivity.mockRejectedValue(new StravaResponseError('[stravaApiClient] Upload failed (429): {}', 429));
+
+    const result = await provider.exportSession(BASE_SESSION, SAMPLES);
+
+    expect(result.errorMessage).toBe('Strava is limiting uploads right now. Try again later.');
   });
 
   it('returns failure when uploadActivity throws', async () => {
     mockGetValidAccessToken.mockResolvedValue('access-token');
-    mockUploadActivity.mockRejectedValue(new Error('[stravaApiClient] Upload failed (422): Bad request'));
+    mockUploadActivity.mockRejectedValue(
+      new StravaResponseError('[stravaApiClient] Upload failed (422): Bad request', 422),
+    );
 
     const result = await provider.exportSession(BASE_SESSION, SAMPLES);
 
@@ -123,14 +137,17 @@ describe('exportSession', () => {
     expect(result.errorMessage).toBeUndefined();
   });
 
-  it('keeps the service error out of the result when polling throws', async () => {
+  it('does not claim that a ride Strava already received was not uploaded', async () => {
     mockGetValidAccessToken.mockResolvedValue('access-token');
     mockUploadActivity.mockResolvedValue({ id: 111, status: 'processing', error: null, activity_id: null });
-    mockWaitForProcessing.mockRejectedValue(new Error('[stravaApiClient] Poll failed (500): {}'));
+    mockWaitForProcessing.mockRejectedValue(new StravaResponseError('[stravaApiClient] Poll failed (500): {}', 500));
 
     const result = await provider.exportSession(BASE_SESSION, SAMPLES);
 
-    expect(result).toEqual({ success: false });
+    expect(result).toEqual({
+      success: false,
+      errorMessage: 'Strava received this ride but has not confirmed it.',
+    });
   });
 
   it('returns failure when waitForProcessing returns an error', async () => {
