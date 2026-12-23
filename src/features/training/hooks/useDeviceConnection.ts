@@ -142,9 +142,9 @@ export async function handleUnexpectedBikeDisconnect(): Promise<void> {
 
   try {
     await existingBikeAdapter.disconnect();
-  } catch (err: unknown) {
-    if (!isExpectedBleDisconnectError(err)) {
-      console.error('[useDeviceConnection] Unexpected bike disconnect cleanup error:', err);
+  } catch (error: unknown) {
+    if (!isExpectedBleDisconnectError(error)) {
+      console.error('[useDeviceConnection] Unexpected bike disconnect cleanup error:', error);
     }
   }
 }
@@ -166,10 +166,10 @@ async function disconnectBikeConnectionInternal(options?: DisconnectDeviceConnec
   if (existingBikeAdapter) {
     try {
       await existingBikeAdapter.disconnect();
-    } catch (err: unknown) {
-      if (!isExpectedBleDisconnectError(err)) {
+    } catch (error: unknown) {
+      if (!isExpectedBleDisconnectError(error)) {
         disconnectSucceeded = false;
-        console.error('[useDeviceConnection] Bike disconnect error:', err);
+        console.error('[useDeviceConnection] Bike disconnect error:', error);
       }
     }
   }
@@ -206,9 +206,9 @@ async function handleUnexpectedHrDisconnect(): Promise<void> {
 
   try {
     await existingHrAdapter.disconnect();
-  } catch (err: unknown) {
-    if (!isExpectedBleDisconnectError(err)) {
-      console.error('[useDeviceConnection] Unexpected HR disconnect cleanup error:', err);
+  } catch (error: unknown) {
+    if (!isExpectedBleDisconnectError(error)) {
+      console.error('[useDeviceConnection] Unexpected HR disconnect cleanup error:', error);
     }
   }
 }
@@ -242,10 +242,10 @@ async function disconnectHrConnectionInternal(options?: DisconnectHrConnectionOp
   if (existingHrAdapter) {
     try {
       await existingHrAdapter.disconnect();
-    } catch (err: unknown) {
-      if (!isExpectedBleDisconnectError(err)) {
+    } catch (error: unknown) {
+      if (!isExpectedBleDisconnectError(error)) {
         disconnectSucceeded = false;
-        console.error('[useDeviceConnection] HR disconnect error:', err);
+        console.error('[useDeviceConnection] HR disconnect error:', error);
       }
     }
   }
@@ -309,11 +309,11 @@ export async function connectBikeDevice(deviceId: string, options?: BleConnectio
         devices.updateBikeMetrics(metrics);
       }
     });
-  } catch (err: unknown) {
-    if (!isExpectedBleDisconnectError(err) && !isExpectedBleConnectTimeoutError(err)) {
-      console.error('[useDeviceConnection] Bike connection error:', err);
+  } catch (error: unknown) {
+    if (!isExpectedBleDisconnectError(error) && !isExpectedBleConnectTimeoutError(error)) {
+      console.error('[useDeviceConnection] Bike connection error:', error);
     }
-    throw err;
+    throw error;
   } finally {
     useDeviceConnectionStore.getState().setBikeConnectionInProgress(false);
   }
@@ -340,11 +340,11 @@ export async function connectHrDevice(deviceId: string, options?: BleConnectionO
     hrSub = adapter.subscribeToHeartRate((hr: number) => {
       useDeviceConnectionStore.getState().updateBluetoothHr(hr);
     });
-  } catch (err: unknown) {
-    if (!isExpectedBleDisconnectError(err) && !isExpectedBleConnectTimeoutError(err)) {
-      console.error('[useDeviceConnection] HR connection error:', err);
+  } catch (error: unknown) {
+    if (!isExpectedBleDisconnectError(error) && !isExpectedBleConnectTimeoutError(error)) {
+      console.error('[useDeviceConnection] HR connection error:', error);
     }
-    throw err;
+    throw error;
   } finally {
     useDeviceConnectionStore.getState().setHrConnectionInProgress(false);
   }
@@ -386,12 +386,12 @@ interface UseDeviceConnectionReturn {
  * {@link useDeviceConnectionStore} during a training session.
  */
 export function useDeviceConnection(): UseDeviceConnectionReturn {
-  const bikeAdapter = useDeviceConnectionStore((s) => s.bikeAdapter);
-  const hrAdapter = useDeviceConnectionStore((s) => s.hrAdapter);
-  const latestBluetoothHr = useDeviceConnectionStore((s) => s.latestBluetoothHr);
-  const latestAppleWatchHr = useDeviceConnectionStore((s) => s.latestAppleWatchHr);
-  const lastAppleWatchSampleAtMs = useDeviceConnectionStore((s) => s.lastAppleWatchSampleAtMs);
-  const watchAvailability = useDeviceConnectionStore((s) => s.watchAvailability);
+  const bikeAdapter = useDeviceConnectionStore((state) => state.bikeAdapter);
+  const hrAdapter = useDeviceConnectionStore((state) => state.hrAdapter);
+  const latestBluetoothHr = useDeviceConnectionStore((state) => state.latestBluetoothHr);
+  const latestAppleWatchHr = useDeviceConnectionStore((state) => state.latestAppleWatchHr);
+  const lastAppleWatchSampleAtMs = useDeviceConnectionStore((state) => state.lastAppleWatchSampleAtMs);
+  const watchAvailability = useDeviceConnectionStore((state) => state.watchAvailability);
 
   // All four delegate to the module-scope operations: nothing about connecting
   // or disconnecting depends on the hook, so a screen gets the same behaviour as

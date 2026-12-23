@@ -216,7 +216,7 @@ async function startBikeReconnect(deviceId: string): Promise<void> {
     bikeRuntime.attempting = false;
     bikeRuntime.attemptDeviceId = null;
     setBikeReconnectState('connected');
-  } catch (err: unknown) {
+  } catch (error: unknown) {
     if (!isCurrentSavedBike(deviceId)) {
       bikeRuntime.attempting = false;
       bikeRuntime.attemptDeviceId = null;
@@ -224,13 +224,13 @@ async function startBikeReconnect(deviceId: string): Promise<void> {
     }
     bikeRuntime.attempting = false;
     bikeRuntime.attemptDeviceId = null;
-    const nextState = toReconnectFailureState(err);
+    const nextState = toReconnectFailureState(error);
 
     if (nextState === 'failed') {
       bikeRuntime.attemptCount = 0;
       clearRetryTimeout(bikeRuntime);
       setBikeReconnectState('failed');
-      console.error('[reconnectController] Bike connect failed:', err);
+      console.error('[reconnectController] Bike connect failed:', error);
       return;
     }
 
@@ -275,7 +275,7 @@ async function startHrReconnect(deviceId: string): Promise<void> {
     hrRuntime.attempting = false;
     hrRuntime.attemptDeviceId = null;
     setHrReconnectState('connected');
-  } catch (err: unknown) {
+  } catch (error: unknown) {
     if (!isCurrentSavedHr(deviceId)) {
       hrRuntime.attempting = false;
       hrRuntime.attemptDeviceId = null;
@@ -283,13 +283,13 @@ async function startHrReconnect(deviceId: string): Promise<void> {
     }
     hrRuntime.attempting = false;
     hrRuntime.attemptDeviceId = null;
-    const nextState = toReconnectFailureState(err);
+    const nextState = toReconnectFailureState(error);
 
     if (nextState === 'failed') {
       hrRuntime.attemptCount = 0;
       clearRetryTimeout(hrRuntime);
       setHrReconnectState('failed');
-      console.error('[reconnectController] HR connect failed:', err);
+      console.error('[reconnectController] HR connect failed:', error);
       return;
     }
 

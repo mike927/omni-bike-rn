@@ -29,16 +29,16 @@ function buildHistoryItems(sessions: PersistedTrainingSession[]): HistoryListIte
 export function useWorkoutHistory() {
   const [items, setItems] = useState<HistoryListItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [loadError, setLoadError] = useState(false);
+  const [hasLoadError, setHasLoadError] = useState(false);
 
   const fetchSessions = useCallback(() => {
     setIsLoading(true);
     try {
       setItems(buildHistoryItems(getFinishedSessions()));
-      setLoadError(false);
-    } catch (err: unknown) {
-      console.error('[useWorkoutHistory] Failed to fetch sessions:', err);
-      setLoadError(true);
+      setHasLoadError(false);
+    } catch (error: unknown) {
+      console.error('[useWorkoutHistory] Failed to fetch sessions:', error);
+      setHasLoadError(true);
     } finally {
       setIsLoading(false);
     }
@@ -56,13 +56,13 @@ export function useWorkoutHistory() {
         deleteSession(sessionId);
         fetchSessions();
         return true;
-      } catch (err: unknown) {
-        console.error('[useWorkoutHistory] Failed to delete session:', err);
+      } catch (error: unknown) {
+        console.error('[useWorkoutHistory] Failed to delete session:', error);
         return false;
       }
     },
     [fetchSessions],
   );
 
-  return { items, isLoading, loadError, refresh: fetchSessions, deleteWorkout };
+  return { items, isLoading, hasLoadError, refresh: fetchSessions, deleteWorkout };
 }

@@ -49,7 +49,7 @@ async function finishRideFromWatch(): Promise<void> {
     }
 
     router.replace(resolvePostFinishRoute(outcome.sessionId));
-  } catch (err: unknown) {
-    console.error('[useWatchRideRemote] Finish from the Watch failed:', err);
+  } catch (error: unknown) {
+    console.error('[useWatchRideRemote] Finish from the Watch failed:', error);
   }
 }

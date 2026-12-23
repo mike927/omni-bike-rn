@@ -37,10 +37,10 @@ import { finishWatchRideLink } from '../../../services/watch/watchRideStart';
  *    and not for a screen.
  */
 export function useTrainingSessionLifecycle(): void {
-  const phase = useTrainingSessionStore((s) => s.phase);
-  const elapsedSeconds = useTrainingSessionStore((s) => s.elapsedSeconds);
-  const bikeAdapter = useDeviceConnectionStore((s) => s.bikeAdapter);
-  const lastBikeSignalAtMs = useDeviceConnectionStore((s) => s.lastBikeSignalAtMs);
+  const phase = useTrainingSessionStore((state) => state.phase);
+  const elapsedSeconds = useTrainingSessionStore((state) => state.elapsedSeconds);
+  const bikeAdapter = useDeviceConnectionStore((state) => state.bikeAdapter);
+  const lastBikeSignalAtMs = useDeviceConnectionStore((state) => state.lastBikeSignalAtMs);
   const activeSinceMs = useRef(0);
 
   // ── The wrist remote ──────────────────────────────────

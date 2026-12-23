@@ -49,14 +49,14 @@ export interface OnboardingRowView {
   readonly ready: boolean;
 }
 
-function bikeRow(i: OnboardingRowInputs): OnboardingRowView {
-  if (i.savedBikeName) {
+function bikeRow(inputs: OnboardingRowInputs): OnboardingRowView {
+  if (inputs.savedBikeName) {
     return {
       id: 'bike',
       icon: 'bike',
-      name: i.savedBikeName,
+      name: inputs.savedBikeName,
       kind: 'Smart Bike',
-      pill: { kind: 'device', status: i.bikeStatus },
+      pill: { kind: 'device', status: inputs.bikeStatus },
       ready: true,
     };
   }
@@ -65,30 +65,30 @@ function bikeRow(i: OnboardingRowInputs): OnboardingRowView {
     icon: 'bike',
     name: 'Smart Bike',
     kind: 'Live power, speed and cadence',
-    pill: { kind: 'device', status: i.bikeStatus },
+    pill: { kind: 'device', status: inputs.bikeStatus },
     ready: false,
   };
 }
 
-function hrRow(i: OnboardingRowInputs): OnboardingRowView {
+function hrRow(inputs: OnboardingRowInputs): OnboardingRowView {
   const selected = gearSelectionLabel('Heart rate', true);
-  if (i.effectiveHrSource === 'bluetooth' && i.savedStrapName) {
+  if (inputs.effectiveHrSource === 'bluetooth' && inputs.savedStrapName) {
     return {
       id: 'hr',
       icon: 'heart',
-      name: i.savedStrapName,
+      name: inputs.savedStrapName,
       kind: selected,
-      pill: { kind: 'device', status: i.strapStatus },
+      pill: { kind: 'device', status: inputs.strapStatus },
       ready: true,
     };
   }
-  if (i.effectiveHrSource === 'watch' && i.watchStatus !== 'unavailable') {
+  if (inputs.effectiveHrSource === 'watch' && inputs.watchStatus !== 'unavailable') {
     return {
       id: 'hr',
       icon: 'watch',
       name: 'Apple Watch',
       kind: selected,
-      pill: { kind: 'device', status: i.watchStatus },
+      pill: { kind: 'device', status: inputs.watchStatus },
       ready: true,
     };
   }
@@ -96,15 +96,15 @@ function hrRow(i: OnboardingRowInputs): OnboardingRowView {
     id: 'hr',
     icon: 'heart',
     name: 'Heart rate',
-    kind: i.effectiveHrSource === 'watch' ? 'Apple Watch or Bluetooth sensor' : 'Bluetooth sensor',
+    kind: inputs.effectiveHrSource === 'watch' ? 'Apple Watch or Bluetooth sensor' : 'Bluetooth sensor',
     pill: { kind: 'device', status: 'notSetUp' },
     ready: false,
   };
 }
 
-function healthRow(i: OnboardingRowInputs): OnboardingRowView {
+function healthRow(inputs: OnboardingRowInputs): OnboardingRowView {
   const base = { id: 'health', icon: 'fitness', name: 'Apple Health' } as const;
-  switch (i.appleHealth.status) {
+  switch (inputs.appleHealth.status) {
     case 'notConnected':
       return {
         ...base,
@@ -122,15 +122,15 @@ function healthRow(i: OnboardingRowInputs): OnboardingRowView {
     case 'accessNeeded':
       return {
         ...base,
-        kind: i.appleHealth.hint ?? 'Save rides as workouts',
+        kind: inputs.appleHealth.hint ?? 'Save rides as workouts',
         pill: { kind: 'tone', tone: 'action', label: 'Access needed' },
         ready: false,
       };
   }
 }
 
-function profileRow(i: OnboardingRowInputs): OnboardingRowView {
-  const { label, tone, caption } = i.profileAccuracy;
+function profileRow(inputs: OnboardingRowInputs): OnboardingRowView {
+  const { label, tone, caption } = inputs.profileAccuracy;
   return {
     id: 'profile',
     icon: 'person',
@@ -155,5 +155,5 @@ export function deriveOnboardingRow(id: OnboardingRowId, inputs: OnboardingRowIn
 }
 
 export function countReady(rows: readonly OnboardingRowView[]): { readonly ready: number; readonly total: number } {
-  return { ready: rows.filter((r) => r.ready).length, total: rows.length };
+  return { ready: rows.filter((row) => row.ready).length, total: rows.length };
 }

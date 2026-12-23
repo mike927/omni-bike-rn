@@ -23,9 +23,9 @@ export class StandardHrAdapter implements HrAdapter {
 
     try {
       await this.device.discoverAllServicesAndCharacteristics();
-    } catch (err) {
+    } catch (error) {
       await this.disconnect();
-      throw err;
+      throw error;
     }
   }
 
@@ -60,8 +60,8 @@ export class StandardHrAdapter implements HrAdapter {
             const isUint16 = (flags & 0x01) !== 0; // 0th bit of flags determines format
             const hr = isUint16 ? buffer.readUInt16LE(1) : buffer.readUInt8(1);
             callback(hr);
-          } catch (err) {
-            console.error('[StandardHrAdapter] Error parsing HR data:', err);
+          } catch (error_) {
+            console.error('[StandardHrAdapter] Error parsing HR data:', error_);
           }
         }
       },

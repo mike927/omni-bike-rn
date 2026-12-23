@@ -44,11 +44,11 @@ const DATE_INPUT_PROPS = {
 
 export function UserProfileScreen() {
   const router = useRouter();
-  const profile = useUserProfileStore((s) => s.profile);
-  const setManual = useUserProfileStore((s) => s.setManual);
-  const applyProviderSync = useUserProfileStore((s) => s.applyProviderSync);
-  const appleHealthConnected = useAppleHealthConnectionStore((s) => s.connected);
-  const stravaConnected = useStravaConnectionStore((s) => s.connected);
+  const profile = useUserProfileStore((state) => state.profile);
+  const setManual = useUserProfileStore((state) => state.setManual);
+  const applyProviderSync = useUserProfileStore((state) => state.applyProviderSync);
+  const appleHealthConnected = useAppleHealthConnectionStore((state) => state.connected);
+  const stravaConnected = useStravaConnectionStore((state) => state.connected);
 
   const [syncStatus, setSyncStatus] = useState<ProfileSyncStatus>({ kind: 'idle' });
   const appleHealthSupported = isAppleHealthSupported();

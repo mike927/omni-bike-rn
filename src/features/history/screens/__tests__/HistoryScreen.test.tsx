@@ -56,7 +56,7 @@ describe('HistoryScreen', () => {
     mockUseWorkoutHistory.mockReturnValue({
       items: [],
       isLoading: false,
-      loadError: false,
+      hasLoadError: false,
       refresh: jest.fn(),
       deleteWorkout: mockDeleteWorkout,
     });
@@ -78,7 +78,7 @@ describe('HistoryScreen', () => {
     mockUseWorkoutHistory.mockReturnValue({
       items: [],
       isLoading: false,
-      loadError: true,
+      hasLoadError: true,
       refresh,
       deleteWorkout: mockDeleteWorkout,
     });
@@ -102,7 +102,7 @@ describe('HistoryScreen', () => {
     mockUseWorkoutHistory.mockReturnValue({
       items: [{ session, uploadedProviderIds: [] }],
       isLoading: false,
-      loadError: false,
+      hasLoadError: false,
       refresh: jest.fn(),
       deleteWorkout: mockDeleteWorkout,
     });

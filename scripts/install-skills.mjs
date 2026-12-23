@@ -79,11 +79,11 @@ function ensureSymlink(sourcePath, linkPath) {
 function readLinkStats(path) {
   try {
     return lstatSync(path);
-  } catch (err) {
-    if (err && typeof err === 'object' && 'code' in err && err.code === 'ENOENT') {
+  } catch (error) {
+    if (error && typeof error === 'object' && 'code' in error && error.code === 'ENOENT') {
       return undefined;
     }
 
-    throw err;
+    throw error;
   }
 }

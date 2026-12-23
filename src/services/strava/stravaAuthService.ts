@@ -46,12 +46,12 @@ async function exchangeCodeForTokens(code: string): Promise<StravaTokens> {
     throw new Error(`[stravaAuthService] Token exchange failed (${response.status}): ${text}`);
   }
 
-  const data = (await response.json()) as StravaTokenResponse;
+  const tokenResponse = (await response.json()) as StravaTokenResponse;
   const tokens: StravaTokens = {
-    accessToken: data.access_token,
-    refreshToken: data.refresh_token,
-    expiresAt: data.expires_at,
-    athlete: parseAthleteFromResponse(data.athlete),
+    accessToken: tokenResponse.access_token,
+    refreshToken: tokenResponse.refresh_token,
+    expiresAt: tokenResponse.expires_at,
+    athlete: parseAthleteFromResponse(tokenResponse.athlete),
   };
   await saveTokens(tokens);
   return tokens;
@@ -145,13 +145,13 @@ async function awaitRedirectCode(authUrl: string, expectedState: string): Promis
         subscription.remove();
         reject(new Error('[stravaAuthService] Strava authorization was cancelled or failed.'));
       })
-      .catch((err: unknown) => {
+      .catch((error: unknown) => {
         if (settled) {
           return;
         }
         settled = true;
         subscription.remove();
-        reject(err instanceof Error ? err : new Error(String(err)));
+        reject(error instanceof Error ? error : new Error(String(error)));
       });
   });
 }
@@ -178,11 +178,11 @@ export async function refreshAccessToken(): Promise<StravaTokens> {
     throw new Error(`[stravaAuthService] Token refresh failed (${response.status}): ${text}`);
   }
 
-  const data = (await response.json()) as StravaTokenResponse;
+  const tokenResponse = (await response.json()) as StravaTokenResponse;
   const tokens: StravaTokens = {
-    accessToken: data.access_token,
-    refreshToken: data.refresh_token,
-    expiresAt: data.expires_at,
+    accessToken: tokenResponse.access_token,
+    refreshToken: tokenResponse.refresh_token,
+    expiresAt: tokenResponse.expires_at,
     athlete: stored.athlete,
   };
   await saveTokens(tokens);
@@ -218,8 +218,8 @@ export async function disconnectStrava(): Promise<void> {
         method: 'POST',
         headers: { Authorization: `Bearer ${stored.accessToken}` },
       });
-    } catch (err: unknown) {
-      console.error('[stravaAuthService] Deauth request failed (continuing with local clear):', err);
+    } catch (error: unknown) {
+      console.error('[stravaAuthService] Deauth request failed (continuing with local clear):', error);
     }
   }
   await clearTokens();

@@ -17,7 +17,7 @@ type Step = 'welcome' | 'checklist';
 export function OnboardingScreen() {
   const router = useRouter();
   const reduceMotion = useReducedMotion();
-  const completeOnboarding = useAppPreferencesStore((s) => s.completeOnboarding);
+  const completeOnboarding = useAppPreferencesStore((state) => state.completeOnboarding);
   const { sections, ready, total, watchSupported } = useOnboardingRows();
   const { connect: connectAppleHealth, isLoading: appleHealthLoading } = useAppleHealthConnection();
   const [step, setStep] = useState<Step>('welcome');
@@ -51,11 +51,11 @@ export function OnboardingScreen() {
         if (appleHealthLoading) {
           return;
         }
-        const result = await connectAppleHealth();
-        if (!result.success) {
-          Alert.alert('Connection Failed', result.errorMessage ?? 'Could not connect to Apple Health.');
-        } else if (result.recoveryMessage) {
-          Alert.alert('Apple Health Access', result.recoveryMessage);
+        const connection = await connectAppleHealth();
+        if (!connection.success) {
+          Alert.alert('Connection Failed', connection.errorMessage ?? 'Could not connect to Apple Health.');
+        } else if (connection.recoveryMessage) {
+          Alert.alert('Apple Health Access', connection.recoveryMessage);
         }
         return;
       }

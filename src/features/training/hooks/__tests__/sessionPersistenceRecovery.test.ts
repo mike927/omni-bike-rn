@@ -619,8 +619,8 @@ describe('training session persistence failure recovery (A02)', () => {
       await act(() => {
         resumed = view.result.current.resumeInterruptedSession();
       });
-    } catch (err: unknown) {
-      caught = err;
+    } catch (error: unknown) {
+      caught = error;
     }
 
     expect(caught).toBeUndefined();

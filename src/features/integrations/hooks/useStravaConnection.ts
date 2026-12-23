@@ -15,11 +15,11 @@ interface UseStravaConnectionResult {
 const STRAVA_PROVIDER_ID = 'strava';
 
 export function useStravaConnection(): UseStravaConnectionResult {
-  const connected = useStravaConnectionStore((s) => s.connected);
-  const athlete = useStravaConnectionStore((s) => s.athlete);
-  const setConnected = useStravaConnectionStore((s) => s.setConnected);
-  const setDisconnected = useStravaConnectionStore((s) => s.setDisconnected);
-  const clearLinksForProvider = useProviderGearLinkStore((s) => s.clearLinksForProvider);
+  const connected = useStravaConnectionStore((state) => state.connected);
+  const athlete = useStravaConnectionStore((state) => state.athlete);
+  const setConnected = useStravaConnectionStore((state) => state.setConnected);
+  const setDisconnected = useStravaConnectionStore((state) => state.setDisconnected);
+  const clearLinksForProvider = useProviderGearLinkStore((state) => state.clearLinksForProvider);
 
   const [isLoading, setIsLoading] = useState(false);
 
@@ -31,8 +31,8 @@ export function useStravaConnection(): UseStravaConnectionResult {
       const tokens = await authorizeWithStrava();
       setConnected(tokens.athlete);
       return { success: true };
-    } catch (err: unknown) {
-      const errorMessage = err instanceof Error ? err.message : 'Failed to connect to Strava.';
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : 'Failed to connect to Strava.';
       return { success: false, errorMessage };
     } finally {
       setIsLoading(false);
@@ -48,8 +48,8 @@ export function useStravaConnection(): UseStravaConnectionResult {
       // does not reuse stale providerGearIds from the previous account.
       await clearLinksForProvider(STRAVA_PROVIDER_ID);
       return { success: true };
-    } catch (err: unknown) {
-      const errorMessage = err instanceof Error ? err.message : 'Failed to disconnect from Strava.';
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : 'Failed to disconnect from Strava.';
       return { success: false, errorMessage };
     } finally {
       setIsLoading(false);

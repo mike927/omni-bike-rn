@@ -21,7 +21,7 @@ export function ProviderBikeRow({ name, meta, selected, isMatch, onPress }: Prov
       onPress={onPress}
       style={({ pressed }) => [styles.row, selected && styles.rowSelected, pressed && styles.rowPressed]}>
       {selected ? <View style={styles.accentBar} /> : null}
-      <View style={[styles.iconBox, selected && styles.iconBoxSelected]}>
+      <View style={[styles.iconTile, selected && styles.iconTileSelected]}>
         <BikeGlyph color={selected ? noir.indigoSoft : noir.ink3} size={22} />
       </View>
       <View style={styles.body}>
@@ -65,14 +65,14 @@ const styles = StyleSheet.create({
     width: 4,
     backgroundColor: noir.indigo,
   },
-  iconBox: {
+  iconTile: {
     width: 40,
     height: 40,
     ...noirSurface.icon,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  iconBoxSelected: {
+  iconTileSelected: {
     backgroundColor: 'rgba(86,99,255,0.18)',
   },
   body: { flex: 1, gap: 3 },

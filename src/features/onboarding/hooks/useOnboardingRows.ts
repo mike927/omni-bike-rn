@@ -39,7 +39,7 @@ export function useOnboardingRows(): OnboardingRows {
   const { effectivePrimary } = useWatchHrControls();
   const watchHealthAccess = useWatchRideLinkStore((state) => state.access);
   const { integration: appleHealth } = useAppleHealthConnection();
-  const profile = useUserProfileStore((s) => s.profile);
+  const profile = useUserProfileStore((state) => state.profile);
 
   const inputs = {
     savedBikeName: savedBike?.name ?? null,
@@ -69,6 +69,6 @@ export function useOnboardingRows(): OnboardingRows {
     title: section.title,
     rows: section.rows.map((id) => deriveOnboardingRow(id, inputs)),
   }));
-  const { ready, total } = countReady(sections.flatMap((s) => s.rows));
+  const { ready, total } = countReady(sections.flatMap((section) => section.rows));
   return { sections, ready, total, watchSupported };
 }

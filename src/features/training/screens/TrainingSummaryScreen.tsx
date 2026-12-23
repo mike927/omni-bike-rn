@@ -93,9 +93,9 @@ export function TrainingSummaryScreen({ sessionId, source, returnTo }: Readonly<
       setSamples(loaded ? getSamplesBySessionId(sessionId) : []);
       setProviderUpload(getProviderUpload(sessionId, STRAVA_PROVIDER_ID));
       setAppleHealthUpload(getProviderUpload(sessionId, APPLE_HEALTH_PROVIDER_ID));
-    } catch (err: unknown) {
+    } catch (error: unknown) {
       // Degrade to the not-found state rather than white-screening the summary.
-      console.error('[TrainingSummaryScreen] Failed to load session summary:', err);
+      console.error('[TrainingSummaryScreen] Failed to load session summary:', error);
       setSession(null);
       setSamples([]);
       setProviderUpload(null);
@@ -114,8 +114,8 @@ export function TrainingSummaryScreen({ sessionId, source, returnTo }: Readonly<
         onPress: () => {
           try {
             deleteSession(sessionId);
-          } catch (err: unknown) {
-            console.error('[TrainingSummaryScreen] Failed to delete session:', err);
+          } catch (error: unknown) {
+            console.error('[TrainingSummaryScreen] Failed to delete session:', error);
           }
           router.replace(exitRoute);
         },
@@ -142,12 +142,12 @@ export function TrainingSummaryScreen({ sessionId, source, returnTo }: Readonly<
       {
         text: 'Already There',
         onPress: () => {
-          const result = acknowledgeInterruptedUpload(sessionId, providerId);
+          const acknowledgement = acknowledgeInterruptedUpload(sessionId, providerId);
           refresh();
           // The answer can arrive after the attempt moved on (a resend already in
           // flight, say). Saying so beats a button that silently does nothing.
-          if (!result.success) {
-            Alert.alert('Upload Not Updated', result.errorMessage ?? 'This answer could not be recorded.');
+          if (!acknowledgement.success) {
+            Alert.alert('Upload Not Updated', acknowledgement.errorMessage ?? 'This answer could not be recorded.');
           }
         },
       },
@@ -155,19 +155,19 @@ export function TrainingSummaryScreen({ sessionId, source, returnTo }: Readonly<
         text: 'Upload Again',
         onPress: () => {
           void (async () => {
-            const result = await resendInterruptedUpload(sessionId, providerId);
+            const upload = await resendInterruptedUpload(sessionId, providerId);
             refresh();
 
-            if (!result.success) {
+            if (!upload.success) {
               Alert.alert(
                 'Upload Failed',
-                result.errorMessage ?? `This workout could not be uploaded to ${providerLabel}.`,
+                upload.errorMessage ?? `This workout could not be uploaded to ${providerLabel}.`,
               );
               return;
             }
 
             // Settled while the prompt was open (stacked prompts), so nothing was sent.
-            if (result.alreadyUploaded) {
+            if (upload.alreadyUploaded) {
               Alert.alert(
                 'Already Uploaded',
                 `This workout was already marked as uploaded to ${providerLabel}, so nothing was sent again.`,
@@ -194,38 +194,38 @@ export function TrainingSummaryScreen({ sessionId, source, returnTo }: Readonly<
     setIsUploading(true);
 
     try {
-      const result = await uploadSessionToProvider(sessionId, STRAVA_PROVIDER_ID);
+      const upload = await uploadSessionToProvider(sessionId, STRAVA_PROVIDER_ID);
       const refreshStravaUpload = () => setProviderUpload(getProviderUpload(sessionId, STRAVA_PROVIDER_ID));
       refreshStravaUpload();
 
-      if (result.needsInterruptionDecision) {
+      if (upload.needsInterruptionDecision) {
         promptInterruptionDecision(
           STRAVA_PROVIDER_ID,
           STRAVA_PROVIDER_LABEL,
-          result.errorMessage ?? `The last ${STRAVA_PROVIDER_LABEL} upload was interrupted.`,
+          upload.errorMessage ?? `The last ${STRAVA_PROVIDER_LABEL} upload was interrupted.`,
           refreshStravaUpload,
         );
         return;
       }
 
-      if (!result.success) {
+      if (!upload.success) {
         Alert.alert(
           'Upload Failed',
-          result.errorMessage ?? `This workout could not be uploaded to ${STRAVA_PROVIDER_LABEL}.`,
+          upload.errorMessage ?? `This workout could not be uploaded to ${STRAVA_PROVIDER_LABEL}.`,
         );
         return;
       }
 
       Alert.alert(
         'Upload Complete',
-        result.warningMessage
-          ? `This workout was uploaded to ${STRAVA_PROVIDER_LABEL}. ${result.warningMessage}`
+        upload.warningMessage
+          ? `This workout was uploaded to ${STRAVA_PROVIDER_LABEL}. ${upload.warningMessage}`
           : `This workout was uploaded to ${STRAVA_PROVIDER_LABEL}.`,
       );
-    } catch (err: unknown) {
+    } catch (error: unknown) {
       const message =
-        err instanceof Error ? err.message : `This workout could not be uploaded to ${STRAVA_PROVIDER_LABEL}.`;
-      console.error('[TrainingSummaryScreen] Failed to upload workout:', err);
+        error instanceof Error ? error.message : `This workout could not be uploaded to ${STRAVA_PROVIDER_LABEL}.`;
+      console.error('[TrainingSummaryScreen] Failed to upload workout:', error);
       setProviderUpload(getProviderUpload(sessionId, STRAVA_PROVIDER_ID));
       Alert.alert('Upload Failed', message);
     } finally {
@@ -261,39 +261,39 @@ export function TrainingSummaryScreen({ sessionId, source, returnTo }: Readonly<
     setIsUploadingAppleHealth(true);
 
     try {
-      const result = await uploadSessionToProvider(sessionId, APPLE_HEALTH_PROVIDER_ID);
+      const upload = await uploadSessionToProvider(sessionId, APPLE_HEALTH_PROVIDER_ID);
       const refreshAppleHealthUpload = () =>
         setAppleHealthUpload(getProviderUpload(sessionId, APPLE_HEALTH_PROVIDER_ID));
       refreshAppleHealthUpload();
 
-      if (result.needsInterruptionDecision) {
+      if (upload.needsInterruptionDecision) {
         promptInterruptionDecision(
           APPLE_HEALTH_PROVIDER_ID,
           APPLE_HEALTH_PROVIDER_LABEL,
-          result.errorMessage ?? `The last ${APPLE_HEALTH_PROVIDER_LABEL} upload was interrupted.`,
+          upload.errorMessage ?? `The last ${APPLE_HEALTH_PROVIDER_LABEL} upload was interrupted.`,
           refreshAppleHealthUpload,
         );
         return;
       }
 
-      if (!result.success) {
+      if (!upload.success) {
         Alert.alert(
           'Upload Failed',
-          result.errorMessage ?? `This workout could not be saved to ${APPLE_HEALTH_PROVIDER_LABEL}.`,
+          upload.errorMessage ?? `This workout could not be saved to ${APPLE_HEALTH_PROVIDER_LABEL}.`,
         );
         return;
       }
 
       Alert.alert(
         'Saved to Apple Health',
-        result.warningMessage
-          ? `This workout was saved to ${APPLE_HEALTH_PROVIDER_LABEL}. ${result.warningMessage}`
+        upload.warningMessage
+          ? `This workout was saved to ${APPLE_HEALTH_PROVIDER_LABEL}. ${upload.warningMessage}`
           : `This workout was saved to ${APPLE_HEALTH_PROVIDER_LABEL}.`,
       );
-    } catch (err: unknown) {
+    } catch (error: unknown) {
       const message =
-        err instanceof Error ? err.message : `This workout could not be saved to ${APPLE_HEALTH_PROVIDER_LABEL}.`;
-      console.error('[TrainingSummaryScreen] Failed to save workout to Apple Health:', err);
+        error instanceof Error ? error.message : `This workout could not be saved to ${APPLE_HEALTH_PROVIDER_LABEL}.`;
+      console.error('[TrainingSummaryScreen] Failed to save workout to Apple Health:', error);
       setAppleHealthUpload(getProviderUpload(sessionId, APPLE_HEALTH_PROVIDER_ID));
       Alert.alert('Upload Failed', message);
     } finally {
@@ -336,30 +336,32 @@ export function TrainingSummaryScreen({ sessionId, source, returnTo }: Readonly<
     );
   }
 
-  const vm = deriveSummaryView({ session, samples });
-  const powerAverageLabel = vm.effort.find((stat) => stat.key === 'power')?.value ?? '--';
+  const summaryView = deriveSummaryView({ session, samples });
+  const powerAverageLabel = summaryView.effort.find((stat) => stat.key === 'power')?.value ?? '--';
 
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={styles.safeArea}>
       {header}
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <View accessible accessibilityLabel={`Ride complete, ${vm.hero.distance} kilometres, ${vm.hero.dateLabel}`}>
+        <View
+          accessible
+          accessibilityLabel={`Ride complete, ${summaryView.hero.distance} kilometres, ${summaryView.hero.dateLabel}`}>
           <MetricHeadline
             icon="checkmark-circle-outline"
             label="Ride complete"
-            caption={vm.hero.dateLabel}
-            value={vm.hero.distance}
-            unit={vm.hero.distanceUnit}
+            caption={summaryView.hero.dateLabel}
+            value={summaryView.hero.distance}
+            unit={summaryView.hero.distanceUnit}
           />
         </View>
         <SecondaryMetricsGrid
           metrics={[
-            { key: 'time', label: 'Time', value: vm.hero.elapsed, unit: '' },
-            { key: 'energy', label: 'Energy', value: vm.hero.energy, unit: 'kcal' },
+            { key: 'time', label: 'Time', value: summaryView.hero.elapsed, unit: '' },
+            { key: 'energy', label: 'Energy', value: summaryView.hero.energy, unit: 'kcal' },
           ]}
         />
 
-        {vm.powerTrend.length > 0 ? (
+        {summaryView.powerTrend.length > 0 ? (
           <View style={styles.trend}>
             <MetricHeadline
               icon="flash-outline"
@@ -367,20 +369,20 @@ export function TrainingSummaryScreen({ sessionId, source, returnTo }: Readonly<
               caption={`Avg ${powerAverageLabel} W`}
             />
             <MetricPlot
-              samples={vm.powerTrend}
+              samples={summaryView.powerTrend}
               scale={deriveChartScale(
                 'power',
-                vm.powerTrend.filter((watts) => watts !== null),
+                summaryView.powerTrend.filter((watts) => watts !== null),
               )}
-              timeLabels={['Start', vm.hero.movingLabel]}
-              reference={vm.powerAverage}
+              timeLabels={['Start', summaryView.hero.movingLabel]}
+              reference={summaryView.powerAverage}
             />
           </View>
         ) : null}
 
         <Text style={styles.sectionLabel}>Your effort</Text>
         <SecondaryMetricsGrid
-          metrics={vm.effort.map((stat) => ({
+          metrics={summaryView.effort.map((stat) => ({
             key: stat.key,
             label: stat.label,
             value: stat.value,
@@ -406,7 +408,7 @@ export function TrainingSummaryScreen({ sessionId, source, returnTo }: Readonly<
               : handleUploadToAppleHealth
           }
         />
-        {vm.gearLabel ? <Text style={styles.gearCaption}>Recorded on {vm.gearLabel}</Text> : null}
+        {summaryView.gearLabel ? <Text style={styles.gearCaption}>Recorded on {summaryView.gearLabel}</Text> : null}
       </ScrollView>
 
       <View style={[styles.actionBar, { paddingBottom: insets.bottom + 14 }]}>

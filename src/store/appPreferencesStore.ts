@@ -4,7 +4,7 @@ import {
   loadAppPreferences,
   markOnboardingCompleted,
   resolveFeaturedMetric,
-  setFeaturedMetric,
+  saveFeaturedMetric,
 } from '../services/preferences/appPreferencesStorage';
 import { DEFAULT_FEATURED_METRIC, type FeaturedMetric } from '../types/training';
 
@@ -42,8 +42,8 @@ export const useAppPreferencesStore = create<AppPreferencesStore>((set, get) => 
     set({ onboardingCompleted: true });
     try {
       await markOnboardingCompleted();
-    } catch (err: unknown) {
-      console.error('[appPreferencesStore] Failed to save onboarding completion:', err);
+    } catch (error: unknown) {
+      console.error('[appPreferencesStore] Failed to save onboarding completion:', error);
     }
   },
 
@@ -52,9 +52,9 @@ export const useAppPreferencesStore = create<AppPreferencesStore>((set, get) => 
   setFeaturedMetric: async (metric) => {
     set({ featuredMetric: metric });
     try {
-      await setFeaturedMetric(metric);
-    } catch (err: unknown) {
-      console.error('[appPreferencesStore] Failed to save the featured metric:', err);
+      await saveFeaturedMetric(metric);
+    } catch (error: unknown) {
+      console.error('[appPreferencesStore] Failed to save the featured metric:', error);
     }
   },
 }));

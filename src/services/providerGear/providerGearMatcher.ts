@@ -35,9 +35,9 @@ export function listPotentialProviderGearMatches(
   gear: ProviderGearSummary[],
 ): ProviderGearSummary[] {
   const scoredGear = gear
-    .map((item) => ({ item, score: scoreNameMatch(localGearName, item.name) }))
-    .filter((item) => item.score > 0)
+    .map((providerGear) => ({ providerGear, score: scoreNameMatch(localGearName, providerGear.name) }))
+    .filter((candidate) => candidate.score > 0)
     .sort((left, right) => right.score - left.score);
 
-  return scoredGear.map(({ item }) => item);
+  return scoredGear.map(({ providerGear }) => providerGear);
 }

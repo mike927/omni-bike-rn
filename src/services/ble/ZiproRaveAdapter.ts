@@ -52,9 +52,9 @@ export class ZiproRaveAdapter implements BikeAdapter {
 
     try {
       await this.device.discoverAllServicesAndCharacteristics();
-    } catch (err) {
+    } catch (error) {
       await this.disconnect();
-      throw err;
+      throw error;
     }
 
     this.hasControl = false;
@@ -132,8 +132,8 @@ export class ZiproRaveAdapter implements BikeAdapter {
     try {
       await this.writeControlCommand([FtmsControlPointOpCode.RequestControl]);
       this.hasControl = true;
-    } catch (err) {
-      console.warn('[ZiproRave] Request control failed, continuing with direct command:', err);
+    } catch (error) {
+      console.warn('[ZiproRave] Request control failed, continuing with direct command:', error);
     }
   }
 
@@ -163,8 +163,8 @@ export class ZiproRaveAdapter implements BikeAdapter {
           try {
             const binaryString = atob(characteristic.value);
             const bytes = new Uint8Array(binaryString.length);
-            for (let i = 0; i < binaryString.length; i++) {
-              bytes[i] = binaryString.charCodeAt(i);
+            for (let index = 0; index < binaryString.length; index++) {
+              bytes[index] = binaryString.charCodeAt(index);
             }
 
             const parsedMetrics = parseFtmsIndoorBikeData(bytes);
@@ -192,8 +192,8 @@ export class ZiproRaveAdapter implements BikeAdapter {
             };
 
             this.metricsCallback?.(this.latestMetrics);
-          } catch (err) {
-            console.error('[ZiproRave] Error parsing FTMS metrics:', err);
+          } catch (error_) {
+            console.error('[ZiproRave] Error parsing FTMS metrics:', error_);
           }
         }
       },
@@ -215,8 +215,8 @@ export class ZiproRaveAdapter implements BikeAdapter {
           try {
             const binaryString = atob(characteristic.value);
             const bytes = new Uint8Array(binaryString.length);
-            for (let i = 0; i < binaryString.length; i++) {
-              bytes[i] = binaryString.charCodeAt(i);
+            for (let index = 0; index < binaryString.length; index++) {
+              bytes[index] = binaryString.charCodeAt(index);
             }
 
             const statusEvent = parseFtmsMachineStatus(bytes);
@@ -228,8 +228,8 @@ export class ZiproRaveAdapter implements BikeAdapter {
               };
               this.metricsCallback?.(this.latestMetrics);
             }
-          } catch (err) {
-            console.error('[ZiproRave] Error parsing FTMS status:', err);
+          } catch (error_) {
+            console.error('[ZiproRave] Error parsing FTMS status:', error_);
           }
         }
       },
@@ -297,14 +297,14 @@ export class ZiproRaveAdapter implements BikeAdapter {
       }
       const command = ftmsControlCommand(status);
       await this.writeControlCommand(command);
-    } catch (err) {
-      if (isExpectedBleDisconnectError(err)) {
+    } catch (error) {
+      if (isExpectedBleDisconnectError(error)) {
         if (status === BikeStatus.Reset) {
           this.cleanupAfterReset();
         }
         return;
       }
-      console.error('[ZiproRave] Failed to set control state:', err);
+      console.error('[ZiproRave] Failed to set control state:', error);
     }
   }
 }

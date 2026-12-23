@@ -78,8 +78,8 @@ export async function uploadActivity(
   } finally {
     try {
       uploadFile.delete();
-    } catch (err: unknown) {
-      console.error('[stravaApiClient] Failed to delete temporary upload file:', err);
+    } catch (error: unknown) {
+      console.error('[stravaApiClient] Failed to delete temporary upload file:', error);
     }
   }
 }

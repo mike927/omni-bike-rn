@@ -33,7 +33,7 @@ async function requestAndroidBlePermissions(): Promise<boolean> {
 
   const results = await PermissionsAndroid.requestMultiple(permissions);
 
-  return permissions.every((p) => results[p] === PermissionsAndroid.RESULTS.GRANTED);
+  return permissions.every((permission) => results[permission] === PermissionsAndroid.RESULTS.GRANTED);
 }
 
 /**
@@ -72,8 +72,8 @@ export function useBlePermission(): UseBlePermissionReturn {
 
       setStatus('granted');
       return 'granted';
-    } catch (err: unknown) {
-      console.error('[useBlePermission] Bluetooth state check failed:', err);
+    } catch (error: unknown) {
+      console.error('[useBlePermission] Bluetooth state check failed:', error);
       setStatus('denied');
       return 'denied';
     }

@@ -58,13 +58,13 @@ export function TrainingDashboardScreen() {
   const { bikeReconnectState } = useAutoReconnect();
   const [isFinishing, setIsFinishing] = useState(false);
 
-  const activeHrSource = useDeviceConnectionStore((s) => s.activeHrSource);
-  const lastBluetoothHrSampleAtMs = useDeviceConnectionStore((s) => s.lastBluetoothHrSampleAtMs);
+  const activeHrSource = useDeviceConnectionStore((state) => state.activeHrSource);
+  const lastBluetoothHrSampleAtMs = useDeviceConnectionStore((state) => state.lastBluetoothHrSampleAtMs);
 
   // Where this ride stands on disk. Read from the store rather than from the
   // Finish call, so a ride ended from the wrist shows the same recovery state.
-  const persistenceStatus = useSessionPersistenceStore((s) => s.status);
-  const droppedSampleCount = useSessionPersistenceStore((s) => s.droppedSampleCount);
+  const persistenceStatus = useSessionPersistenceStore((state) => state.status);
+  const droppedSampleCount = useSessionPersistenceStore((state) => state.droppedSampleCount);
 
   const savedHrName = savedHrSource?.name ?? null;
 
@@ -125,7 +125,7 @@ export function TrainingDashboardScreen() {
   const { trends, latest } = useLatestReadings(session.currentMetrics);
   const reduceMotion = useReduceMotion();
 
-  const vm = deriveTrainingView({
+  const trainingView = deriveTrainingView({
     phase: session.phase,
     bikeConnected,
     elapsedSeconds: session.elapsedSeconds,
@@ -163,8 +163,8 @@ export function TrainingDashboardScreen() {
       }
 
       router.replace(resolvePostFinishRoute(outcome.sessionId));
-    } catch (err: unknown) {
-      console.error('[TrainingDashboardScreen] Finish failed:', err);
+    } catch (error: unknown) {
+      console.error('[TrainingDashboardScreen] Finish failed:', error);
       setIsFinishing(false);
     }
   };
@@ -184,8 +184,8 @@ export function TrainingDashboardScreen() {
       }
 
       router.replace(resolvePostFinishRoute(outcome.sessionId));
-    } catch (err: unknown) {
-      console.error('[TrainingDashboardScreen] Retrying the ride save failed:', err);
+    } catch (error: unknown) {
+      console.error('[TrainingDashboardScreen] Retrying the ride save failed:', error);
       setIsFinishing(false);
     }
   };
@@ -210,13 +210,13 @@ export function TrainingDashboardScreen() {
       }
 
       router.replace(HOME_ROUTE);
-    } catch (err: unknown) {
-      console.error('[TrainingDashboardScreen] Discarding the unsaved ride failed:', err);
+    } catch (error: unknown) {
+      console.error('[TrainingDashboardScreen] Discarding the unsaved ride failed:', error);
       setIsFinishing(false);
     }
   };
 
-  const isPreRide = vm.controls.kind === 'idle';
+  const isPreRide = trainingView.controls.kind === 'idle';
 
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={styles.safeArea}>
@@ -235,7 +235,7 @@ export function TrainingDashboardScreen() {
       )}
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        {isPreRide && !vm.showCallout ? (
+        {isPreRide && !trainingView.showCallout ? (
           <View style={styles.readyPanel}>
             <View style={styles.readyIcon}>
               <Ionicons name="bicycle-outline" size={35} color={noir.chartInk} />
@@ -247,10 +247,10 @@ export function TrainingDashboardScreen() {
         ) : null}
         {!isPreRide && (
           <RideReadings
-            elapsedLabel={vm.timerLabel}
-            elapsed={vm.timerText}
-            rideState={deriveRideState(vm.controls.kind)}
-            reading={vm.reading}
+            elapsedLabel={trainingView.timerLabel}
+            elapsed={trainingView.timerText}
+            rideState={deriveRideState(trainingView.controls.kind)}
+            reading={trainingView.reading}
           />
         )}
 
@@ -263,9 +263,9 @@ export function TrainingDashboardScreen() {
           onDiscard={handleDiscardUnsaved}
         />
 
-        {vm.showCallout ? (
+        {trainingView.showCallout ? (
           <DisconnectedCallout
-            body={vm.calloutBody}
+            body={trainingView.calloutBody}
             onSetup={() => router.push(BIKE_SETUP_ROUTE)}
             onHome={() => router.replace(HOME_ROUTE)}
           />
@@ -273,8 +273,8 @@ export function TrainingDashboardScreen() {
 
         {!isPreRide && (
           <>
-            <LiveMetricChart metric={vm.featured} samples={trends[featuredMetric]} />
-            <SecondaryMetricsGrid metrics={vm.secondary} />
+            <LiveMetricChart metric={trainingView.featured} samples={trends[featuredMetric]} />
+            <SecondaryMetricsGrid metrics={trainingView.secondary} />
           </>
         )}
 
@@ -306,7 +306,7 @@ export function TrainingDashboardScreen() {
           />
         ) : (
           <RideControls
-            controls={vm.controls}
+            controls={trainingView.controls}
             isFinishing={isFinishing}
             onStart={session.start}
             onPause={session.pause}

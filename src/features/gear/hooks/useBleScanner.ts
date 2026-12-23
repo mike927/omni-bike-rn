@@ -62,18 +62,18 @@ export function useBleScanner(serviceUUIDs: string[] | null = null, clientFilter
           return;
         }
         setDevices((prevDevices) => {
-          const deviceExists = prevDevices.find((d) => d.id === device.id);
+          const deviceExists = prevDevices.find((knownDevice) => knownDevice.id === device.id);
           if (!deviceExists) {
             return [...prevDevices, device];
           }
           return prevDevices;
         });
       });
-    } catch (err: unknown) {
+    } catch (error_: unknown) {
       if (unmountedRef.current) {
         return;
       }
-      setError(err instanceof Error ? err.message : String(err));
+      setError(error_ instanceof Error ? error_.message : String(error_));
       setIsScanning(false);
     }
   }, [serviceUUIDs, clientFilter]);

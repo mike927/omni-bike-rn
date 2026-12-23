@@ -27,8 +27,8 @@ interface WatchHrControls {
  * the root layout, owns the Watch session.
  */
 export function useWatchHrControls(): WatchHrControls {
-  const setPrimary = useHrSourceStore((s) => s.setPrimary);
-  const savedHrSource = useSavedGearStore((s) => s.savedHrSource);
+  const setPrimary = useHrSourceStore((state) => state.setPrimary);
+  const savedHrSource = useSavedGearStore((state) => state.savedHrSource);
   const effectivePrimary = useEffectivePrimary();
 
   // The options stay platform-based (the Watch is always an option on iOS, shown with

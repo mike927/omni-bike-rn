@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 
-import { loadAppleHealthConnected, setAppleHealthConnected } from '../services/health/appleHealthConnectionStorage';
+import { loadAppleHealthConnected, saveAppleHealthConnected } from '../services/health/appleHealthConnectionStorage';
 
 interface AppleHealthConnectionStore {
   connected: boolean;
@@ -24,12 +24,12 @@ export const useAppleHealthConnectionStore = create<AppleHealthConnectionStore>(
   },
 
   setConnected: async () => {
-    await setAppleHealthConnected(true);
+    await saveAppleHealthConnected(true);
     set({ connected: true });
   },
 
   setDisconnected: async () => {
-    await setAppleHealthConnected(false);
+    await saveAppleHealthConnected(false);
     set({ connected: false });
   },
 }));

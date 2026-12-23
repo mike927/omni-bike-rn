@@ -38,7 +38,7 @@ export function LatestRideRow({ workout, timestampMs, onViewSummary }: LatestRid
       accessibilityHint={line}
       onPress={onViewSummary}
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
-      <View style={styles.iconBox}>
+      <View style={styles.iconTile}>
         <Ionicons name="flash-outline" size={17} color={noir.chartInk} />
       </View>
       <View style={styles.meta}>
@@ -63,7 +63,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: noirLayout.rowInset,
   },
   pressed: { backgroundColor: noir.cardPress },
-  iconBox: {
+  iconTile: {
     ...noirSurface.icon,
     width: 36,
     height: 36,

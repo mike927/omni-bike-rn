@@ -61,7 +61,7 @@ type PendingWatchStart = {
 
 let pendingWatchStart: PendingWatchStart | null = null;
 let trainerDecisionTimer: ReturnType<typeof setTimeout> | null = null;
-let lastMachineStatus: BikeStatus | undefined;
+let lastBikeStatus: BikeStatus | undefined;
 let checkingWatchContact = false;
 let watchStartGeneration = 0;
 
@@ -163,7 +163,7 @@ export function startSession(): void {
   if (requiresWatchCheck()) {
     const state = useWatchStartStore.getState().start;
     const origin = state.kind === 'idle' ? 'phone' : state.origin;
-    if (origin === 'trainer' && lastMachineStatus !== BikeStatus.Started) {
+    if (origin === 'trainer' && lastBikeStatus !== BikeStatus.Started) {
       return;
     }
     void startWithWatch(bikeAdapter, origin, TrainingPhase.Idle);
@@ -236,7 +236,7 @@ function attachesToRunningRide(pending: PendingWatchStart): boolean {
 }
 
 export function onTrainerConnectionChanged(): void {
-  lastMachineStatus = undefined;
+  lastBikeStatus = undefined;
   cancelWatchStart();
 }
 
@@ -305,7 +305,7 @@ function mayCommitWatchStart(pending: PendingWatchStart): boolean {
     (attachesToRunningRide(pending) || AppState.currentState === 'active') &&
     useTrainingSessionStore.getState().phase === pending.phase &&
     useDeviceConnectionStore.getState().bikeAdapter === pending.bike &&
-    (pending.origin === 'phone' || lastMachineStatus === BikeStatus.Started)
+    (pending.origin === 'phone' || lastBikeStatus === BikeStatus.Started)
   );
 }
 
@@ -426,7 +426,7 @@ function beginWatchStart(
     origin,
     phase,
     abort: new AbortController(),
-    bikeStarted: lastMachineStatus === BikeStatus.Started,
+    bikeStarted: lastBikeStatus === BikeStatus.Started,
     heartRateWait: null,
     startedRide: false,
   };
@@ -718,8 +718,8 @@ export function freezeActiveSession(): void {
 /** Mirror a bike-reported status onto the session phase. */
 export function syncSessionFromBikeStatus(status: BikeStatus): void {
   const phase = useTrainingSessionStore.getState().phase;
-  const previousMachineStatus = lastMachineStatus;
-  lastMachineStatus = status;
+  const previousBikeStatus = lastBikeStatus;
+  lastBikeStatus = status;
   if (pendingWatchStart && status === BikeStatus.Started) {
     pendingWatchStart.bikeStarted = true;
     return;
@@ -731,7 +731,7 @@ export function syncSessionFromBikeStatus(status: BikeStatus): void {
   if (status === BikeStatus.Started) {
     if (phase === TrainingPhase.Idle) {
       if (requiresWatchCheck()) {
-        if (previousMachineStatus === BikeStatus.Started || AppState.currentState !== 'active') {
+        if (previousBikeStatus === BikeStatus.Started || AppState.currentState !== 'active') {
           return;
         }
         useWatchStartStore.setState({ start: { kind: 'trainer', origin: 'trainer' } });
@@ -781,8 +781,8 @@ function finishInternal(): void {
   finishWatchRideLink();
   const bikeAdapter = useDeviceConnectionStore.getState().bikeAdapter;
   if (bikeAdapter) {
-    pendingFinishStop = bikeAdapter.setControlState(BikeStatus.Stopped).catch((err: unknown) => {
-      console.error('[sessionController] Bike stop failed before disconnect:', err);
+    pendingFinishStop = bikeAdapter.setControlState(BikeStatus.Stopped).catch((error: unknown) => {
+      console.error('[sessionController] Bike stop failed before disconnect:', error);
     });
   } else {
     pendingFinishStop = null;
@@ -855,8 +855,8 @@ async function runResetSessionAndConnections(): Promise<void> {
     // command-queue drain (bounded by CONTROL_COMMAND_DRAIN_TIMEOUT_MS) flushes it before
     // cancelling BLE.
     const adapter = useDeviceConnectionStore.getState().bikeAdapter;
-    adapter?.setControlState(BikeStatus.Reset).catch((err: unknown) => {
-      console.error('[sessionController] Bike reset failed before disconnect:', err);
+    adapter?.setControlState(BikeStatus.Reset).catch((error: unknown) => {
+      console.error('[sessionController] Bike reset failed before disconnect:', error);
     });
 
     await disconnectAllDeviceConnections({ updateReconnectState: true, suppressAutoReconnect: true });

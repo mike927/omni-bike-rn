@@ -7,7 +7,7 @@ import { useDeviceConnectionStore } from '../../../../store/deviceConnectionStor
 
 jest.mock('../../../../services/preferences/appPreferencesStorage', () => ({
   loadPrimaryHrSource: jest.fn().mockResolvedValue(null),
-  setPrimaryHrSource: jest.fn().mockResolvedValue(undefined),
+  savePrimaryHrSource: jest.fn().mockResolvedValue(undefined),
 }));
 
 jest.mock('../../../../services/gear/gearStorage');
@@ -19,7 +19,7 @@ jest.mock('../../../../services/watch/isAppleWatchAvailable', () => ({
 function getAppPreferencesMock() {
   return jest.requireMock('../../../../services/preferences/appPreferencesStorage') as {
     loadPrimaryHrSource: jest.Mock;
-    setPrimaryHrSource: jest.Mock;
+    savePrimaryHrSource: jest.Mock;
   };
 }
 
@@ -36,7 +36,7 @@ beforeEach(() => {
   useHrSourceStore.setState({ primary: null, hydrated: false });
   useSavedGearStore.setState({ savedHrSource: null, hydrated: false });
   useDeviceConnectionStore.setState({ watchAvailability: 'unavailable' });
-  getAppPreferencesMock().setPrimaryHrSource.mockResolvedValue(undefined);
+  getAppPreferencesMock().savePrimaryHrSource.mockResolvedValue(undefined);
   getIsAppleWatchAvailableMock().mockReturnValue(true);
 });
 
@@ -49,7 +49,7 @@ describe('useWatchHrControls', () => {
         await result.current.setPrimary('watch');
       });
 
-      expect(getAppPreferencesMock().setPrimaryHrSource).toHaveBeenCalledWith('watch');
+      expect(getAppPreferencesMock().savePrimaryHrSource).toHaveBeenCalledWith('watch');
       expect(useHrSourceStore.getState().primary).toBe('watch');
     });
 

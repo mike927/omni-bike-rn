@@ -39,7 +39,7 @@ const HR_ICON = { bluetooth: 'heart', watch: 'watch' } as const;
 export function SettingsScreen() {
   const paddingBottom = useMainTabBottomPadding();
   const router = useRouter();
-  const userProfile = useUserProfileStore((s) => s.profile);
+  const userProfile = useUserProfileStore((state) => state.profile);
   const { bikeConnected, hrConnected, watchAvailability } = useDeviceConnection();
   const watchHealthAccess = useWatchRideLinkStore((state) => state.access);
   const { bikeReconnectState, hrReconnectState, retryBike, retryHr } = useAutoReconnect();
@@ -54,11 +54,11 @@ export function SettingsScreen() {
   const appleHealthSupported = isAppleHealthSupported();
 
   const handleAppleHealthConnect = async () => {
-    const result = await connectAppleHealth();
-    if (!result.success) {
-      Alert.alert('Connection Failed', result.errorMessage ?? 'Could not connect to Apple Health.');
-    } else if (result.recoveryMessage) {
-      Alert.alert('Apple Health Access', result.recoveryMessage);
+    const connection = await connectAppleHealth();
+    if (!connection.success) {
+      Alert.alert('Connection Failed', connection.errorMessage ?? 'Could not connect to Apple Health.');
+    } else if (connection.recoveryMessage) {
+      Alert.alert('Apple Health Access', connection.recoveryMessage);
     }
   };
 
@@ -73,9 +73,9 @@ export function SettingsScreen() {
           style: 'destructive',
           onPress: () => {
             void disconnectAppleHealth()
-              .then((result) => {
-                if (!result.success) {
-                  Alert.alert('Disconnect Failed', result.errorMessage ?? 'Could not disconnect Apple Health.');
+              .then((disconnection) => {
+                if (!disconnection.success) {
+                  Alert.alert('Disconnect Failed', disconnection.errorMessage ?? 'Could not disconnect Apple Health.');
                 }
               })
               .catch((error: unknown) => {
@@ -320,9 +320,9 @@ function StravaIntegration({ savedBike }: { readonly savedBike: SavedDevice | nu
       return;
     }
 
-    const result = await connect();
-    if (!result.success) {
-      Alert.alert('Connection Failed', result.errorMessage ?? 'Could not connect to Strava.');
+    const connection = await connect();
+    if (!connection.success) {
+      Alert.alert('Connection Failed', connection.errorMessage ?? 'Could not connect to Strava.');
       return;
     }
 
@@ -339,9 +339,9 @@ function StravaIntegration({ savedBike }: { readonly savedBike: SavedDevice | nu
         style: 'destructive',
         onPress: () => {
           void disconnect()
-            .then((result) => {
-              if (!result.success) {
-                Alert.alert('Disconnect Failed', result.errorMessage ?? 'Could not disconnect from Strava.');
+            .then((disconnection) => {
+              if (!disconnection.success) {
+                Alert.alert('Disconnect Failed', disconnection.errorMessage ?? 'Could not disconnect from Strava.');
               }
             })
             .catch((error: unknown) => {

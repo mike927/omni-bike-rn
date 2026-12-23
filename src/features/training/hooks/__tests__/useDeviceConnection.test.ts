@@ -842,8 +842,8 @@ describe('useDeviceConnection', () => {
     await act(async () => {
       try {
         await disconnectAllDeviceConnections({ updateReconnectState: true, suppressAutoReconnect: true });
-      } catch (err: unknown) {
-        disconnectError = err;
+      } catch (error: unknown) {
+        disconnectError = error;
       }
     });
 

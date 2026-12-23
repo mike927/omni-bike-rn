@@ -60,14 +60,14 @@ export function useWatchHr(): void {
   // succeeds but the Watch still produces no HR.
   const lastDropReconnectAtRef = useRef(0);
 
-  const updateAppleWatchHr = useDeviceConnectionStore((s) => s.updateAppleWatchHr);
-  const updateAppleWatchActiveKcal = useDeviceConnectionStore((s) => s.updateAppleWatchActiveKcal);
-  const setWatchAvailability = useDeviceConnectionStore((s) => s.setWatchAvailability);
-  const setActiveHrSource = useDeviceConnectionStore((s) => s.setActiveHrSource);
-  const phase = useTrainingSessionStore((s) => s.phase);
-  const withoutHeartRate = useTrainingSessionStore((s) => s.withoutHeartRate);
-  const hrSourceHydrated = useHrSourceStore((s) => s.hydrated);
-  const hydrateHrSourcePref = useHrSourceStore((s) => s.hydrate);
+  const updateAppleWatchHr = useDeviceConnectionStore((state) => state.updateAppleWatchHr);
+  const updateAppleWatchActiveKcal = useDeviceConnectionStore((state) => state.updateAppleWatchActiveKcal);
+  const setWatchAvailability = useDeviceConnectionStore((state) => state.setWatchAvailability);
+  const setActiveHrSource = useDeviceConnectionStore((state) => state.setActiveHrSource);
+  const phase = useTrainingSessionStore((state) => state.phase);
+  const withoutHeartRate = useTrainingSessionStore((state) => state.withoutHeartRate);
+  const hrSourceHydrated = useHrSourceStore((state) => state.hydrated);
+  const hydrateHrSourcePref = useHrSourceStore((state) => state.hydrate);
 
   const resolvedPrimary = useEffectivePrimary();
   // Until the persisted preference hydrates, keep null so no watch stream starts
@@ -121,7 +121,7 @@ export function useWatchHr(): void {
     const adapter = new WatchHrAdapter();
     try {
       await adapter.connect();
-    } catch (err) {
+    } catch (error) {
       startingRef.current = false;
       const startWasSuperseded =
         streamGeneration !== streamGenerationRef.current ||
@@ -130,7 +130,7 @@ export function useWatchHr(): void {
       if (startWasSuperseded) {
         return;
       }
-      console.error('[useWatchHr] Failed to connect Watch HR:', err);
+      console.error('[useWatchHr] Failed to connect Watch HR:', error);
       return;
     }
 
@@ -143,8 +143,8 @@ export function useWatchHr(): void {
       logWc('startStream: superseded after connect — disconnecting');
       try {
         await adapter.disconnect();
-      } catch (err) {
-        console.error('[useWatchHr] Failed to cancel Watch HR start:', err);
+      } catch (error) {
+        console.error('[useWatchHr] Failed to cancel Watch HR start:', error);
       }
       return;
     }
@@ -177,8 +177,8 @@ export function useWatchHr(): void {
     if (adapterRef.current) {
       try {
         await adapterRef.current.disconnect();
-      } catch (err) {
-        console.error('[useWatchHr] Failed to disconnect Watch HR:', err);
+      } catch (error) {
+        console.error('[useWatchHr] Failed to disconnect Watch HR:', error);
       }
       adapterRef.current = null;
     }

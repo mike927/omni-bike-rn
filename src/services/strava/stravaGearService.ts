@@ -69,12 +69,12 @@ export async function listStravaGear(gearType: GearType): Promise<ProviderGearSu
   const field = mapGearTypeToStravaField(gearType);
   const items = athlete[field] ?? [];
 
-  return items.map((item) => ({
+  return items.map((stravaGear) => ({
     providerId: STRAVA_PROVIDER_ID,
     gearType,
-    id: item.id,
-    name: item.name,
-    isPrimary: item.primary,
+    id: stravaGear.id,
+    name: stravaGear.name,
+    isPrimary: stravaGear.primary,
   }));
 }
 

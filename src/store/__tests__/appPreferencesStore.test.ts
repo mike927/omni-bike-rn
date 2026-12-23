@@ -2,18 +2,18 @@ import { useAppPreferencesStore } from '../appPreferencesStore';
 import {
   loadAppPreferences,
   markOnboardingCompleted,
-  setFeaturedMetric,
+  saveFeaturedMetric,
 } from '../../services/preferences/appPreferencesStorage';
 
 jest.mock('../../services/preferences/appPreferencesStorage', () => ({
   ...jest.requireActual('../../services/preferences/appPreferencesStorage'),
   loadAppPreferences: jest.fn(),
-  setFeaturedMetric: jest.fn(),
+  saveFeaturedMetric: jest.fn(),
   markOnboardingCompleted: jest.fn(),
 }));
 
 const mockLoad = loadAppPreferences as jest.Mock;
-const mockSetFeatured = setFeaturedMetric as jest.Mock;
+const mockSaveFeatured = saveFeaturedMetric as jest.Mock;
 const mockMarkOnboarding = markOnboardingCompleted as jest.Mock;
 
 beforeEach(() => {
@@ -35,16 +35,16 @@ describe('appPreferencesStore featured metric', () => {
   });
 
   it('switches the metric at once and persists it', async () => {
-    mockSetFeatured.mockResolvedValue(undefined);
+    mockSaveFeatured.mockResolvedValue(undefined);
     const saving = useAppPreferencesStore.getState().setFeaturedMetric('heartRate');
     expect(useAppPreferencesStore.getState().featuredMetric).toBe('heartRate');
     await saving;
-    expect(mockSetFeatured).toHaveBeenCalledWith('heartRate');
+    expect(mockSaveFeatured).toHaveBeenCalledWith('heartRate');
   });
 
   it('keeps the new metric on screen when saving it fails', async () => {
     jest.spyOn(console, 'error').mockImplementation(() => {});
-    mockSetFeatured.mockRejectedValue(new Error('disk full'));
+    mockSaveFeatured.mockRejectedValue(new Error('disk full'));
     await useAppPreferencesStore.getState().setFeaturedMetric('cadence');
     expect(useAppPreferencesStore.getState().featuredMetric).toBe('cadence');
   });

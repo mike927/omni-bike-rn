@@ -17,8 +17,8 @@ export async function loadProviderGearLinks(): Promise<LinkedProviderGear[]> {
     }
 
     return JSON.parse(raw) as LinkedProviderGear[];
-  } catch (err: unknown) {
-    console.error('[providerGearLinkStorage] Failed to load provider gear links:', err);
+  } catch (error: unknown) {
+    console.error('[providerGearLinkStorage] Failed to load provider gear links:', error);
     return createEmptyLinks();
   }
 }
@@ -38,7 +38,9 @@ function isSameLink(
 
 export async function saveProviderGearLink(link: LinkedProviderGear): Promise<void> {
   const current = await loadProviderGearLinks();
-  const next = current.filter((item) => !isSameLink(item, link.providerId, link.localGearId, link.localGearType));
+  const next = current.filter(
+    (storedLink) => !isSameLink(storedLink, link.providerId, link.localGearId, link.localGearType),
+  );
   next.push(link);
   await persistProviderGearLinks(next);
 }
@@ -49,7 +51,7 @@ export async function removeProviderGearLink(
   localGearType: GearType,
 ): Promise<void> {
   const current = await loadProviderGearLinks();
-  const next = current.filter((item) => !isSameLink(item, providerId, localGearId, localGearType));
+  const next = current.filter((storedLink) => !isSameLink(storedLink, providerId, localGearId, localGearType));
   await persistProviderGearLinks(next);
 }
 
@@ -59,15 +61,15 @@ export async function markProviderGearLinkStale(
   localGearType: GearType,
 ): Promise<void> {
   const current = await loadProviderGearLinks();
-  const next = current.map((item) =>
-    isSameLink(item, providerId, localGearId, localGearType) ? { ...item, stale: true } : item,
+  const next = current.map((storedLink) =>
+    isSameLink(storedLink, providerId, localGearId, localGearType) ? { ...storedLink, stale: true } : storedLink,
   );
   await persistProviderGearLinks(next);
 }
 
 export async function removeProviderGearLinksForProvider(providerId: string): Promise<void> {
   const current = await loadProviderGearLinks();
-  await persistProviderGearLinks(current.filter((item) => item.providerId !== providerId));
+  await persistProviderGearLinks(current.filter((storedLink) => storedLink.providerId !== providerId));
 }
 
 export async function getProviderGearLink(
@@ -76,7 +78,7 @@ export async function getProviderGearLink(
   localGearType: GearType,
 ): Promise<LinkedProviderGear | null> {
   const current = await loadProviderGearLinks();
-  const link = current.find((item) => isSameLink(item, providerId, localGearId, localGearType));
+  const link = current.find((storedLink) => isSameLink(storedLink, providerId, localGearId, localGearType));
   // Stale links are excluded so the upload orchestrator falls back to the "no linked gear" path
   // rather than retrying an invalid providerGearId on every future upload.
   return link && !link.stale ? link : null;

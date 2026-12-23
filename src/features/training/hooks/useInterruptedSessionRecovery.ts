@@ -54,12 +54,12 @@ export function useInterruptedSessionRecovery(isEnabled: boolean): void {
       }
 
       useInterruptedSessionStore.getState().setInterruptedSession(interruptedSession);
-    } catch (err: unknown) {
+    } catch (error: unknown) {
       // A corrupt or schema-drifted open-session row must never white-screen the
       // app on launch. Degrade to "no interrupted session" and continue boot.
       console.error(
         '[useInterruptedSessionRecovery] Recovery failed; continuing without interrupted-session restore:',
-        err,
+        error,
       );
       useInterruptedSessionStore.getState().clear();
     }

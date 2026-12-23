@@ -17,9 +17,9 @@ import { useAppleHealthWriteAccessStore } from '../../../store/appleHealthWriteA
  * Mount once at the app root.
  */
 export function useAppleHealthPermissionsRefresh(): void {
-  const hydrated = useAppleHealthConnectionStore((s) => s.hydrated);
-  const connected = useAppleHealthConnectionStore((s) => s.connected);
-  const refreshStatuses = useAppleHealthWriteAccessStore((s) => s.refresh);
+  const hydrated = useAppleHealthConnectionStore((state) => state.hydrated);
+  const connected = useAppleHealthConnectionStore((state) => state.connected);
+  const refreshStatuses = useAppleHealthWriteAccessStore((state) => state.refresh);
   const refreshedRef = useRef(false);
 
   useEffect(() => {

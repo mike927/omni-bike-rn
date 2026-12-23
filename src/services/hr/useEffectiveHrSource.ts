@@ -26,8 +26,8 @@ function strapNameFrom(savedHrSource: { name: string } | null): string | null {
 
 /** Reactive effective *primary* HR source (user choice → availability default; no session lock). Null when none available. */
 export function useEffectivePrimary(): HrSource | null {
-  const primaryHrSource = useHrSourceStore((s) => s.primary);
-  const savedHrSource = useSavedGearStore((s) => s.savedHrSource);
+  const primaryHrSource = useHrSourceStore((state) => state.primary);
+  const savedHrSource = useSavedGearStore((state) => state.savedHrSource);
   return resolveEffectivePrimary({
     primaryHrSource,
     watchSupported: watchSupported(),
@@ -45,10 +45,10 @@ export function getEffectivePrimary(): HrSource | null {
 
 /** Reactive effective HR source including the per-session lock. Null when none available. */
 export function useEffectiveHrSource(): HrSource | null {
-  const activeHrSource = useDeviceConnectionStore((s) => s.activeHrSource);
-  const primaryHrSource = useHrSourceStore((s) => s.primary);
-  const savedHrSource = useSavedGearStore((s) => s.savedHrSource);
-  const withoutHeartRate = useTrainingSessionStore((s) => s.withoutHeartRate);
+  const activeHrSource = useDeviceConnectionStore((state) => state.activeHrSource);
+  const primaryHrSource = useHrSourceStore((state) => state.primary);
+  const savedHrSource = useSavedGearStore((state) => state.savedHrSource);
+  const withoutHeartRate = useTrainingSessionStore((state) => state.withoutHeartRate);
   if (withoutHeartRate) {
     return null;
   }

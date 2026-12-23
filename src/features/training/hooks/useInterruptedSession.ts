@@ -24,7 +24,7 @@ function toRestoreInput(session: PersistedTrainingSession): TrainingSessionResto
 }
 
 export function useInterruptedSession(): UseInterruptedSessionReturn {
-  const interruptedSession = useInterruptedSessionStore((s) => s.interruptedSession);
+  const interruptedSession = useInterruptedSessionStore((state) => state.interruptedSession);
 
   const resumeInterruptedSession = useCallback(() => {
     if (!interruptedSession) {

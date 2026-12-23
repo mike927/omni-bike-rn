@@ -27,18 +27,18 @@ type AppInitState =
  * {@link AppInitState} and renders accordingly.
  */
 export function useAppInitialization(): AppInitState {
-  const hydrateGear = useSavedGearStore((s) => s.hydrate);
-  const hydratePrefs = useAppPreferencesStore((s) => s.hydrate);
-  const prefsHydrated = useAppPreferencesStore((s) => s.hydrated);
-  const onboardingCompleted = useAppPreferencesStore((s) => s.onboardingCompleted);
-  const hydrateProviderGearLinks = useProviderGearLinkStore((s) => s.hydrate);
-  const providerGearLinksHydrated = useProviderGearLinkStore((s) => s.hydrated);
-  const hydrateStrava = useStravaConnectionStore((s) => s.hydrate);
-  const stravaHydrated = useStravaConnectionStore((s) => s.hydrated);
-  const hydrateAppleHealth = useAppleHealthConnectionStore((s) => s.hydrate);
-  const appleHealthHydrated = useAppleHealthConnectionStore((s) => s.hydrated);
-  const hydrateUserProfile = useUserProfileStore((s) => s.hydrate);
-  const userProfileHydrated = useUserProfileStore((s) => s.hydrated);
+  const hydrateGear = useSavedGearStore((state) => state.hydrate);
+  const hydratePrefs = useAppPreferencesStore((state) => state.hydrate);
+  const prefsHydrated = useAppPreferencesStore((state) => state.hydrated);
+  const onboardingCompleted = useAppPreferencesStore((state) => state.onboardingCompleted);
+  const hydrateProviderGearLinks = useProviderGearLinkStore((state) => state.hydrate);
+  const providerGearLinksHydrated = useProviderGearLinkStore((state) => state.hydrated);
+  const hydrateStrava = useStravaConnectionStore((state) => state.hydrate);
+  const stravaHydrated = useStravaConnectionStore((state) => state.hydrated);
+  const hydrateAppleHealth = useAppleHealthConnectionStore((state) => state.hydrate);
+  const appleHealthHydrated = useAppleHealthConnectionStore((state) => state.hydrated);
+  const hydrateUserProfile = useUserProfileStore((state) => state.hydrate);
+  const userProfileHydrated = useUserProfileStore((state) => state.hydrated);
 
   const hasSweptAbandonedUploadsRef = useRef(false);
   const [isDatabaseReady, setIsDatabaseReady] = useState(false);

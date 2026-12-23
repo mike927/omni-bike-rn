@@ -26,7 +26,7 @@ export function GearChip({ icon, kind, name, status, muted = false, testID }: Ge
       accessible
       accessibilityLabel={`${kind}: ${name}, ${deviceStatusLabel(status)}`}>
       <View style={styles.head}>
-        <View style={styles.iconBox}>
+        <View style={styles.iconTile}>
           <Ionicons name={icon} size={17} color={muted ? noir.ink3 : noir.chartInk} />
         </View>
         <Text style={[styles.name, muted && styles.nameMuted]} numberOfLines={1}>
@@ -49,7 +49,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
   },
   head: { flexDirection: 'row', alignItems: 'center', gap: 9, alignSelf: 'stretch' },
-  iconBox: {
+  iconTile: {
     ...noirSurface.icon,
     width: 32,
     height: 32,

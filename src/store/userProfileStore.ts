@@ -69,8 +69,8 @@ export const useUserProfileStore = create<UserProfileStore>((set, get) => ({
     }
     try {
       await ensureLoaded(get, set);
-    } catch (err: unknown) {
-      console.error('[userProfileStore] Failed to read the stored profile:', err);
+    } catch (error: unknown) {
+      console.error('[userProfileStore] Failed to read the stored profile:', error);
     }
     set({ hydrated: true });
   },
@@ -79,8 +79,8 @@ export const useUserProfileStore = create<UserProfileStore>((set, get) => ({
   setManual: async (field, value) => {
     try {
       await ensureLoaded(get, set);
-    } catch (err: unknown) {
-      console.error('[userProfileStore] Edit not saved, the stored profile could not be read:', err);
+    } catch (error: unknown) {
+      console.error('[userProfileStore] Edit not saved, the stored profile could not be read:', error);
       return;
     }
     const next = applyFieldUpdate(get().profile, field, value, 'manual');
@@ -97,8 +97,8 @@ export const useUserProfileStore = create<UserProfileStore>((set, get) => ({
     }
     try {
       await ensureLoaded(get, set);
-    } catch (err: unknown) {
-      console.error('[userProfileStore] Sync not saved, the stored profile could not be read:', err);
+    } catch (error: unknown) {
+      console.error('[userProfileStore] Sync not saved, the stored profile could not be read:', error);
       // The profile screen shows this message to the rider.
       throw new Error('Could not read your saved profile, so nothing was changed. Try again.');
     }

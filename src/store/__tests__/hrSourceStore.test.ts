@@ -4,7 +4,7 @@ import * as storage from '../../services/preferences/appPreferencesStorage';
 jest.mock('../../services/preferences/appPreferencesStorage');
 
 const mockLoad = storage.loadPrimaryHrSource as jest.Mock;
-const mockSet = storage.setPrimaryHrSource as jest.Mock;
+const mockSet = storage.savePrimaryHrSource as jest.Mock;
 
 beforeEach(() => {
   jest.clearAllMocks();

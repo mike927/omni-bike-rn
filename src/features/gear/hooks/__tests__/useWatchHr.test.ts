@@ -25,7 +25,7 @@ jest.mock('watch-connectivity', () => ({
 
 jest.mock('../../../../services/preferences/appPreferencesStorage', () => ({
   loadPrimaryHrSource: jest.fn(),
-  setPrimaryHrSource: jest.fn(),
+  savePrimaryHrSource: jest.fn(),
 }));
 
 jest.mock('../../../../services/watch/isAppleWatchAvailable', () => ({
@@ -58,7 +58,7 @@ function getWatchConnectivityMock() {
 function getAppPreferencesMock() {
   return jest.requireMock('../../../../services/preferences/appPreferencesStorage') as {
     loadPrimaryHrSource: jest.Mock;
-    setPrimaryHrSource: jest.Mock;
+    savePrimaryHrSource: jest.Mock;
   };
 }
 
@@ -108,7 +108,7 @@ beforeEach(() => {
 
   const prefs = getAppPreferencesMock();
   prefs.loadPrimaryHrSource.mockResolvedValue(null);
-  prefs.setPrimaryHrSource.mockResolvedValue(undefined);
+  prefs.savePrimaryHrSource.mockResolvedValue(undefined);
 
   getIsAppleWatchAvailableMock().mockReturnValue(true);
 

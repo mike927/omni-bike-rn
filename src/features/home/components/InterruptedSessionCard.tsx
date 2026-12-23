@@ -17,7 +17,7 @@ export function InterruptedSessionCard({ session, onResume, onDiscard }: Readonl
   return (
     <View style={styles.card}>
       <View style={styles.headRow}>
-        <View style={styles.iconBox}>
+        <View style={styles.iconTile}>
           <Ionicons name="time-outline" size={18} color={noir.amberSoft} />
         </View>
         <View style={styles.headText}>
@@ -49,7 +49,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   headRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  iconBox: {
+  iconTile: {
     width: 34,
     height: 34,
     ...noirSurface.icon,

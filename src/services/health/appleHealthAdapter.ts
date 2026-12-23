@@ -173,7 +173,7 @@ export function readWriteAuthorizationStatuses(): WriteStatuses | null {
 
 // Test seam: reset the memoized init promise so each test starts from a
 // known state.
-export function __resetHealthKitInitPromiseForTests(): void {
+export function resetHealthKitInitPromiseForTests(): void {
   authorizationRequest = null;
 }
 
@@ -318,9 +318,9 @@ export async function saveWorkout(
   const endDate = new Date(endDateMs).toISOString();
   const heartRateSamples = mapHeartRateSamples(samples);
   const measuredPowerSamples = samplesWithMeasuredPower(samples);
-  const cyclingPowerSamples = mapCyclingSamples(measuredPowerSamples, (m) => m.power);
-  const cyclingCadenceSamples = mapCyclingSamples(samples, (m) => m.cadence);
-  const cyclingSpeedSamples = mapCyclingSamples(samples, (m) => m.speed * KMH_TO_MPS);
+  const cyclingPowerSamples = mapCyclingSamples(measuredPowerSamples, (metrics) => metrics.power);
+  const cyclingCadenceSamples = mapCyclingSamples(samples, (metrics) => metrics.cadence);
+  const cyclingSpeedSamples = mapCyclingSamples(samples, (metrics) => metrics.speed * KMH_TO_MPS);
   // The workout keeps its real start and end; the pause events are what tell
   // HealthKit which parts of that window were not effort. See
   // `toWorkoutEvents` for why an old ride without a pause history stays whole.

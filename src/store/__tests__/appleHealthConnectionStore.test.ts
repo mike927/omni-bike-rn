@@ -1,13 +1,13 @@
-import { loadAppleHealthConnected, setAppleHealthConnected } from '../../services/health/appleHealthConnectionStorage';
+import { loadAppleHealthConnected, saveAppleHealthConnected } from '../../services/health/appleHealthConnectionStorage';
 import { useAppleHealthConnectionStore } from '../appleHealthConnectionStore';
 
 jest.mock('../../services/health/appleHealthConnectionStorage', () => ({
   loadAppleHealthConnected: jest.fn(),
-  setAppleHealthConnected: jest.fn(),
+  saveAppleHealthConnected: jest.fn(),
 }));
 
 const mockLoad = loadAppleHealthConnected as jest.Mock;
-const mockSet = setAppleHealthConnected as jest.Mock;
+const mockSet = saveAppleHealthConnected as jest.Mock;
 
 beforeEach(() => {
   jest.clearAllMocks();

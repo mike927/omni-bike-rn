@@ -16,8 +16,8 @@ export async function loadSavedGear(): Promise<SavedGear> {
       return { ...DEFAULT_GEAR };
     }
     return JSON.parse(raw) as SavedGear;
-  } catch (err: unknown) {
-    console.error('[gearStorage] Failed to load saved gear:', err);
+  } catch (error: unknown) {
+    console.error('[gearStorage] Failed to load saved gear:', error);
     return { ...DEFAULT_GEAR };
   }
 }

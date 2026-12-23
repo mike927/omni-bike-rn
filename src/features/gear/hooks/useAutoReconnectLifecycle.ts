@@ -31,17 +31,17 @@ import { useSavedGearStore } from '../../../store/savedGearStore';
 export function useAutoReconnectLifecycle(): void {
   const [appState, setAppState] = useState(AppState.currentState);
 
-  const hydrated = useSavedGearStore((s) => s.hydrated);
-  const savedBike = useSavedGearStore((s) => s.savedBike);
-  const savedHrSource = useSavedGearStore((s) => s.savedHrSource);
-  const bikeReconnectState = useSavedGearStore((s) => s.bikeReconnectState);
-  const hrReconnectState = useSavedGearStore((s) => s.hrReconnectState);
-  const bikeAutoReconnectSuppressed = useSavedGearStore((s) => s.bikeAutoReconnectSuppressed);
-  const hrAutoReconnectSuppressed = useSavedGearStore((s) => s.hrAutoReconnectSuppressed);
-  const bikeAdapter = useDeviceConnectionStore((s) => s.bikeAdapter);
-  const hrAdapter = useDeviceConnectionStore((s) => s.hrAdapter);
-  const bikeConnectionInProgress = useDeviceConnectionStore((s) => s.bikeConnectionInProgress);
-  const hrConnectionInProgress = useDeviceConnectionStore((s) => s.hrConnectionInProgress);
+  const hydrated = useSavedGearStore((state) => state.hydrated);
+  const savedBike = useSavedGearStore((state) => state.savedBike);
+  const savedHrSource = useSavedGearStore((state) => state.savedHrSource);
+  const bikeReconnectState = useSavedGearStore((state) => state.bikeReconnectState);
+  const hrReconnectState = useSavedGearStore((state) => state.hrReconnectState);
+  const bikeAutoReconnectSuppressed = useSavedGearStore((state) => state.bikeAutoReconnectSuppressed);
+  const hrAutoReconnectSuppressed = useSavedGearStore((state) => state.hrAutoReconnectSuppressed);
+  const bikeAdapter = useDeviceConnectionStore((state) => state.bikeAdapter);
+  const hrAdapter = useDeviceConnectionStore((state) => state.hrAdapter);
+  const bikeConnectionInProgress = useDeviceConnectionStore((state) => state.bikeConnectionInProgress);
+  const hrConnectionInProgress = useDeviceConnectionStore((state) => state.hrConnectionInProgress);
 
   const appActive = appState === 'active';
 

@@ -68,8 +68,8 @@ export function useGearSetup(target: GearType): UseGearSetupReturn {
     target === 'hr' ? isLikelyHrCandidate : null,
   );
   const { connectBike, connectHr, disconnectBike, disconnectHr } = useDeviceConnection();
-  const persistBike = useSavedGearStore((s) => s.persistBike);
-  const persistHr = useSavedGearStore((s) => s.persistHr);
+  const persistBike = useSavedGearStore((state) => state.persistBike);
+  const persistHr = useSavedGearStore((state) => state.persistHr);
 
   const [step, setStep] = useState<GearSetupStep>('scanning');
   const [selectedDevice, setSelectedDevice] = useState<Device | null>(null);
@@ -123,10 +123,10 @@ export function useGearSetup(target: GearType): UseGearSetupReturn {
       savedRef.current = false;
       setStep('validating');
 
-      const result = target === 'bike' ? await validateBikeDevice(device.id) : await validateHrDevice(device.id);
+      const validation = target === 'bike' ? await validateBikeDevice(device.id) : await validateHrDevice(device.id);
 
-      if (!result.valid) {
-        setValidationError(result.reason ?? fallbackValidationError);
+      if (!validation.valid) {
+        setValidationError(validation.reason ?? fallbackValidationError);
         setStep('error');
         return;
       }

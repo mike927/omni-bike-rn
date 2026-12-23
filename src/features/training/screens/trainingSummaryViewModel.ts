@@ -51,14 +51,14 @@ function meanOf(values: readonly number[]): number | null {
   if (values.length === 0) {
     return null;
   }
-  return values.reduce((acc, v) => acc + v, 0) / values.length;
+  return values.reduce((acc, value) => acc + value, 0) / values.length;
 }
 
 function maxOf(values: readonly number[]): number | null {
   if (values.length === 0) {
     return null;
   }
-  return values.reduce((acc, v) => (v > acc ? v : acc), -Infinity);
+  return values.reduce((acc, value) => (value > acc ? value : acc), -Infinity);
 }
 
 interface PowerReading {
@@ -100,13 +100,13 @@ export function downsamplePower(
     counts[index] = (counts[index] ?? 0) + 1;
   }
   return sums.map((sum, index) => {
-    const n = counts[index] ?? 0;
-    return n === 0 ? null : Math.round(sum / n);
+    const sampleCount = counts[index] ?? 0;
+    return sampleCount === 0 ? null : Math.round(sum / sampleCount);
   });
 }
 
-const round0 = (n: number): string => String(Math.round(n));
-const round1 = (n: number): string => n.toFixed(1);
+const round0 = (value: number): string => String(Math.round(value));
+const round1 = (value: number): string => value.toFixed(1);
 
 function effortStat(
   key: string,
@@ -132,21 +132,21 @@ function effortStat(
 
 function buildGearLabel(session: PersistedTrainingSession): string | null {
   const parts = [session.savedBikeSnapshot?.name, session.savedHrSnapshot?.name].filter(
-    (n): n is string => typeof n === 'string' && n.length > 0,
+    (name): name is string => typeof name === 'string' && name.length > 0,
   );
   return parts.length === 0 ? null : parts.join(' · ');
 }
 
 export function deriveSummaryView({ session, samples }: SummaryViewInput): SummaryViewModel {
-  const metrics = samples.map((s) => s.metrics);
+  const metrics = samples.map((sample) => sample.metrics);
   // Only measured seconds count: a dropout is a gap in the chart and stays out of Avg and
   // Max, a coast is a real 0 W. A ride with no measured second reads "--" and draws no
   // chart, not a flat 0 W line.
   const powerReadings = measuredPowerReadings(samples);
   const powers = powerReadings.map((reading) => reading.power);
-  const speeds = metrics.map((m) => m.speed);
-  const cadences = metrics.map((m) => m.cadence);
-  const heartRates = metrics.map((m) => m.heartRate).filter((hr): hr is number => hr !== null);
+  const speeds = metrics.map((reading) => reading.speed);
+  const cadences = metrics.map((reading) => reading.cadence);
+  const heartRates = metrics.map((reading) => reading.heartRate).filter((hr): hr is number => hr !== null);
 
   // The final-snapshot fallback only applies when no per-second samples were persisted
   // at all (e.g. a very short or legacy ride). When samples exist we trust them — so a

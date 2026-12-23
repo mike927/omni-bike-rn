@@ -184,6 +184,18 @@ export default [
       'unicorn/no-lonely-if': 'error',
       'unicorn/no-negated-condition': 'warn',
       'unicorn/prefer-string-replace-all': 'warn',
+      'unicorn/catch-error-name': 'error',
+    },
+  },
+
+  // ── Layer 3c: Names say what a value holds (docs/agents/code-style.md "Naming") ──
+  // Tests keep `result`: it is React Native Testing Library's own name.
+  {
+    files: ['src/**/*.{ts,tsx}', 'app/**/*.{ts,tsx}'],
+    ignores: ['**/__tests__/**', '**/__mocks__/**'],
+    rules: {
+      'id-length': ['error', { min: 2, properties: 'never', exceptions: ['_', 'x', 'y'] }],
+      'id-denylist': ['error', 'arr', 'data', 'item', 'obj', 'res', 'result', 'tmp', 'val', 'vm'],
     },
   },
 

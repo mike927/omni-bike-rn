@@ -115,7 +115,7 @@ function transitionProviderUpload(
   const now = Date.now();
   const statePlaceholders = allowedStates.map(() => '?').join(', ');
 
-  const result = clearOutcome
+  const update = clearOutcome
     ? database.runSync(
         `UPDATE session_provider_uploads
      SET upload_state = ?,
@@ -143,7 +143,7 @@ function transitionProviderUpload(
         ...allowedStates,
       );
 
-  if (result.changes === 0) {
+  if (update.changes === 0) {
     return null;
   }
 
@@ -204,7 +204,7 @@ export function markAbandonedProviderUploadsInterrupted(): number {
   const database = getSQLiteDatabase();
   const abandonedState: SessionUploadState = 'uploading';
   const nextState: SessionUploadState = 'interrupted';
-  const result = database.runSync(
+  const update = database.runSync(
     `UPDATE session_provider_uploads
      SET upload_state = ?,
          updated_at_ms = ?
@@ -214,7 +214,7 @@ export function markAbandonedProviderUploadsInterrupted(): number {
     abandonedState,
   );
 
-  return result.changes;
+  return update.changes;
 }
 
 export function getProviderUpload(sessionId: string, providerId: string): PersistedProviderUpload | null {

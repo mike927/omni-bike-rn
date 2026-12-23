@@ -25,8 +25,8 @@ export const useStravaConnectionStore = create<StravaConnectionStore>((set, get)
     try {
       const tokens = await loadTokens();
       set({ connected: tokens !== null, athlete: tokens?.athlete ?? null, hydrated: true });
-    } catch (err: unknown) {
-      console.error('[stravaConnectionStore] Failed to load tokens during hydration:', err);
+    } catch (error: unknown) {
+      console.error('[stravaConnectionStore] Failed to load tokens during hydration:', error);
       set({ connected: false, athlete: null, hydrated: true });
     }
   },

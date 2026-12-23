@@ -28,8 +28,8 @@ const DEFAULT_PREFERENCES: AppPreferences = {
 export async function loadAppPreferences(): Promise<AppPreferences> {
   try {
     return parsePreferences(await Storage.getItem(STORAGE_KEY));
-  } catch (err: unknown) {
-    console.error('[appPreferencesStorage] Failed to load app preferences:', err);
+  } catch (error: unknown) {
+    console.error('[appPreferencesStorage] Failed to load app preferences:', error);
     return { ...DEFAULT_PREFERENCES };
   }
 }
@@ -76,7 +76,7 @@ export async function loadPrimaryHrSource(): Promise<HrSource | null> {
   return isHrSource(prefs.primaryHrSource) ? prefs.primaryHrSource : null;
 }
 
-export async function setPrimaryHrSource(source: HrSource): Promise<void> {
+export async function savePrimaryHrSource(source: HrSource): Promise<void> {
   await updateAppPreferences({ primaryHrSource: source });
 }
 
@@ -85,6 +85,6 @@ export function resolveFeaturedMetric(prefs: AppPreferences): FeaturedMetric {
   return isFeaturedMetric(prefs.featuredMetric) ? prefs.featuredMetric : DEFAULT_FEATURED_METRIC;
 }
 
-export async function setFeaturedMetric(metric: FeaturedMetric): Promise<void> {
+export async function saveFeaturedMetric(metric: FeaturedMetric): Promise<void> {
   await updateAppPreferences({ featuredMetric: metric });
 }

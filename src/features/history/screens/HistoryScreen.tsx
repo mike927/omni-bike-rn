@@ -27,7 +27,7 @@ function ScreenHead() {
 export function HistoryScreen() {
   const paddingBottom = useMainTabBottomPadding();
   const router = useRouter();
-  const { items, isLoading, loadError, deleteWorkout, refresh } = useWorkoutHistory();
+  const { items, isLoading, hasLoadError, deleteWorkout, refresh } = useWorkoutHistory();
 
   const handlePressSession = (sessionId: string) => {
     router.push(buildTrainingSummaryRoute(sessionId, SAVED_SESSION_TRAINING_SUMMARY_SOURCE, HISTORY_ROUTE));
@@ -49,7 +49,7 @@ export function HistoryScreen() {
   };
 
   const summary = deriveHistorySummary(
-    items.map((item) => item.session),
+    items.map((workout) => workout.session),
     new Date(),
   );
 
@@ -64,7 +64,7 @@ export function HistoryScreen() {
             <Text style={styles.stateBody}>Loading your saved sessions.</Text>
           </View>
         </ScrollView>
-      ) : loadError && items.length === 0 ? (
+      ) : hasLoadError && items.length === 0 ? (
         <ScrollView
           contentContainerStyle={[styles.stateContent, { paddingBottom }]}
           showsVerticalScrollIndicator={false}>
@@ -95,7 +95,7 @@ export function HistoryScreen() {
       ) : (
         <FlatList
           data={items}
-          keyExtractor={(item) => item.session.id}
+          keyExtractor={(workout) => workout.session.id}
           ListHeaderComponent={
             <View>
               <ScreenHead />
@@ -105,12 +105,12 @@ export function HistoryScreen() {
               </View>
             </View>
           }
-          renderItem={({ item }) => (
+          renderItem={({ item: workout }) => (
             <WorkoutHistoryListItem
-              session={item.session}
-              uploadedProviderIds={item.uploadedProviderIds}
-              onPress={() => handlePressSession(item.session.id)}
-              onDelete={() => handleDeleteSession(item.session.id)}
+              session={workout.session}
+              uploadedProviderIds={workout.uploadedProviderIds}
+              onPress={() => handlePressSession(workout.session.id)}
+              onDelete={() => handleDeleteSession(workout.session.id)}
             />
           )}
           ItemSeparatorComponent={() => <View style={styles.separator} />}

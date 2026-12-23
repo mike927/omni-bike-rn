@@ -78,22 +78,23 @@ export function SwipeableRow({ children, actions, peek = DEFAULT_PEEK, showHandl
     PanResponder.create({
       // Claim the gesture only on a clearly-horizontal drag, so a vertical
       // FlatList/ScrollView scroll passes straight through.
-      onMoveShouldSetPanResponder: (_e, g) => Math.abs(g.dx) > Math.abs(g.dy) * 1.4 && Math.abs(g.dx) > 6,
+      onMoveShouldSetPanResponder: (_e, gesture) =>
+        Math.abs(gesture.dx) > Math.abs(gesture.dy) * 1.4 && Math.abs(gesture.dx) > 6,
       // Once we own a horizontal swipe, do NOT yield it back to the enclosing
       // ScrollView/FlatList — otherwise the row terminates mid-swipe and snaps closed.
       onPanResponderTerminationRequest: () => false,
       onPanResponderGrant: () => {
         startX.current = isOpen.current ? geom.current.openX : geom.current.closedX;
       },
-      onPanResponderMove: (_e, g) => {
-        tx.setValue(clampSwipeTranslate({ startX: startX.current, dx: g.dx, openX: geom.current.openX }));
+      onPanResponderMove: (_e, gesture) => {
+        tx.setValue(clampSwipeTranslate({ startX: startX.current, dx: gesture.dx, openX: geom.current.openX }));
       },
-      onPanResponderRelease: (_e, g) => {
+      onPanResponderRelease: (_e, gesture) => {
         // Decide from the gesture itself (start + delta + velocity), not a lagging listener.
         const target = resolveSwipeRelease({
           startX: startX.current,
-          dx: g.dx,
-          velocityX: g.vx,
+          dx: gesture.dx,
+          velocityX: gesture.vx,
           openX: geom.current.openX,
         });
         settle(target === 'open');

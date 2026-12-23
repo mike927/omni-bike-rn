@@ -32,7 +32,7 @@ export function availableHrSources({ watchSupported, savedHrStrapName }: HrSourc
 
 /** Highest-priority available source, or null when none is available. */
 export function resolveDefaultPrimary(available: HrSource[]): HrSource | null {
-  return PRIORITY.find((s) => available.includes(s)) ?? null;
+  return PRIORITY.find((source) => available.includes(source)) ?? null;
 }
 
 /**

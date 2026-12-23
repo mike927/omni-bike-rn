@@ -6,6 +6,6 @@ if (process.env.CI || process.env.SKIP_LIFECYCLE_SCRIPTS) {
 
 try {
   execFileSync(process.execPath, ['scripts/install-skills.mjs'], { stdio: 'inherit' });
-} catch (err) {
-  console.warn('[postinstall] agent-skills restore skipped:', err instanceof Error ? err.message : String(err));
+} catch (error) {
+  console.warn('[postinstall] agent-skills restore skipped:', error instanceof Error ? error.message : String(error));
 }

@@ -11,9 +11,9 @@ export function useLatestWorkout(): PersistedTrainingSession | null {
     useCallback(() => {
       try {
         setLatestWorkout(getLatestFinishedSession());
-      } catch (err: unknown) {
+      } catch (error: unknown) {
         // Never crash the Home screen on a failed read — show no latest workout.
-        console.error('[useLatestWorkout] Failed to read latest workout:', err);
+        console.error('[useLatestWorkout] Failed to read latest workout:', error);
         setLatestWorkout(null);
       }
     }, []),

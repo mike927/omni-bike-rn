@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 
-import { loadPrimaryHrSource, setPrimaryHrSource } from '../services/preferences/appPreferencesStorage';
+import { loadPrimaryHrSource, savePrimaryHrSource } from '../services/preferences/appPreferencesStorage';
 import type { HrSource } from '../services/hr/hrSource';
 
 interface HrSourceStore {
@@ -28,9 +28,9 @@ export const useHrSourceStore = create<HrSourceStore>((set, get) => ({
   setPrimary: async (source: HrSource) => {
     set({ primary: source });
     try {
-      await setPrimaryHrSource(source);
-    } catch (err: unknown) {
-      console.error('[hrSourceStore] Failed to save the heart rate source:', err);
+      await savePrimaryHrSource(source);
+    } catch (error: unknown) {
+      console.error('[hrSourceStore] Failed to save the heart rate source:', error);
     }
   },
 }));

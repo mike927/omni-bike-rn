@@ -28,7 +28,7 @@ function Row({
 }) {
   return (
     <View style={styles.row}>
-      <View style={styles.iconBox}>
+      <View style={styles.iconTile}>
         <Ionicons name={icon} size={17} color={noir.chartInk} />
       </View>
       <View style={styles.meta}>
@@ -89,7 +89,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 13 },
-  iconBox: { ...noirSurface.icon, width: 34, height: 34, alignItems: 'center', justifyContent: 'center' },
+  iconTile: { ...noirSurface.icon, width: 34, height: 34, alignItems: 'center', justifyContent: 'center' },
   meta: { flex: 1, minWidth: 0 },
   eyebrow: {
     color: noir.ink3,

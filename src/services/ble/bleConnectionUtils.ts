@@ -22,9 +22,9 @@ function delay(ms: number): Promise<void> {
 async function forceCancelBleConnection(deviceId: string): Promise<void> {
   try {
     await bleManager.cancelDeviceConnection(deviceId);
-  } catch (err: unknown) {
-    if (!isExpectedBleDisconnectError(err)) {
-      throw err;
+  } catch (error: unknown) {
+    if (!isExpectedBleDisconnectError(error)) {
+      throw error;
     }
   }
 }
@@ -32,9 +32,9 @@ async function forceCancelBleConnection(deviceId: string): Promise<void> {
 async function connectToBleDeviceWithTimeoutRecovery(deviceId: string): Promise<Device> {
   try {
     return await bleManager.connectToDevice(deviceId, { timeout: BLE_CONNECT_TIMEOUT_MS });
-  } catch (err: unknown) {
-    if (!isExpectedBleConnectTimeoutError(err)) {
-      throw err;
+  } catch (error: unknown) {
+    if (!isExpectedBleConnectTimeoutError(error)) {
+      throw error;
     }
 
     await forceCancelBleConnection(deviceId);
@@ -71,9 +71,9 @@ async function prepareBleDeviceForConnection(deviceId: string): Promise<void> {
 
   try {
     await bleManager.cancelDeviceConnection(deviceId);
-  } catch (err: unknown) {
-    if (!isExpectedBleDisconnectError(err)) {
-      throw err;
+  } catch (error: unknown) {
+    if (!isExpectedBleDisconnectError(error)) {
+      throw error;
     }
   }
 

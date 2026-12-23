@@ -15,7 +15,7 @@ const KEEP_AWAKE_TAG = 'omni-bike-training';
  * from a bike stop or manual pause) also keeps the dashboard readable.
  */
 export function useKeepAwakeDuringTraining(): void {
-  const phase = useTrainingSessionStore((s) => s.phase);
+  const phase = useTrainingSessionStore((state) => state.phase);
 
   useEffect(() => {
     const isInSession = phase === TrainingPhase.Active || phase === TrainingPhase.Paused;

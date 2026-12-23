@@ -92,33 +92,33 @@ interface UploadContext {
   session: PersistedTrainingSession;
 }
 
-type UploadContextResult = { ok: true; context: UploadContext } | { ok: false; result: UploadSessionResult };
+type UploadContextResult = { ok: true; context: UploadContext } | { ok: false; failure: UploadSessionResult };
 
 function resolveUploadContext(sessionId: string, providerId: string): UploadContextResult {
   const provider = getExportProvider(providerId);
   if (!provider) {
     return {
       ok: false,
-      result: { providerId, success: false, errorMessage: `Provider "${providerId}" is not registered.` },
+      failure: { providerId, success: false, errorMessage: `Provider "${providerId}" is not registered.` },
     };
   }
 
   if (!provider.isConfigured()) {
     return {
       ok: false,
-      result: { providerId, success: false, errorMessage: `Provider "${providerId}" is not configured.` },
+      failure: { providerId, success: false, errorMessage: `Provider "${providerId}" is not configured.` },
     };
   }
 
   const session = getSessionById(sessionId);
   if (!session) {
-    return { ok: false, result: { providerId, success: false, errorMessage: `Session "${sessionId}" not found.` } };
+    return { ok: false, failure: { providerId, success: false, errorMessage: `Session "${sessionId}" not found.` } };
   }
 
   if (session.status !== 'finished') {
     return {
       ok: false,
-      result: { providerId, success: false, errorMessage: `Session "${sessionId}" is not finished.` },
+      failure: { providerId, success: false, errorMessage: `Session "${sessionId}" is not finished.` },
     };
   }
 
@@ -178,16 +178,16 @@ async function runClaimedUpload(
 
   try {
     const samples = getSamplesBySessionId(sessionId);
-    const result = await provider.exportSession(session, samples);
+    const exportResult = await provider.exportSession(session, samples);
 
-    if (result.success) {
+    if (exportResult.success) {
       let warningMessage: string | undefined;
 
-      if (result.externalId && session.savedBikeSnapshot && provider.reconcileGear) {
+      if (exportResult.externalId && session.savedBikeSnapshot && provider.reconcileGear) {
         warningMessage = await applyGearReconciliation(
           sessionId,
           providerId,
-          result.externalId,
+          exportResult.externalId,
           session.savedBikeSnapshot.id,
           provider.reconcileGear.bind(provider),
         );
@@ -197,12 +197,12 @@ async function runClaimedUpload(
         sessionId,
         providerId,
         uploadState: 'uploaded',
-        externalId: result.externalId ?? null,
+        externalId: exportResult.externalId ?? null,
         // Gear-reconciliation warnings are surfaced once via the return value but not stored
         // permanently, so the upload record stays clean and doesn't block future retries.
         errorMessage: null,
       });
-      return { providerId, success: true, externalId: result.externalId, warningMessage };
+      return { providerId, success: true, externalId: exportResult.externalId, warningMessage };
     }
 
     updateProviderUploadState({
@@ -210,9 +210,9 @@ async function runClaimedUpload(
       providerId,
       uploadState: failureState,
       externalId: null,
-      errorMessage: result.errorMessage ?? null,
+      errorMessage: exportResult.errorMessage ?? null,
     });
-    return { providerId, success: false, errorMessage: result.errorMessage };
+    return { providerId, success: false, errorMessage: exportResult.errorMessage };
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : 'Unknown upload error';
     console.error(`[uploadOrchestrator] Upload to "${providerId}" failed for session "${sessionId}":`, error);
@@ -233,7 +233,7 @@ async function runClaimedUpload(
 export async function uploadSessionToProvider(sessionId: string, providerId: string): Promise<UploadSessionResult> {
   const contextResult = resolveUploadContext(sessionId, providerId);
   if (!contextResult.ok) {
-    return contextResult.result;
+    return contextResult.failure;
   }
 
   const { context } = contextResult;
@@ -276,7 +276,7 @@ export async function uploadSessionToProvider(sessionId: string, providerId: str
 export async function resendInterruptedUpload(sessionId: string, providerId: string): Promise<UploadSessionResult> {
   const contextResult = resolveUploadContext(sessionId, providerId);
   if (!contextResult.ok) {
-    return contextResult.result;
+    return contextResult.failure;
   }
 
   const { context } = contextResult;
