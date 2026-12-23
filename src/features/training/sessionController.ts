@@ -26,6 +26,8 @@ import { useWatchRideLinkStore } from '../../store/watchRideLinkStore';
 import { logWc } from '../../services/watch/wcLog';
 import { useHrSourceStore } from '../../store/hrSourceStore';
 import { useWatchStartStore } from '../../store/watchStartStore';
+import { getLastSampleSequence } from '../../services/db/trainingSessionRepository';
+import type { PersistedTrainingSession } from '../../types/sessionPersistence';
 import { isRideInProgress, TrainingPhase, type TrainingSessionRestoreInput } from '../../types/training';
 import { disconnectAllDeviceConnections, releaseDeviceDisconnectObservers } from './hooks/useDeviceConnection';
 import {
@@ -33,6 +35,7 @@ import {
   discardUnsavedSessionRecord,
   getActiveSessionId,
   retrySessionSave,
+  seedFromPersistedSession,
 } from './hooks/useTrainingSessionPersistenceLifecycle';
 
 const FINISH_STOP_COMMAND_TIMEOUT_MS = 2000;
@@ -572,6 +575,16 @@ export function resumeSession(): void {
   commitStart(bikeAdapter, TrainingPhase.Paused, true);
 }
 
+function toRestoreInput(session: PersistedTrainingSession): TrainingSessionRestoreInput {
+  return {
+    elapsedSeconds: session.elapsedSeconds,
+    totalDistance: session.totalDistanceMeters,
+    totalCalories: session.totalCaloriesKcal,
+    currentMetrics: session.currentMetrics,
+    ...(session.withoutHeartRate ? { withoutHeartRate: true } : {}),
+  };
+}
+
 /**
  * Restore a persisted, interrupted session as Paused.
  *
@@ -583,19 +596,33 @@ export function resumeSession(): void {
  * finished one still waiting to be saved) outranks a restore, and overwriting it
  * would discard ride data the user can never get back.
  *
- * Returns whether the restore happened, so the caller can hold back everything
- * that belongs to the restored ride, its persisted identity above all, until the
- * guard has passed. A refused restore must leave no trace of the ride it refused.
+ * Returns whether the restore happened. A refused restore does no database work
+ * and leaves no trace of the ride it refused: handing the persistence hook that
+ * ride's identity would point every later write at its row while a different ride
+ * is in memory.
+ *
+ * The sample-sequence read is the only step that can fail, so it runs before
+ * anything is restored: a ride in memory without its identity is never stored,
+ * yet still finishes as `completed`.
  */
-export function restoreSession(input: TrainingSessionRestoreInput): boolean {
+export function restoreSession(session: PersistedTrainingSession): boolean {
   if (useTrainingSessionStore.getState().phase !== TrainingPhase.Idle) {
     console.warn('[sessionController] Cannot restore session: a ride is already in memory');
     return false;
   }
 
-  useTrainingSessionStore.getState().restore(input);
+  let lastSampleSequence: number;
+  try {
+    lastSampleSequence = getLastSampleSequence(session.id);
+  } catch (error: unknown) {
+    console.error('[sessionController] Cannot restore session: reading its samples failed:', error);
+    return false;
+  }
+
+  useTrainingSessionStore.getState().restore(toRestoreInput(session));
   useWatchStartStore.setState({ restoring: true });
   manualPauseActive = true;
+  seedFromPersistedSession(session.id, lastSampleSequence);
 
   return true;
 }

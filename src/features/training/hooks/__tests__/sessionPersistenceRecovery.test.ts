@@ -6,6 +6,7 @@ import {
   discardUnsavedSession,
   finishSessionAndDisconnect,
   resetSession,
+  resumeSession,
   retryFinishSave,
   startSession,
   syncSessionFromBikeStatus,
@@ -605,6 +606,39 @@ describe('training session persistence failure recovery (A02)', () => {
     expect(resumed).toBe(false);
 
     useInterruptedSessionStore.getState().clear();
+  });
+
+  test('the interrupted ride can be resumed again when its last sample could not be read', async () => {
+    mockGetLastSampleSequence.mockImplementationOnce(() => {
+      throw new Error('database is locked');
+    });
+    mockGetLastSampleSequence.mockReturnValue(11);
+    await mountPersistence();
+    useInterruptedSessionStore.getState().setInterruptedSession(interruptedRide);
+    const view = await renderHook(() => useInterruptedSession());
+
+    await act(() => {
+      expect(view.result.current.resumeInterruptedSession()).toBe(false);
+    });
+
+    expect(useTrainingSessionStore.getState().phase).toBe(TrainingPhase.Idle);
+    expect(useWatchStartStore.getState().restoring).toBe(false);
+    expect(getActiveSessionId()).toBeNull();
+    expect(useInterruptedSessionStore.getState().interruptedSession).toEqual(interruptedRide);
+
+    await act(() => {
+      expect(view.result.current.resumeInterruptedSession()).toBe(true);
+    });
+    await act(() => {
+      resumeSession();
+    });
+    await rideOneSecond();
+
+    expect(useInterruptedSessionStore.getState().interruptedSession).toBeNull();
+    expect(mockAppendSample).toHaveBeenCalledWith(
+      expect.objectContaining({ sessionId: interruptedRide.id, sequence: 12 }),
+    );
+    expect(mockDiscardDraftSession).not.toHaveBeenCalled();
   });
 
   it('says so when an explicit discard could not remove the ride from storage', async () => {

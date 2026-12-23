@@ -2,7 +2,8 @@ import * as deviceConnectionModule from '../hooks/useDeviceConnection';
 import { useDeviceConnectionStore } from '../../../store/deviceConnectionStore';
 import { useTrainingSessionStore } from '../../../store/trainingSessionStore';
 import { BikeStatus } from '../../../services/ble/BikeAdapter';
-import { TrainingPhase, type MetricSnapshot } from '../../../types/training';
+import type { PersistedTrainingSession } from '../../../types/sessionPersistence';
+import { TrainingPhase } from '../../../types/training';
 import {
   finishSession,
   isDisconnectPauseSuppressed,
@@ -24,13 +25,24 @@ import {
  * `syncSessionFromBikeStatus` itself) remains eligible for bike-driven resume.
  */
 
-const RESTORE_METRICS: MetricSnapshot = {
-  speed: 0,
-  cadence: 0,
-  power: 0,
-  heartRate: null,
-  resistance: null,
-  distance: 500,
+jest.mock('../../../services/db/trainingSessionRepository', () => ({
+  getLastSampleSequence: jest.fn(() => 119),
+}));
+
+const interruptedRide: PersistedTrainingSession = {
+  id: 'session-interrupted',
+  status: 'paused',
+  startedAtMs: 1,
+  endedAtMs: null,
+  elapsedSeconds: 120,
+  totalDistanceMeters: 500,
+  totalCaloriesKcal: 10,
+  currentMetrics: { speed: 0, cadence: 0, power: 0, heartRate: null, resistance: null, distance: 500 },
+  savedBikeSnapshot: null,
+  savedHrSnapshot: null,
+  uploadState: null,
+  createdAtMs: 1,
+  updatedAtMs: 2,
 };
 
 function seedConnectedBike(): void {
@@ -85,12 +97,7 @@ describe('sessionController manual pause precedence (A06)', () => {
   });
 
   it('requires an explicit Resume after restoring an interrupted session before a bike Started event can resume it', () => {
-    restoreSession({
-      elapsedSeconds: 120,
-      totalDistance: 500,
-      totalCalories: 10,
-      currentMetrics: RESTORE_METRICS,
-    });
+    restoreSession(interruptedRide);
     expect(useTrainingSessionStore.getState().phase).toBe(TrainingPhase.Paused);
 
     syncSessionFromBikeStatus(BikeStatus.Started);
@@ -192,12 +199,7 @@ describe('sessionController teardown and restore guards (A02)', () => {
     seedConnectedBike();
     startSession();
 
-    restoreSession({
-      elapsedSeconds: 120,
-      totalDistance: 500,
-      totalCalories: 10,
-      currentMetrics: RESTORE_METRICS,
-    });
+    restoreSession(interruptedRide);
 
     expect(useTrainingSessionStore.getState().phase).toBe(TrainingPhase.Active);
     expect(useTrainingSessionStore.getState().elapsedSeconds).toBe(0);
