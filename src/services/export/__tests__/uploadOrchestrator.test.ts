@@ -9,6 +9,7 @@ import {
   updateProviderUploadState,
 } from '../../db/providerUploadRepository';
 import { loadProviderGearLink, markProviderGearLinkStale } from '../../providerGear/providerGearLinkStorage';
+import { useProviderGearLinkStore } from '../../../store/providerGearLinkStore';
 
 import type { ExportProvider } from '../ExportProvider';
 import type { PersistedProviderUpload } from '../../../types/sessionPersistence';
@@ -104,6 +105,7 @@ describe('uploadOrchestrator', () => {
   beforeEach(() => {
     mockLoadProviderGearLink.mockResolvedValue(null);
     mockMarkProviderGearLinkStale.mockResolvedValue([]);
+    useProviderGearLinkStore.setState({ links: [], hydrated: false });
   });
 
   it('uploads successfully and transitions state through uploading to uploaded', async () => {
@@ -414,7 +416,7 @@ describe('uploadOrchestrator', () => {
     expect(mockMarkProviderGearLinkStale).not.toHaveBeenCalled();
   });
 
-  it('marks the link stale and surfaces the warning when linkInvalid is true', async () => {
+  it('shows the link as stale and surfaces the warning when linkInvalid is true', async () => {
     const reconcileGear = jest.fn().mockResolvedValue({
       status: 'warning',
       linkInvalid: true,
@@ -422,6 +424,9 @@ describe('uploadOrchestrator', () => {
     });
     arrangeUpload(createMockProvider({ reconcileGear }));
     mockLoadProviderGearLink.mockResolvedValue(LINKED_GEAR);
+    const staleLinks = [{ ...LINKED_GEAR, stale: true }];
+    mockMarkProviderGearLinkStale.mockResolvedValue(staleLinks);
+    useProviderGearLinkStore.setState({ links: [LINKED_GEAR], hydrated: true });
 
     const result = await uploadSessionToProvider('session-1', 'strava');
 
@@ -432,6 +437,7 @@ describe('uploadOrchestrator', () => {
       warningMessage: 'Workout uploaded, but the linked bike could not be attached. Relink it in Settings.',
     });
     expect(mockMarkProviderGearLinkStale).toHaveBeenCalledWith('strava', 'bike-1', 'bike');
+    expect(useProviderGearLinkStore.getState().links).toEqual(staleLinks);
   });
 
   it('keeps the upload successful even when marking the link stale throws', async () => {

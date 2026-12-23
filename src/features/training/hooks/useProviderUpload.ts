@@ -68,28 +68,6 @@ export function useProviderUpload(sessionId: string, destination: UploadDestinat
     return stored;
   }, [sessionId, providerId]);
 
-  const resend = async () => {
-    const outcome = await resendInterruptedUpload(sessionId, providerId);
-    refresh();
-
-    if (!outcome.success) {
-      Alert.alert('Upload Failed', outcome.errorMessage ?? `This workout could not be uploaded to ${providerName}.`);
-      return;
-    }
-
-    // Settled while the prompt was open (stacked prompts), so nothing was sent.
-    if (outcome.alreadyUploaded) {
-      Alert.alert(
-        'Already Uploaded',
-        `This workout was already marked as uploaded to ${providerName}, so nothing was sent again.`,
-      );
-      return;
-    }
-
-    const doneMessage = appendWarning(`This workout was uploaded to ${providerName}.`, outcome.warningMessage);
-    Alert.alert('Upload Complete', doneMessage);
-  };
-
   const acknowledge = () => {
     const acknowledgement = acknowledgeInterruptedUpload(sessionId, providerId);
     refresh();
@@ -108,25 +86,25 @@ export function useProviderUpload(sessionId: string, destination: UploadDestinat
     Alert.alert('Upload Interrupted', `${notice} Open ${providerName} to check before uploading again.`, [
       { text: 'Not Now', style: 'cancel' },
       { text: 'Already There', onPress: acknowledge },
-      { text: 'Upload Again', onPress: () => void resend() },
+      { text: 'Upload Again', onPress: () => void runUpload(resendInterruptedUpload) },
     ]);
   };
 
-  const sendRide = async () => {
-    if (!isConnected()) {
-      Alert.alert(`${providerName} Not Connected`, connectPrompt, [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Go to Settings', onPress: () => router.push(SETTINGS_ROUTE) },
-      ]);
-      return;
+  // A failed read of the row must neither hide nor replace what the rider is told about the upload itself.
+  const refreshAfterUpload = () => {
+    try {
+      refresh();
+    } catch (error: unknown) {
+      console.error(`[useProviderUpload] Failed to read the ${providerName} upload back:`, error);
     }
+  };
 
+  const runUpload = async (startUpload: typeof uploadSessionToProvider) => {
     const failureMessage = `This workout could not be ${doneVerb} ${providerName}.`;
     setIsUploading(true);
 
     try {
-      const outcome = await uploadSessionToProvider(sessionId, providerId);
-      refresh();
+      const outcome = await startUpload(sessionId, providerId);
 
       if (outcome.needsInterruptionDecision) {
         promptInterruptionDecision(outcome.errorMessage ?? `The last ${providerName} upload was interrupted.`);
@@ -138,15 +116,36 @@ export function useProviderUpload(sessionId: string, destination: UploadDestinat
         return;
       }
 
+      // Settled before this attempt could claim the row, so nothing was sent.
+      if (outcome.alreadyUploaded) {
+        Alert.alert(
+          'Already Uploaded',
+          `This workout was already marked as uploaded to ${providerName}, so nothing was sent again.`,
+        );
+        return;
+      }
+
       const doneMessage = appendWarning(`This workout was ${doneVerb} ${providerName}.`, outcome.warningMessage);
       Alert.alert(doneTitle, doneMessage);
     } catch (error: unknown) {
       console.error(`[useProviderUpload] Failed to send the ride to ${providerName}:`, error);
-      refresh();
       Alert.alert('Upload Failed', error instanceof Error ? error.message : failureMessage);
     } finally {
       setIsUploading(false);
+      refreshAfterUpload();
     }
+  };
+
+  const sendRide = async () => {
+    if (!isConnected()) {
+      Alert.alert(`${providerName} Not Connected`, connectPrompt, [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Go to Settings', onPress: () => router.push(SETTINGS_ROUTE) },
+      ]);
+      return;
+    }
+
+    await runUpload(uploadSessionToProvider);
   };
 
   // `Check` on a row stored as `uploading`: read the row again first. If the attempt has since

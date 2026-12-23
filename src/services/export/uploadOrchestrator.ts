@@ -9,7 +9,8 @@ import {
   markProviderUploadInterrupted,
   updateProviderUploadState,
 } from '../db/providerUploadRepository';
-import { loadProviderGearLink, markProviderGearLinkStale } from '../providerGear/providerGearLinkStorage';
+import { loadProviderGearLink } from '../providerGear/providerGearLinkStorage';
+import { useProviderGearLinkStore } from '../../store/providerGearLinkStore';
 import type { ExportProvider, GearReconcileOutcome } from './ExportProvider';
 import type { LinkedProviderGear } from '../../types/providerGear';
 import type {
@@ -152,7 +153,7 @@ async function applyGearReconciliation(
 
   if (outcome.linkInvalid) {
     try {
-      await markProviderGearLinkStale(providerId, bikeId, 'bike');
+      await useProviderGearLinkStore.getState().markLinkStale(providerId, bikeId, 'bike');
     } catch (markError: unknown) {
       console.error(
         `[uploadOrchestrator] Failed to mark provider gear link stale for session "${sessionId}":`,
