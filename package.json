@@ -47,8 +47,8 @@
   },
   "lint-staged": {
     "*.{ts,tsx,js,jsx,mjs}": [
-      "prettier --write",
-      "eslint --fix --max-warnings 0"
+      "eslint --fix --max-warnings 0",
+      "prettier --write"
     ],
     "ios/OmniBikeWatch Watch App/*.swift": "bash -c 'npm run test:watch-lifecycle'"
   },

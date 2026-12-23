@@ -277,13 +277,18 @@ export default [
     rules: {
       'no-console': ['warn', { allow: ['warn', 'error'] }],
       eqeqeq: ['error', 'always'],
-      curly: ['error', 'all'],
       'no-var': 'error',
       'prefer-const': 'error',
       'no-duplicate-imports': 'error',
     },
   },
 
-  // ── Layer 5: turn off the rules Prettier owns; Prettier itself runs on its own (.prettierrc.json) ──
+  // ── Layer 5: Prettier formats on its own (.prettierrc.json); this turns off the rules that would fight it ──
   eslintConfigPrettier,
+  {
+    // Declared after eslint-config-prettier, which turns curly off; the 'all' option never conflicts with Prettier.
+    rules: {
+      curly: ['error', 'all'],
+    },
+  },
 ];
