@@ -860,6 +860,8 @@ async function runResetSessionAndConnections(): Promise<void> {
     });
 
     await disconnectAllDeviceConnections({ updateReconnectState: true, suppressAutoReconnect: true });
+    // Before the phase turns Idle: a screen must never see an idle ride that still asks to be resumed.
+    useWatchStartStore.setState({ restoring: false });
     useTrainingSessionStore.getState().reset();
   } finally {
     disconnectPauseSuppressed = false;
