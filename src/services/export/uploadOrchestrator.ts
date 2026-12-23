@@ -151,9 +151,9 @@ async function applyGearReconciliation(
     return undefined;
   }
 
-  if (outcome.linkInvalid) {
+  if (outcome.linkInvalid && linkedGear) {
     try {
-      await useProviderGearLinkStore.getState().markLinkStale(providerId, bikeId, 'bike');
+      await useProviderGearLinkStore.getState().markLinkStale(providerId, bikeId, 'bike', linkedGear.providerGearId);
     } catch (markError: unknown) {
       console.error(
         `[uploadOrchestrator] Failed to mark provider gear link stale for session "${sessionId}":`,
