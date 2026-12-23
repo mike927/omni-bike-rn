@@ -436,7 +436,7 @@ describe('uploadOrchestrator', () => {
       externalId: 'ext-123',
       warningMessage: 'Workout uploaded, but the linked bike could not be attached. Relink it in Settings.',
     });
-    expect(mockMarkProviderGearLinkStale).toHaveBeenCalledWith('strava', 'bike-1', 'bike');
+    expect(mockMarkProviderGearLinkStale).toHaveBeenCalledWith('strava', 'bike-1', 'bike', 'gear-1');
     expect(useProviderGearLinkStore.getState().links).toEqual(staleLinks);
   });
 

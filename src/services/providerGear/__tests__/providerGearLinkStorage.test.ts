@@ -109,6 +109,21 @@ describe('providerGearLinkStorage', () => {
     expect(mockSetItem).toHaveBeenCalledWith('omni:providerGearLinks', JSON.stringify([{ ...BASE_LINK, stale: true }]));
   });
 
+  it('marks the link stale when it still points at the rejected provider bike', async () => {
+    mockGetItem.mockResolvedValue(JSON.stringify([BASE_LINK]));
+
+    await expect(markProviderGearLinkStale('strava', 'bike-1', 'bike', 'gear-1')).resolves.toEqual([
+      { ...BASE_LINK, stale: true },
+    ]);
+  });
+
+  it('leaves a link to another provider bike alone when the previous one was rejected', async () => {
+    const relinked = { ...BASE_LINK, providerGearId: 'gear-9', providerGearName: 'Rave 2' };
+    mockGetItem.mockResolvedValue(JSON.stringify([relinked]));
+
+    await expect(markProviderGearLinkStale('strava', 'bike-1', 'bike', 'gear-1')).resolves.toEqual([relinked]);
+  });
+
   it('removes a stored link', async () => {
     mockGetItem.mockResolvedValue(JSON.stringify([BASE_LINK]));
 
