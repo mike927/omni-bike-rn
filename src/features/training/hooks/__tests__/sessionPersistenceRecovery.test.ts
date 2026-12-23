@@ -772,20 +772,32 @@ describe('training session persistence failure recovery (A02)', () => {
 
     test('the next ride can start when a store subscriber throws during the disconnect', async () => {
       const observed = await restoreInterruptedRide();
+      const disconnectStrap = jest.fn().mockResolvedValue(undefined);
+      useDeviceConnectionStore.getState().setHrAdapter({
+        connect: jest.fn().mockResolvedValue(undefined),
+        disconnect: disconnectStrap,
+        subscribeToHeartRate: jest.fn(),
+      });
       const unsubscribe = useDeviceConnectionStore.subscribe((devices) => {
         if (devices.bikeAdapter === null) {
           throw new Error('store subscriber failed');
         }
       });
 
-      await act(async () => {
-        const outcome = await finishSessionAndDisconnect();
-        expect(outcome).toEqual({ status: 'completed', sessionId: interruptedRide.id });
-      });
+      let outcome: FinishSessionOutcome | undefined;
+      try {
+        await act(async () => {
+          outcome = await finishSessionAndDisconnect();
+        });
+      } finally {
+        unsubscribe();
+      }
 
-      unsubscribe();
+      expect(outcome).toEqual({ status: 'completed', sessionId: interruptedRide.id });
       expect(mockDisconnect).toHaveBeenCalled();
+      expect(disconnectStrap).toHaveBeenCalled();
       expect(useDeviceConnectionStore.getState().bikeAdapter).toBeNull();
+      expect(useDeviceConnectionStore.getState().hrAdapter).toBeNull();
       expect(observed.restoringWhenIdle).toBe(false);
       seedConnectedBike();
       await act(() => {

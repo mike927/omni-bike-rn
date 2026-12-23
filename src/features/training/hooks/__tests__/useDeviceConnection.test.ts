@@ -124,6 +124,10 @@ describe('useDeviceConnection', () => {
     });
   });
 
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
   it('exposes the latest Apple Watch sample timestamp from the store', async () => {
     await act(() => {
       useDeviceConnectionStore.getState().updateAppleWatchHr(148);
@@ -810,7 +814,7 @@ describe('useDeviceConnection', () => {
     const throwOnRemove = () => {
       throw new Error('subscription remove failed');
     };
-    const consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
+    jest.spyOn(console, 'error').mockImplementation(() => {});
     const reconnectStatesDuringCancel: string[] = [];
     mockBikeConnect.mockResolvedValue(undefined);
     mockBikeDisconnect.mockImplementationOnce(async () => {
@@ -863,7 +867,6 @@ describe('useDeviceConnection', () => {
 
     expect(result.current.bikeConnected).toBe(true);
     expect(result.current.hrConnected).toBe(true);
-    consoleErrorSpy.mockRestore();
   });
 
   it('registers a fresh native disconnect observer for each reconnect', async () => {
