@@ -11,7 +11,6 @@ interface IntegrationRowProps {
   readonly needsAction?: boolean;
   readonly unavailable?: boolean;
   readonly action: React.ReactNode;
-  readonly brandDotColor?: string;
   readonly children?: React.ReactNode;
 }
 
@@ -23,17 +22,13 @@ export function IntegrationRow({
   needsAction = false,
   unavailable = false,
   action,
-  brandDotColor,
   children,
 }: IntegrationRowProps) {
   const row = (
     <View style={styles.row}>
       <View style={styles.iconTile}>{icon}</View>
       <View style={styles.meta}>
-        <View style={styles.nameRow}>
-          <Text style={[styles.name, unavailable && styles.unavailableName]}>{name}</Text>
-          {brandDotColor ? <View style={[styles.brandDot, { backgroundColor: brandDotColor }]} /> : null}
-        </View>
+        <Text style={[styles.name, unavailable && styles.unavailableName]}>{name}</Text>
         <Text style={[styles.status, { color: statusColor(connected, needsAction) }]}>{statusLabel}</Text>
       </View>
       <View>{action}</View>
@@ -71,10 +66,8 @@ const styles = StyleSheet.create({
   },
   iconTile: noirSurface.iconTile,
   meta: { flex: 1, minWidth: 0 },
-  nameRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  name: { ...noirTypography.rowTitle, flexShrink: 1 },
+  name: noirTypography.rowTitle,
   unavailableName: { color: noir.ink3 },
-  brandDot: { width: 7, height: 7, borderRadius: 3.5 },
   status: { fontSize: 12.5, fontWeight: '600', marginTop: 2 },
   hairline: { height: 1, backgroundColor: noir.hairline, marginTop: 14 },
   childrenWrapper: { marginTop: 14 },

@@ -5,6 +5,7 @@ import { useInterruptedSession } from '../useInterruptedSession';
 import {
   discardUnsavedSession,
   finishSessionAndDisconnect,
+  resetSession,
   retryFinishSave,
   startSession,
   syncSessionFromBikeStatus,
@@ -17,6 +18,8 @@ import { useSessionPersistenceStore } from '../../../../store/sessionPersistence
 import { useDeviceConnectionStore } from '../../../../store/deviceConnectionStore';
 import { useSavedGearStore } from '../../../../store/savedGearStore';
 import { useTrainingSessionStore } from '../../../../store/trainingSessionStore';
+import { useWatchStartStore } from '../../../../store/watchStartStore';
+import type { PersistedTrainingSession } from '../../../../types/sessionPersistence';
 import { TrainingPhase, type MetricSnapshot, type TrainingTickInput } from '../../../../types/training';
 import * as trainingSessionRepository from '../../../../services/db/trainingSessionRepository';
 
@@ -48,6 +51,22 @@ const metrics: MetricSnapshot = {
   heartRate: 145,
   resistance: 7,
   distance: 525,
+};
+
+const interruptedRide: PersistedTrainingSession = {
+  id: 'session-interrupted',
+  status: 'paused',
+  startedAtMs: 1,
+  endedAtMs: null,
+  elapsedSeconds: 999,
+  totalDistanceMeters: 9000,
+  totalCaloriesKcal: 400,
+  currentMetrics: metrics,
+  savedBikeSnapshot: null,
+  savedHrSnapshot: null,
+  uploadState: null,
+  createdAtMs: 1,
+  updatedAtMs: 2,
 };
 
 const tickInput: TrainingTickInput = {
@@ -115,6 +134,7 @@ describe('training session persistence failure recovery (A02)', () => {
     useDeviceConnectionStore.setState(useDeviceConnectionStore.getInitialState(), true);
     useTrainingSessionStore.getState().reset();
     useSessionPersistenceStore.getState().clear();
+    useWatchStartStore.setState(useWatchStartStore.getInitialState(), true);
     useSavedGearStore.setState({
       savedBike: { id: 'bike-1', name: 'Zipro Rave', type: 'bike' },
       savedHrSource: { id: 'hr-1', name: 'Garmin HRM', type: 'hr' },
@@ -486,21 +506,7 @@ describe('training session persistence failure recovery (A02)', () => {
     const sessionId = firstDraftSessionId();
     expect(getActiveSessionId()).toBe(sessionId);
 
-    useInterruptedSessionStore.getState().setInterruptedSession({
-      id: 'session-interrupted',
-      status: 'paused',
-      startedAtMs: 1,
-      endedAtMs: null,
-      elapsedSeconds: 999,
-      totalDistanceMeters: 9000,
-      totalCaloriesKcal: 400,
-      currentMetrics: metrics,
-      savedBikeSnapshot: null,
-      savedHrSnapshot: null,
-      uploadState: null,
-      createdAtMs: 1,
-      updatedAtMs: 2,
-    });
+    useInterruptedSessionStore.getState().setInterruptedSession(interruptedRide);
 
     const view = await renderHook(() => useInterruptedSession());
 
@@ -539,21 +545,7 @@ describe('training session persistence failure recovery (A02)', () => {
       await finishSessionAndDisconnect();
     });
 
-    useInterruptedSessionStore.getState().setInterruptedSession({
-      id: 'session-interrupted',
-      status: 'paused',
-      startedAtMs: 1,
-      endedAtMs: null,
-      elapsedSeconds: 999,
-      totalDistanceMeters: 9000,
-      totalCaloriesKcal: 400,
-      currentMetrics: metrics,
-      savedBikeSnapshot: null,
-      savedHrSnapshot: null,
-      uploadState: null,
-      createdAtMs: 1,
-      updatedAtMs: 2,
-    });
+    useInterruptedSessionStore.getState().setInterruptedSession(interruptedRide);
 
     const view = await renderHook(() => useInterruptedSession());
 
@@ -592,21 +584,7 @@ describe('training session persistence failure recovery (A02)', () => {
       await finishSessionAndDisconnect();
     });
 
-    useInterruptedSessionStore.getState().setInterruptedSession({
-      id: 'session-interrupted',
-      status: 'paused',
-      startedAtMs: 1,
-      endedAtMs: null,
-      elapsedSeconds: 999,
-      totalDistanceMeters: 9000,
-      totalCaloriesKcal: 400,
-      currentMetrics: metrics,
-      savedBikeSnapshot: null,
-      savedHrSnapshot: null,
-      uploadState: null,
-      createdAtMs: 1,
-      updatedAtMs: 2,
-    });
+    useInterruptedSessionStore.getState().setInterruptedSession(interruptedRide);
 
     const view = await renderHook(() => useInterruptedSession());
 
@@ -663,5 +641,99 @@ describe('training session persistence failure recovery (A02)', () => {
     expect(useTrainingSessionStore.getState().phase).toBe(TrainingPhase.Idle);
     expect(useSessionPersistenceStore.getState().status).toBe('idle');
     expect(useDeviceConnectionStore.getState().bikeAdapter).toBeNull();
+  });
+
+  describe('restored ride that ends without Resume', () => {
+    async function restoreInterruptedRide(): Promise<{ restoringWhenIdle?: boolean }> {
+      mockGetLastSampleSequence.mockReturnValue(11);
+      await mountPersistence();
+
+      useInterruptedSessionStore.getState().setInterruptedSession(interruptedRide);
+      const view = await renderHook(() => useInterruptedSession());
+      await act(() => {
+        view.result.current.resumeInterruptedSession();
+      });
+      expect(useTrainingSessionStore.getState().phase).toBe(TrainingPhase.Paused);
+      expect(useWatchStartStore.getState().restoring).toBe(true);
+
+      const observed: { restoringWhenIdle?: boolean } = {};
+      const unsubscribe = useTrainingSessionStore.subscribe((session) => {
+        if (session.phase === TrainingPhase.Idle) {
+          observed.restoringWhenIdle = useWatchStartStore.getState().restoring;
+          unsubscribe();
+        }
+      });
+      return observed;
+    }
+
+    async function finishWithFailedSave(): Promise<void> {
+      mockFinalizeSession.mockImplementationOnce(() => {
+        throw new Error('disk full');
+      });
+      await act(async () => {
+        const outcome = await finishSessionAndDisconnect();
+        expect(outcome.status).toBe('unsaved');
+      });
+    }
+
+    test('the next ride offers Start when Finish saved the ride', async () => {
+      const observed = await restoreInterruptedRide();
+
+      await act(async () => {
+        const outcome = await finishSessionAndDisconnect();
+        expect(outcome).toEqual({ status: 'completed', sessionId: interruptedRide.id });
+      });
+
+      expect(observed.restoringWhenIdle).toBe(false);
+    });
+
+    test('the next ride offers Start when a retry saved the ride', async () => {
+      const observed = await restoreInterruptedRide();
+      await finishWithFailedSave();
+
+      await act(async () => {
+        const outcome = await retryFinishSave();
+        expect(outcome).toEqual({ status: 'completed', sessionId: interruptedRide.id });
+      });
+
+      expect(observed.restoringWhenIdle).toBe(false);
+    });
+
+    test('the next ride offers Start when the unsaved ride was discarded', async () => {
+      const observed = await restoreInterruptedRide();
+      await finishWithFailedSave();
+
+      await act(async () => {
+        const outcome = await discardUnsavedSession();
+        expect(outcome).toEqual({ status: 'discarded' });
+      });
+
+      expect(observed.restoringWhenIdle).toBe(false);
+    });
+
+    test('the next ride offers Start when the discard could not delete the row', async () => {
+      const observed = await restoreInterruptedRide();
+      await finishWithFailedSave();
+      mockDiscardDraftSession.mockImplementationOnce(() => {
+        throw new Error('disk full');
+      });
+
+      await act(async () => {
+        const outcome = await discardUnsavedSession();
+        expect(outcome).toEqual({ status: 'failed', message: 'disk full' });
+      });
+
+      expect(observed.restoringWhenIdle).toBe(false);
+    });
+
+    test('the next ride offers Start when the paused ride was reset', async () => {
+      const observed = await restoreInterruptedRide();
+
+      await act(async () => {
+        await resetSession();
+      });
+
+      expect(observed.restoringWhenIdle).toBe(false);
+    });
   });
 });
