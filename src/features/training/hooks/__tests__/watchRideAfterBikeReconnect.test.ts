@@ -2,7 +2,7 @@ import { act, renderHook } from '@testing-library/react-native';
 import { AppState } from 'react-native';
 import { WatchConnectivity } from 'watch-connectivity';
 import { useAutoReconnectLifecycle } from '../../../gear/hooks/useAutoReconnectLifecycle';
-import { useWatchHr } from '../../../gear/hooks/useWatchHr';
+import { useWatchHrLifecycle } from '../../../gear/hooks/useWatchHrLifecycle';
 import { retryBikeConnection } from '../../../gear/reconnectController';
 import { BikeStatus, type BikeMetrics } from '../../../../services/ble/BikeAdapter';
 import { useWatchRideLinkStore } from '../../../../store/watchRideLinkStore';
@@ -19,7 +19,7 @@ import {
 } from '../../sessionController';
 import { useWatchStartStore } from '../../../../store/watchStartStore';
 import { useTrainingSessionLifecycle } from '../useTrainingSessionLifecycle';
-import { useTrainingSessionPersistence } from '../useTrainingSessionPersistence';
+import { useTrainingSessionPersistenceLifecycle } from '../useTrainingSessionPersistenceLifecycle';
 
 const mockBikeMetrics = jest.fn((_: (metrics: BikeMetrics) => void) => ({ remove: jest.fn() }));
 const mockBikeControl = jest.fn().mockResolvedValue(undefined);
@@ -107,8 +107,8 @@ it('starts a new Watch workout with fresh heart rate after finishing and reconne
   await renderHook(() => {
     useAutoReconnectLifecycle();
     useTrainingSessionLifecycle();
-    useTrainingSessionPersistence();
-    useWatchHr();
+    useTrainingSessionPersistenceLifecycle();
+    useWatchHrLifecycle();
   });
   expect(useSavedGearStore.getState().bikeReconnectState).toBe('connected');
   await act(async () => {

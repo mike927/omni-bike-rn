@@ -2,7 +2,7 @@ import { act, renderHook } from '@testing-library/react-native';
 
 import { useTrainingSession } from '../useTrainingSession';
 import { useTrainingSessionLifecycle } from '../useTrainingSessionLifecycle';
-import * as trainingSessionPersistenceModule from '../useTrainingSessionPersistence';
+import * as trainingSessionPersistenceModule from '../useTrainingSessionPersistenceLifecycle';
 import { isSessionEngineRunning } from '../../sessionController';
 import { buildTrainingSummaryRoute, POST_FINISH_TRAINING_SUMMARY_SOURCE } from '../../trainingSummaryRoute';
 import { useDeviceConnectionStore } from '../../../../store/deviceConnectionStore';

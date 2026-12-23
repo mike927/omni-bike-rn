@@ -1,7 +1,7 @@
 import { renderHook, act, waitFor } from '@testing-library/react-native';
 import { AppState } from 'react-native';
 
-import { useWatchHr } from '../useWatchHr';
+import { useWatchHrLifecycle } from '../useWatchHrLifecycle';
 import { useDeviceConnectionStore } from '../../../../store/deviceConnectionStore';
 import { useTrainingSessionStore } from '../../../../store/trainingSessionStore';
 import { useHrSourceStore } from '../../../../store/hrSourceStore';
@@ -123,11 +123,11 @@ afterEach(() => {
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
 
-describe('useWatchHr', () => {
+describe('useWatchHrLifecycle', () => {
   it('does not add any listeners when Watch is not available', async () => {
     getIsAppleWatchAvailableMock().mockReturnValue(false);
 
-    await renderHook(() => useWatchHr());
+    await renderHook(() => useWatchHrLifecycle());
 
     const wc = getWatchConnectivityMock();
     expect(wc.addListener).not.toHaveBeenCalled();
@@ -136,7 +136,7 @@ describe('useWatchHr', () => {
   it('hydrates the persisted primary source preference on mount', async () => {
     getAppPreferencesMock().loadPrimaryHrSource.mockResolvedValue('watch');
 
-    await renderHook(() => useWatchHr());
+    await renderHook(() => useWatchHrLifecycle());
 
     await waitFor(() => {
       expect(useHrSourceStore.getState().primary).toBe('watch');
@@ -145,7 +145,7 @@ describe('useWatchHr', () => {
   });
 
   it('activates WatchConnectivity on mount to hydrate reachability state', async () => {
-    await renderHook(() => useWatchHr());
+    await renderHook(() => useWatchHrLifecycle());
 
     expect(getWatchConnectivityMock().activate).toHaveBeenCalledTimes(1);
   });
@@ -154,7 +154,7 @@ describe('useWatchHr', () => {
     it('starts the stream when phase transitions to Active and primary is watch', async () => {
       useHrSourceStore.setState({ primary: 'watch', hydrated: true });
 
-      const { rerender } = await renderHook(() => useWatchHr());
+      const { rerender } = await renderHook(() => useWatchHrLifecycle());
 
       await act(() => {
         useTrainingSessionStore.setState({ phase: TrainingPhase.Active } as never);
@@ -176,7 +176,7 @@ describe('useWatchHr', () => {
       useHrSourceStore.setState({ primary: null, hydrated: true });
       useDeviceConnectionStore.setState({ watchAvailability: 'connected' });
 
-      const { rerender } = await renderHook(() => useWatchHr());
+      const { rerender } = await renderHook(() => useWatchHrLifecycle());
 
       await act(() => {
         useTrainingSessionStore.setState({ phase: TrainingPhase.Active } as never);
@@ -202,7 +202,7 @@ describe('useWatchHr', () => {
       useHrSourceStore.setState({ primary: null, hydrated: false });
       useDeviceConnectionStore.setState({ watchAvailability: 'connected' });
 
-      const { rerender } = await renderHook(() => useWatchHr());
+      const { rerender } = await renderHook(() => useWatchHrLifecycle());
 
       await act(() => {
         useTrainingSessionStore.setState({ phase: TrainingPhase.Active } as never);
@@ -227,7 +227,7 @@ describe('useWatchHr', () => {
       useHrSourceStore.setState({ primary: null, hydrated: true });
       useSavedGearStore.setState({ savedHrSource: null });
 
-      const { rerender } = await renderHook(() => useWatchHr());
+      const { rerender } = await renderHook(() => useWatchHrLifecycle());
 
       await act(() => {
         useTrainingSessionStore.setState({ phase: TrainingPhase.Active } as never);
@@ -253,7 +253,7 @@ describe('useWatchHr', () => {
       useSavedGearStore.setState({ savedHrSource: SAVED_STRAP });
       useTrainingSessionStore.setState({ phase: TrainingPhase.Active } as never);
 
-      const { rerender } = await renderHook(() => useWatchHr());
+      const { rerender } = await renderHook(() => useWatchHrLifecycle());
 
       const { WatchHrAdapter } = jest.requireMock('../../../../services/watch/WatchHrAdapter') as {
         WatchHrAdapter: jest.Mock;
@@ -296,7 +296,7 @@ describe('useWatchHr', () => {
         subscribeToActiveKcal: jest.fn().mockReturnValue({ remove: jest.fn() }),
       }));
 
-      const { rerender } = await renderHook(() => useWatchHr());
+      const { rerender } = await renderHook(() => useWatchHrLifecycle());
 
       await act(() => {
         useTrainingSessionStore.setState({ phase: TrainingPhase.Active } as never);
@@ -304,7 +304,10 @@ describe('useWatchHr', () => {
       await rerender({});
 
       await waitFor(() => {
-        expect(consoleErrorSpy).toHaveBeenCalledWith('[useWatchHr] Failed to connect Watch HR:', expect.any(Error));
+        expect(consoleErrorSpy).toHaveBeenCalledWith(
+          '[useWatchHrLifecycle] Failed to connect Watch HR:',
+          expect.any(Error),
+        );
       });
     });
 
@@ -312,7 +315,7 @@ describe('useWatchHr', () => {
       useHrSourceStore.setState({ primary: 'watch', hydrated: true });
       useTrainingSessionStore.setState({ phase: TrainingPhase.Active } as never);
 
-      const { rerender } = await renderHook(() => useWatchHr());
+      const { rerender } = await renderHook(() => useWatchHrLifecycle());
 
       const { WatchHrAdapter } = jest.requireMock('../../../../services/watch/WatchHrAdapter') as {
         WatchHrAdapter: jest.Mock;
@@ -340,7 +343,7 @@ describe('useWatchHr', () => {
       useHrSourceStore.setState({ primary: 'watch', hydrated: true });
       useTrainingSessionStore.setState({ phase: TrainingPhase.Active } as never);
 
-      const { rerender } = await renderHook(() => useWatchHr());
+      const { rerender } = await renderHook(() => useWatchHrLifecycle());
 
       const { WatchHrAdapter } = jest.requireMock('../../../../services/watch/WatchHrAdapter') as {
         WatchHrAdapter: jest.Mock;
@@ -366,7 +369,7 @@ describe('useWatchHr', () => {
       useHrSourceStore.setState({ primary: 'watch', hydrated: true });
       useTrainingSessionStore.setState({ phase: TrainingPhase.Active } as never);
 
-      const { rerender } = await renderHook(() => useWatchHr());
+      const { rerender } = await renderHook(() => useWatchHrLifecycle());
 
       const { WatchHrAdapter } = jest.requireMock('../../../../services/watch/WatchHrAdapter') as {
         WatchHrAdapter: jest.Mock;
@@ -393,7 +396,7 @@ describe('useWatchHr', () => {
       useTrainingSessionStore.setState({ phase: TrainingPhase.Active } as never);
       useWatchRideLinkStore.setState({ link: { attemptId: 'current', rideId: 'ride', status: 'active' } });
 
-      const { rerender } = await renderHook(() => useWatchHr());
+      const { rerender } = await renderHook(() => useWatchHrLifecycle());
 
       const { WatchHrAdapter } = jest.requireMock('../../../../services/watch/WatchHrAdapter') as {
         WatchHrAdapter: jest.Mock;
@@ -444,7 +447,7 @@ describe('useWatchHr', () => {
         subscribeToActiveKcal,
       }));
 
-      const { rerender } = await renderHook(() => useWatchHr());
+      const { rerender } = await renderHook(() => useWatchHrLifecycle());
 
       await act(() => {
         useTrainingSessionStore.setState({ phase: TrainingPhase.Active } as never);
@@ -492,7 +495,7 @@ describe('useWatchHr', () => {
         subscribeToActiveKcal,
       }));
 
-      const { rerender } = await renderHook(() => useWatchHr());
+      const { rerender } = await renderHook(() => useWatchHrLifecycle());
 
       await act(() => {
         useTrainingSessionStore.setState({ phase: TrainingPhase.Active } as never);
@@ -524,7 +527,7 @@ describe('useWatchHr', () => {
     it('locks activeHrSource to primary when Idle→Active', async () => {
       useHrSourceStore.setState({ primary: 'watch', hydrated: true });
 
-      const { rerender } = await renderHook(() => useWatchHr());
+      const { rerender } = await renderHook(() => useWatchHrLifecycle());
 
       await act(() => {
         useTrainingSessionStore.setState({ phase: TrainingPhase.Active } as never);
@@ -543,7 +546,7 @@ describe('useWatchHr', () => {
       useHrSourceStore.setState({ primary: 'bluetooth', hydrated: true });
       useSavedGearStore.setState({ savedHrSource: SAVED_STRAP });
 
-      const { rerender } = await renderHook(() => useWatchHr());
+      const { rerender } = await renderHook(() => useWatchHrLifecycle());
 
       await act(() => {
         useTrainingSessionStore.setState({ phase: TrainingPhase.Active } as never);
@@ -567,7 +570,7 @@ describe('useWatchHr', () => {
       useHrSourceStore.setState({ primary: 'watch', hydrated: true });
       useTrainingSessionStore.setState({ phase: TrainingPhase.Active } as never);
 
-      const { rerender } = await renderHook(() => useWatchHr());
+      const { rerender } = await renderHook(() => useWatchHrLifecycle());
 
       await act(async () => {
         await Promise.resolve();
@@ -589,7 +592,7 @@ describe('useWatchHr', () => {
       useHrSourceStore.setState({ primary: 'watch', hydrated: true });
       useTrainingSessionStore.setState({ phase: TrainingPhase.Active } as never);
 
-      const { rerender } = await renderHook(() => useWatchHr());
+      const { rerender } = await renderHook(() => useWatchHrLifecycle());
 
       await act(async () => {
         await Promise.resolve();
@@ -611,7 +614,7 @@ describe('useWatchHr', () => {
       useHrSourceStore.setState({ primary: 'watch', hydrated: true });
       useTrainingSessionStore.setState({ phase: TrainingPhase.Active } as never);
 
-      const { rerender } = await renderHook(() => useWatchHr());
+      const { rerender } = await renderHook(() => useWatchHrLifecycle());
 
       await act(async () => {
         await Promise.resolve();
@@ -642,7 +645,7 @@ describe('useWatchHr', () => {
       useHrSourceStore.setState({ primary: 'bluetooth', hydrated: true });
       useSavedGearStore.setState({ savedHrSource: SAVED_STRAP });
 
-      const { rerender } = await renderHook(() => useWatchHr());
+      const { rerender } = await renderHook(() => useWatchHrLifecycle());
 
       // Idle→Active: lock must engage even without a Watch
       await act(() => {
@@ -687,13 +690,13 @@ describe('useWatchHr', () => {
 
     // Fix 2: the lock deliberately tracks `primary` while Active so a mid-workout
     // primary change retargets the locked source. Pin this semantic so regressions
-    // are caught (see comment in the lock effect in useWatchHr.ts).
+    // are caught (see comment in the lock effect in useWatchHrLifecycle.ts).
     it('retargets the locked source when primary changes while Active (track-while-Active)', async () => {
       useHrSourceStore.setState({ primary: 'watch', hydrated: true });
       // Bluetooth is only a valid retarget while its strap is saved (finding #3).
       useSavedGearStore.setState({ savedHrSource: SAVED_STRAP });
 
-      const { rerender } = await renderHook(() => useWatchHr());
+      const { rerender } = await renderHook(() => useWatchHrLifecycle());
 
       await act(() => {
         useTrainingSessionStore.setState({ phase: TrainingPhase.Active } as never);
@@ -725,7 +728,7 @@ describe('useWatchHr', () => {
       useHrSourceStore.setState({ primary: 'watch', hydrated: true });
       useTrainingSessionStore.setState({ phase: TrainingPhase.Active } as never);
 
-      const { rerender } = await renderHook(() => useWatchHr());
+      const { rerender } = await renderHook(() => useWatchHrLifecycle());
       await act(async () => {
         await Promise.resolve();
       });
@@ -744,7 +747,7 @@ describe('useWatchHr', () => {
       useHrSourceStore.setState({ primary: 'watch', hydrated: true });
       useTrainingSessionStore.setState({ phase: TrainingPhase.Active } as never);
 
-      const { rerender } = await renderHook(() => useWatchHr());
+      const { rerender } = await renderHook(() => useWatchHrLifecycle());
       await act(async () => {
         await Promise.resolve();
       });
@@ -770,7 +773,7 @@ describe('useWatchHr', () => {
       useHrSourceStore.setState({ primary: 'watch', hydrated: true });
       useTrainingSessionStore.setState({ phase: TrainingPhase.Active } as never);
 
-      const { rerender } = await renderHook(() => useWatchHr());
+      const { rerender } = await renderHook(() => useWatchHrLifecycle());
       await act(async () => {
         await Promise.resolve();
       });
@@ -819,7 +822,7 @@ describe('useWatchHr', () => {
     }
 
     it('registers all expected listeners on mount', async () => {
-      await renderHook(() => useWatchHr());
+      await renderHook(() => useWatchHrLifecycle());
       const wc = getWatchConnectivityMock();
       expect(wc.addListener).toHaveBeenCalledWith('onReachabilityChange', expect.any(Function));
       expect(wc.addListener).toHaveBeenCalledWith('onWatchCompanionStateChange', expect.any(Function));
@@ -829,7 +832,7 @@ describe('useWatchHr', () => {
 
     it('companion available=true → watchAvailability becomes connected', async () => {
       useDeviceConnectionStore.setState({ watchAvailability: 'unavailable' });
-      await renderHook(() => useWatchHr());
+      await renderHook(() => useWatchHrLifecycle());
 
       await act(() => {
         getCompanionCallback()?.({ available: true });
@@ -840,7 +843,7 @@ describe('useWatchHr', () => {
 
     it('companion available=false → watchAvailability becomes unavailable', async () => {
       useDeviceConnectionStore.setState({ watchAvailability: 'connected' });
-      await renderHook(() => useWatchHr());
+      await renderHook(() => useWatchHrLifecycle());
 
       await act(() => {
         getCompanionCallback()?.({ available: false });
@@ -851,7 +854,7 @@ describe('useWatchHr', () => {
 
     it('reachability change does NOT change watchAvailability (only companion does)', async () => {
       useDeviceConnectionStore.setState({ watchAvailability: 'unavailable' });
-      await renderHook(() => useWatchHr());
+      await renderHook(() => useWatchHrLifecycle());
 
       await act(() => {
         getReachabilityCallback()?.({ reachable: true });
@@ -864,7 +867,7 @@ describe('useWatchHr', () => {
       useHrSourceStore.setState({ primary: 'watch', hydrated: true });
       useTrainingSessionStore.setState({ phase: TrainingPhase.Active } as never);
       useDeviceConnectionStore.setState({ watchAvailability: 'unavailable' });
-      await renderHook(() => useWatchHr());
+      await renderHook(() => useWatchHrLifecycle());
 
       const { WatchHrAdapter } = jest.requireMock('../../../../services/watch/WatchHrAdapter') as {
         WatchHrAdapter: jest.Mock;
@@ -891,7 +894,7 @@ describe('useWatchHr', () => {
     it('ignores stale watch session state events from before the current start request', async () => {
       useHrSourceStore.setState({ primary: 'watch', hydrated: true });
 
-      const { rerender } = await renderHook(() => useWatchHr());
+      const { rerender } = await renderHook(() => useWatchHrLifecycle());
 
       const staleSentAtMs = Date.now() - 10_000;
 
@@ -914,7 +917,7 @@ describe('useWatchHr', () => {
 
     it('does not clear latestAppleWatchHr when reachability changes', async () => {
       useDeviceConnectionStore.setState({ latestAppleWatchHr: 72 });
-      await renderHook(() => useWatchHr());
+      await renderHook(() => useWatchHrLifecycle());
 
       await act(() => {
         getReachabilityCallback()?.({ reachable: false });
@@ -945,7 +948,7 @@ describe('useWatchHr', () => {
 
       useHrSourceStore.setState({ primary: 'watch', hydrated: true });
       useTrainingSessionStore.setState({ phase: TrainingPhase.Active } as never);
-      await renderHook(() => useWatchHr());
+      await renderHook(() => useWatchHrLifecycle());
 
       // Wait for the failing connect to settle (adapterRef stays null, startingRef resets).
       await waitFor(() => {
@@ -987,7 +990,7 @@ describe('useWatchHr', () => {
 
       useHrSourceStore.setState({ primary: 'watch', hydrated: true });
       useTrainingSessionStore.setState({ phase: TrainingPhase.Active } as never);
-      await renderHook(() => useWatchHr());
+      await renderHook(() => useWatchHrLifecycle());
 
       await waitFor(() => {
         expect(WatchHrAdapter.mock.instances).toHaveLength(1);
@@ -1008,7 +1011,7 @@ describe('useWatchHr', () => {
     it('forwards Watch-computed active kcal into the device store', async () => {
       useHrSourceStore.setState({ primary: 'watch', hydrated: true });
       useTrainingSessionStore.setState({ phase: TrainingPhase.Active } as never);
-      await renderHook(() => useWatchHr());
+      await renderHook(() => useWatchHrLifecycle());
 
       const { WatchHrAdapter } = jest.requireMock('../../../../services/watch/WatchHrAdapter') as {
         WatchHrAdapter: jest.Mock;
@@ -1034,7 +1037,7 @@ describe('useWatchHr', () => {
       useHrSourceStore.setState({ primary: 'watch', hydrated: true });
       useTrainingSessionStore.setState({ phase: TrainingPhase.Active } as never);
 
-      const { rerender } = await renderHook(() => useWatchHr());
+      const { rerender } = await renderHook(() => useWatchHrLifecycle());
 
       const { WatchHrAdapter } = jest.requireMock('../../../../services/watch/WatchHrAdapter') as {
         WatchHrAdapter: jest.Mock;
@@ -1070,7 +1073,7 @@ describe('useWatchHr', () => {
       useHrSourceStore.setState({ primary: 'watch', hydrated: true });
       useTrainingSessionStore.setState({ phase: TrainingPhase.Active } as never);
 
-      await renderHook(() => useWatchHr());
+      await renderHook(() => useWatchHrLifecycle());
 
       await waitFor(() => {
         const { WatchHrAdapter } = jest.requireMock('../../../../services/watch/WatchHrAdapter') as {
@@ -1085,7 +1088,7 @@ describe('useWatchHr', () => {
       useHrSourceStore.setState({ primary: 'watch', hydrated: true });
       useTrainingSessionStore.setState({ phase: TrainingPhase.Active } as never);
 
-      const { unmount } = await renderHook(() => useWatchHr());
+      const { unmount } = await renderHook(() => useWatchHrLifecycle());
 
       const { WatchHrAdapter } = jest.requireMock('../../../../services/watch/WatchHrAdapter') as {
         WatchHrAdapter: jest.Mock;
@@ -1112,7 +1115,7 @@ describe('useWatchHr', () => {
       useDeviceConnectionStore.setState({ watchAvailability: 'unavailable' });
       useTrainingSessionStore.setState({ phase: TrainingPhase.Active } as never);
 
-      await renderHook(() => useWatchHr());
+      await renderHook(() => useWatchHrLifecycle());
 
       await act(async () => {
         await Promise.resolve();
@@ -1140,7 +1143,7 @@ describe('useWatchHr', () => {
       useHrSourceStore.setState({ primary: 'watch', hydrated: true });
       useTrainingSessionStore.setState({ phase: TrainingPhase.Active } as never);
 
-      const view = await renderHook(() => useWatchHr());
+      const view = await renderHook(() => useWatchHrLifecycle());
       const WatchHrAdapter = getWatchHrAdapterMock();
 
       await waitFor(() => {
@@ -1221,7 +1224,7 @@ describe('useWatchHr', () => {
       // the reachability retry — not a drop, so the watchdog must leave it alone.
       useHrSourceStore.setState({ primary: 'watch', hydrated: true });
       useTrainingSessionStore.setState({ phase: TrainingPhase.Active } as never);
-      await renderHook(() => useWatchHr());
+      await renderHook(() => useWatchHrLifecycle());
       const WatchHrAdapter = getWatchHrAdapterMock();
 
       await waitFor(() => {

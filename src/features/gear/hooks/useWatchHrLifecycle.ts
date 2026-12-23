@@ -42,7 +42,7 @@ const WATCH_PAUSE_RESUME_DEBOUNCE_MS = 350;
  *
  * Mount exactly once, at the root layout.
  */
-export function useWatchHr(): void {
+export function useWatchHrLifecycle(): void {
   const watchAvailable = isAppleWatchAvailable(Platform.OS);
   const adapterRef = useRef<WatchHrAdapter | null>(null);
   const subRef = useRef<{ remove: () => void } | null>(null);
@@ -130,7 +130,7 @@ export function useWatchHr(): void {
       if (startWasSuperseded) {
         return;
       }
-      console.error('[useWatchHr] Failed to connect Watch HR:', error);
+      console.error('[useWatchHrLifecycle] Failed to connect Watch HR:', error);
       return;
     }
 
@@ -144,7 +144,7 @@ export function useWatchHr(): void {
       try {
         await adapter.disconnect();
       } catch (error) {
-        console.error('[useWatchHr] Failed to cancel Watch HR start:', error);
+        console.error('[useWatchHrLifecycle] Failed to cancel Watch HR start:', error);
       }
       return;
     }
@@ -178,7 +178,7 @@ export function useWatchHr(): void {
       try {
         await adapterRef.current.disconnect();
       } catch (error) {
-        console.error('[useWatchHr] Failed to disconnect Watch HR:', error);
+        console.error('[useWatchHrLifecycle] Failed to disconnect Watch HR:', error);
       }
       adapterRef.current = null;
     }
@@ -226,12 +226,12 @@ export function useWatchHr(): void {
       if (phaseRef.current === TrainingPhase.Paused) {
         logWc('phase settled → Paused — sending pauseMirroredWorkout');
         void sendWatchRideControl('pause').catch((error: unknown) => {
-          console.error('[useWatchHr] Failed to pause Watch workout:', error);
+          console.error('[useWatchHrLifecycle] Failed to pause Watch workout:', error);
         });
       } else if (phaseRef.current === TrainingPhase.Active) {
         logWc('phase settled → Active — sending resumeMirroredWorkout');
         void sendWatchRideControl('resume').catch((error: unknown) => {
-          console.error('[useWatchHr] Failed to resume Watch workout:', error);
+          console.error('[useWatchHrLifecycle] Failed to resume Watch workout:', error);
         });
       }
       // Idle/Finished: the session is ending; stopStream/endMirroredWorkout owns that.
@@ -435,7 +435,7 @@ export function useWatchHr(): void {
 
     logWc('activating WatchConnectivity');
     void WatchConnectivity.activate().catch((error: unknown) => {
-      console.error('[useWatchHr] Failed to activate WatchConnectivity:', error);
+      console.error('[useWatchHrLifecycle] Failed to activate WatchConnectivity:', error);
     });
 
     return () => {

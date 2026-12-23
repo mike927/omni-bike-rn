@@ -33,7 +33,7 @@ import {
   discardUnsavedSessionRecord,
   getActiveSessionId,
   retrySessionSave,
-} from './hooks/useTrainingSessionPersistence';
+} from './hooks/useTrainingSessionPersistenceLifecycle';
 
 const FINISH_STOP_COMMAND_TIMEOUT_MS = 2000;
 const TRAINER_DECISION_TIMEOUT_MS = 30_000;

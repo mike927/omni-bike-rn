@@ -84,28 +84,28 @@ jest.mock('../../src/services/export/registerExportProviders', () => ({
   registerExportProviders: jest.fn(),
 }));
 
-jest.mock('../../src/features/integrations/hooks/useAppleHealthPermissionsRefresh', () => ({
-  useAppleHealthPermissionsRefresh: jest.fn(),
+jest.mock('../../src/features/integrations/hooks/useAppleHealthPermissionsLifecycle', () => ({
+  useAppleHealthPermissionsLifecycle: jest.fn(),
 }));
 
-jest.mock('../../src/features/training/hooks/useKeepAwakeDuringTraining', () => ({
-  useKeepAwakeDuringTraining: jest.fn(),
+jest.mock('../../src/features/training/hooks/useKeepAwakeLifecycle', () => ({
+  useKeepAwakeLifecycle: jest.fn(),
 }));
 
 jest.mock('../../src/features/training/hooks/useTrainingSessionLifecycle', () => ({
   useTrainingSessionLifecycle: jest.fn(),
 }));
 
-jest.mock('../../src/features/training/hooks/useTrainingSessionPersistence', () => ({
-  useTrainingSessionPersistence: jest.fn(),
+jest.mock('../../src/features/training/hooks/useTrainingSessionPersistenceLifecycle', () => ({
+  useTrainingSessionPersistenceLifecycle: jest.fn(),
 }));
 
-jest.mock('../../src/features/training/hooks/useInterruptedSessionRecovery', () => ({
-  useInterruptedSessionRecovery: jest.fn(),
+jest.mock('../../src/features/training/hooks/useInterruptedSessionRecoveryLifecycle', () => ({
+  useInterruptedSessionRecoveryLifecycle: jest.fn(),
 }));
 
-jest.mock('../../src/features/gear/hooks/useWatchHr', () => ({
-  useWatchHr: jest.fn(),
+jest.mock('../../src/features/gear/hooks/useWatchHrLifecycle', () => ({
+  useWatchHrLifecycle: jest.fn(),
 }));
 
 jest.mock('../../src/features/gear/hooks/useAutoReconnectLifecycle', () => ({

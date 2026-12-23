@@ -23,7 +23,7 @@ interface WatchHrControls {
 /**
  * The heart-rate source choices a screen shows.
  *
- * Effect-free, so any number of screens can mount it: `useWatchHr`, mounted once at
+ * Effect-free, so any number of screens can mount it: `useWatchHrLifecycle`, mounted once at
  * the root layout, owns the Watch session.
  */
 export function useWatchHrControls(): WatchHrControls {

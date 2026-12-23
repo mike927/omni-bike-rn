@@ -3,8 +3,8 @@ import { act, renderHook, waitFor } from '@testing-library/react-native';
 import {
   getActiveSessionId,
   seedFromPersistedSession,
-  useTrainingSessionPersistence,
-} from '../useTrainingSessionPersistence';
+  useTrainingSessionPersistenceLifecycle,
+} from '../useTrainingSessionPersistenceLifecycle';
 import { useSavedGearStore } from '../../../../store/savedGearStore';
 import { useTrainingSessionStore } from '../../../../store/trainingSessionStore';
 import { TrainingPhase, type MetricSnapshot, type TrainingTickInput } from '../../../../types/training';
@@ -20,7 +20,7 @@ jest.mock('../../../../services/db/trainingSessionRepository', () => ({
   updateSessionStatus: jest.fn(),
 }));
 
-describe('useTrainingSessionPersistence', () => {
+describe('useTrainingSessionPersistenceLifecycle', () => {
   const mockCreateDraftSession = trainingSessionRepository.createDraftSession as jest.MockedFunction<
     typeof trainingSessionRepository.createDraftSession
   >;
@@ -86,7 +86,7 @@ describe('useTrainingSessionPersistence', () => {
   });
 
   it('creates one draft session when training starts', async () => {
-    await renderHook(() => useTrainingSessionPersistence());
+    await renderHook(() => useTrainingSessionPersistenceLifecycle());
 
     await act(() => {
       useTrainingSessionStore.getState().start();
@@ -98,7 +98,7 @@ describe('useTrainingSessionPersistence', () => {
   });
 
   it('persists heart rate turning off before the rider pauses or resumes', async () => {
-    await renderHook(() => useTrainingSessionPersistence());
+    await renderHook(() => useTrainingSessionPersistenceLifecycle());
 
     await act(() => {
       useTrainingSessionStore.getState().start();
@@ -113,7 +113,7 @@ describe('useTrainingSessionPersistence', () => {
   });
 
   it('appends one sample per active tick', async () => {
-    await renderHook(() => useTrainingSessionPersistence());
+    await renderHook(() => useTrainingSessionPersistenceLifecycle());
 
     await act(() => {
       useTrainingSessionStore.getState().start();
@@ -133,7 +133,7 @@ describe('useTrainingSessionPersistence', () => {
   });
 
   it('records per second whether the bike sent power, keeping a coast apart from a dropout', async () => {
-    await renderHook(() => useTrainingSessionPersistence());
+    await renderHook(() => useTrainingSessionPersistenceLifecycle());
 
     await act(() => {
       useTrainingSessionStore.getState().start();
@@ -164,7 +164,7 @@ describe('useTrainingSessionPersistence', () => {
   });
 
   it('does not create a duplicate draft when resuming', async () => {
-    await renderHook(() => useTrainingSessionPersistence());
+    await renderHook(() => useTrainingSessionPersistenceLifecycle());
 
     await act(() => {
       useTrainingSessionStore.getState().start();
@@ -181,7 +181,7 @@ describe('useTrainingSessionPersistence', () => {
   });
 
   it('finalizes the session when training finishes', async () => {
-    await renderHook(() => useTrainingSessionPersistence());
+    await renderHook(() => useTrainingSessionPersistenceLifecycle());
 
     await act(() => {
       useTrainingSessionStore.getState().start();
@@ -202,7 +202,7 @@ describe('useTrainingSessionPersistence', () => {
   });
 
   it('deletes the draft when reset happens before finish', async () => {
-    await renderHook(() => useTrainingSessionPersistence());
+    await renderHook(() => useTrainingSessionPersistenceLifecycle());
 
     await act(() => {
       useTrainingSessionStore.getState().start();
@@ -223,7 +223,7 @@ describe('useTrainingSessionPersistence', () => {
   });
 
   it('keeps the completed session when reset happens after finish', async () => {
-    await renderHook(() => useTrainingSessionPersistence());
+    await renderHook(() => useTrainingSessionPersistenceLifecycle());
 
     await act(() => {
       useTrainingSessionStore.getState().start();
@@ -247,7 +247,7 @@ describe('useTrainingSessionPersistence', () => {
   });
 
   it('does not persist anything while disabled', async () => {
-    await renderHook(() => useTrainingSessionPersistence(false));
+    await renderHook(() => useTrainingSessionPersistenceLifecycle(false));
 
     await act(() => {
       useTrainingSessionStore.getState().start();
@@ -264,7 +264,7 @@ describe('useTrainingSessionPersistence', () => {
   });
 
   it('increments sequence number on each tick', async () => {
-    await renderHook(() => useTrainingSessionPersistence());
+    await renderHook(() => useTrainingSessionPersistenceLifecycle());
 
     await act(() => {
       useTrainingSessionStore.getState().start();
@@ -294,7 +294,7 @@ describe('useTrainingSessionPersistence', () => {
       throw new Error('disk full');
     });
 
-    await renderHook(() => useTrainingSessionPersistence());
+    await renderHook(() => useTrainingSessionPersistenceLifecycle());
 
     await act(() => {
       useTrainingSessionStore.getState().start();
@@ -314,7 +314,7 @@ describe('useTrainingSessionPersistence', () => {
   });
 
   it('continues a restored session sequence when the hook is already mounted', async () => {
-    await renderHook(() => useTrainingSessionPersistence());
+    await renderHook(() => useTrainingSessionPersistenceLifecycle());
 
     await act(() => {
       seedFromPersistedSession('restored-session', 3);
@@ -359,7 +359,7 @@ describe('useTrainingSessionPersistence', () => {
       });
     });
 
-    await renderHook(() => useTrainingSessionPersistence());
+    await renderHook(() => useTrainingSessionPersistenceLifecycle());
 
     await act(() => {
       useTrainingSessionStore.getState().resume();

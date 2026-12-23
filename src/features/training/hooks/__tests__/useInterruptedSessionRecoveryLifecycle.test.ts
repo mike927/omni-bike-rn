@@ -1,6 +1,6 @@
 import { renderHook } from '@testing-library/react-native';
 
-import { useInterruptedSessionRecovery } from '../useInterruptedSessionRecovery';
+import { useInterruptedSessionRecoveryLifecycle } from '../useInterruptedSessionRecoveryLifecycle';
 import { useInterruptedSessionStore } from '../../../../store/interruptedSessionStore';
 import { useTrainingSessionStore } from '../../../../store/trainingSessionStore';
 import { TrainingPhase } from '../../../../types/training';
@@ -12,7 +12,7 @@ jest.mock('../../../../services/db/trainingSessionRepository', () => ({
   normalizeRecoveredSessionToPaused: jest.fn(),
 }));
 
-describe('useInterruptedSessionRecovery', () => {
+describe('useInterruptedSessionRecoveryLifecycle', () => {
   const mockFinalizeStaleOpenSessions = trainingSessionRepository.finalizeStaleOpenSessions as jest.MockedFunction<
     typeof trainingSessionRepository.finalizeStaleOpenSessions
   >;
@@ -47,7 +47,7 @@ describe('useInterruptedSessionRecovery', () => {
   it('runs the stale-session sweep when enabled', async () => {
     const nowSpy = jest.spyOn(Date, 'now').mockReturnValue(1234);
 
-    await renderHook(() => useInterruptedSessionRecovery(true));
+    await renderHook(() => useInterruptedSessionRecoveryLifecycle(true));
 
     expect(mockFinalizeStaleOpenSessions).toHaveBeenCalledWith(1234, 24 * 60 * 60 * 1000);
 
@@ -71,7 +71,7 @@ describe('useInterruptedSessionRecovery', () => {
       updatedAtMs: 300,
     });
 
-    await renderHook(() => useInterruptedSessionRecovery(true));
+    await renderHook(() => useInterruptedSessionRecoveryLifecycle(true));
 
     expect(useInterruptedSessionStore.getState().interruptedSession?.id).toBe('session-1');
   });
@@ -108,7 +108,7 @@ describe('useInterruptedSessionRecovery', () => {
       updatedAtMs: 300,
     });
 
-    await renderHook(() => useInterruptedSessionRecovery(true));
+    await renderHook(() => useInterruptedSessionRecoveryLifecycle(true));
 
     expect(mockNormalizeRecoveredSessionToPaused).toHaveBeenCalledWith('session-active');
     expect(useInterruptedSessionStore.getState().interruptedSession?.status).toBe('paused');
@@ -117,7 +117,7 @@ describe('useInterruptedSessionRecovery', () => {
   it('skips recovery when an in-memory session is already active', async () => {
     useTrainingSessionStore.setState({ phase: TrainingPhase.Active });
 
-    await renderHook(() => useInterruptedSessionRecovery(true));
+    await renderHook(() => useInterruptedSessionRecoveryLifecycle(true));
 
     expect(mockFinalizeStaleOpenSessions).not.toHaveBeenCalled();
     expect(mockGetLatestOpenSession).not.toHaveBeenCalled();
@@ -144,7 +144,7 @@ describe('useInterruptedSessionRecovery', () => {
       updatedAtMs: 100,
     });
 
-    await expect(renderHook(() => useInterruptedSessionRecovery(true))).resolves.toBeDefined();
+    await expect(renderHook(() => useInterruptedSessionRecoveryLifecycle(true))).resolves.toBeDefined();
     expect(useInterruptedSessionStore.getState().interruptedSession).toBeNull();
     expect(errorSpy).toHaveBeenCalled();
 

@@ -7,7 +7,7 @@ import {
 } from '../../../../services/health/appleHealthAdapter';
 import { useAppleHealthConnectionStore } from '../../../../store/appleHealthConnectionStore';
 import { useAppleHealthWriteAccessStore } from '../../../../store/appleHealthWriteAccessStore';
-import { useAppleHealthPermissionsRefresh } from '../useAppleHealthPermissionsRefresh';
+import { useAppleHealthPermissionsLifecycle } from '../useAppleHealthPermissionsLifecycle';
 
 jest.mock('../../../../services/health/appleHealthAdapter', () => ({
   initWithWritePermissions: jest.fn(),
@@ -50,11 +50,11 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
-describe('useAppleHealthPermissionsRefresh', () => {
+describe('useAppleHealthPermissionsLifecycle', () => {
   it('re-invokes initWithWritePermissions once when hydrated and connected', async () => {
     mockStore({ hydrated: true, connected: true });
 
-    await renderHook(() => useAppleHealthPermissionsRefresh());
+    await renderHook(() => useAppleHealthPermissionsLifecycle());
 
     await waitFor(() => {
       expect(mockInit).toHaveBeenCalledTimes(1);
@@ -64,7 +64,7 @@ describe('useAppleHealthPermissionsRefresh', () => {
   it('does not invoke initWithWritePermissions while the store is still hydrating', async () => {
     mockStore({ hydrated: false, connected: true });
 
-    await renderHook(() => useAppleHealthPermissionsRefresh());
+    await renderHook(() => useAppleHealthPermissionsLifecycle());
 
     expect(mockInit).not.toHaveBeenCalled();
   });
@@ -72,7 +72,7 @@ describe('useAppleHealthPermissionsRefresh', () => {
   it('does not invoke initWithWritePermissions when the user is not connected', async () => {
     mockStore({ hydrated: true, connected: false });
 
-    await renderHook(() => useAppleHealthPermissionsRefresh());
+    await renderHook(() => useAppleHealthPermissionsLifecycle());
 
     expect(mockInit).not.toHaveBeenCalled();
   });
@@ -80,7 +80,7 @@ describe('useAppleHealthPermissionsRefresh', () => {
   it('only refreshes once per mount even if the hook re-renders', async () => {
     mockStore({ hydrated: true, connected: true });
 
-    const { rerender } = await renderHook(() => useAppleHealthPermissionsRefresh());
+    const { rerender } = await renderHook(() => useAppleHealthPermissionsLifecycle());
 
     await waitFor(() => {
       expect(mockInit).toHaveBeenCalledTimes(1);
@@ -95,7 +95,7 @@ describe('useAppleHealthPermissionsRefresh', () => {
   it('re-reads the grants after the launch request', async () => {
     mockStore({ hydrated: true, connected: true });
 
-    await renderHook(() => useAppleHealthPermissionsRefresh());
+    await renderHook(() => useAppleHealthPermissionsLifecycle());
 
     await waitFor(() => {
       expect(useAppleHealthWriteAccessStore.getState().statuses).toEqual(GRANTED_HR);
@@ -106,7 +106,7 @@ describe('useAppleHealthPermissionsRefresh', () => {
 
   it('re-reads the grants on every return to the foreground without asking again', async () => {
     mockStore({ hydrated: true, connected: true });
-    await renderHook(() => useAppleHealthPermissionsRefresh());
+    await renderHook(() => useAppleHealthPermissionsLifecycle());
     await waitFor(() => expect(mockInit).toHaveBeenCalledTimes(1));
 
     mockReadStatuses.mockReturnValue(DENIED_HR);
@@ -121,7 +121,7 @@ describe('useAppleHealthPermissionsRefresh', () => {
   it('does not watch the foreground while Apple Health is not connected', async () => {
     mockStore({ hydrated: true, connected: false });
 
-    await renderHook(() => useAppleHealthPermissionsRefresh());
+    await renderHook(() => useAppleHealthPermissionsLifecycle());
 
     expect(appStateListener).toBeNull();
     expect(mockReadStatuses).not.toHaveBeenCalled();
@@ -129,7 +129,7 @@ describe('useAppleHealthPermissionsRefresh', () => {
 
   it('stops watching the foreground on unmount', async () => {
     mockStore({ hydrated: true, connected: true });
-    const { unmount } = await renderHook(() => useAppleHealthPermissionsRefresh());
+    const { unmount } = await renderHook(() => useAppleHealthPermissionsLifecycle());
 
     await act(async () => unmount());
 
@@ -141,11 +141,11 @@ describe('useAppleHealthPermissionsRefresh', () => {
     mockInit.mockRejectedValue(new Error('permission refresh denied'));
     mockStore({ hydrated: true, connected: true });
 
-    await renderHook(() => useAppleHealthPermissionsRefresh());
+    await renderHook(() => useAppleHealthPermissionsLifecycle());
 
     await waitFor(() => {
       expect(consoleErrorSpy).toHaveBeenCalledWith(
-        '[useAppleHealthPermissionsRefresh] refresh failed:',
+        '[useAppleHealthPermissionsLifecycle] refresh failed:',
         expect.any(Error),
       );
     });

@@ -1,6 +1,6 @@
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 
-import { getActiveSessionId, useTrainingSessionPersistence } from '../useTrainingSessionPersistence';
+import { getActiveSessionId, useTrainingSessionPersistenceLifecycle } from '../useTrainingSessionPersistenceLifecycle';
 import { useInterruptedSession } from '../useInterruptedSession';
 import {
   discardUnsavedSession,
@@ -89,7 +89,7 @@ function seedConnectedBike(): void {
 }
 
 async function mountPersistence() {
-  return renderHook(() => useTrainingSessionPersistence());
+  return renderHook(() => useTrainingSessionPersistenceLifecycle());
 }
 
 async function rideOneSecond(): Promise<void> {

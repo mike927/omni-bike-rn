@@ -99,7 +99,7 @@ in-workout state machine is verifiable from the Metro stream, not by eye):
 - ✅ **Pause propagates** — `phase Active→Paused — sending pauseMirroredWorkout` observed.
 - 🟡 **Background wake fails (→ sub-project 8):** during a backgrounded ride the mid-ride
   reachability-retry calls `startWatchApp`, which throws
-  `Error: Cannot start watch app when phone app is in background` (caught + logged by `useWatchHr`).
+  `Error: Cannot start watch app when phone app is in background` (caught + logged by `useWatchHrLifecycle`).
   Pre-existing (the documented wake-on-start limit), NOT a regression from I1–I3. **Lead for the
   background-sync task:** the retry should not attempt `startWatchApp` while the iPhone app is
   backgrounded (it can't succeed); a backgrounded ride with a running session should rely on the

@@ -16,7 +16,7 @@ import { useAppleHealthWriteAccessStore } from '../../../store/appleHealthWriteA
  *
  * Mount once at the app root.
  */
-export function useAppleHealthPermissionsRefresh(): void {
+export function useAppleHealthPermissionsLifecycle(): void {
   const hydrated = useAppleHealthConnectionStore((state) => state.hydrated);
   const connected = useAppleHealthConnectionStore((state) => state.connected);
   const refreshStatuses = useAppleHealthWriteAccessStore((state) => state.refresh);
@@ -33,7 +33,7 @@ export function useAppleHealthPermissionsRefresh(): void {
       .catch((error: unknown) => {
         // Swallow: this is a best-effort refresh, not the initial connect flow.
         // The user stays connected. Export checks the write permissions for the ride.
-        console.error('[useAppleHealthPermissionsRefresh] refresh failed:', error);
+        console.error('[useAppleHealthPermissionsLifecycle] refresh failed:', error);
       });
   }, [hydrated, connected, refreshStatuses]);
 

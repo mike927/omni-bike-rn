@@ -22,7 +22,7 @@ console.error = (...args) => {
       '[TrainingSessionStore] resume() is only valid from Paused',
       '[bleDeviceValidator] Bike validation error:',
       '[bleDeviceValidator] HR validation error:',
-      '[useTrainingSessionPersistence] Failed to persist training session state:',
+      '[useTrainingSessionPersistenceLifecycle] Failed to persist training session state:',
       '[stravaAuthService] Deauth request failed',
       '[StravaExportProvider] Failed to get access token:',
       '[StravaExportProvider] Upload request failed:',

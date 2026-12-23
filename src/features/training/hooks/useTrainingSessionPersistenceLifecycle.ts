@@ -50,7 +50,7 @@ interface SessionDiscardOutcome {
  * hook. Allows external callers (e.g. {@link useTrainingSession}) to read the
  * current session ID without coupling to the hook's internal refs.
  *
- * Safe to call only while {@link useTrainingSessionPersistence} is mounted.
+ * Safe to call only while {@link useTrainingSessionPersistenceLifecycle} is mounted.
  */
 let moduleActiveSessionId: string | null = null;
 let pendingPersistedSeed: PersistedSessionSeed | null = null;
@@ -98,7 +98,7 @@ function enqueueWrite(task: () => void, onError?: (error: unknown) => void): voi
     })
     .catch((error: unknown) => {
       onError?.(error);
-      console.error('[useTrainingSessionPersistence] Failed to persist training session state:', error);
+      console.error('[useTrainingSessionPersistenceLifecycle] Failed to persist training session state:', error);
     });
 }
 
@@ -228,7 +228,7 @@ function currentSessionSummary(): PersistedTrainingSummary {
   };
 }
 
-export function useTrainingSessionPersistence(isEnabled = true): void {
+export function useTrainingSessionPersistenceLifecycle(isEnabled = true): void {
   const activeSessionIdRef = useRef<string | null>(null);
   const persistedSessionIdRef = useRef<string | null>(null);
   const nextSampleSequenceRef = useRef(0);

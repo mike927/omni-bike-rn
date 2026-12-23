@@ -61,7 +61,7 @@ interface ResolveEffectivePrimaryInput extends HrSourceAvailabilityInput {
  * available at all (no watch, no saved strap).
  *
  * Distinct from {@link resolveEffectiveHrSource}, which additionally honors the
- * per-session lock. Settings selection, the Home HR card, and `useWatchHr` use
+ * per-session lock. Settings selection, the Home HR card, and `useWatchHrLifecycle` use
  * this so they agree with what the engine resolves.
  */
 export function resolveEffectivePrimary({
