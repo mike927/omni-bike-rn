@@ -27,6 +27,7 @@ jest.mock('../../../../store/stravaConnectionStore', () => {
 
 const mockAuthorize = authorizeWithStrava as jest.Mock;
 const mockDisconnect = disconnectStrava as jest.Mock;
+const mockOpenBrowser = WebBrowser.openBrowserAsync as jest.Mock;
 const mockUseStore = useStravaConnectionStore as unknown as jest.Mock;
 
 // Stable mock store functions — declared once so reference equality holds across renders.
@@ -105,12 +106,8 @@ describe('useStravaConnection', () => {
         '../../../../services/strava/stravaAuthService',
       );
       mockAuthorize.mockImplementationOnce(authorizeForReal);
-      const fetchMock = jest.spyOn(global, 'fetch').mockResolvedValue({
-        ok: true,
-        json: async () => ({ access_token: 'access', refresh_token: 'refresh', expires_at: 9999999999 }),
-      } as Response);
       const addListenerMock = jest.spyOn(Linking, 'addEventListener').mockImplementation((_type, handler) => {
-        (WebBrowser.openBrowserAsync as jest.Mock).mockImplementation((authUrl: string) => {
+        mockOpenBrowser.mockImplementation((authUrl: string) => {
           const state = new URL(authUrl).searchParams.get('state');
           handler({
             url: `omnibike://localhost/oauth/callback?code=code-123&scope=read,activity:read_all,profile:read_all&state=${state}`,
@@ -129,7 +126,7 @@ describe('useStravaConnection', () => {
         expect(outcome.errorMessage).not.toContain('[stravaAuthService]');
         expect(mockSetConnected).not.toHaveBeenCalled();
       } finally {
-        fetchMock.mockRestore();
+        mockOpenBrowser.mockReset();
         addListenerMock.mockRestore();
       }
     });

@@ -7,6 +7,7 @@ import {
   STRAVA_CLIENT_ID,
   STRAVA_CLIENT_SECRET,
   STRAVA_DEAUTH_URL,
+  STRAVA_NEEDED_PERMISSIONS,
   STRAVA_REDIRECT_URI,
   STRAVA_SCOPES,
   STRAVA_TOKEN_URL,
@@ -15,16 +16,8 @@ import {
 import { removeTokens, loadTokens, saveTokens } from './stravaTokenStorage';
 import type { StravaAthlete, StravaTokenResponse, StravaTokens } from './strava.types';
 
-/** `read` is requested too, but nothing the app calls needs it. */
-const NEEDED_PERMISSIONS = [
-  { scope: 'activity:write', purpose: 'upload your rides' },
-  { scope: 'activity:read_all', purpose: 'see all your activities, private ones included, to set your bike on a ride' },
-  { scope: 'profile:read_all', purpose: 'see your full profile, to list your bikes' },
-];
-
 interface StravaRedirect {
   code: string;
-  /** `null` when the redirect does not say what the rider accepted. */
   acceptedScope: string | null;
 }
 
@@ -33,6 +26,9 @@ let refreshPromise: Promise<StravaTokens> | null = null;
 
 /** Promise-based mutex to prevent concurrent authorization flows (e.g. double-tap). */
 let authorizePromise: Promise<StravaTokens> | null = null;
+
+// Strava may keep a partial grant and skip its consent page the next time, so the rider could never add the rest.
+let isConsentPageRequired = false;
 
 function parseAthleteFromResponse(raw: StravaTokenResponse['athlete']): StravaAthlete {
   return {
@@ -48,9 +44,11 @@ function listMissingPermissions(acceptedScope: string | null): string[] {
     return [];
   }
 
-  // Strava documents no separator for the redirect: commas in practice, spaces in the token response.
-  const acceptedScopes = new Set(acceptedScope.split(/[\s,]+/));
-  return NEEDED_PERMISSIONS.filter(({ scope }) => !acceptedScopes.has(scope)).map(({ purpose }) => purpose);
+  // Strava does not document the separator of the redirect; its token response uses spaces, redirects seen use commas.
+  const acceptedScopeNames = acceptedScope.split(/[\s,]+/);
+  const acceptedScopes = new Set(acceptedScopeNames);
+  const missingPermissions = STRAVA_NEEDED_PERMISSIONS.filter(({ scope }) => !acceptedScopes.has(scope));
+  return missingPermissions.map(({ purpose }) => purpose);
 }
 
 function buildMissingPermissionsMessage(missingPermissions: string[]): string {
@@ -76,12 +74,14 @@ async function exchangeCodeForTokens(code: string): Promise<StravaTokens> {
   }
 
   const tokenResponse = (await response.json()) as StravaTokenResponse;
-  return {
+  const tokens: StravaTokens = {
     accessToken: tokenResponse.access_token,
     refreshToken: tokenResponse.refresh_token,
     expiresAt: tokenResponse.expires_at,
     athlete: parseAthleteFromResponse(tokenResponse.athlete),
   };
+  await saveTokens(tokens);
+  return tokens;
 }
 
 export async function authorizeWithStrava(): Promise<StravaTokens> {
@@ -99,24 +99,22 @@ async function runAuthorize(): Promise<StravaTokens> {
     client_id: STRAVA_CLIENT_ID,
     redirect_uri: STRAVA_REDIRECT_URI,
     response_type: 'code',
-    approval_prompt: 'auto',
+    approval_prompt: isConsentPageRequired ? 'force' : 'auto',
     scope: STRAVA_SCOPES,
     state,
   });
   const authUrl = `${STRAVA_AUTH_URL}?${params.toString()}`;
 
   const { code, acceptedScope } = await awaitRedirect(authUrl, state);
-  const tokens = await exchangeCodeForTokens(code);
 
   const missingPermissions = listMissingPermissions(acceptedScope);
-  if (missingPermissions.length > 0) {
-    // Strava remembers the partial grant, and `approval_prompt: auto` may then skip the consent page on the next try.
-    await revokeStravaAccess(tokens.accessToken);
-    throw new Error(buildMissingPermissionsMessage(missingPermissions));
+  isConsentPageRequired = missingPermissions.length > 0;
+  if (isConsentPageRequired) {
+    const missingPermissionsMessage = buildMissingPermissionsMessage(missingPermissions);
+    throw new Error(missingPermissionsMessage);
   }
 
-  await saveTokens(tokens);
-  return tokens;
+  return exchangeCodeForTokens(code);
 }
 
 /** Exact protocol + host + path match for the OAuth callback, ignoring query. */
@@ -247,21 +245,17 @@ export async function getValidAccessToken(): Promise<string> {
   return refreshed.accessToken;
 }
 
-async function revokeStravaAccess(accessToken: string): Promise<void> {
-  try {
-    await fetch(STRAVA_DEAUTH_URL, {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${accessToken}` },
-    });
-  } catch (error: unknown) {
-    console.error('[stravaAuthService] Deauth request failed (continuing without it):', error);
-  }
-}
-
 export async function disconnectStrava(): Promise<void> {
   const stored = await loadTokens();
   if (stored) {
-    await revokeStravaAccess(stored.accessToken);
+    try {
+      await fetch(STRAVA_DEAUTH_URL, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${stored.accessToken}` },
+      });
+    } catch (error: unknown) {
+      console.error('[stravaAuthService] Deauth request failed (continuing with local clear):', error);
+    }
   }
   await removeTokens();
 }

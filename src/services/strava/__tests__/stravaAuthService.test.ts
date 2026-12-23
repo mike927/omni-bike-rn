@@ -15,14 +15,9 @@ jest.mock('expo-crypto', () => ({
 }));
 jest.mock('../stravaTokenStorage');
 jest.mock('../stravaConstants', () => ({
-  STRAVA_AUTH_URL: 'https://www.strava.com/oauth/mobile/authorize',
-  STRAVA_TOKEN_URL: 'https://www.strava.com/oauth/token',
-  STRAVA_DEAUTH_URL: 'https://www.strava.com/oauth/deauthorize',
-  STRAVA_REDIRECT_URI: 'omnibike://localhost/oauth/callback',
+  ...jest.requireActual('../stravaConstants'),
   STRAVA_CLIENT_ID: 'test-client-id',
   STRAVA_CLIENT_SECRET: 'test-client-secret',
-  STRAVA_SCOPES: 'activity:write,activity:read_all,read,profile:read_all',
-  TOKEN_EXPIRY_BUFFER_MS: 300_000,
 }));
 
 const mockOpenBrowser = WebBrowser.openBrowserAsync as jest.Mock;
@@ -203,7 +198,7 @@ describe('authorizeWithStrava', () => {
   });
 
   describe('accepted permissions', () => {
-    const DEAUTH_URL = 'https://www.strava.com/oauth/deauthorize';
+    const EVERY_SCOPE = '&scope=read,activity:write,activity:read_all,profile:read_all';
 
     function authorizeWithRedirectQuery(query: string): Promise<StravaTokens> {
       mockOpenBrowser.mockReturnValue(deferredBrowserResult().promise);
@@ -246,25 +241,25 @@ describe('authorizeWithStrava', () => {
       );
     });
 
-    test('saves no tokens and revokes the grant when a permission is missing', async () => {
+    test('neither exchanges the code nor saves tokens when a permission is missing', async () => {
       await expect(authorizeWithRedirectQuery('&scope=read,activity:write')).rejects.toThrow('see your full profile');
 
+      expect(global.fetch).not.toHaveBeenCalled();
       expect(mockSaveTokens).not.toHaveBeenCalled();
-      expect(global.fetch).toHaveBeenLastCalledWith(DEAUTH_URL, {
-        method: 'POST',
-        headers: { Authorization: 'Bearer new-access' },
-      });
     });
 
-    test('still names the missing permission when the grant cannot be revoked', async () => {
-      (global.fetch as jest.Mock).mockImplementation(async (url: string) => {
-        if (url === DEAUTH_URL) {
-          throw new Error('network error');
-        }
-        return { ok: true, json: async () => MOCK_TOKEN_RESPONSE };
-      });
+    test('makes Strava show its consent page again only on the try after a refusal', async () => {
+      await authorizeWithRedirectQuery(EVERY_SCOPE);
+      mockOpenBrowser.mockClear();
 
-      await expect(authorizeWithRedirectQuery('&scope=read,activity:write')).rejects.toThrow('see your full profile');
+      await expect(authorizeWithRedirectQuery('&scope=read')).rejects.toThrow('Tap Connect again');
+      await authorizeWithRedirectQuery(EVERY_SCOPE);
+      await authorizeWithRedirectQuery(EVERY_SCOPE);
+
+      const approvalPrompts = mockOpenBrowser.mock.calls.map(([authUrl]: [string]) =>
+        new URL(authUrl).searchParams.get('approval_prompt'),
+      );
+      expect(approvalPrompts).toEqual(['auto', 'force', 'auto']);
     });
 
     test.each([
