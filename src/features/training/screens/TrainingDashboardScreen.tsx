@@ -8,6 +8,7 @@ import { isWatchConnectivityAvailable } from 'watch-connectivity';
 
 import { useDeviceConnection } from '../hooks/useDeviceConnection';
 import { useTrainingSession } from '../hooks/useTrainingSession';
+import type { FinishSessionOutcome } from '../sessionController';
 import { useLatestReadings } from '../hooks/useLatestReadings';
 import { useAutoReconnect } from '../../gear/hooks/useAutoReconnect';
 import { bleDeviceStatus } from '../../../types/deviceStatus';
@@ -146,49 +147,31 @@ export function TrainingDashboardScreen() {
     droppedSampleCount,
   });
 
-  const handleFinish = async () => {
+  const endRide = async (action: string, save: () => Promise<FinishSessionOutcome>) => {
     if (isFinishing) {
       return;
     }
     setIsFinishing(true);
 
     try {
-      const outcome = await session.finishAndDisconnect();
+      const outcome = await save();
       if (outcome.status === 'unsaved') {
         // The ride is over and is not on disk. Stay here with it: navigating to
         // a summary or Home would pretend the save worked and lose the ride.
-        console.error('[TrainingDashboardScreen] Ride could not be saved:', outcome.message);
+        console.error(`[TrainingDashboardScreen] ${action}: the ride could not be saved:`, outcome.message);
         setIsFinishing(false);
         return;
       }
 
       router.replace(resolvePostFinishRoute(outcome.sessionId));
     } catch (error: unknown) {
-      console.error('[TrainingDashboardScreen] Finish failed:', error);
+      console.error(`[TrainingDashboardScreen] ${action} failed:`, error);
       setIsFinishing(false);
     }
   };
 
-  const handleRetrySave = async () => {
-    if (isFinishing) {
-      return;
-    }
-    setIsFinishing(true);
-
-    try {
-      const outcome = await session.retrySave();
-      if (outcome.status === 'unsaved') {
-        console.error('[TrainingDashboardScreen] Retrying the ride save failed:', outcome.message);
-        setIsFinishing(false);
-        return;
-      }
-
-      router.replace(resolvePostFinishRoute(outcome.sessionId));
-    } catch (error: unknown) {
-      console.error('[TrainingDashboardScreen] Retrying the ride save failed:', error);
-      setIsFinishing(false);
-    }
-  };
+  const handleFinish = () => endRide('Finish', session.finishAndDisconnect);
+  const handleRetrySave = () => endRide('Retry save', session.retrySave);
 
   const handleDiscardUnsaved = async () => {
     if (isFinishing) {

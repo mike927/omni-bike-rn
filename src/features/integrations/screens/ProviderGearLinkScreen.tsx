@@ -14,11 +14,11 @@ import { noir, noirLayout, noirSurface, noirTint } from '../../../ui/theme';
 import { AvailableProviderBikeList } from '../components/AvailableProviderBikeList';
 
 const SETTINGS_ROUTE = '/(tabs)/settings';
-const PROVIDER_LABELS: Readonly<Record<string, string>> = PROVIDER_NAMES;
 
 /** Human provider name for the garage chip — identity only, no connection claim. */
 function providerDisplayName(providerId: string): string {
-  return PROVIDER_LABELS[providerId] ?? providerId.charAt(0).toUpperCase() + providerId.slice(1);
+  const knownNames: Readonly<Record<string, string>> = PROVIDER_NAMES;
+  return knownNames[providerId] ?? providerId.charAt(0).toUpperCase() + providerId.slice(1);
 }
 
 function NoticeCard({ title, children }: { readonly title: string; readonly children: ReactNode }) {

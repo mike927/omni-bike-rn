@@ -138,7 +138,7 @@ export function stopSessionEngine(): void {
  * merely leaving the store to discard its ticks (see
  * `__tests__/trainingSessionOwnership.test.ts`). Keep it.
  */
-export function isSessionEngineRunning(): boolean {
+export function isSessionEngineRunningForTests(): boolean {
   return engine?.isRunning() ?? false;
 }
 

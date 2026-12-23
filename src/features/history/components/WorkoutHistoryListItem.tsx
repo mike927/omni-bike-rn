@@ -5,7 +5,7 @@ import { Text } from '../../../ui/components/Text';
 
 import { RowChevron } from '../../../ui/components/RowChevron';
 import { SwipeableRow } from '../../../ui/components/SwipeableRow';
-import { formatCompactDuration, formatDistanceKmShort, formatShortDate } from '../../../ui/formatters';
+import { formatRideLine, formatShortDate } from '../../../ui/formatters';
 import { noir, noirLayout } from '../../../ui/theme';
 import { ProviderStatusIcons } from './ProviderStatusIcons';
 
@@ -19,13 +19,6 @@ interface WorkoutHistoryListItemProps {
 // Keeps deletion reachable by assistive tech (VoiceOver "Actions" rotor) in addition to the
 // visible swipe button — swipe and long press are pointer-only gestures.
 const DELETE_ACCESSIBILITY_ACTIONS = [{ name: 'delete', label: 'Delete workout' }];
-
-function formatMetricsLine(session: WorkoutHistoryListItemProps['session']): string {
-  const distance = formatDistanceKmShort(session.totalDistanceMeters);
-  const duration = formatCompactDuration(session.elapsedSeconds);
-  const energy = `${Math.round(session.totalCaloriesKcal)} kcal`;
-  return `${distance} · ${duration} · ${energy}`;
-}
 
 export function WorkoutHistoryListItem({
   session,
@@ -52,7 +45,7 @@ export function WorkoutHistoryListItem({
         }}>
         <View style={styles.main}>
           <Text style={styles.date}>{formatShortDate(session.startedAtMs)}</Text>
-          <Text style={styles.metrics}>{formatMetricsLine(session)}</Text>
+          <Text style={styles.metrics}>{formatRideLine(session)}</Text>
         </View>
         <View style={styles.providers}>
           <ProviderStatusIcons uploadedProviderIds={uploadedProviderIds} />

@@ -2,6 +2,7 @@ import {
   formatCompactDuration,
   formatDistanceKm,
   formatDistanceKmShort,
+  formatRideLine,
   formatDuration,
   formatShortDate,
 } from '../formatters';
@@ -52,6 +53,14 @@ describe('formatDistanceKmShort', () => {
 
   it('keeps a trailing zero', () => {
     expect(formatDistanceKmShort(1000)).toBe('1.0 km');
+  });
+});
+
+describe('formatRideLine', () => {
+  it('joins distance, duration and energy on one line', () => {
+    expect(formatRideLine({ totalDistanceMeters: 18400, elapsedSeconds: 3720, totalCaloriesKcal: 511.6 })).toBe(
+      '18.4 km · 1h 2m · 512 kcal',
+    );
   });
 });
 

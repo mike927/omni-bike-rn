@@ -20,7 +20,12 @@ import {
 const CONTROL_COMMAND_DRAIN_TIMEOUT_MS = 2000;
 
 function decodeCharacteristicValue(base64: string): Uint8Array {
-  return Uint8Array.from(atob(base64), (character) => character.charCodeAt(0));
+  const binaryString = atob(base64);
+  const bytes = new Uint8Array(binaryString.length);
+  for (let index = 0; index < binaryString.length; index++) {
+    bytes[index] = binaryString.charCodeAt(index);
+  }
+  return bytes;
 }
 
 export class ZiproRaveAdapter implements BikeAdapter {

@@ -3,7 +3,7 @@ import { act, renderHook } from '@testing-library/react-native';
 import { useTrainingSession } from '../useTrainingSession';
 import { useTrainingSessionLifecycle } from '../useTrainingSessionLifecycle';
 import * as trainingSessionPersistenceModule from '../useTrainingSessionPersistenceLifecycle';
-import { isSessionEngineRunning } from '../../sessionController';
+import { isSessionEngineRunningForTests } from '../../sessionController';
 import { buildTrainingSummaryRoute, POST_FINISH_TRAINING_SUMMARY_SOURCE } from '../../trainingSummaryRoute';
 import { useDeviceConnectionStore } from '../../../../store/deviceConnectionStore';
 import { useSessionPersistenceStore } from '../../../../store/sessionPersistenceStore';
@@ -199,7 +199,7 @@ describe('training session engine ownership', () => {
       home.session.current.start();
     });
     await advanceOneSecond();
-    expect(isSessionEngineRunning()).toBe(true);
+    expect(isSessionEngineRunningForTests()).toBe(true);
 
     // Two full cycles, both issued from the consumer that did NOT start the ride.
     let baseline = useTrainingSessionStore.getState().elapsedSeconds;
@@ -212,7 +212,7 @@ describe('training session engine ownership', () => {
       // The clock must actually be stopped. Asserting elapsedSeconds alone would
       // pass on a still-running timer, because the store discards ticks unless the
       // phase is Active; this is the assertion that makes "zero while Paused" bind.
-      expect(isSessionEngineRunning()).toBe(false);
+      expect(isSessionEngineRunningForTests()).toBe(false);
 
       await advanceOneSecond();
       await advanceOneSecond();
@@ -221,7 +221,7 @@ describe('training session engine ownership', () => {
       await act(() => {
         training.session.current.resume();
       });
-      expect(isSessionEngineRunning()).toBe(true);
+      expect(isSessionEngineRunningForTests()).toBe(true);
 
       await advanceOneSecond();
       expect(useTrainingSessionStore.getState().elapsedSeconds).toBe(baseline + 1);
@@ -275,7 +275,7 @@ describe('training session engine ownership', () => {
     });
 
     // Finish must stop the clock itself, not just make the store ignore its ticks.
-    expect(isSessionEngineRunning()).toBe(false);
+    expect(isSessionEngineRunningForTests()).toBe(false);
 
     const finished = useTrainingSessionStore.getState().elapsedSeconds;
     await advanceOneSecond();
@@ -287,7 +287,7 @@ describe('training session engine ownership', () => {
     });
 
     expect(useTrainingSessionStore.getState().phase).toBe(TrainingPhase.Idle);
-    expect(isSessionEngineRunning()).toBe(false);
+    expect(isSessionEngineRunningForTests()).toBe(false);
 
     await home.unmount();
     await root.unmount();
@@ -306,7 +306,7 @@ describe('training session engine ownership', () => {
     await advanceOneSecond();
     await stale.unmount();
 
-    expect(isSessionEngineRunning()).toBe(true);
+    expect(isSessionEngineRunningForTests()).toBe(true);
     const afterStaleUnmount = useTrainingSessionStore.getState().elapsedSeconds;
     await advanceOneSecond();
     expect(useTrainingSessionStore.getState().elapsedSeconds).toBe(afterStaleUnmount + 1);
@@ -318,7 +318,7 @@ describe('training session engine ownership', () => {
     await act(async () => {
       await home.session.current.reset();
     });
-    expect(isSessionEngineRunning()).toBe(false);
+    expect(isSessionEngineRunningForTests()).toBe(false);
 
     await act(() => {
       seedConnectedBike();
@@ -373,11 +373,11 @@ describe('training session engine ownership', () => {
 
     await tapOnWrist('pause');
     expect(useTrainingSessionStore.getState().phase).toBe(TrainingPhase.Paused);
-    expect(isSessionEngineRunning()).toBe(false);
+    expect(isSessionEngineRunningForTests()).toBe(false);
 
     await tapOnWrist('resume');
     expect(useTrainingSessionStore.getState().phase).toBe(TrainingPhase.Active);
-    expect(isSessionEngineRunning()).toBe(true);
+    expect(isSessionEngineRunningForTests()).toBe(true);
 
     const resumed = useTrainingSessionStore.getState().elapsedSeconds;
     await advanceOneSecond();
@@ -400,7 +400,7 @@ describe('training session engine ownership', () => {
 
     await tapOnWrist('pause');
     expect(useTrainingSessionStore.getState().phase).toBe(TrainingPhase.Paused);
-    expect(isSessionEngineRunning()).toBe(false);
+    expect(isSessionEngineRunningForTests()).toBe(false);
 
     await act(() => {
       useDeviceConnectionStore.getState().updateBikeMetrics({
@@ -412,11 +412,11 @@ describe('training session engine ownership', () => {
     });
 
     expect(useTrainingSessionStore.getState().phase).toBe(TrainingPhase.Paused);
-    expect(isSessionEngineRunning()).toBe(false);
+    expect(isSessionEngineRunningForTests()).toBe(false);
 
     await tapOnWrist('resume');
     expect(useTrainingSessionStore.getState().phase).toBe(TrainingPhase.Active);
-    expect(isSessionEngineRunning()).toBe(true);
+    expect(isSessionEngineRunningForTests()).toBe(true);
 
     await home.unmount();
     await root.unmount();
@@ -438,7 +438,7 @@ describe('training session engine ownership', () => {
     await tapOnWrist('end');
 
     expect(useTrainingSessionStore.getState().phase).toBe(TrainingPhase.Idle);
-    expect(isSessionEngineRunning()).toBe(false);
+    expect(isSessionEngineRunningForTests()).toBe(false);
     expect(routerMock().replace).toHaveBeenCalledWith(
       buildTrainingSummaryRoute('session-42', POST_FINISH_TRAINING_SUMMARY_SOURCE, '/'),
     );

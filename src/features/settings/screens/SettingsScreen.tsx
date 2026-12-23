@@ -37,6 +37,32 @@ import { deriveProfileSummary } from './settingsViewModel';
 
 const HR_ICON = { bluetooth: 'heart', watch: 'watch' } as const;
 
+interface DisconnectPrompt {
+  readonly title: string;
+  readonly message: string;
+  readonly failureMessage: string;
+  readonly disconnect: () => Promise<{ success: boolean; errorMessage?: string }>;
+}
+
+function confirmDisconnect({ title, message, failureMessage, disconnect }: DisconnectPrompt): void {
+  const runDisconnect = async () => {
+    try {
+      const disconnection = await disconnect();
+      if (!disconnection.success) {
+        Alert.alert('Disconnect Failed', disconnection.errorMessage ?? failureMessage);
+      }
+    } catch (error: unknown) {
+      console.error(`[SettingsScreen] ${title} failed`, error);
+      Alert.alert('Disconnect Failed', 'An unexpected error occurred.');
+    }
+  };
+
+  Alert.alert(title, message, [
+    { text: 'Cancel', style: 'cancel' },
+    { text: 'Disconnect', style: 'destructive', onPress: () => void runDisconnect() },
+  ]);
+}
+
 export function SettingsScreen() {
   const paddingBottom = useMainTabBottomPadding();
   const router = useRouter();
@@ -58,30 +84,14 @@ export function SettingsScreen() {
     alertAppleHealthConnection(await connectAppleHealth());
   };
 
-  const handleAppleHealthDisconnect = async () => {
-    Alert.alert(
-      'Disconnect Apple Health',
-      'Remove the Apple Health connection? Your iPhone still controls write access in Settings → Privacy & Security → Health.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Disconnect',
-          style: 'destructive',
-          onPress: () => {
-            void disconnectAppleHealth()
-              .then((disconnection) => {
-                if (!disconnection.success) {
-                  Alert.alert('Disconnect Failed', disconnection.errorMessage ?? 'Could not disconnect Apple Health.');
-                }
-              })
-              .catch((error: unknown) => {
-                console.error('[SettingsScreen] Apple Health disconnect failed', error);
-                Alert.alert('Disconnect Failed', 'An unexpected error occurred.');
-              });
-          },
-        },
-      ],
-    );
+  const handleAppleHealthDisconnect = () => {
+    confirmDisconnect({
+      title: 'Disconnect Apple Health',
+      message:
+        'Remove the Apple Health connection? Your iPhone still controls write access in Settings → Privacy & Security → Health.',
+      failureMessage: 'Could not disconnect Apple Health.',
+      disconnect: disconnectAppleHealth,
+    });
   };
 
   function renderHrSources() {
@@ -196,7 +206,7 @@ export function SettingsScreen() {
           appleHealth={appleHealth}
           appleHealthLoading={appleHealthLoading}
           onAppleHealthConnect={() => void handleAppleHealthConnect()}
-          onAppleHealthDisconnect={() => void handleAppleHealthDisconnect()}
+          onAppleHealthDisconnect={handleAppleHealthDisconnect}
           appleHealthSupported={appleHealthSupported}
         />
       </ScrollView>
@@ -318,26 +328,13 @@ function StravaIntegration({ savedBike }: { readonly savedBike: SavedDevice | nu
     }
   };
 
-  const handleStravaDisconnect = async () => {
-    Alert.alert('Disconnect Strava', 'Remove your Strava connection? Existing uploads will not be affected.', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Disconnect',
-        style: 'destructive',
-        onPress: () => {
-          void disconnect()
-            .then((disconnection) => {
-              if (!disconnection.success) {
-                Alert.alert('Disconnect Failed', disconnection.errorMessage ?? 'Could not disconnect from Strava.');
-              }
-            })
-            .catch((error: unknown) => {
-              console.error('[SettingsScreen] Disconnect failed', error);
-              Alert.alert('Disconnect Failed', 'An unexpected error occurred.');
-            });
-        },
-      },
-    ]);
+  const handleStravaDisconnect = () => {
+    confirmDisconnect({
+      title: 'Disconnect Strava',
+      message: 'Remove your Strava connection? Existing uploads will not be affected.',
+      failureMessage: 'Could not disconnect from Strava.',
+      disconnect,
+    });
   };
 
   const stravaStatusLabel = stravaConnected

@@ -1,4 +1,4 @@
-// Holds src/ to the "Where a new file goes" table in docs/agents/architecture.md: every file sits in a folder the
+// Holds src/ and app/ to the "Where a new file goes" table in docs/agents/architecture.md: every file sits in a folder the
 // table names, is named the way the table says, and exports what its name promises.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -14,6 +14,7 @@ const hookPattern = /^use[A-Z][A-Za-z0-9]*\.ts$/;
 const componentPattern = /^[A-Z][A-Za-z0-9]*(\.tsx|\.types\.ts)$/;
 
 const layout = [
+  { folder: /^app(\/[a-z()-]+)*$/, names: [/^(_layout|[a-z]+(-[a-z]+)*)\.tsx$/] },
   { folder: /^src\/(config|types|ui)$/, names: [modulePattern] },
   { folder: /^src\/bootstrap$/, names: [modulePattern, hookPattern] },
   { folder: /^src\/store$/, names: [/^[a-z][A-Za-z0-9]*Store\.ts$/] },
@@ -33,7 +34,7 @@ const layout = [
     names: [modulePattern, /^[A-Z][A-Za-z0-9]*\.ts$/, /^[a-z][A-Za-z0-9]*\.types\.ts$/],
   },
 ];
-const testNamePattern = /^[A-Za-z0-9.]+\.test\.tsx?$/;
+const testNamePattern = /^[A-Za-z0-9._-]+\.test\.tsx?$/;
 
 function findMisplacedFiles(files) {
   return files.filter((file) => {
@@ -47,7 +48,7 @@ function findMisplacedFiles(files) {
 }
 
 function readSourceFiles() {
-  const listed = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', 'src'], {
+  const listed = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', 'src', 'app'], {
     cwd: repoRoot,
     encoding: 'utf8',
   });
@@ -59,6 +60,9 @@ function readSourceFiles() {
 }
 
 function promisedExport(file) {
+  if (file.startsWith('app/')) {
+    return null;
+  }
   const name = basename(file, extname(file));
   if (dirname(file) === 'src/store') {
     return `use${name[0].toUpperCase()}${name.slice(1)}`;
@@ -74,7 +78,7 @@ function exportsName(file, name) {
 const sourceFiles = readSourceFiles();
 const codeFiles = sourceFiles.filter((file) => !file.includes('/__tests__/'));
 
-describe('src/ layout', () => {
+describe('source layout', () => {
   test('every file sits where the architecture table puts its kind', () => {
     assert.deepEqual(findMisplacedFiles(sourceFiles), []);
   });
@@ -101,6 +105,8 @@ describe('src/ layout', () => {
 
   test('reports a file in the wrong folder or under the wrong kind of name', () => {
     const misplaced = [
+      'app/gearSetup.tsx',
+      'app/training.ts',
       'src/utils/format.ts',
       'src/features/training/useRide.ts',
       'src/features/training/navigation/route.ts',

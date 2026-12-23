@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { RowChevron } from '../../../ui/components/RowChevron';
 import { Text } from '../../../ui/components/Text';
-import { formatCompactDuration, formatDistanceKmShort, formatShortDate } from '../../../ui/formatters';
+import { formatRideLine, formatShortDate } from '../../../ui/formatters';
 import { noir, noirLayout, noirSurface, noirTypography } from '../../../ui/theme';
 import type { PersistedTrainingSession } from '../../../types/sessionPersistence';
 
@@ -25,11 +25,7 @@ export function LatestRideRow({ workout, timestampMs, onViewSummary }: LatestRid
   }
 
   const date = formatShortDate(timestampMs);
-  const line = [
-    formatDistanceKmShort(workout.totalDistanceMeters),
-    formatCompactDuration(workout.elapsedSeconds),
-    `${Math.round(workout.totalCaloriesKcal)} kcal`,
-  ].join(' · ');
+  const line = formatRideLine(workout);
 
   return (
     <Pressable

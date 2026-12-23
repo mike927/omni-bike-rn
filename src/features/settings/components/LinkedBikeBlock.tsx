@@ -75,8 +75,6 @@ export function LinkedBikeBlock({
         ) : null}
         {errorMessage && !needsReconnect ? <Text style={styles.error}>{errorMessage}</Text> : null}
       </View>
-      {/* The relink/link action is a trailing gear icon, sharing the column the gear-card
-          chevrons sit in. */}
       {savedBikeName ? (
         <TouchableOpacity
           style={styles.gearButton}

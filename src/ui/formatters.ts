@@ -31,6 +31,19 @@ export function formatCompactDuration(totalSeconds: number): string {
   return `${minutes}m`;
 }
 
+/** A ride on one line, e.g. `18.4 km · 1h 2m · 512 kcal`. */
+export function formatRideLine(ride: {
+  readonly totalDistanceMeters: number;
+  readonly elapsedSeconds: number;
+  readonly totalCaloriesKcal: number;
+}): string {
+  return [
+    formatDistanceKmShort(ride.totalDistanceMeters),
+    formatCompactDuration(ride.elapsedSeconds),
+    `${Math.round(ride.totalCaloriesKcal)} kcal`,
+  ].join(' · ');
+}
+
 /** Shown where the bike or sensor sent no reading (docs/domain-model.md "Missing reading"). */
 export const MISSING_READING = '--';
 
