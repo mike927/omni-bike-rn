@@ -37,6 +37,12 @@ const LINK: LinkedProviderGear = {
   stale: false,
   lastSyncedAtMs: 1766480000000,
 };
+const STALE_LINK: LinkedProviderGear = { ...LINK, stale: true };
+const NEW_LINK: LinkedProviderGear = {
+  ...LINK,
+  providerGearId: OTHER_PROVIDER_BIKE.id,
+  providerGearName: OTHER_PROVIDER_BIKE.name,
+};
 
 function storeWrittenLinks(links: LinkedProviderGear[]) {
   let stored = JSON.stringify(links);
@@ -125,7 +131,7 @@ describe('useProviderBikeLinking', () => {
     const { availableGear, currentLink, selectedGearId } = result.current;
     await unmount();
 
-    expect(currentLink).toEqual({ ...LINK, stale: true });
+    expect(currentLink).toEqual(STALE_LINK);
     expect(availableGear).toEqual([OTHER_PROVIDER_BIKE]);
     expect(selectedGearId).toBeNull();
     expect(listAvailableGear).toHaveBeenCalledTimes(1);
@@ -133,13 +139,12 @@ describe('useProviderBikeLinking', () => {
 
   test('leaves the stored links alone when the missing bike is already marked stale', async () => {
     mockGetExportProvider.mockReturnValue({ listAvailableGear: () => Promise.resolve([OTHER_PROVIDER_BIKE]) });
-    const staleLink = { ...LINK, stale: true };
-    storeWrittenLinks([staleLink]);
+    storeWrittenLinks([STALE_LINK]);
     const { result } = await renderHook(() => useProviderBikeLinking('strava', BIKE));
 
     await waitFor(() => expect(result.current.availableGear).toEqual([OTHER_PROVIDER_BIKE]));
 
-    expect(result.current.currentLink).toEqual(staleLink);
+    expect(result.current.currentLink).toEqual(STALE_LINK);
     expect(result.current.selectedGearId).toBeNull();
     expect(mockSetItem).not.toHaveBeenCalled();
   });
@@ -153,13 +158,29 @@ describe('useProviderBikeLinking', () => {
     mockGetExportProvider.mockReturnValue({ listAvailableGear });
     storeWrittenLinks([LINK]);
     const { result } = await renderHook(() => useProviderBikeLinking('strava', BIKE));
-    const newLink = { ...LINK, providerGearId: OTHER_PROVIDER_BIKE.id, providerGearName: OTHER_PROVIDER_BIKE.name };
 
-    await act(() => useProviderGearLinkStore.getState().persistLink(newLink));
+    await act(() => useProviderGearLinkStore.getState().persistLink(NEW_LINK));
     await act(async () => resolveFirstList([]));
 
-    expect(result.current.currentLink).toEqual(newLink);
+    expect(result.current.currentLink).toEqual(NEW_LINK);
     expect(result.current.availableGear).toEqual([OTHER_PROVIDER_BIKE]);
     expect(result.current.selectedGearId).toBe(OTHER_PROVIDER_BIKE.id);
+  });
+
+  test('keeps a new link unmarked when the old request answers before the hook renders that link', async () => {
+    let resolveList!: (gear: ProviderGearSummary[]) => void;
+    const list = new Promise<ProviderGearSummary[]>((resolve) => {
+      resolveList = resolve;
+    });
+    mockGetExportProvider.mockReturnValue({ listAvailableGear: () => list });
+    storeWrittenLinks([]);
+    const { result } = await renderHook(() => useProviderBikeLinking('strava', BIKE));
+
+    await act(async () => {
+      resolveList([OTHER_PROVIDER_BIKE]);
+      storeWrittenLinks([NEW_LINK]);
+    });
+
+    expect(result.current.currentLink).toEqual(NEW_LINK);
   });
 });

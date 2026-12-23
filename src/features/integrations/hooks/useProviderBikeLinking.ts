@@ -105,10 +105,13 @@ export function useProviderBikeLinking(
         setSelectedGearId(nextSelectedGearId);
 
         // Read from the store: a dependency on the stale flag would fetch the list again after every mark.
+        // The store can already hold a newer link than this request was made for, before the cleanup runs.
         const latestLinks = useProviderGearLinkStore.getState().links;
         const latestLink = findProviderGearLink(latestLinks, providerId, localBike.id, 'bike');
+        const isRequestedLinkUnmarked =
+          latestLink !== null && !latestLink.stale && latestLink.providerGearId === linkedProviderGearId;
 
-        if (latestLink && !latestLink.stale && !linkedGearStillExists) {
+        if (isRequestedLinkUnmarked && !linkedGearStillExists) {
           try {
             await markLinkStale(providerId, localBike.id, 'bike');
           } catch (markError: unknown) {
