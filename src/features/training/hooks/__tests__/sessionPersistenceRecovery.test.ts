@@ -644,7 +644,6 @@ describe('training session persistence failure recovery (A02)', () => {
   });
 
   describe('restored ride that ends without Resume', () => {
-    /** Restores a ride and records `restoring` as a screen reads it when that ride leaves memory. */
     async function restoreInterruptedRide(): Promise<{ restoringWhenIdle?: boolean }> {
       mockGetLastSampleSequence.mockReturnValue(11);
       await mountPersistence();
