@@ -20,7 +20,7 @@ How code is written here, for what ESLint and `tsc` cannot check. Read it before
 
 - Export only what another file imports.
 - One exported component per file; private subcomponents may share it.
-- Styles go through `StyleSheet.create` with tokens from `src/ui/theme.ts`; a colour, font or spacing value that is not a token needs one in `theme.ts` and [DESIGN.md](../../DESIGN.md) first.
+- Styles go through `StyleSheet.create` with tokens from `src/ui/theme.ts`; a colour, font or spacing value that is not a token needs one in `theme.ts` and [DESIGN.md](../../DESIGN.md) first. ESLint reports a colour literal outside `theme.ts`.
 - A hook is named for the effect it owns. A screen hook is effect-free; a global effect lives in one `use<Thing>Lifecycle` hook mounted once from boot ("Session ownership" in [domain-model](../domain-model.md)).
 - A store holds state and setters; logic it runs is a pure function in `src/services/` that the store calls.
 - What a screen shows is computed by pure `derive*` functions in its `<screen>ViewModel.ts`, tested without rendering.

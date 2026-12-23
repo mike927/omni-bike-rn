@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 
 import { useTrainingSessionStore } from '../../../store/trainingSessionStore';
-import { TrainingPhase } from '../../../types/training';
+import { isRideInProgress } from '../../../types/training';
 
 const KEEP_AWAKE_TAG = 'omni-bike-training';
 
@@ -18,7 +18,7 @@ export function useKeepAwakeLifecycle(): void {
   const phase = useTrainingSessionStore((state) => state.phase);
 
   useEffect(() => {
-    const isInSession = phase === TrainingPhase.Active || phase === TrainingPhase.Paused;
+    const isInSession = isRideInProgress(phase);
     if (!isInSession) {
       return;
     }

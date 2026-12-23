@@ -19,6 +19,10 @@ import {
 
 const CONTROL_COMMAND_DRAIN_TIMEOUT_MS = 2000;
 
+function decodeCharacteristicValue(base64: string): Uint8Array {
+  return Uint8Array.from(atob(base64), (character) => character.charCodeAt(0));
+}
+
 export class ZiproRaveAdapter implements BikeAdapter {
   private device: Device | null = null;
   private readonly deviceId: string;
@@ -161,11 +165,7 @@ export class ZiproRaveAdapter implements BikeAdapter {
 
         if (characteristic?.value) {
           try {
-            const binaryString = atob(characteristic.value);
-            const bytes = new Uint8Array(binaryString.length);
-            for (let index = 0; index < binaryString.length; index++) {
-              bytes[index] = binaryString.charCodeAt(index);
-            }
+            const bytes = decodeCharacteristicValue(characteristic.value);
 
             const parsedMetrics = parseFtmsIndoorBikeData(bytes);
 
@@ -213,11 +213,7 @@ export class ZiproRaveAdapter implements BikeAdapter {
 
         if (characteristic?.value) {
           try {
-            const binaryString = atob(characteristic.value);
-            const bytes = new Uint8Array(binaryString.length);
-            for (let index = 0; index < binaryString.length; index++) {
-              bytes[index] = binaryString.charCodeAt(index);
-            }
+            const bytes = decodeCharacteristicValue(characteristic.value);
 
             const statusEvent = parseFtmsMachineStatus(bytes);
             if (statusEvent) {

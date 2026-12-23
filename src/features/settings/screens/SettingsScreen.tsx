@@ -8,6 +8,7 @@ import { useAutoReconnect } from '../../gear/hooks/useAutoReconnect';
 import { bleDeviceStatus } from '../../../types/deviceStatus';
 import { useProviderBikeLinking } from '../../integrations/hooks/useProviderBikeLinking';
 import { useDeviceConnection } from '../../training/hooks/useDeviceConnection';
+import { alertAppleHealthConnection } from '../../integrations/appleHealthAlerts';
 import { useAppleHealthConnection } from '../../integrations/hooks/useAppleHealthConnection';
 import { useStravaConnection } from '../../integrations/hooks/useStravaConnection';
 import { useWatchHrControls } from '../../gear/hooks/useWatchHrControls';
@@ -16,7 +17,7 @@ import { ActionButton } from '../../../ui/components/ActionButton';
 import { AddGearTile } from '../components/AddGearTile';
 import { featureFlags } from '../../../config/featureFlags';
 import { useMainTabBottomPadding } from '../../../ui/hooks/useMainTabBottomPadding';
-import { noir, noirLayout } from '../../../ui/theme';
+import { noir, noirLayout, providerBrand } from '../../../ui/theme';
 import type { SavedDevice } from '../../../types/gear';
 import type { HrSource } from '../../../services/hr/hrSource';
 import { hrSourceName, hrSourceIdleReadiness } from '../../../services/hr/hrStatus';
@@ -54,12 +55,7 @@ export function SettingsScreen() {
   const appleHealthSupported = isAppleHealthSupported();
 
   const handleAppleHealthConnect = async () => {
-    const connection = await connectAppleHealth();
-    if (!connection.success) {
-      Alert.alert('Connection Failed', connection.errorMessage ?? 'Could not connect to Apple Health.');
-    } else if (connection.recoveryMessage) {
-      Alert.alert('Apple Health Access', connection.recoveryMessage);
-    }
+    alertAppleHealthConnection(await connectAppleHealth());
   };
 
   const handleAppleHealthDisconnect = async () => {
@@ -98,7 +94,15 @@ export function SettingsScreen() {
         watchHealthAccess,
         hrConnected,
       });
-      const selected = effectivePrimary === source;
+      const tile = {
+        icon: HR_ICON[source],
+        name,
+        kind: 'Heart rate',
+        status,
+        selected: effectivePrimary === source,
+        onSelectPress: () => void setPrimary(source),
+        testID: `hr-tile-${source}`,
+      };
 
       // The saved Bluetooth strap is the only removable HR source — swipe it for
       // Replace/Forget, Connect inline. The Apple Watch source is a selection-only
@@ -107,13 +111,7 @@ export function SettingsScreen() {
         return (
           <SwipeableGearRow
             key={source}
-            icon={HR_ICON[source]}
-            name={name}
-            kind="Heart rate"
-            status={status}
-            selected={selected}
-            onSelectPress={() => void setPrimary(source)}
-            testID={`hr-tile-${source}`}
+            {...tile}
             connect={
               savedHrSource !== null && !hrConnected
                 ? {
@@ -131,18 +129,7 @@ export function SettingsScreen() {
         );
       }
 
-      return (
-        <GearCard
-          key={source}
-          icon={HR_ICON[source]}
-          name={name}
-          kind="Heart rate"
-          status={status}
-          selected={selected}
-          onSelectPress={() => void setPrimary(source)}
-          testID={`hr-tile-${source}`}
-        />
-      );
+      return <GearCard key={source} {...tile} />;
     });
   }
 
@@ -381,9 +368,9 @@ function StravaIntegration({ savedBike }: { readonly savedBike: SavedDevice | nu
 
   return (
     <IntegrationRow
-      icon={<FontAwesome5 name="strava" size={20} color={stravaEnabled ? '#FC4C02' : noir.ink3} />}
+      icon={<FontAwesome5 name="strava" size={20} color={stravaEnabled ? providerBrand.strava : noir.ink3} />}
       name="Strava"
-      brandDotColor={stravaEnabled ? '#fc4c02' : undefined}
+      brandDotColor={stravaEnabled ? providerBrand.strava : undefined}
       connected={stravaEnabled ? stravaConnected : false}
       statusLabel={stravaEnabled ? stravaStatusLabel : 'Unavailable'}
       unavailable={!stravaEnabled}

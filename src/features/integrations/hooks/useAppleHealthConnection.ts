@@ -13,7 +13,7 @@ import { useAppleHealthWriteAccessStore } from '../../../store/appleHealthWriteA
 import { useDeviceConnectionStore } from '../../../store/deviceConnectionStore';
 import { useSavedGearStore } from '../../../store/savedGearStore';
 
-interface AppleHealthConnectResult {
+export interface AppleHealthConnectResult {
   success: boolean;
   errorMessage?: string;
   /** Set when connecting worked but a core write type is still denied in Health. */

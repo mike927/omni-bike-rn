@@ -1,9 +1,10 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Alert, BackHandler, StyleSheet } from 'react-native';
+import { BackHandler, StyleSheet } from 'react-native';
 import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
 
 import { useAppPreferencesStore } from '../../../store/appPreferencesStore';
+import { alertAppleHealthConnection } from '../../integrations/appleHealthAlerts';
 import { useAppleHealthConnection } from '../../integrations/hooks/useAppleHealthConnection';
 import { OnboardingChecklist } from '../components/OnboardingChecklist';
 import { OnboardingWelcome } from '../components/OnboardingWelcome';
@@ -51,12 +52,7 @@ export function OnboardingScreen() {
         if (appleHealthLoading) {
           return;
         }
-        const connection = await connectAppleHealth();
-        if (!connection.success) {
-          Alert.alert('Connection Failed', connection.errorMessage ?? 'Could not connect to Apple Health.');
-        } else if (connection.recoveryMessage) {
-          Alert.alert('Apple Health Access', connection.recoveryMessage);
-        }
+        alertAppleHealthConnection(await connectAppleHealth());
         return;
       }
     }

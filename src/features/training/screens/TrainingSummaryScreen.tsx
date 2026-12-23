@@ -11,15 +11,6 @@ import {
   type TrainingSummarySource,
 } from '../trainingSummaryRoute';
 import { deleteSession, getSamplesBySessionId, getSessionById } from '../../../services/db/trainingSessionRepository';
-import { getProviderUpload } from '../../../services/db/providerUploadRepository';
-import { APPLE_HEALTH_PROVIDER_ID, STRAVA_PROVIDER_ID } from '../../../services/export/providerIds';
-import {
-  acknowledgeInterruptedUpload,
-  resendInterruptedUpload,
-  uploadSessionToProvider,
-} from '../../../services/export/uploadOrchestrator';
-import { useAppleHealthConnectionStore } from '../../../store/appleHealthConnectionStore';
-import { useStravaConnectionStore } from '../../../store/stravaConnectionStore';
 import type {
   PersistedProviderUpload,
   PersistedTrainingSample,
@@ -27,6 +18,7 @@ import type {
 } from '../../../types/sessionPersistence';
 import { featureFlags } from '../../../config/featureFlags';
 import { ActionButton } from '../../../ui/components/ActionButton';
+import { MISSING_READING } from '../../../ui/formatters';
 import { noir, noirLayout, noirSurface } from '../../../ui/theme';
 import { FontAwesome5, Ionicons } from '@expo/vector-icons';
 import { deriveChartScale } from '../chartScale';
@@ -35,13 +27,17 @@ import { MetricPlot } from '../components/MetricPlot';
 import { SecondaryMetricsGrid } from '../components/SecondaryMetricsGrid';
 import { ShareRows } from '../components/ShareRows';
 import type { ShareRowItem } from '../components/ShareRows.types';
-import { deriveShareRow, deriveSummaryView } from './trainingSummaryViewModel';
+import { deriveShareRow, deriveSummaryView, deriveUploadNotice } from './trainingSummaryViewModel';
+import {
+  APPLE_HEALTH_DESTINATION,
+  STRAVA_DESTINATION,
+  useProviderUpload,
+  type ProviderUploadControls,
+} from '../hooks/useProviderUpload';
+import { APPLE_HEALTH_PROVIDER_ID, PROVIDER_NAMES, STRAVA_PROVIDER_ID } from '../../../services/export/providerIds';
 import { isAppleHealthSupported } from '../../../services/health/isAppleHealthSupported';
 
 const HOME_ROUTE = '/';
-const SETTINGS_ROUTE = '/(tabs)/settings';
-const STRAVA_PROVIDER_LABEL = 'Strava';
-const APPLE_HEALTH_PROVIDER_LABEL = 'Apple Health';
 
 interface TrainingSummaryScreenProps {
   sessionId: string;
@@ -49,35 +45,17 @@ interface TrainingSummaryScreenProps {
   returnTo: string | null;
 }
 
-function uploadNotice(upload: PersistedProviderUpload | null, providerLabel: string): string | null {
-  if (upload?.uploadState === 'interrupted') {
-    // The interruption framing has to survive here even when a retry has failed and left its
-    // reason on this same row: the remote outcome is still unknown, only the retry's own
-    // failure is a known fact. Naming that reason still beats a caption that just repeats
-    // "interrupted" with no clue why the retry did not get through.
-    const retryFailure = upload.errorMessage ? ` The retry failed: ${upload.errorMessage}.` : '';
-    return `${providerLabel} upload was interrupted.${retryFailure} Check ${providerLabel} before uploading this ride again.`;
-  }
-  if (upload?.uploadState !== 'failed') {
-    return null;
-  }
-  return upload.errorMessage
-    ? `${providerLabel} upload failed: ${upload.errorMessage}`
-    : `${providerLabel} upload failed.`;
-}
-
 export function TrainingSummaryScreen({ sessionId, source, returnTo }: Readonly<TrainingSummaryScreenProps>) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const [session, setSession] = useState<PersistedTrainingSession | null>(null);
   const [samples, setSamples] = useState<readonly PersistedTrainingSample[]>([]);
-  const [providerUpload, setProviderUpload] = useState<PersistedProviderUpload | null>(null);
-  const [appleHealthUpload, setAppleHealthUpload] = useState<PersistedProviderUpload | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [isUploading, setIsUploading] = useState(false);
-  const [isUploadingAppleHealth, setIsUploadingAppleHealth] = useState(false);
+  const strava = useProviderUpload(sessionId, STRAVA_DESTINATION);
+  const appleHealth = useProviderUpload(sessionId, APPLE_HEALTH_DESTINATION);
+  const { refresh: refreshStrava } = strava;
+  const { refresh: refreshAppleHealth } = appleHealth;
   const isPostFinishSource = source === POST_FINISH_TRAINING_SUMMARY_SOURCE;
-  const appleHealthSupported = isAppleHealthSupported();
   const primaryActionLabel = isPostFinishSource ? 'Save' : 'Done';
   const exitRoute = returnTo ?? HOME_ROUTE;
 
@@ -91,19 +69,17 @@ export function TrainingSummaryScreen({ sessionId, source, returnTo }: Readonly<
       const loaded = getSessionById(sessionId);
       setSession(loaded);
       setSamples(loaded ? getSamplesBySessionId(sessionId) : []);
-      setProviderUpload(getProviderUpload(sessionId, STRAVA_PROVIDER_ID));
-      setAppleHealthUpload(getProviderUpload(sessionId, APPLE_HEALTH_PROVIDER_ID));
+      refreshStrava();
+      refreshAppleHealth();
     } catch (error: unknown) {
       // Degrade to the not-found state rather than white-screening the summary.
       console.error('[TrainingSummaryScreen] Failed to load session summary:', error);
       setSession(null);
       setSamples([]);
-      setProviderUpload(null);
-      setAppleHealthUpload(null);
     } finally {
       setIsLoading(false);
     }
-  }, [sessionId]);
+  }, [sessionId, refreshStrava, refreshAppleHealth]);
 
   const handleDiscard = () => {
     Alert.alert('Discard Workout', 'This workout will be permanently deleted. This cannot be undone.', [
@@ -125,180 +101,6 @@ export function TrainingSummaryScreen({ sessionId, source, returnTo }: Readonly<
 
   const handlePrimaryAction = () => {
     router.replace(exitRoute);
-  };
-
-  // The app cannot tell whether the provider already accepted a ride whose upload
-  // was interrupted, and neither resending nor giving up is safe to decide on the
-  // user's behalf. So the choice is theirs, with the provider named but never its
-  // error text: the orchestrator hands over a provider-agnostic notice.
-  const promptInterruptionDecision = (
-    providerId: string,
-    providerLabel: string,
-    notice: string,
-    refresh: () => void,
-  ) => {
-    Alert.alert('Upload Interrupted', `${notice} Open ${providerLabel} to check before uploading again.`, [
-      { text: 'Not Now', style: 'cancel' },
-      {
-        text: 'Already There',
-        onPress: () => {
-          const acknowledgement = acknowledgeInterruptedUpload(sessionId, providerId);
-          refresh();
-          // The answer can arrive after the attempt moved on (a resend already in
-          // flight, say). Saying so beats a button that silently does nothing.
-          if (!acknowledgement.success) {
-            Alert.alert('Upload Not Updated', acknowledgement.errorMessage ?? 'This answer could not be recorded.');
-          }
-        },
-      },
-      {
-        text: 'Upload Again',
-        onPress: () => {
-          void (async () => {
-            const upload = await resendInterruptedUpload(sessionId, providerId);
-            refresh();
-
-            if (!upload.success) {
-              Alert.alert(
-                'Upload Failed',
-                upload.errorMessage ?? `This workout could not be uploaded to ${providerLabel}.`,
-              );
-              return;
-            }
-
-            // Settled while the prompt was open (stacked prompts), so nothing was sent.
-            if (upload.alreadyUploaded) {
-              Alert.alert(
-                'Already Uploaded',
-                `This workout was already marked as uploaded to ${providerLabel}, so nothing was sent again.`,
-              );
-              return;
-            }
-
-            Alert.alert('Upload Complete', `This workout was uploaded to ${providerLabel}.`);
-          })();
-        },
-      },
-    ]);
-  };
-
-  const handleUploadToStrava = async () => {
-    if (!useStravaConnectionStore.getState().connected) {
-      Alert.alert('Strava Not Connected', 'Connect your Strava account in Settings to upload workouts.', [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Go to Settings', onPress: () => router.push(SETTINGS_ROUTE) },
-      ]);
-      return;
-    }
-
-    setIsUploading(true);
-
-    try {
-      const upload = await uploadSessionToProvider(sessionId, STRAVA_PROVIDER_ID);
-      const refreshStravaUpload = () => setProviderUpload(getProviderUpload(sessionId, STRAVA_PROVIDER_ID));
-      refreshStravaUpload();
-
-      if (upload.needsInterruptionDecision) {
-        promptInterruptionDecision(
-          STRAVA_PROVIDER_ID,
-          STRAVA_PROVIDER_LABEL,
-          upload.errorMessage ?? `The last ${STRAVA_PROVIDER_LABEL} upload was interrupted.`,
-          refreshStravaUpload,
-        );
-        return;
-      }
-
-      if (!upload.success) {
-        Alert.alert(
-          'Upload Failed',
-          upload.errorMessage ?? `This workout could not be uploaded to ${STRAVA_PROVIDER_LABEL}.`,
-        );
-        return;
-      }
-
-      Alert.alert(
-        'Upload Complete',
-        upload.warningMessage
-          ? `This workout was uploaded to ${STRAVA_PROVIDER_LABEL}. ${upload.warningMessage}`
-          : `This workout was uploaded to ${STRAVA_PROVIDER_LABEL}.`,
-      );
-    } catch (error: unknown) {
-      const message =
-        error instanceof Error ? error.message : `This workout could not be uploaded to ${STRAVA_PROVIDER_LABEL}.`;
-      console.error('[TrainingSummaryScreen] Failed to upload workout:', error);
-      setProviderUpload(getProviderUpload(sessionId, STRAVA_PROVIDER_ID));
-      Alert.alert('Upload Failed', message);
-    } finally {
-      setIsUploading(false);
-    }
-  };
-
-  // `Check` on a row stored as `uploading`: read the row again first. If the attempt has since
-  // settled (uploaded, failed, interrupted), only show that, so a failed attempt is never
-  // resent without an explicit Retry; an attempt still marked `uploading` goes to the
-  // orchestrator, which reports it in progress or turns an orphan into `interrupted`.
-  const checkStoredUpload = (
-    providerId: string,
-    setUpload: (upload: PersistedProviderUpload | null) => void,
-    upload: () => Promise<void>,
-  ) => {
-    const fresh = getProviderUpload(sessionId, providerId);
-    setUpload(fresh);
-    if (fresh?.uploadState === 'uploading') {
-      void upload();
-    }
-  };
-
-  const handleUploadToAppleHealth = async () => {
-    if (!useAppleHealthConnectionStore.getState().connected) {
-      Alert.alert('Apple Health Not Connected', 'Connect Apple Health in Settings to save workouts there.', [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Go to Settings', onPress: () => router.push(SETTINGS_ROUTE) },
-      ]);
-      return;
-    }
-
-    setIsUploadingAppleHealth(true);
-
-    try {
-      const upload = await uploadSessionToProvider(sessionId, APPLE_HEALTH_PROVIDER_ID);
-      const refreshAppleHealthUpload = () =>
-        setAppleHealthUpload(getProviderUpload(sessionId, APPLE_HEALTH_PROVIDER_ID));
-      refreshAppleHealthUpload();
-
-      if (upload.needsInterruptionDecision) {
-        promptInterruptionDecision(
-          APPLE_HEALTH_PROVIDER_ID,
-          APPLE_HEALTH_PROVIDER_LABEL,
-          upload.errorMessage ?? `The last ${APPLE_HEALTH_PROVIDER_LABEL} upload was interrupted.`,
-          refreshAppleHealthUpload,
-        );
-        return;
-      }
-
-      if (!upload.success) {
-        Alert.alert(
-          'Upload Failed',
-          upload.errorMessage ?? `This workout could not be saved to ${APPLE_HEALTH_PROVIDER_LABEL}.`,
-        );
-        return;
-      }
-
-      Alert.alert(
-        'Saved to Apple Health',
-        upload.warningMessage
-          ? `This workout was saved to ${APPLE_HEALTH_PROVIDER_LABEL}. ${upload.warningMessage}`
-          : `This workout was saved to ${APPLE_HEALTH_PROVIDER_LABEL}.`,
-      );
-    } catch (error: unknown) {
-      const message =
-        error instanceof Error ? error.message : `This workout could not be saved to ${APPLE_HEALTH_PROVIDER_LABEL}.`;
-      console.error('[TrainingSummaryScreen] Failed to save workout to Apple Health:', error);
-      setAppleHealthUpload(getProviderUpload(sessionId, APPLE_HEALTH_PROVIDER_ID));
-      Alert.alert('Upload Failed', message);
-    } finally {
-      setIsUploadingAppleHealth(false);
-    }
   };
 
   // Hidden right after finishing a ride (force an explicit Save / Discard); shown when
@@ -337,7 +139,7 @@ export function TrainingSummaryScreen({ sessionId, source, returnTo }: Readonly<
   }
 
   const summaryView = deriveSummaryView({ session, samples });
-  const powerAverageLabel = summaryView.effort.find((stat) => stat.key === 'power')?.value ?? '--';
+  const powerAverageLabel = summaryView.effort.find((stat) => stat.key === 'power')?.value ?? MISSING_READING;
 
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={styles.safeArea}>
@@ -391,23 +193,7 @@ export function TrainingSummaryScreen({ sessionId, source, returnTo }: Readonly<
           }))}
         />
 
-        <RideShareActions
-          stravaUpload={providerUpload}
-          isUploadingToStrava={isUploading}
-          onUploadToStrava={
-            providerUpload?.uploadState === 'uploading'
-              ? () => checkStoredUpload(STRAVA_PROVIDER_ID, setProviderUpload, handleUploadToStrava)
-              : handleUploadToStrava
-          }
-          appleHealthSupported={appleHealthSupported}
-          appleHealthUpload={appleHealthUpload}
-          isUploadingToAppleHealth={isUploadingAppleHealth}
-          onUploadToAppleHealth={
-            appleHealthUpload?.uploadState === 'uploading'
-              ? () => checkStoredUpload(APPLE_HEALTH_PROVIDER_ID, setAppleHealthUpload, handleUploadToAppleHealth)
-              : handleUploadToAppleHealth
-          }
-        />
+        <RideShareActions strava={strava} appleHealth={isAppleHealthSupported() ? appleHealth : null} />
         {summaryView.gearLabel ? <Text style={styles.gearCaption}>Recorded on {summaryView.gearLabel}</Text> : null}
       </ScrollView>
 
@@ -425,60 +211,50 @@ export function TrainingSummaryScreen({ sessionId, source, returnTo }: Readonly<
   );
 }
 
-interface RideShareActionsProps {
-  readonly stravaUpload: PersistedProviderUpload | null;
-  readonly isUploadingToStrava: boolean;
-  readonly onUploadToStrava: () => void | Promise<void>;
-  readonly appleHealthSupported: boolean;
-  readonly appleHealthUpload: PersistedProviderUpload | null;
-  readonly isUploadingToAppleHealth: boolean;
-  readonly onUploadToAppleHealth: () => void | Promise<void>;
-}
-
 /** Synced rides lit in mint, the rest in chart ink (brand colours are never used). */
 function providerIconColor(upload: PersistedProviderUpload | null): string {
   return upload?.uploadState === 'uploaded' ? noir.mintSoft : noir.chartInk;
 }
 
-function RideShareActions({
-  stravaUpload,
-  isUploadingToStrava,
-  onUploadToStrava,
-  appleHealthSupported,
-  appleHealthUpload,
-  isUploadingToAppleHealth,
-  onUploadToAppleHealth,
-}: RideShareActionsProps) {
+interface RideShareActionsProps {
+  readonly strava: ProviderUploadControls;
+  /** Null where the platform has no Apple Health. */
+  readonly appleHealth: ProviderUploadControls | null;
+}
+
+function RideShareActions({ strava, appleHealth }: RideShareActionsProps) {
   const stravaEnabled = featureFlags.stravaIntegration;
-  const stravaNotice = stravaEnabled ? uploadNotice(stravaUpload, STRAVA_PROVIDER_LABEL) : null;
-  const appleNotice = uploadNotice(appleHealthUpload, APPLE_HEALTH_PROVIDER_LABEL);
+  const stravaName = PROVIDER_NAMES[STRAVA_PROVIDER_ID];
+  const appleHealthName = PROVIDER_NAMES[APPLE_HEALTH_PROVIDER_ID];
+  const stravaNotice = stravaEnabled ? deriveUploadNotice(strava.upload, stravaName) : null;
+  const appleHealthNotice = appleHealth ? deriveUploadNotice(appleHealth.upload, appleHealthName) : null;
 
   const rows: ShareRowItem[] = [
     {
       key: 'strava',
-      name: STRAVA_PROVIDER_LABEL,
-      icon: <FontAwesome5 name="strava" size={17} color={providerIconColor(stravaUpload)} />,
+      name: stravaName,
+      icon: <FontAwesome5 name="strava" size={17} color={providerIconColor(strava.upload)} />,
       view: deriveShareRow({
-        providerLabel: STRAVA_PROVIDER_LABEL,
-        upload: stravaUpload,
-        isUploading: isUploadingToStrava,
+        providerLabel: stravaName,
+        upload: strava.upload,
+        isUploading: strava.isUploading,
         available: stravaEnabled,
       }),
-      onPress: onUploadToStrava,
+      onPress: strava.send,
     },
   ];
-  if (appleHealthSupported) {
+  if (appleHealth) {
     rows.push({
       key: 'apple-health',
-      name: APPLE_HEALTH_PROVIDER_LABEL,
-      icon: <Ionicons name="heart-outline" size={18} color={providerIconColor(appleHealthUpload)} />,
+      name: appleHealthName,
+      icon: <Ionicons name="heart-outline" size={18} color={providerIconColor(appleHealth.upload)} />,
       view: deriveShareRow({
-        providerLabel: APPLE_HEALTH_PROVIDER_LABEL,
-        upload: appleHealthUpload,
-        isUploading: isUploadingToAppleHealth,
+        providerLabel: appleHealthName,
+        upload: appleHealth.upload,
+        isUploading: appleHealth.isUploading,
         available: true,
       }),
-      onPress: onUploadToAppleHealth,
+      onPress: appleHealth.send,
     });
   }
 
@@ -487,7 +263,7 @@ function RideShareActions({
       <Text style={styles.sectionLabel}>Share this ride</Text>
       <ShareRows rows={rows} />
       {stravaNotice ? <Text style={styles.failedCaption}>{stravaNotice}</Text> : null}
-      {appleHealthSupported && appleNotice ? <Text style={styles.failedCaption}>{appleNotice}</Text> : null}
+      {appleHealthNotice ? <Text style={styles.failedCaption}>{appleHealthNotice}</Text> : null}
     </>
   );
 }
@@ -505,7 +281,7 @@ const styles = StyleSheet.create({
   trend: { gap: 8, marginTop: 6 },
   failedCaption: { color: noir.dangerSoft, fontSize: 12.5, fontWeight: '600', marginLeft: 4 },
   gearCaption: { color: noir.ink3, fontSize: 12.5, fontWeight: '500', textAlign: 'center' },
-  placeholderWrap: { flex: 1, paddingHorizontal: 22, paddingTop: 6 },
+  placeholderWrap: { flex: 1, paddingHorizontal: noirLayout.screenGutter, paddingTop: 6 },
   placeholderCard: {
     ...noirSurface.panel,
     padding: 18,

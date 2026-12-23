@@ -26,7 +26,7 @@ import { useWatchRideLinkStore } from '../../store/watchRideLinkStore';
 import { logWc } from '../../services/watch/wcLog';
 import { useHrSourceStore } from '../../store/hrSourceStore';
 import { useWatchStartStore } from '../../store/watchStartStore';
-import { TrainingPhase, type TrainingSessionRestoreInput } from '../../types/training';
+import { isRideInProgress, TrainingPhase, type TrainingSessionRestoreInput } from '../../types/training';
 import { disconnectAllDeviceConnections, releaseDeviceDisconnectObservers } from './hooks/useDeviceConnection';
 import {
   awaitSessionSave,
@@ -602,7 +602,7 @@ export function restoreSession(input: TrainingSessionRestoreInput): boolean {
 
 export function finishSession(): void {
   const phase = useTrainingSessionStore.getState().phase;
-  if (phase !== TrainingPhase.Active && phase !== TrainingPhase.Paused) {
+  if (!isRideInProgress(phase)) {
     return;
   }
 
@@ -624,7 +624,7 @@ export type FinishSessionOutcome =
 
 export async function finishSessionAndDisconnect(): Promise<FinishSessionOutcome> {
   const phase = useTrainingSessionStore.getState().phase;
-  if (phase !== TrainingPhase.Active && phase !== TrainingPhase.Paused) {
+  if (!isRideInProgress(phase)) {
     return { status: 'completed', sessionId: null };
   }
 

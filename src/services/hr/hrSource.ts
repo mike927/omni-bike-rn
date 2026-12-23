@@ -1,5 +1,6 @@
 export type HrSource = 'watch' | 'bluetooth';
 
+/** Every heart-rate source, highest priority first. */
 const HR_SOURCES: readonly HrSource[] = ['watch', 'bluetooth'];
 
 /** Runtime guard — true only for current `HrSource` members. Backs persistence sanitization. */
@@ -11,8 +12,6 @@ interface HrSourceAvailabilityInput {
   readonly watchSupported: boolean;
   readonly savedHrStrapName: string | null;
 }
-
-const PRIORITY: readonly HrSource[] = ['watch', 'bluetooth'];
 
 /**
  * The HR sources the user can choose from right now. Unlike the bike trainer,
@@ -32,7 +31,7 @@ export function availableHrSources({ watchSupported, savedHrStrapName }: HrSourc
 
 /** Highest-priority available source, or null when none is available. */
 export function resolveDefaultPrimary(available: HrSource[]): HrSource | null {
-  return PRIORITY.find((source) => available.includes(source)) ?? null;
+  return HR_SOURCES.find((source) => available.includes(source)) ?? null;
 }
 
 /**

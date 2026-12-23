@@ -6,31 +6,16 @@ import {
   TREND_SECONDS,
   TrainingPhase,
   VALID_TRANSITIONS,
-  type CalorieSourceMode,
-  type MetricSnapshot,
   type MetricTrend,
   type MetricTrends,
+  type SessionAccumulator,
   type TrainingSessionRestoreInput,
   type TrainingTickInput,
 } from '../types/training';
 
-const INITIAL_METRICS: MetricSnapshot = {
-  speed: 0,
-  cadence: 0,
-  power: 0,
-  heartRate: null,
-  resistance: null,
-  distance: null,
-};
-
-interface TrainingSessionStore {
-  // ── State ──────────────────────────────────────────────
+interface TrainingSessionState extends SessionAccumulator {
   phase: TrainingPhase;
   withoutHeartRate: boolean;
-  elapsedSeconds: number;
-  totalDistance: number; // meters
-  totalCalories: number; // kcal
-  currentMetrics: MetricSnapshot;
   /**
    * Whether `currentMetrics.power` is a real reading from the last tick. The
    * snapshot falls back to 0 without one, so this flag is what the sample
@@ -39,17 +24,9 @@ interface TrainingSessionStore {
   hasBikePower: boolean;
   /** The last {@link TREND_SECONDS} seconds of each featured metric, gaps as null. */
   recentTrends: MetricTrends;
-  initialDistance: number | null;
-  bikeCaloriesOffset: number | null;
-  lastBikeTotalEnergyKcal: number | null;
-  lastBikeDistance: number | null;
-  /** Offset that maps the Watch's cumulative kcal stream onto `totalCalories`. */
-  watchCaloriesOffset: number | null;
-  /** Last Watch cumulative kcal observed; used to detect counter resets. */
-  lastWatchActiveKcal: number | null;
-  lastCalorieSourceMode: CalorieSourceMode;
+}
 
-  // ── Actions ────────────────────────────────────────────
+interface TrainingSessionStore extends TrainingSessionState {
   start: () => void;
   disableHeartRate: () => void;
   pause: () => void;
@@ -67,6 +44,24 @@ interface TrainingSessionStore {
    */
   tick: (input: TrainingTickInput) => void;
 }
+
+const INITIAL_STATE: TrainingSessionState = {
+  phase: TrainingPhase.Idle,
+  withoutHeartRate: false,
+  elapsedSeconds: 0,
+  totalDistance: 0,
+  totalCalories: 0,
+  currentMetrics: { speed: 0, cadence: 0, power: 0, heartRate: null, resistance: null, distance: null },
+  hasBikePower: false,
+  recentTrends: EMPTY_TRENDS,
+  initialDistance: null,
+  bikeCaloriesOffset: null,
+  lastBikeTotalEnergyKcal: null,
+  lastBikeDistance: null,
+  watchCaloriesOffset: null,
+  lastWatchActiveKcal: null,
+  lastCalorieSourceMode: 'none',
+};
 
 function appendReading(trend: MetricTrend, reading: number | null): MetricTrend {
   return [...trend.slice(1 - TREND_SECONDS), reading];
@@ -94,22 +89,7 @@ function transitionTo(from: TrainingPhase, to: TrainingPhase): TrainingPhase {
 }
 
 export const useTrainingSessionStore = create<TrainingSessionStore>((set, get) => ({
-  // ── Initial state ──────────────────────────────────────
-  phase: TrainingPhase.Idle,
-  withoutHeartRate: false,
-  elapsedSeconds: 0,
-  totalDistance: 0,
-  totalCalories: 0,
-  initialDistance: null,
-  bikeCaloriesOffset: null,
-  lastBikeTotalEnergyKcal: null,
-  lastBikeDistance: null,
-  watchCaloriesOffset: null,
-  lastWatchActiveKcal: null,
-  lastCalorieSourceMode: 'none',
-  currentMetrics: { ...INITIAL_METRICS, distance: null },
-  hasBikePower: false,
-  recentTrends: EMPTY_TRENDS,
+  ...INITIAL_STATE,
 
   // ── Transitions ────────────────────────────────────────
   start: () => {
@@ -129,42 +109,17 @@ export const useTrainingSessionStore = create<TrainingSessionStore>((set, get) =
   },
   finish: () => set({ phase: transitionTo(get().phase, TrainingPhase.Finished) }),
 
-  reset: () =>
-    set({
-      phase: TrainingPhase.Idle,
-      withoutHeartRate: false,
-      elapsedSeconds: 0,
-      totalDistance: 0,
-      totalCalories: 0,
-      initialDistance: null,
-      bikeCaloriesOffset: null,
-      lastBikeTotalEnergyKcal: null,
-      lastBikeDistance: null,
-      watchCaloriesOffset: null,
-      lastWatchActiveKcal: null,
-      lastCalorieSourceMode: 'none',
-      currentMetrics: { ...INITIAL_METRICS, distance: null },
-      hasBikePower: false,
-      recentTrends: EMPTY_TRENDS,
-    }),
+  reset: () => set(INITIAL_STATE),
 
   restore: (input) =>
     set({
+      ...INITIAL_STATE,
       phase: TrainingPhase.Paused,
       withoutHeartRate: input.withoutHeartRate ?? false,
       elapsedSeconds: input.elapsedSeconds,
       totalDistance: input.totalDistance,
       totalCalories: input.totalCalories,
       currentMetrics: input.currentMetrics,
-      hasBikePower: false,
-      recentTrends: EMPTY_TRENDS,
-      initialDistance: null,
-      bikeCaloriesOffset: null,
-      lastBikeTotalEnergyKcal: null,
-      lastBikeDistance: null,
-      watchCaloriesOffset: null,
-      lastWatchActiveKcal: null,
-      lastCalorieSourceMode: 'none',
     }),
 
   // ── Tick (called by MetronomeEngine every 1 s) ─────────

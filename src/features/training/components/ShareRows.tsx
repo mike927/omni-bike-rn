@@ -2,7 +2,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { ActionButton } from '../../../ui/components/ActionButton';
 import { Text } from '../../../ui/components/Text';
-import { noir, noirSurface } from '../../../ui/theme';
+import { noir, noirSurface, noirTypography } from '../../../ui/theme';
 import type { ShareRowView } from '../screens/trainingSummaryViewModel';
 import type { ShareRowItem } from './ShareRows.types';
 
@@ -60,6 +60,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   meta: { flex: 1, minWidth: 0 },
-  name: { color: noir.ink, fontSize: 15, fontWeight: '700' },
+  name: noirTypography.rowTitle,
   status: { fontSize: 12.5, marginTop: 2 },
 });

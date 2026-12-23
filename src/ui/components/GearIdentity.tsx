@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { StyleSheet, View } from 'react-native';
 
 import { gearSelectionLabel } from '../gearSelectionLabel';
-import { noir, noirSurface } from '../theme';
+import { noir, noirSurface, noirTypography } from '../theme';
 import { Text } from './Text';
 
 interface GearIdentityProps {
@@ -37,7 +37,7 @@ const styles = StyleSheet.create({
   iconTile: noirSurface.iconTile,
   iconTileMuted: { backgroundColor: noir.iconSurfaceMuted },
   meta: { flex: 1, minWidth: 0 },
-  name: { color: noir.ink, fontSize: 15, fontWeight: '700', letterSpacing: -0.1 },
+  name: { ...noirTypography.rowTitle, letterSpacing: -0.1 },
   nameMuted: { color: noir.ink3 },
   nameSelected: { color: noir.indigoText },
   kind: { color: noir.ink3, fontSize: 12.5, marginTop: 2 },

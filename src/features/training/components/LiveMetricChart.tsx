@@ -1,3 +1,4 @@
+import { MISSING_READING } from '../../../ui/formatters';
 import type { Ionicons } from '@expo/vector-icons';
 import type { ComponentProps } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -25,7 +26,7 @@ interface LiveMetricChartProps {
 /** The big card of the Training dashboard: the featured metric now, and over the last minute. */
 export function LiveMetricChart({ metric, samples }: LiveMetricChartProps) {
   const recordedValues = samples.filter((value) => value !== null);
-  const currentValue = samples.at(-1) === null ? '--' : metric.value;
+  const currentValue = samples.at(-1) === null ? MISSING_READING : metric.value;
   const onlyGaps = samples.length > 0 && recordedValues.length === 0;
 
   return (

@@ -7,7 +7,7 @@ import {
 } from '../../../training/trainingSummaryRoute';
 import { STRAVA_PROVIDER_ID } from '../../../../services/export/providerIds';
 import { HistoryScreen } from '../HistoryScreen';
-import { formatHistoryDate } from '../../../../ui/formatters';
+import { formatShortDate } from '../../../../ui/formatters';
 import type { PersistedTrainingSession } from '../../../../types/sessionPersistence';
 
 const mockPush = jest.fn();
@@ -108,7 +108,7 @@ describe('HistoryScreen', () => {
     });
 
     const { getByLabelText } = await render(<HistoryScreen />);
-    await fireEvent(getByLabelText(`Workout on ${formatHistoryDate(session.startedAtMs)}`), 'longPress');
+    await fireEvent(getByLabelText(`Workout on ${formatShortDate(session.startedAtMs)}`), 'longPress');
 
     expect(mockDeleteWorkout).toHaveBeenCalledWith('session-7');
     expect(alertSpy).toHaveBeenCalledWith(
@@ -130,7 +130,7 @@ describe('HistoryScreen', () => {
     });
 
     const { getByLabelText } = await render(<HistoryScreen />);
-    await fireEvent.press(getByLabelText(`Workout on ${formatHistoryDate(session.startedAtMs)}`));
+    await fireEvent.press(getByLabelText(`Workout on ${formatShortDate(session.startedAtMs)}`));
 
     expect(mockPush).toHaveBeenCalledWith(
       buildTrainingSummaryRoute('session-7', SAVED_SESSION_TRAINING_SUMMARY_SOURCE, '/history'),
@@ -151,7 +151,7 @@ describe('HistoryScreen', () => {
     });
 
     const { getByLabelText } = await render(<HistoryScreen />);
-    await fireEvent(getByLabelText(`Workout on ${formatHistoryDate(session.startedAtMs)}`), 'longPress');
+    await fireEvent(getByLabelText(`Workout on ${formatShortDate(session.startedAtMs)}`), 'longPress');
 
     expect(mockDeleteWorkout).toHaveBeenCalledWith('session-7');
     expect(mockPush).not.toHaveBeenCalled();

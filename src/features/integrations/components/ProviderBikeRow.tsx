@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../../../ui/components/Text';
 
 import { BikeGlyph } from '../../../ui/components/BikeGlyph';
-import { noir, noirSurface } from '../../../ui/theme';
+import { noir, noirLayout, noirSurface, noirTint, noirTypography } from '../../../ui/theme';
 
 interface ProviderBikeRowProps {
   readonly name: string;
@@ -73,17 +73,17 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   iconTileSelected: {
-    backgroundColor: 'rgba(86,99,255,0.18)',
+    backgroundColor: noirTint.indigoStrong,
   },
   body: { flex: 1, gap: 3 },
-  name: { color: noir.ink, fontSize: 15, fontWeight: '700' },
+  name: noirTypography.rowTitle,
   nameSelected: { color: noir.indigoText },
   meta: { color: noir.ink3, fontSize: 12.5, lineHeight: 17 },
   matchPill: {
     paddingVertical: 5,
     paddingHorizontal: 10,
-    borderRadius: 999,
-    backgroundColor: 'rgba(16,181,164,0.12)',
+    borderRadius: noirLayout.pillRadius,
+    backgroundColor: noirTint.mint,
   },
   matchPillLabel: { color: noir.mintSoft, fontSize: 11.5, fontWeight: '700' },
 });

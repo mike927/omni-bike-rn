@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 import { Text } from '../../../ui/components/Text';
-import { noir, noirPillTones, noirSurface } from '../../../ui/theme';
+import { noir, noirPillTones, noirSurface, noirTypography } from '../../../ui/theme';
 
 interface IntegrationRowProps {
   readonly icon: React.ReactNode;
@@ -63,11 +63,7 @@ function statusColor(connected: boolean, needsAction: boolean): string {
 }
 
 const styles = StyleSheet.create({
-  card: {
-    ...noirSurface.panel,
-    paddingVertical: 14,
-    paddingHorizontal: 16,
-  },
+  card: noirSurface.rowPanel,
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -76,7 +72,7 @@ const styles = StyleSheet.create({
   iconTile: noirSurface.iconTile,
   meta: { flex: 1, minWidth: 0 },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  name: { color: noir.ink, flexShrink: 1, fontSize: 15, fontWeight: '700' },
+  name: { ...noirTypography.rowTitle, flexShrink: 1 },
   unavailableName: { color: noir.ink3 },
   brandDot: { width: 7, height: 7, borderRadius: 3.5 },
   status: { fontSize: 12.5, fontWeight: '600', marginTop: 2 },

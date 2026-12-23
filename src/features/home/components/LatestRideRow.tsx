@@ -3,8 +3,8 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { RowChevron } from '../../../ui/components/RowChevron';
 import { Text } from '../../../ui/components/Text';
-import { formatCompactDuration, formatDistanceKmShort, formatHistoryDate } from '../../../ui/formatters';
-import { noir, noirLayout, noirSurface } from '../../../ui/theme';
+import { formatCompactDuration, formatDistanceKmShort, formatShortDate } from '../../../ui/formatters';
+import { noir, noirLayout, noirSurface, noirTypography } from '../../../ui/theme';
 import type { PersistedTrainingSession } from '../../../types/sessionPersistence';
 
 interface LatestRideRowProps {
@@ -24,7 +24,7 @@ export function LatestRideRow({ workout, timestampMs, onViewSummary }: LatestRid
     );
   }
 
-  const date = formatHistoryDate(timestampMs);
+  const date = formatShortDate(timestampMs);
   const line = [
     formatDistanceKmShort(workout.totalDistanceMeters),
     formatCompactDuration(workout.elapsedSeconds),
@@ -71,9 +71,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   meta: { flex: 1, minWidth: 0 },
-  date: { color: noir.ink, fontSize: 15, fontWeight: '700' },
+  date: noirTypography.rowTitle,
   line: { color: noir.ink3, fontSize: 12.5, marginTop: 2, fontVariant: ['tabular-nums'] },
   empty: { ...noirSurface.panel, paddingVertical: 16, paddingHorizontal: 16 },
-  emptyTitle: { color: noir.ink, fontSize: 15, fontWeight: '700' },
+  emptyTitle: noirTypography.rowTitle,
   emptyBody: { color: noir.ink2, fontSize: 13.5, lineHeight: 19, marginTop: 4 },
 });

@@ -1,10 +1,7 @@
-import type { BiologicalSex } from '../../types/userProfile';
+import type { KeytelInputs } from '../../types/userProfile';
 
-interface KeytelTickInputs {
-  sex: BiologicalSex;
+interface KeytelTickInputs extends KeytelInputs {
   heartRateBpm: number;
-  ageYears: number;
-  weightKg: number;
 }
 
 const KJ_PER_KCAL = 4.184;

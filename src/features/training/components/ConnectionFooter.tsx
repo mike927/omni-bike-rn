@@ -4,7 +4,7 @@ import { Text } from '../../../ui/components/Text';
 
 import { StatusPill } from '../../../ui/components/StatusPill';
 import { deviceStatusLabel, type DeviceStatus } from '../../../types/deviceStatus';
-import { noir, noirSurface } from '../../../ui/theme';
+import { noir, noirSurface, noirTypography } from '../../../ui/theme';
 
 interface DeviceLine {
   readonly name: string;
@@ -98,6 +98,6 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
     textTransform: 'uppercase',
   },
-  name: { marginTop: 3, color: noir.ink, fontSize: 15, fontWeight: '700', letterSpacing: -0.1 },
+  name: { ...noirTypography.rowTitle, marginTop: 3, letterSpacing: -0.1 },
   divider: { height: 1, backgroundColor: noir.hairline },
 });

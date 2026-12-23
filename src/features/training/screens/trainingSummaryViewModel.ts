@@ -4,7 +4,13 @@ import type {
   PersistedTrainingSample,
   PersistedTrainingSession,
 } from '../../../types/sessionPersistence';
-import { formatCompactDuration, formatDuration, formatHistoryDate } from '../../../ui/formatters';
+import {
+  formatCompactDuration,
+  formatDuration,
+  formatKilometers,
+  formatShortDate,
+  MISSING_READING,
+} from '../../../ui/formatters';
 
 interface SummaryHero {
   readonly distance: string;
@@ -118,7 +124,7 @@ function effortStat(
 ): EffortStat {
   const avg = meanOf(values);
   if (avg === null) {
-    return { key, label, unit, value: fallback === null ? '--' : format(fallback), peakLabel: null };
+    return { key, label, unit, value: fallback === null ? MISSING_READING : format(fallback), peakLabel: null };
   }
   const peak = maxOf(values);
   return {
@@ -156,9 +162,9 @@ export function deriveSummaryView({ session, samples }: SummaryViewInput): Summa
 
   return {
     hero: {
-      distance: (session.totalDistanceMeters / 1000).toFixed(1),
+      distance: formatKilometers(session.totalDistanceMeters),
       distanceUnit: 'km',
-      dateLabel: formatHistoryDate(session.startedAtMs),
+      dateLabel: formatShortDate(session.startedAtMs),
       elapsed: formatDuration(session.elapsedSeconds),
       movingLabel: formatCompactDuration(session.elapsedSeconds),
       energy: String(Math.round(session.totalCaloriesKcal)),
@@ -251,4 +257,22 @@ export function deriveShareRow({ providerLabel, upload, isUploading, available }
         action: { label: 'Upload', accessibilityLabel: `Upload to ${providerLabel}`, disabled: false },
       };
   }
+}
+
+/** What a rider needs to know about an upload that did not finish; null when there is nothing to say. */
+export function deriveUploadNotice(upload: PersistedProviderUpload | null, providerLabel: string): string | null {
+  if (upload?.uploadState === 'interrupted') {
+    // The interruption framing has to survive here even when a retry has failed and left its
+    // reason on this same row: the remote outcome is still unknown, only the retry's own
+    // failure is a known fact. Naming that reason still beats a caption that just repeats
+    // "interrupted" with no clue why the retry did not get through.
+    const retryFailure = upload.errorMessage ? ` The retry failed: ${upload.errorMessage}.` : '';
+    return `${providerLabel} upload was interrupted.${retryFailure} Check ${providerLabel} before uploading this ride again.`;
+  }
+  if (upload?.uploadState !== 'failed') {
+    return null;
+  }
+  return upload.errorMessage
+    ? `${providerLabel} upload failed: ${upload.errorMessage}`
+    : `${providerLabel} upload failed.`;
 }

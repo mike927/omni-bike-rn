@@ -1,17 +1,13 @@
 import { StyleSheet, View } from 'react-native';
 
 import { Text } from '../../../ui/components/Text';
-import { formatCompactDuration } from '../../../ui/formatters';
+import { formatCompactDuration, formatKilometers } from '../../../ui/formatters';
 import { noir } from '../../../ui/theme';
 import { MetricHeadline } from '../../../ui/components/MetricHeadline';
 import type { WeekDay, WeekSummary } from '../weekSummary';
 
 const BAR_AREA = 70;
 const STUB = 4;
-
-function formatKm(meters: number): string {
-  return meters === 0 ? '0' : (meters / 1000).toFixed(1);
-}
 
 function ridesLine({ rideCount, totalDurationSeconds }: WeekSummary): string {
   if (rideCount === 0) {
@@ -22,7 +18,7 @@ function ridesLine({ rideCount, totalDurationSeconds }: WeekSummary): string {
 
 /** Home's headline: this week's distance at 64 pt, with one bar per day, on the background. */
 export function WeekHero({ week }: { readonly week: WeekSummary }) {
-  const distance = formatKm(week.totalDistanceMeters);
+  const distance = week.totalDistanceMeters === 0 ? '0' : formatKilometers(week.totalDistanceMeters);
   const line = ridesLine(week);
 
   return (

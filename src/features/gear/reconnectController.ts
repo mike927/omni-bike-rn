@@ -307,43 +307,24 @@ async function startHrReconnect(deviceId: string): Promise<void> {
 
 // ── Reconciliation steps ─────────────────────────────────
 
-/** Dial a saved device that has never been tried in this cycle. */
+/** The saved device to dial when it has never been tried in this cycle, or null when there is nothing to do. */
+function deviceToAutoConnect(snapshot: ReconnectSnapshot): string | null {
+  const isIdle = snapshot.reconnectState === 'idle' && !snapshot.adapterPresent;
+  return snapshot.hydrated && !snapshot.autoReconnectSuppressed && isIdle ? snapshot.savedDeviceId : null;
+}
+
 function autoConnectBike(snapshot: ReconnectSnapshot): void {
-  if (!snapshot.hydrated) {
-    return;
+  const deviceId = deviceToAutoConnect(snapshot);
+  if (deviceId !== null) {
+    void startBikeReconnect(deviceId);
   }
-  if (snapshot.savedDeviceId === null) {
-    return;
-  }
-  if (snapshot.autoReconnectSuppressed) {
-    return;
-  }
-  if (snapshot.reconnectState !== 'idle') {
-    return;
-  }
-  if (snapshot.adapterPresent) {
-    return;
-  }
-  void startBikeReconnect(snapshot.savedDeviceId);
 }
 
 function autoConnectHr(snapshot: ReconnectSnapshot): void {
-  if (!snapshot.hydrated) {
-    return;
+  const deviceId = deviceToAutoConnect(snapshot);
+  if (deviceId !== null) {
+    void startHrReconnect(deviceId);
   }
-  if (snapshot.savedDeviceId === null) {
-    return;
-  }
-  if (snapshot.autoReconnectSuppressed) {
-    return;
-  }
-  if (snapshot.reconnectState !== 'idle') {
-    return;
-  }
-  if (snapshot.adapterPresent) {
-    return;
-  }
-  void startHrReconnect(snapshot.savedDeviceId);
 }
 
 /**

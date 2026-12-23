@@ -1,22 +1,33 @@
 import { GlassScreenHeader } from '../../../ui/components/GlassScreenHeader';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
+import type { ReactNode } from 'react';
 import { ActivityIndicator, Alert, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../../../ui/components/Text';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useProviderBikeLinking } from '../hooks/useProviderBikeLinking';
+import { PROVIDER_NAMES } from '../../../services/export/providerIds';
 import { useSavedGear } from '../../gear/hooks/useSavedGear';
 import { ActionButton } from '../../../ui/components/ActionButton';
-import { noir, noirSurface } from '../../../ui/theme';
+import { noir, noirLayout, noirSurface, noirTint } from '../../../ui/theme';
 import { AvailableProviderBikeList } from '../components/AvailableProviderBikeList';
 
 const SETTINGS_ROUTE = '/(tabs)/settings';
-const PROVIDER_LABELS: Readonly<Record<string, string>> = { strava: 'Strava' };
+const PROVIDER_LABELS: Readonly<Record<string, string>> = PROVIDER_NAMES;
 
 /** Human provider name for the garage chip — identity only, no connection claim. */
 function providerDisplayName(providerId: string): string {
   return PROVIDER_LABELS[providerId] ?? providerId.charAt(0).toUpperCase() + providerId.slice(1);
+}
+
+function NoticeCard({ title, children }: { readonly title: string; readonly children: ReactNode }) {
+  return (
+    <View style={styles.card}>
+      <Text style={styles.cardTitle}>{title}</Text>
+      {children}
+    </View>
+  );
 }
 
 interface ProviderGearLinkScreenProps {
@@ -45,6 +56,8 @@ export function ProviderGearLinkScreen({ providerId }: Readonly<ProviderGearLink
 
   const potentialMatchIds = new Set(potentialMatches.map((gear) => gear.id));
 
+  const openSettings = () => router.replace(SETTINGS_ROUTE);
+
   const handleConfirm = async () => {
     if (!selectedGearId) {
       Alert.alert('Link Failed', 'Choose a provider bike to link before continuing.');
@@ -58,7 +71,7 @@ export function ProviderGearLinkScreen({ providerId }: Readonly<ProviderGearLink
       return;
     }
 
-    router.replace(SETTINGS_ROUTE);
+    openSettings();
   };
 
   const handleClear = async () => {
@@ -69,7 +82,7 @@ export function ProviderGearLinkScreen({ providerId }: Readonly<ProviderGearLink
       return;
     }
 
-    router.replace(SETTINGS_ROUTE);
+    openSettings();
   };
 
   const header = <GlassScreenHeader title="Link Provider Bike" onBack={() => router.back()} />;
@@ -80,18 +93,12 @@ export function ProviderGearLinkScreen({ providerId }: Readonly<ProviderGearLink
         {header}
         <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
           <Text style={styles.intro}>Save a bike in Omni Bike before linking provider gear.</Text>
-          <View style={styles.card}>
-            <Text style={styles.cardTitle}>Bike Required</Text>
+          <NoticeCard title="Bike Required">
             <Text style={styles.bodyText}>
               Set up your bike in My Gear first, then come back here to link it to the provider bike used for uploads.
             </Text>
-            <ActionButton
-              variant="secondary"
-              fullWidth
-              label="Back to Settings"
-              onPress={() => router.replace(SETTINGS_ROUTE)}
-            />
-          </View>
+            <ActionButton variant="secondary" fullWidth label="Back to Settings" onPress={openSettings} />
+          </NoticeCard>
         </ScrollView>
       </SafeAreaView>
     );
@@ -118,8 +125,7 @@ export function ProviderGearLinkScreen({ providerId }: Readonly<ProviderGearLink
           </Text>
         </View>
 
-        <View style={styles.card}>
-          <Text style={styles.cardTitle}>Your Omni Bike</Text>
+        <NoticeCard title="Your Omni Bike">
           <Text style={styles.localBikeName}>{savedBike.name}</Text>
           {currentLink ? (
             <Text style={styles.bodyText}>
@@ -130,33 +136,25 @@ export function ProviderGearLinkScreen({ providerId }: Readonly<ProviderGearLink
           ) : (
             <Text style={styles.bodyText}>No provider bike linked yet.</Text>
           )}
-        </View>
+        </NoticeCard>
 
         {needsReconnect ? (
-          <View style={styles.card}>
-            <Text style={styles.cardTitle}>Reconnect Required</Text>
+          <NoticeCard title="Reconnect Required">
             <Text style={styles.bodyText}>
               Reconnect Strava once to grant bike-list access, then return here to finish linking.
             </Text>
-            <ActionButton
-              variant="secondary"
-              fullWidth
-              label="Back to Settings"
-              onPress={() => router.replace(SETTINGS_ROUTE)}
-            />
-          </View>
+            <ActionButton variant="secondary" fullWidth label="Back to Settings" onPress={openSettings} />
+          </NoticeCard>
         ) : null}
 
         {showLoading ? (
-          <View style={styles.card}>
-            <Text style={styles.cardTitle}>Loading Provider Bikes</Text>
+          <NoticeCard title="Loading Provider Bikes">
             <ActivityIndicator color={noir.indigoSoft} />
-          </View>
+          </NoticeCard>
         ) : null}
 
         {showNoGear ? (
-          <View style={styles.card}>
-            <Text style={styles.cardTitle}>No Provider Bikes Found</Text>
+          <NoticeCard title="No Provider Bikes Found">
             <Text style={styles.bodyText}>
               No bikes are defined in your provider account yet. Uploads can continue without gear, and you can create a
               bike in Strava anytime.
@@ -171,15 +169,10 @@ export function ProviderGearLinkScreen({ providerId }: Readonly<ProviderGearLink
                 />
               </View>
               <View style={styles.cardActionBtn}>
-                <ActionButton
-                  variant="ghost"
-                  fullWidth
-                  label="Skip for Now"
-                  onPress={() => router.replace(SETTINGS_ROUTE)}
-                />
+                <ActionButton variant="ghost" fullWidth label="Skip for Now" onPress={openSettings} />
               </View>
             </View>
-          </View>
+          </NoticeCard>
         ) : null}
 
         {showList ? (
@@ -194,16 +187,10 @@ export function ProviderGearLinkScreen({ providerId }: Readonly<ProviderGearLink
         ) : null}
 
         {showError ? (
-          <View style={styles.card}>
-            <Text style={styles.cardTitle}>Unable to Load Provider Bikes</Text>
+          <NoticeCard title="Unable to Load Provider Bikes">
             <Text style={styles.bodyText}>{errorMessage}</Text>
-            <ActionButton
-              variant="secondary"
-              fullWidth
-              label="Back to Settings"
-              onPress={() => router.replace(SETTINGS_ROUTE)}
-            />
-          </View>
+            <ActionButton variant="secondary" fullWidth label="Back to Settings" onPress={openSettings} />
+          </NoticeCard>
         ) : null}
 
         {needsReconnect ? null : (
@@ -245,13 +232,7 @@ export function ProviderGearLinkScreen({ providerId }: Readonly<ProviderGearLink
             </View>
           </View>
           <View style={styles.skip}>
-            <ActionButton
-              variant="ghost"
-              size="sm"
-              fullWidth
-              label="Skip for Now"
-              onPress={() => router.replace(SETTINGS_ROUTE)}
-            />
+            <ActionButton variant="ghost" size="sm" fullWidth label="Skip for Now" onPress={openSettings} />
           </View>
         </View>
       )}
@@ -261,7 +242,7 @@ export function ProviderGearLinkScreen({ providerId }: Readonly<ProviderGearLink
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: noir.bg },
-  content: { paddingHorizontal: 22, paddingTop: 6, paddingBottom: 24 },
+  content: { paddingHorizontal: noirLayout.screenGutter, paddingTop: 6, paddingBottom: 24 },
   intro: {
     color: noir.ink2,
     fontSize: 14,
@@ -278,8 +259,8 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     paddingLeft: 9,
     paddingRight: 12,
-    borderRadius: 999,
-    backgroundColor: 'rgba(16,181,164,0.12)',
+    borderRadius: noirLayout.pillRadius,
+    backgroundColor: noirTint.mint,
   },
   providerChipLabel: { color: noir.mintSoft, fontSize: 12.5, fontWeight: '700' },
   contextLine: { color: noir.ink3, fontSize: 13, fontWeight: '500' },
@@ -296,7 +277,7 @@ const styles = StyleSheet.create({
   cardActionRow: { flexDirection: 'row', gap: 10 },
   cardActionBtn: { flex: 1 },
   actionBar: {
-    paddingHorizontal: 22,
+    paddingHorizontal: noirLayout.screenGutter,
     paddingTop: 12,
     backgroundColor: noir.bg,
     borderTopWidth: 1,

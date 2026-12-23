@@ -295,8 +295,8 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
   },
   lensLifted: {
-    backgroundColor: 'rgba(255,255,255,0.12)',
-    borderColor: 'rgba(255,255,255,0.46)',
+    backgroundColor: noirGlass.lens.fill,
+    borderColor: noirGlass.lens.border,
     borderWidth: 1,
   },
 });

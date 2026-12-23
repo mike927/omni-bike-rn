@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 
+import { createEntityId } from '../../../services/db/entityId';
 import {
   appendSample,
   createDraftSession,
@@ -11,14 +12,12 @@ import {
 import { useSavedGearStore } from '../../../store/savedGearStore';
 import { useSessionPersistenceStore } from '../../../store/sessionPersistenceStore';
 import { useTrainingSessionStore } from '../../../store/trainingSessionStore';
-import { TrainingPhase } from '../../../types/training';
+import { isRideInProgress, TrainingPhase } from '../../../types/training';
 import type { PersistedDeviceSnapshot, PersistedTrainingSummary } from '../../../types/sessionPersistence';
 import type { SavedDevice } from '../../../types/gear';
 
 const SESSION_ID_PREFIX = 'session';
 const SAMPLE_ID_PREFIX = 'sample';
-const RANDOM_RADIX = 36;
-const RANDOM_ID_LENGTH = 8;
 const MS_PER_SECOND = 1000;
 
 interface PersistedSessionSeed {
@@ -208,13 +207,6 @@ function toDeviceSnapshot(device: SavedDevice | null): PersistedDeviceSnapshot |
     id: device.id,
     name: device.name,
   };
-}
-
-function createEntityId(prefix: string, nowMs: number): string {
-  const randomPart = Math.random()
-    .toString(RANDOM_RADIX)
-    .slice(2, 2 + RANDOM_ID_LENGTH);
-  return `${prefix}-${nowMs}-${randomPart}`;
 }
 
 function currentSessionSummary(): PersistedTrainingSummary {
@@ -440,10 +432,7 @@ export function useTrainingSessionPersistenceLifecycle(isEnabled = true): void {
         return;
       }
 
-      if (
-        (previousState.phase === TrainingPhase.Active || previousState.phase === TrainingPhase.Paused) &&
-        state.phase === TrainingPhase.Finished
-      ) {
+      if (isRideInProgress(previousState.phase) && state.phase === TrainingPhase.Finished) {
         const endedAtMs = Date.now();
         enqueueWrite(
           () => {
@@ -459,10 +448,7 @@ export function useTrainingSessionPersistenceLifecycle(isEnabled = true): void {
         return;
       }
 
-      if (
-        (previousState.phase === TrainingPhase.Active || previousState.phase === TrainingPhase.Paused) &&
-        state.phase === TrainingPhase.Idle
-      ) {
+      if (isRideInProgress(previousState.phase) && state.phase === TrainingPhase.Idle) {
         clearActiveSession(sessionId);
         useSessionPersistenceStore.getState().clear();
 

@@ -330,6 +330,18 @@ export async function saveWorkout(
     queriedBasalKcal,
     durationSeconds: Math.max(0, (endDateMs - session.startedAtMs) / 1000),
   });
+  const workoutDiagnostics = {
+    startDate,
+    endDate,
+    activeEnergyKcal: session.totalCaloriesKcal,
+    basalEnergyKcal,
+    distanceMeters: session.totalDistanceMeters,
+    hrSampleCount: heartRateSamples.length,
+    powerSampleCount: cyclingPowerSamples.length,
+    cadenceSampleCount: cyclingCadenceSamples.length,
+    speedSampleCount: cyclingSpeedSamples.length,
+    workoutEvents,
+  };
 
   try {
     const workout = {
@@ -348,16 +360,7 @@ export async function saveWorkout(
     const workoutId = await AppleHealthWorkout.saveCyclingWorkout(workout);
     appendAppleHealthDiagnostic('saveWorkout-success', {
       workoutId,
-      startDate,
-      endDate,
-      activeEnergyKcal: session.totalCaloriesKcal,
-      basalEnergyKcal,
-      distanceMeters: session.totalDistanceMeters,
-      hrSampleCount: heartRateSamples.length,
-      powerSampleCount: cyclingPowerSamples.length,
-      cadenceSampleCount: cyclingCadenceSamples.length,
-      speedSampleCount: cyclingSpeedSamples.length,
-      workoutEvents,
+      ...workoutDiagnostics,
       // What HealthKit should report as the workout's duration, next to what the
       // app recorded, so a device check can compare the two without arithmetic.
       impliedActiveSeconds: impliedActiveSeconds(workoutEvents, session.startedAtMs, endDateMs),
@@ -367,16 +370,7 @@ export async function saveWorkout(
   } catch (error: unknown) {
     appendAppleHealthDiagnostic('saveWorkout-error', {
       error,
-      startDate,
-      endDate,
-      activeEnergyKcal: session.totalCaloriesKcal,
-      basalEnergyKcal,
-      distanceMeters: session.totalDistanceMeters,
-      hrSampleCount: heartRateSamples.length,
-      powerSampleCount: cyclingPowerSamples.length,
-      cadenceSampleCount: cyclingCadenceSamples.length,
-      speedSampleCount: cyclingSpeedSamples.length,
-      workoutEvents,
+      ...workoutDiagnostics,
     });
     throw normalizeHealthKitError(error, 'Failed to save Apple Health workout.');
   }

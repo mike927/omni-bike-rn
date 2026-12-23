@@ -5,7 +5,7 @@ import { Text } from '../../../ui/components/Text';
 
 import { ActionButton } from '../../../ui/components/ActionButton';
 import { formatDistanceKm, formatDuration, formatSessionDate } from '../../../ui/formatters';
-import { noir, noirSurface } from '../../../ui/theme';
+import { noir, noirSurface, noirTint, noirTypography } from '../../../ui/theme';
 
 interface InterruptedSessionCardProps {
   session: PersistedTrainingSession;
@@ -53,12 +53,12 @@ const styles = StyleSheet.create({
     width: 34,
     height: 34,
     ...noirSurface.icon,
-    backgroundColor: 'rgba(245,165,36,0.16)',
+    backgroundColor: noirTint.amber,
     alignItems: 'center',
     justifyContent: 'center',
   },
   headText: { flex: 1, minWidth: 0 },
-  title: { color: noir.ink, fontSize: 15, fontWeight: '700' },
+  title: noirTypography.rowTitle,
   sub: { color: noir.ink2, fontSize: 12.5, marginTop: 1 },
   detail: { color: noir.ink2, fontSize: 13 },
   actions: { flexDirection: 'row', gap: 12 },

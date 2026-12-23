@@ -1,6 +1,6 @@
-import { TrainingPhase, type FeaturedMetric } from '../../../types/training';
+import { isRideInProgress, TrainingPhase, type FeaturedMetric } from '../../../types/training';
 import type { SessionPersistenceStatus } from '../../../store/sessionPersistenceStore';
-import { formatDuration, formatMetricValue } from '../../../ui/formatters';
+import { formatDuration, formatKilometers, MISSING_READING } from '../../../ui/formatters';
 import type { RideState } from '../components/RideReadings.types';
 
 /**
@@ -88,7 +88,7 @@ function controlsFor(phase: TrainingPhase, bikeConnected: boolean): TrainingCont
 }
 
 function formatReading(value: number | null, decimals: number): string {
-  return value === null ? formatMetricValue(null, '') : value.toFixed(decimals);
+  return value === null ? MISSING_READING : value.toFixed(decimals);
 }
 
 function liveMetrics(input: TrainingViewInput): Record<FeaturedMetric, SecondaryMetric> {
@@ -136,7 +136,7 @@ export function deriveTrainingView(input: TrainingViewInput): TrainingViewModel 
       {
         key: 'distance',
         label: 'Distance',
-        value: (input.totalDistanceMeters / 1000).toFixed(1),
+        value: formatKilometers(input.totalDistanceMeters),
         unit: 'km',
       },
       {
@@ -182,7 +182,7 @@ export function deriveStorageNotice({ phase, status, droppedSampleCount }: Stora
     };
   }
 
-  const isRiding = phase === TrainingPhase.Active || phase === TrainingPhase.Paused;
+  const isRiding = isRideInProgress(phase);
   if (!isRiding) {
     return NO_NOTICE;
   }

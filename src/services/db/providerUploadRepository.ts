@@ -1,36 +1,13 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
 import { getSQLiteDatabase } from './database';
+import { createEntityId } from './entityId';
 import type {
   CreateProviderUploadInput,
   PersistedProviderUpload,
   SessionUploadState,
   UpdateProviderUploadStateInput,
 } from '../../types/sessionPersistence';
-
-interface PersistedProviderUploadRow {
-  id: string;
-  sessionId: string;
-  providerId: string;
-  uploadState: SessionUploadState;
-  externalId: string | null;
-  errorMessage: string | null;
-  createdAtMs: number;
-  updatedAtMs: number;
-}
-
-function mapRow(row: PersistedProviderUploadRow): PersistedProviderUpload {
-  return {
-    id: row.id,
-    sessionId: row.sessionId,
-    providerId: row.providerId,
-    uploadState: row.uploadState,
-    externalId: row.externalId,
-    errorMessage: row.errorMessage,
-    createdAtMs: row.createdAtMs,
-    updatedAtMs: row.updatedAtMs,
-  };
-}
 
 const SELECT_COLUMNS = `
   id,
@@ -43,16 +20,12 @@ const SELECT_COLUMNS = `
   updated_at_ms AS updatedAtMs
 `;
 
-const RANDOM_RADIX = 36;
-const RANDOM_ID_LENGTH = 8;
-const UPLOAD_ID_PREFIX = 'upload';
-
 function getProviderUploadRow(
   database: SQLiteDatabase,
   sessionId: string,
   providerId: string,
-): PersistedProviderUploadRow | null {
-  return database.getFirstSync<PersistedProviderUploadRow>(
+): PersistedProviderUpload | null {
+  return database.getFirstSync<PersistedProviderUpload>(
     `SELECT ${SELECT_COLUMNS}
      FROM session_provider_uploads
      WHERE session_id = ? AND provider_id = ?`,
@@ -61,17 +34,10 @@ function getProviderUploadRow(
   );
 }
 
-function createUploadId(nowMs: number): string {
-  const randomPart = Math.random()
-    .toString(RANDOM_RADIX)
-    .slice(2, 2 + RANDOM_ID_LENGTH);
-  return `${UPLOAD_ID_PREFIX}-${nowMs}-${randomPart}`;
-}
-
 export function getOrCreateProviderUpload(input: CreateProviderUploadInput): PersistedProviderUpload {
   const database = getSQLiteDatabase();
   const now = Date.now();
-  const id = createUploadId(now);
+  const id = createEntityId('upload', now);
   const initialState: SessionUploadState = 'ready';
 
   database.runSync(
@@ -96,7 +62,7 @@ export function getOrCreateProviderUpload(input: CreateProviderUploadInput): Per
     );
   }
 
-  return mapRow(row);
+  return row;
 }
 
 /**
@@ -154,7 +120,7 @@ function transitionProviderUpload(
     );
   }
 
-  return mapRow(row);
+  return row;
 }
 
 export function claimProviderUpload(input: CreateProviderUploadInput): PersistedProviderUpload | null {
@@ -218,23 +184,17 @@ export function markAbandonedProviderUploadsInterrupted(): number {
 }
 
 export function getProviderUpload(sessionId: string, providerId: string): PersistedProviderUpload | null {
-  const database = getSQLiteDatabase();
-  const row = getProviderUploadRow(database, sessionId, providerId);
-
-  return row ? mapRow(row) : null;
+  return getProviderUploadRow(getSQLiteDatabase(), sessionId, providerId);
 }
 
 export function getProviderUploadsBySessionId(sessionId: string): PersistedProviderUpload[] {
-  const database = getSQLiteDatabase();
-  const rows = database.getAllSync<PersistedProviderUploadRow>(
+  return getSQLiteDatabase().getAllSync<PersistedProviderUpload>(
     `SELECT ${SELECT_COLUMNS}
      FROM session_provider_uploads
      WHERE session_id = ?
      ORDER BY created_at_ms ASC`,
     sessionId,
   );
-
-  return rows.map(mapRow);
 }
 
 export function updateProviderUploadState(input: UpdateProviderUploadStateInput): void {

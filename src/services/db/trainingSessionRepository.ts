@@ -6,6 +6,7 @@ import type {
   PersistedDeviceSnapshot,
   PersistedTrainingSession,
   PersistedTrainingSample,
+  PersistedTrainingSummary,
   SessionPauseEvent,
   SessionPauseEventKind,
   SessionUploadState,
@@ -148,6 +149,32 @@ function toDeviceSnapshot(id: string | null, name: string | null): PersistedDevi
   return { id, name };
 }
 
+/** The session totals and last readings, in the column order every statement below lists them. */
+function summaryParams(summary: PersistedTrainingSummary): (number | null)[] {
+  return [
+    summary.elapsedSeconds,
+    summary.totalDistanceMeters,
+    summary.totalCaloriesKcal,
+    summary.currentMetrics.speed,
+    summary.currentMetrics.cadence,
+    summary.currentMetrics.power,
+    summary.currentMetrics.heartRate,
+    summary.currentMetrics.resistance,
+    summary.currentMetrics.distance,
+  ];
+}
+
+function mapSessionMetrics(row: PersistedTrainingSessionRow): MetricSnapshot {
+  return {
+    speed: row.currentSpeedKmh,
+    cadence: row.currentCadenceRpm,
+    power: row.currentPowerWatts,
+    heartRate: row.currentHeartRateBpm,
+    resistance: row.currentResistanceLevel,
+    distance: row.currentDistanceMeters,
+  };
+}
+
 function mapSessionRow(row: PersistedTrainingSessionRow): PersistedTrainingSession {
   return {
     id: row.id,
@@ -157,14 +184,7 @@ function mapSessionRow(row: PersistedTrainingSessionRow): PersistedTrainingSessi
     elapsedSeconds: row.elapsedSeconds,
     totalDistanceMeters: row.totalDistanceMeters,
     totalCaloriesKcal: row.totalCaloriesKcal,
-    currentMetrics: {
-      speed: row.currentSpeedKmh,
-      cadence: row.currentCadenceRpm,
-      power: row.currentPowerWatts,
-      heartRate: row.currentHeartRateBpm,
-      resistance: row.currentResistanceLevel,
-      distance: row.currentDistanceMeters,
-    },
+    currentMetrics: mapSessionMetrics(row),
     savedBikeSnapshot: toDeviceSnapshot(row.savedBikeId, row.savedBikeName),
     savedHrSnapshot: toDeviceSnapshot(row.savedHrId, row.savedHrName),
     uploadState: row.uploadState,
@@ -206,15 +226,7 @@ export function createDraftSession(input: CreateDraftSessionInput): void {
     'active',
     input.startedAtMs,
     null,
-    input.elapsedSeconds,
-    input.totalDistanceMeters,
-    input.totalCaloriesKcal,
-    input.currentMetrics.speed,
-    input.currentMetrics.cadence,
-    input.currentMetrics.power,
-    input.currentMetrics.heartRate,
-    input.currentMetrics.resistance,
-    input.currentMetrics.distance,
+    ...summaryParams(input),
     input.savedBikeSnapshot?.id ?? null,
     input.savedBikeSnapshot?.name ?? null,
     input.savedHrSnapshot?.id ?? null,
@@ -276,15 +288,7 @@ export function appendSample(input: AppendSampleInput): void {
            current_distance_meters = ?,
            updated_at_ms = ?
        WHERE id = ?`,
-      input.elapsedSeconds,
-      input.totalDistanceMeters,
-      input.totalCaloriesKcal,
-      input.currentMetrics.speed,
-      input.currentMetrics.cadence,
-      input.currentMetrics.power,
-      input.currentMetrics.heartRate,
-      input.currentMetrics.resistance,
-      input.currentMetrics.distance,
+      ...summaryParams(input),
       input.recordedAtMs,
       input.sessionId,
     );
@@ -400,15 +404,7 @@ export function finalizeSession(input: FinalizeSessionInput): void {
      WHERE id = ?`,
     'finished',
     input.endedAtMs,
-    input.elapsedSeconds,
-    input.totalDistanceMeters,
-    input.totalCaloriesKcal,
-    input.currentMetrics.speed,
-    input.currentMetrics.cadence,
-    input.currentMetrics.power,
-    input.currentMetrics.heartRate,
-    input.currentMetrics.resistance,
-    input.currentMetrics.distance,
+    ...summaryParams(input),
     COMPLETED_UPLOAD_STATE,
     input.updatedAtMs,
     input.sessionId,
@@ -492,14 +488,7 @@ export function finalizeStaleOpenSessions(nowMs: number, maxAgeMs: number): Pers
         elapsedSeconds: row.elapsedSeconds,
         totalDistanceMeters: row.totalDistanceMeters,
         totalCaloriesKcal: row.totalCaloriesKcal,
-        currentMetrics: {
-          speed: row.currentSpeedKmh,
-          cadence: row.currentCadenceRpm,
-          power: row.currentPowerWatts,
-          heartRate: row.currentHeartRateBpm,
-          resistance: row.currentResistanceLevel,
-          distance: row.currentDistanceMeters,
-        },
+        currentMetrics: mapSessionMetrics(row),
       });
     }
   });

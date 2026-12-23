@@ -239,6 +239,21 @@ export default [
     },
   },
 
+  // A colour is a token in src/ui/theme.ts (DESIGN.md), so a literal elsewhere is a second source for it.
+  {
+    files: ['src/**/*.{ts,tsx}', 'app/**/*.{ts,tsx}'],
+    ignores: ['src/ui/theme.ts', '**/__tests__/**', '**/__mocks__/**'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'Literal[value=/^(#[0-9a-fA-F]{3,8}$|rgba?[(])/]',
+          message: 'Use a colour token from src/ui/theme.ts.',
+        },
+      ],
+    },
+  },
+
   // ── Layer 4d: Architecture layers (docs/agents/architecture.md) ──
   {
     files: ['src/**/*.{ts,tsx}', 'app/**/*.{ts,tsx}'],

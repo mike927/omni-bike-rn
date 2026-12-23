@@ -1,5 +1,5 @@
 import type { DeviceStatus } from '../../../types/deviceStatus';
-import { TrainingPhase } from '../../../types/training';
+import { type TrainingPhase, isRideInProgress } from '../../../types/training';
 
 const TRAINING_ROUTE = '/training';
 const GEAR_SETUP_ROUTE = '/gear-setup';
@@ -27,7 +27,7 @@ export function deriveRideHero(input: RideHeroInput): RideHeroModel {
   const { phase, hasSavedBike, bikeConnected, reconnecting, bikeName, startWaitsInTraining } = input;
   const note = startWaitsInTraining ? 'Open Training to start the ride.' : null;
 
-  if (phase === TrainingPhase.Active || phase === TrainingPhase.Paused) {
+  if (isRideInProgress(phase)) {
     return {
       variant: 'primary',
       title: 'Resume Ride',

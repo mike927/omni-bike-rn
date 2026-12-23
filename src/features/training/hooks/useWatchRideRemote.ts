@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 
 import { useTrainingSessionStore } from '../../../store/trainingSessionStore';
-import { TrainingPhase } from '../../../types/training';
+import { isRideInProgress } from '../../../types/training';
 import { resolvePostFinishRoute, RIDE_ROUTE } from '../trainingSummaryRoute';
 import { finishSessionAndDisconnect, pauseSession, resumeSession } from '../sessionController';
 import { useWatchRemoteControl } from './useWatchRemoteControl';
@@ -33,7 +33,7 @@ export function useWatchRideRemote(): void {
  */
 async function finishRideFromWatch(): Promise<void> {
   const phase = useTrainingSessionStore.getState().phase;
-  if (phase !== TrainingPhase.Active && phase !== TrainingPhase.Paused) {
+  if (!isRideInProgress(phase)) {
     // Nothing to finish: do not yank the user off whatever screen they are on.
     return;
   }

@@ -6,7 +6,7 @@ import { BikeGlyph } from '../../../ui/components/BikeGlyph';
 import { deviceStatusLabel } from '../../../types/deviceStatus';
 import { StatusPill } from '../../../ui/components/StatusPill';
 import { TonePill } from '../../../ui/components/TonePill';
-import { noir, noirSurface } from '../../../ui/theme';
+import { noir, noirSurface, noirTypography } from '../../../ui/theme';
 import type { OnboardingRowView } from '../screens/onboardingViewModel';
 
 interface OnboardingRowProps {
@@ -65,7 +65,7 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.85 },
   iconTile: noirSurface.iconTile,
   meta: { flex: 1, minWidth: 0 },
-  name: { color: noir.ink, fontSize: 15, fontWeight: '700', letterSpacing: -0.1 },
+  name: { ...noirTypography.rowTitle, letterSpacing: -0.1 },
   kind: { color: noir.ink3, fontSize: 12.5, marginTop: 2 },
   pillSlot: { justifyContent: 'center' },
 });

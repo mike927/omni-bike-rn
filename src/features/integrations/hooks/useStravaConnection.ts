@@ -1,5 +1,6 @@
 import { useState } from 'react';
 
+import { STRAVA_PROVIDER_ID } from '../../../services/export/providerIds';
 import { authorizeWithStrava, disconnectStrava } from '../../../services/strava/stravaAuthService';
 import { useStravaConnectionStore } from '../../../store/stravaConnectionStore';
 import { useProviderGearLinkStore } from '../../../store/providerGearLinkStore';
@@ -11,8 +12,6 @@ interface UseStravaConnectionResult {
   connect: () => Promise<{ success: boolean; errorMessage?: string }>;
   disconnect: () => Promise<{ success: boolean; errorMessage?: string }>;
 }
-
-const STRAVA_PROVIDER_ID = 'strava';
 
 export function useStravaConnection(): UseStravaConnectionResult {
   const connected = useStravaConnectionStore((state) => state.connected);

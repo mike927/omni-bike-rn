@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '../../../ui/components/Text';
 import { ActionButton } from '../../../ui/components/ActionButton';
-import { noir, noirSurface } from '../../../ui/theme';
+import { noir, noirSurface, noirTypography } from '../../../ui/theme';
 
 interface ProfileCardProps {
   readonly summary: string;
@@ -32,11 +32,7 @@ export function ProfileCard({ summary, onEdit }: ProfileCardProps) {
 }
 
 const styles = StyleSheet.create({
-  card: {
-    ...noirSurface.panel,
-    paddingVertical: 14,
-    paddingHorizontal: 16,
-  },
+  card: noirSurface.rowPanel,
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -44,7 +40,7 @@ const styles = StyleSheet.create({
   },
   iconTile: noirSurface.iconTile,
   meta: { flex: 1, minWidth: 0 },
-  title: { color: noir.ink, fontSize: 15, fontWeight: '700' },
+  title: noirTypography.rowTitle,
   summary: { color: noir.ink3, fontSize: 12.5, marginTop: 2 },
   hint: { color: noir.ink3, fontSize: 11.5, marginTop: 4 },
 });

@@ -2,7 +2,7 @@ import { StyleSheet, View } from 'react-native';
 import { Text } from '../../../ui/components/Text';
 
 import { ActionButton } from '../../../ui/components/ActionButton';
-import { noir, noirSurface } from '../../../ui/theme';
+import { noir, noirSurface, noirTypography } from '../../../ui/theme';
 
 interface DisconnectedCalloutProps {
   readonly body: string;
@@ -33,7 +33,7 @@ const styles = StyleSheet.create({
     ...noirSurface.warning,
     padding: 16,
   },
-  title: { color: noir.ink, fontSize: 15, fontWeight: '700' },
+  title: noirTypography.rowTitle,
   body: { color: noir.ink2, fontSize: 13.5, lineHeight: 20 },
   actions: { flexDirection: 'row', gap: 11, marginTop: 2 },
   half: { flex: 1 },

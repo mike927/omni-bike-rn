@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import type { ProfileFieldSource } from '../../../types/userProfile';
 import { ActionButton } from '../../../ui/components/ActionButton';
 import { Text } from '../../../ui/components/Text';
-import { noir } from '../../../ui/theme';
+import { noir, noirTint } from '../../../ui/theme';
 import { PROFILE_SOURCE_LABELS } from '../screens/userProfileViewModel';
 
 interface ProfileFieldRowProps {
@@ -60,7 +60,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 8,
-    backgroundColor: 'rgba(86,99,255,0.14)',
+    backgroundColor: noirTint.indigo,
   },
   sourceBadgeText: {
     color: noir.indigoText,

@@ -97,4 +97,16 @@ describe('eslint.config.mjs', () => {
 
     assert.deepEqual(await reportedRules('curly', bracelessIf), ['curly']);
   });
+
+  test('reports a colour literal outside the theme', async () => {
+    const hardCodedColour = {
+      path: 'src/ui/components/lintProbe.ts',
+      source: "export const lintProbe = { color: '#ffffff', backgroundColor: 'rgba(0, 0, 0, 0.5)' };\n",
+    };
+
+    assert.deepEqual(await reportedRules('no-restricted-syntax', hardCodedColour), [
+      'no-restricted-syntax',
+      'no-restricted-syntax',
+    ]);
+  });
 });

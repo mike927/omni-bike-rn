@@ -5,7 +5,7 @@ import { Text } from '../../../ui/components/Text';
 
 import { RowChevron } from '../../../ui/components/RowChevron';
 import { SwipeableRow } from '../../../ui/components/SwipeableRow';
-import { formatCompactDuration, formatDistanceKmShort, formatHistoryDate } from '../../../ui/formatters';
+import { formatCompactDuration, formatDistanceKmShort, formatShortDate } from '../../../ui/formatters';
 import { noir, noirLayout } from '../../../ui/theme';
 import { ProviderStatusIcons } from './ProviderStatusIcons';
 
@@ -42,7 +42,7 @@ export function WorkoutHistoryListItem({
         onPress={onPress}
         onLongPress={onDelete}
         accessibilityRole="button"
-        accessibilityLabel={`Workout on ${formatHistoryDate(session.startedAtMs)}`}
+        accessibilityLabel={`Workout on ${formatShortDate(session.startedAtMs)}`}
         accessibilityHint="Opens the ride summary. Swipe left, long press, or use the Delete action to remove it."
         accessibilityActions={DELETE_ACCESSIBILITY_ACTIONS}
         onAccessibilityAction={(event) => {
@@ -51,7 +51,7 @@ export function WorkoutHistoryListItem({
           }
         }}>
         <View style={styles.main}>
-          <Text style={styles.date}>{formatHistoryDate(session.startedAtMs)}</Text>
+          <Text style={styles.date}>{formatShortDate(session.startedAtMs)}</Text>
           <Text style={styles.metrics}>{formatMetricsLine(session)}</Text>
         </View>
         <View style={styles.providers}>

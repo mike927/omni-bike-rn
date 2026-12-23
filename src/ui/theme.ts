@@ -34,6 +34,19 @@ export const noir = {
   bgVeil: 'rgba(11, 14, 19, 0.88)',
 } as const;
 
+/** Accents at low opacity over a card: a fill behind an icon or badge, or the border of a highlighted card. */
+export const noirTint = {
+  indigo: 'rgba(86, 99, 255, 0.14)',
+  indigoStrong: 'rgba(86, 99, 255, 0.18)',
+  indigoBorder: 'rgba(46, 61, 255, 0.4)',
+  mint: 'rgba(16, 181, 164, 0.12)',
+  amber: 'rgba(245, 165, 36, 0.16)',
+  dangerBorder: 'rgba(239, 75, 92, 0.4)',
+} as const;
+
+/** Colours that belong to a provider, not to the app. */
+export const providerBrand = { strava: '#fc4c02' } as const;
+
 /**
  * The app's typeface. Embedded at build time by the `expo-font` plugin in
  * `app.config.ts` as one family with a face per weight (400-800), so a style
@@ -70,6 +83,8 @@ const noirIcon = { backgroundColor: noir.iconSurface, borderRadius: noirLayout.i
 
 export const noirSurface = {
   panel: noirPanel,
+  // A panel that holds one settings row.
+  rowPanel: { ...noirPanel, paddingVertical: 14, paddingHorizontal: 16 },
   hero: { ...noirPanel, backgroundColor: '#171e33', borderColor: '#334168', borderRadius: noirLayout.heroRadius },
   outline: { ...noirPanel, backgroundColor: noir.bg, borderColor: '#36405a' },
   selected: { backgroundColor: '#1b2342', borderColor: '#465886' },
@@ -96,6 +111,8 @@ export const noirTypography = {
     fontWeight: '700',
     letterSpacing: -0.2,
   },
+  // The first line of a list row or a card.
+  rowTitle: { fontFamily: noirFont.family, color: noir.ink, fontSize: 15, fontWeight: '700' },
 } as const satisfies Record<string, TextStyle>;
 
 export const noirGlass = {
@@ -103,12 +120,13 @@ export const noirGlass = {
   primary: { tint: '#424ac0a0', fallback: '#3b438f', border: '#a7b3ff85' },
   danger: { tint: '#50283780', fallback: '#362633', border: '#c98e9a6b', ink: '#ffc9cb' },
   selection: { fill: '#a5adfa2e', border: '#c7ccff42', ink: '#d8deff' },
+  lens: { fill: 'rgba(255, 255, 255, 0.12)', border: 'rgba(255, 255, 255, 0.46)' },
 } as const;
 
 export const noirPillTones = {
-  good: { bg: 'rgba(16, 181, 164, 0.12)', fg: '#4fd8c8', dot: '#10b5a4' },
-  working: { bg: 'rgba(245, 165, 36, 0.12)', fg: '#f7c065', dot: '#f5a524' },
-  action: { bg: 'rgba(245, 165, 36, 0.12)', fg: '#f7c065', dot: '#f5a524' },
-  attention: { bg: 'rgba(239, 75, 92, 0.14)', fg: '#f4818d', dot: '#ef4b5c' },
-  inactive: { bg: 'rgba(255, 255, 255, 0.04)', fg: '#828b9c', dot: '#4a5260' },
+  good: { bg: noirTint.mint, fg: noir.mintSoft, dot: noir.mint },
+  working: { bg: 'rgba(245, 165, 36, 0.12)', fg: '#f7c065', dot: noir.amber },
+  action: { bg: 'rgba(245, 165, 36, 0.12)', fg: '#f7c065', dot: noir.amber },
+  attention: { bg: 'rgba(239, 75, 92, 0.14)', fg: '#f4818d', dot: noir.danger },
+  inactive: { bg: 'rgba(255, 255, 255, 0.04)', fg: noir.ink3, dot: '#4a5260' },
 } as const;
