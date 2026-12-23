@@ -51,6 +51,10 @@ export interface ProviderUploadControls {
   readonly send: () => void | Promise<void>;
 }
 
+function appendWarning(message: string, warningMessage: string | undefined): string {
+  return warningMessage ? `${message} ${warningMessage}` : message;
+}
+
 export function useProviderUpload(sessionId: string, destination: UploadDestination): ProviderUploadControls {
   const router = useRouter();
   const [upload, setUpload] = useState<PersistedProviderUpload | null>(null);
@@ -82,7 +86,8 @@ export function useProviderUpload(sessionId: string, destination: UploadDestinat
       return;
     }
 
-    Alert.alert('Upload Complete', `This workout was uploaded to ${providerName}.`);
+    const doneMessage = appendWarning(`This workout was uploaded to ${providerName}.`, outcome.warningMessage);
+    Alert.alert('Upload Complete', doneMessage);
   };
 
   const acknowledge = () => {
@@ -133,8 +138,8 @@ export function useProviderUpload(sessionId: string, destination: UploadDestinat
         return;
       }
 
-      const doneMessage = `This workout was ${doneVerb} ${providerName}.`;
-      Alert.alert(doneTitle, outcome.warningMessage ? `${doneMessage} ${outcome.warningMessage}` : doneMessage);
+      const doneMessage = appendWarning(`This workout was ${doneVerb} ${providerName}.`, outcome.warningMessage);
+      Alert.alert(doneTitle, doneMessage);
     } catch (error: unknown) {
       console.error(`[useProviderUpload] Failed to send the ride to ${providerName}:`, error);
       refresh();

@@ -601,6 +601,40 @@ describe('TrainingSummaryScreen', () => {
     alertSpy.mockRestore();
   });
 
+  it('shows the upload warning when a resent upload succeeds without its bike', async () => {
+    arrangeInterruptedStravaUpload();
+    mockResendInterruptedUpload.mockResolvedValue({
+      providerId: 'strava',
+      success: true,
+      externalId: 'strava-activity-1',
+      warningMessage: 'Workout uploaded, but the bike was not set on the activity.',
+    });
+    const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation((title, _, buttons) => {
+      if (title === 'Upload Interrupted') {
+        buttons?.[2]?.onPress?.();
+      }
+    });
+
+    const { getByLabelText } = await render(
+      <TrainingSummaryScreen
+        sessionId="session-1"
+        source={SAVED_SESSION_TRAINING_SUMMARY_SOURCE}
+        returnTo="/history"
+      />,
+    );
+
+    await fireEvent.press(getByLabelText('Check Strava'));
+
+    await waitFor(() => {
+      expect(alertSpy).toHaveBeenCalledWith(
+        'Upload Complete',
+        'This workout was uploaded to Strava. Workout uploaded, but the bike was not set on the activity.',
+      );
+    });
+
+    alertSpy.mockRestore();
+  });
+
   const INTERRUPTED_APPLE_HEALTH_UPLOAD = {
     id: 'upload-2',
     sessionId: 'session-1',
