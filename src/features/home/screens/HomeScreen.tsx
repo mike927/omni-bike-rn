@@ -111,8 +111,8 @@ export function HomeScreen() {
       return;
     }
     Alert.alert(
-      'Discard Interrupted Session',
-      'This interrupted workout and its saved samples will be permanently deleted.',
+      'Discard Interrupted Ride',
+      'This interrupted ride and its saved samples will be permanently deleted.',
       [
         { text: 'Cancel', style: 'cancel' },
         {

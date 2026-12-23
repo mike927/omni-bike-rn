@@ -349,8 +349,8 @@ describe('HomeScreen', () => {
     [
       'was deleted',
       true,
-      'Discard Interrupted Session',
-      'This interrupted workout and its saved samples will be permanently deleted.',
+      'Discard Interrupted Ride',
+      'This interrupted ride and its saved samples will be permanently deleted.',
     ],
   ])('Discard ends with the right alert when the interrupted ride %s', async (_result, isDiscarded, title, message) => {
     const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation((_title, _message, buttons) => {
