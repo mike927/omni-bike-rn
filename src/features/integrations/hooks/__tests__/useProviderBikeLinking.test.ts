@@ -136,6 +136,19 @@ describe('useProviderBikeLinking', () => {
     expect(result.current.status).toBe('no_provider_gear');
   });
 
+  test('keeps the link unmarked and asks for a reconnect when the provider refuses the bike list', async () => {
+    const reconnectError = new Error('Reconnect Strava to refresh bike-linking permissions.');
+    mockGetExportProvider.mockReturnValue({ listAvailableGear: () => Promise.reject(reconnectError) });
+    storeWrittenLinks([LINK]);
+    const { result } = await renderHook(() => useProviderBikeLinking('strava', BIKE));
+
+    await waitFor(() => expect(result.current.needsReconnect).toBe(true));
+
+    expect(result.current.currentLink).toEqual(LINK);
+    expect(result.current.status).toBe('linked');
+    expect(mockSetItem).not.toHaveBeenCalled();
+  });
+
   test('preselects the linked bike when the provider still lists it', async () => {
     const { result } = await renderLinking([LINK]);
 

@@ -402,7 +402,8 @@ in-screen back chevron + `Link Provider Bike` title, and a **pinned bottom actio
   render as a noir card with the original copy; an outlined **Open Strava Gear** action also covers the
   no-gear path.
 - **Actions** — `Link Bike` (disabled until a bike is selected), `Skip for Now`, and `Unlink`
-  (danger, shown only when a link exists).
+  (danger, shown only when a link exists). The reconnect-required card replaces the action bar and
+  carries `Unlink` itself.
 
 ## Watch companion (Calm Noir)
 
