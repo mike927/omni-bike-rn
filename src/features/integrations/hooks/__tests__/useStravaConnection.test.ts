@@ -1,8 +1,12 @@
+import * as WebBrowser from 'expo-web-browser';
 import { renderHook, act } from '@testing-library/react-native';
+import { Linking } from 'react-native';
 
 import { authorizeWithStrava, disconnectStrava } from '../../../../services/strava/stravaAuthService';
 import { useStravaConnectionStore } from '../../../../store/stravaConnectionStore';
 import { useStravaConnection } from '../useStravaConnection';
+
+jest.mock('expo-crypto', () => ({ randomUUID: () => '3f2b8c1e-6a4d-4e0b-9c57-1d2e3f4a5b6c' }));
 
 jest.mock('../../../../services/strava/stravaAuthService', () => ({
   authorizeWithStrava: jest.fn(),
@@ -23,6 +27,7 @@ jest.mock('../../../../store/stravaConnectionStore', () => {
 
 const mockAuthorize = authorizeWithStrava as jest.Mock;
 const mockDisconnect = disconnectStrava as jest.Mock;
+const mockOpenBrowser = WebBrowser.openBrowserAsync as jest.Mock;
 const mockUseStore = useStravaConnectionStore as unknown as jest.Mock;
 
 // Stable mock store functions — declared once so reference equality holds across renders.
@@ -94,6 +99,36 @@ describe('useStravaConnection', () => {
 
       expect(outcome.success).toBe(false);
       expect(outcome.errorMessage).toContain('Auth cancelled');
+    });
+
+    it('names the missing permission and stays disconnected when the rider refuses one on the consent page', async () => {
+      const { authorizeWithStrava: authorizeForReal } = jest.requireActual(
+        '../../../../services/strava/stravaAuthService',
+      );
+      mockAuthorize.mockImplementationOnce(authorizeForReal);
+      const addListenerMock = jest.spyOn(Linking, 'addEventListener').mockImplementation((_type, handler) => {
+        mockOpenBrowser.mockImplementation((authUrl: string) => {
+          const state = new URL(authUrl).searchParams.get('state');
+          handler({
+            url: `omnibike://localhost/oauth/callback?code=code-123&scope=read,activity:read_all,profile:read_all&state=${state}`,
+          });
+          return new Promise(() => {});
+        });
+        return { remove: jest.fn() } as unknown as ReturnType<typeof Linking.addEventListener>;
+      });
+
+      try {
+        const { result } = await renderHook(() => useStravaConnection());
+
+        const outcome = await act(() => result.current.connect());
+
+        expect(outcome).toEqual({ success: false, errorMessage: expect.stringContaining('upload your rides') });
+        expect(outcome.errorMessage).not.toContain('[stravaAuthService]');
+        expect(mockSetConnected).not.toHaveBeenCalled();
+      } finally {
+        mockOpenBrowser.mockReset();
+        addListenerMock.mockRestore();
+      }
     });
   });
 

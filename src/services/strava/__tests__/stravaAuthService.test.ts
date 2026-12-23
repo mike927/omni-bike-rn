@@ -15,14 +15,9 @@ jest.mock('expo-crypto', () => ({
 }));
 jest.mock('../stravaTokenStorage');
 jest.mock('../stravaConstants', () => ({
-  STRAVA_AUTH_URL: 'https://www.strava.com/oauth/mobile/authorize',
-  STRAVA_TOKEN_URL: 'https://www.strava.com/oauth/token',
-  STRAVA_DEAUTH_URL: 'https://www.strava.com/oauth/deauthorize',
-  STRAVA_REDIRECT_URI: 'omnibike://localhost/oauth/callback',
+  ...jest.requireActual('../stravaConstants'),
   STRAVA_CLIENT_ID: 'test-client-id',
   STRAVA_CLIENT_SECRET: 'test-client-secret',
-  STRAVA_SCOPES: 'activity:write,activity:read_all,read,profile:read_all',
-  TOKEN_EXPIRY_BUFFER_MS: 300_000,
 }));
 
 const mockOpenBrowser = WebBrowser.openBrowserAsync as jest.Mock;
@@ -105,7 +100,9 @@ describe('authorizeWithStrava', () => {
 
     const pending = authorizeWithStrava();
     // Simulate iOS dispatching the deep-link callback from Strava's 302.
-    fireRedirect('omnibike://localhost/oauth/callback?code=auth-code-123&scope=read&state=test-state-uuid');
+    fireRedirect(
+      'omnibike://localhost/oauth/callback?code=auth-code-123&scope=read,activity:write,activity:read_all,profile:read_all&state=test-state-uuid',
+    );
     const result = await pending;
 
     expect(result.accessToken).toBe('new-access');
@@ -198,6 +195,87 @@ describe('authorizeWithStrava', () => {
     expect(resultA).toBe(resultB);
     // Only one Safari sheet should have been opened for both callers.
     expect(mockOpenBrowser).toHaveBeenCalledTimes(1);
+  });
+
+  describe('accepted permissions', () => {
+    const EVERY_SCOPE = '&scope=read,activity:write,activity:read_all,profile:read_all';
+
+    function authorizeWithRedirectQuery(query: string): Promise<StravaTokens> {
+      const browser = deferredBrowserResult();
+      mockOpenBrowser.mockReturnValue(browser.promise);
+      mockSaveTokens.mockResolvedValue(undefined);
+
+      const pending = authorizeWithStrava();
+      fireRedirect(`omnibike://localhost/oauth/callback?code=auth-code-123&state=test-state-uuid${query}`);
+      return pending;
+    }
+
+    beforeEach(() => {
+      (global.fetch as jest.Mock).mockResolvedValue({ ok: true, json: async () => MOCK_TOKEN_RESPONSE });
+    });
+
+    test.each([
+      { refused: 'activity:write', accepted: 'read,activity:read_all,profile:read_all', named: 'upload your rides' },
+      {
+        refused: 'activity:read_all',
+        accepted: 'read,activity:write,profile:read_all',
+        named: 'see all your activities',
+      },
+      {
+        refused: 'profile:read_all',
+        accepted: 'read,activity:write,activity:read_all',
+        named: 'see your full profile',
+      },
+    ])('names only the missing permission when the rider refuses $refused', async ({ accepted, named }) => {
+      let message = '';
+      await authorizeWithRedirectQuery(`&scope=${accepted}`).catch((error: unknown) => {
+        message = String(error);
+      });
+
+      const listedPermissions = message.split('\n').filter((line) => line.startsWith('•'));
+      expect(listedPermissions).toEqual([expect.stringContaining(named)]);
+    });
+
+    test.each(['&scope=read', '&scope='])('names every needed permission when the redirect has "%s"', async (query) => {
+      await expect(authorizeWithRedirectQuery(query)).rejects.toThrow(
+        /upload your rides[^]*see all your activities[^]*see your full profile/,
+      );
+    });
+
+    test('neither exchanges the code nor saves tokens when a permission is missing', async () => {
+      await expect(authorizeWithRedirectQuery('&scope=read,activity:write')).rejects.toThrow('see your full profile');
+
+      expect(global.fetch).not.toHaveBeenCalled();
+      expect(mockSaveTokens).not.toHaveBeenCalled();
+    });
+
+    test('makes Strava show its consent page again only on the try after a refusal', async () => {
+      await authorizeWithRedirectQuery(EVERY_SCOPE);
+      mockOpenBrowser.mockClear();
+
+      await expect(authorizeWithRedirectQuery('&scope=read')).rejects.toThrow('Tap Connect again');
+      await authorizeWithRedirectQuery(EVERY_SCOPE);
+      await authorizeWithRedirectQuery(EVERY_SCOPE);
+
+      const approvalPrompts = mockOpenBrowser.mock.calls.map(([authUrl]: [string]) =>
+        new URL(authUrl).searchParams.get('approval_prompt'),
+      );
+      expect(approvalPrompts).toEqual(['auto', 'force', 'auto']);
+    });
+
+    test.each([
+      {
+        redirect: 'a space-delimited scope',
+        query: '&scope=read%20activity:write%20activity:read_all%20profile:read_all',
+      },
+      { redirect: 'no read scope', query: '&scope=activity:write,activity:read_all,profile:read_all' },
+      { redirect: 'no scope parameter', query: '' },
+    ])('connects when the redirect has $redirect', async ({ query }) => {
+      const tokens = await authorizeWithRedirectQuery(query);
+
+      expect(tokens.accessToken).toBe('new-access');
+      expect(mockSaveTokens).toHaveBeenCalledWith(tokens);
+    });
   });
 });
 

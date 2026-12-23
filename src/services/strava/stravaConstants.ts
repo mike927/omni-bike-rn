@@ -33,7 +33,16 @@ export const STRAVA_GEAR_SETTINGS_URL = 'https://www.strava.com/settings/gear';
 // Strava validates the redirect host against the configured callback domain.
 export const STRAVA_REDIRECT_URI = `${STRAVA_APP_SCHEME}://${rawCallbackDomain}/oauth/callback`;
 
-export const STRAVA_SCOPES = 'activity:write,activity:read_all,read,profile:read_all';
+// Connect fails without any of these. `purpose` completes "Omni Bike still needs your permission to".
+export const STRAVA_NEEDED_PERMISSIONS = [
+  { scope: 'activity:write', purpose: 'upload your rides' },
+  { scope: 'activity:read_all', purpose: 'see all your activities, private ones included, to set your bike on a ride' },
+  { scope: 'profile:read_all', purpose: 'see your full profile, to list your bikes and sync your weight' },
+];
+
+// `read` is requested too, but nothing the app calls needs it.
+const neededScopes = STRAVA_NEEDED_PERMISSIONS.map(({ scope }) => scope);
+export const STRAVA_SCOPES = ['read', ...neededScopes].join(',');
 
 export const SECURE_STORE_ACCESS_TOKEN_KEY = 'strava.accessToken';
 export const SECURE_STORE_REFRESH_TOKEN_KEY = 'strava.refreshToken';
