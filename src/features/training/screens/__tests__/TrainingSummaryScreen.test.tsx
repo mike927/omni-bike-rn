@@ -100,7 +100,7 @@ describe('TrainingSummaryScreen', () => {
       <TrainingSummaryScreen sessionId="missing" source={SAVED_SESSION_TRAINING_SUMMARY_SOURCE} returnTo={null} />,
     );
 
-    expect(getByText('Workout Not Found')).toBeTruthy();
+    expect(getByText('Ride Not Found')).toBeTruthy();
     expect(getByText('Back Home')).toBeTruthy();
   });
 
@@ -229,7 +229,7 @@ describe('TrainingSummaryScreen', () => {
 
     expect(alertSpy).toHaveBeenLastCalledWith(
       'Upload In Progress',
-      'This workout is still being uploaded. Discard it when the upload has finished.',
+      'This ride is still being uploaded. Discard it when the upload has finished.',
     );
     expect(mockReplace).not.toHaveBeenCalled();
 
@@ -254,8 +254,8 @@ describe('TrainingSummaryScreen', () => {
     await fireEvent.press(getByText('Discard'));
 
     expect(alertSpy).toHaveBeenLastCalledWith(
-      'Couldn’t Delete Workout',
-      'Something went wrong deleting this session. Please try again.',
+      'Couldn’t Delete Ride',
+      'Something went wrong deleting this ride. Please try again.',
     );
     expect(mockReplace).not.toHaveBeenCalled();
 
@@ -353,7 +353,7 @@ describe('TrainingSummaryScreen', () => {
       expect(mockUploadSessionToProvider).toHaveBeenCalledWith('session-1', 'strava');
     });
     expect(within(getByTestId('share-strava')).getByText('Uploaded')).toBeTruthy();
-    expect(alertSpy).toHaveBeenCalledWith('Upload Complete', 'This workout was uploaded to Strava.');
+    expect(alertSpy).toHaveBeenCalledWith('Upload Complete', 'This ride was uploaded to Strava.');
 
     alertSpy.mockRestore();
   });
@@ -363,7 +363,7 @@ describe('TrainingSummaryScreen', () => {
       providerId: 'strava',
       success: true,
       externalId: 'strava-activity-1',
-      warningMessage: 'Workout uploaded, but the app did not set the bike.',
+      warningMessage: 'Ride uploaded, but the app did not set the bike.',
     });
     const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(jest.fn());
 
@@ -380,7 +380,7 @@ describe('TrainingSummaryScreen', () => {
     await waitFor(() => {
       expect(alertSpy).toHaveBeenCalledWith(
         'Upload Complete',
-        'This workout was uploaded to Strava. Workout uploaded, but the app did not set the bike.',
+        'This ride was uploaded to Strava. Ride uploaded, but the app did not set the bike.',
       );
     });
 
@@ -407,15 +407,15 @@ describe('TrainingSummaryScreen', () => {
 
     expect(alertSpy).toHaveBeenLastCalledWith(
       'Already Uploaded',
-      'This workout was already marked as uploaded to Strava, so nothing was sent again.',
+      'This ride was already marked as uploaded to Strava, so nothing was sent again.',
     );
 
     alertSpy.mockRestore();
   });
 
   it.each([
-    { provider: 'Strava', message: 'This workout is still being uploaded to Strava.' },
-    { provider: 'Apple Health', message: 'This workout is still being saved to Apple Health.' },
+    { provider: 'Strava', message: 'This ride is still being uploaded to Strava.' },
+    { provider: 'Apple Health', message: 'This ride is still being saved to Apple Health.' },
   ])('does not call an upload to $provider that is still running a failure', async ({ provider, message }) => {
     mockLoadProviderUpload.mockImplementation((sessionId: string, providerId: string) => ({
       id: 'upload-1',
@@ -510,7 +510,7 @@ describe('TrainingSummaryScreen', () => {
       expect(mockUploadSessionToProvider).toHaveBeenCalledWith('session-1', 'apple_health');
     });
     expect(within(getByTestId('share-apple-health')).getByText('Uploaded')).toBeTruthy();
-    expect(alertSpy).toHaveBeenCalledWith('Saved to Apple Health', 'This workout was saved to Apple Health.');
+    expect(alertSpy).toHaveBeenCalledWith('Saved to Apple Health', 'This ride was saved to Apple Health.');
 
     alertSpy.mockRestore();
   });
@@ -890,7 +890,7 @@ describe('TrainingSummaryScreen', () => {
       providerId: 'strava',
       success: true,
       externalId: 'strava-activity-1',
-      warningMessage: 'Workout uploaded, but the app did not set the bike.',
+      warningMessage: 'Ride uploaded, but the app did not set the bike.',
     });
     const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation((title, _, buttons) => {
       if (title === 'Upload Interrupted') {
@@ -911,7 +911,7 @@ describe('TrainingSummaryScreen', () => {
     await waitFor(() => {
       expect(alertSpy).toHaveBeenCalledWith(
         'Upload Complete',
-        'This workout was uploaded to Strava. Workout uploaded, but the app did not set the bike.',
+        'This ride was uploaded to Strava. Ride uploaded, but the app did not set the bike.',
       );
     });
 
@@ -959,7 +959,7 @@ describe('TrainingSummaryScreen', () => {
     {
       outcome: 'complete',
       arrangeResend: () => mockResendInterruptedUpload.mockResolvedValue({ providerId: 'strava', success: true }),
-      alert: ['Upload Complete', 'This workout was uploaded to Strava.'],
+      alert: ['Upload Complete', 'This ride was uploaded to Strava.'],
     },
   ])('reports the resend as $outcome when the stored upload cannot be read back', async ({ arrangeResend, alert }) => {
     arrangeInterruptedStravaUpload();
@@ -1134,7 +1134,7 @@ describe('TrainingSummaryScreen', () => {
     await fireEvent.press(getByLabelText('Check Apple Health'));
     await answerInterruptionPrompt(alertSpy, 'Upload Again');
 
-    expect(alertSpy).toHaveBeenLastCalledWith('Saved to Apple Health', 'This workout was saved to Apple Health.');
+    expect(alertSpy).toHaveBeenLastCalledWith('Saved to Apple Health', 'This ride was saved to Apple Health.');
 
     alertSpy.mockRestore();
   });
@@ -1242,7 +1242,7 @@ describe('TrainingSummaryScreen', () => {
     await waitFor(() => {
       expect(alertSpy).toHaveBeenCalledWith(
         'Already Uploaded',
-        'This workout was already marked as uploaded to Strava, so nothing was sent again.',
+        'This ride was already marked as uploaded to Strava, so nothing was sent again.',
       );
     });
 

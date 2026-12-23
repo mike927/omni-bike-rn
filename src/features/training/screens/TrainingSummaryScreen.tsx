@@ -84,7 +84,7 @@ export function TrainingSummaryScreen({ sessionId, source, returnTo }: Readonly<
   }, [sessionId, refreshStrava, refreshAppleHealth]);
 
   const handleDiscard = () => {
-    Alert.alert('Discard Workout', 'This workout will be permanently deleted. This cannot be undone.', [
+    Alert.alert('Discard Ride', 'This ride will be permanently deleted. This cannot be undone.', [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Discard',
@@ -95,13 +95,13 @@ export function TrainingSummaryScreen({ sessionId, source, returnTo }: Readonly<
             if (deleteRide(sessionId) === 'uploading') {
               Alert.alert(
                 'Upload In Progress',
-                'This workout is still being uploaded. Discard it when the upload has finished.',
+                'This ride is still being uploaded. Discard it when the upload has finished.',
               );
               return;
             }
           } catch (error: unknown) {
             console.error('[TrainingSummaryScreen] Failed to delete session:', error);
-            Alert.alert('Couldn’t Delete Workout', 'Something went wrong deleting this session. Please try again.');
+            Alert.alert('Couldn’t Delete Ride', 'Something went wrong deleting this ride. Please try again.');
             return;
           }
           router.replace(exitRoute);
@@ -125,7 +125,7 @@ export function TrainingSummaryScreen({ sessionId, source, returnTo }: Readonly<
         {header}
         <View style={styles.placeholderWrap}>
           <View style={styles.placeholderCard}>
-            <Text style={styles.bodyText}>Retrieving your workout…</Text>
+            <Text style={styles.bodyText}>Retrieving your ride…</Text>
           </View>
         </View>
       </SafeAreaView>
@@ -138,9 +138,9 @@ export function TrainingSummaryScreen({ sessionId, source, returnTo }: Readonly<
         {header}
         <View style={styles.placeholderWrap}>
           <View style={styles.placeholderCard}>
-            <Text style={styles.notFoundTitle}>Workout Not Found</Text>
+            <Text style={styles.notFoundTitle}>Ride Not Found</Text>
             <Text style={styles.bodyText}>
-              The requested workout could not be found. It may have been discarded or the session was not saved.
+              The requested ride could not be found. It may have been discarded or was not saved.
             </Text>
             <ActionButton label="Back Home" fullWidth onPress={() => router.replace(HOME_ROUTE)} />
           </View>

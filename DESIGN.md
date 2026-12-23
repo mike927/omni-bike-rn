@@ -142,6 +142,10 @@ iOS withholds a core write grant: the label takes the `action` tone (amber, a st
 onboarding row is not ready, and Settings swaps Disconnect for **Fix** and shows a one-line hint
 with Disconnect beneath it.
 
+**What the rider rode is a ride.** Every text the rider sees or hears says "ride", never "workout" or
+"session". "Workout" is Apple's word and stays only where the text is about theirs: Health access, a ride
+saved to Apple Health as a workout, and the workout or session Apple Watch runs.
+
 ## Status Pill (`StatusPill`)
 
 The single component for rendering any `DeviceStatus` on a read-only surface
@@ -258,7 +262,7 @@ History (`src/features/history/`, mockup `design-mockups/app/screen-06-history.h
   the ride summary; **swipe left** reveals **Delete** — the canonical delete interaction. A slim red
   peek cues it (peek-only, no persistent handle, so it doesn't fight the forward chevron). Long-press
   still deletes too, and Delete stays exposed to assistive tech via an `accessibilityActions`
-  "Delete workout" action (VoiceOver rotor) plus the always-mounted action button, so it isn't pointer-only.
+  "Delete ride" action (VoiceOver rotor) plus the always-mounted action button, so it isn't pointer-only.
   A confirmed Delete of a ride whose upload still runs keeps the ride and shows `Upload In Progress`.
 - **Provider status icons** (`ProviderStatusIcons`) — every row shows *all* known providers using
   their real glyphs (Strava `FontAwesome5 strava`, Apple Health `Ionicons heart`) but recoloured to
@@ -325,7 +329,7 @@ The ride-finished screen (`src/features/training/screens/TrainingSummaryScreen.t
 `Discard` (danger) + `Save`/`Done` (primary). `Discard` is disabled while this screen sends the ride;
 when an upload started before the screen was reopened still runs, a confirmed `Discard` keeps the ride
 and shows `Upload In Progress`. When deleting the ride fails, the screen stays open and shows
-`Couldn’t Delete Workout`, the alert History shows for the same failure. The screen surfaces the
+`Couldn’t Delete Ride`, the alert History shows for the same failure. The screen surfaces the
 per-second samples the DB already stores rather than only the final instantaneous reading.
 
 - **Headline** (`MetricHeadline`, shared with the live chart) - no card: chart-ink

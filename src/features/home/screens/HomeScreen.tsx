@@ -181,7 +181,7 @@ export function HomeScreen() {
               variant="ghost"
               size="sm"
               label="History"
-              accessibilityLabel="View workout history"
+              accessibilityLabel="View ride history"
               onPress={() => router.push('/(tabs)/history')}
             />
           ) : null}

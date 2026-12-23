@@ -190,7 +190,7 @@ describe('reconcileGear', () => {
     expect(r).toEqual({
       status: 'warning',
       linkInvalid: true,
-      message: 'Workout uploaded, but the linked bike could not be attached. Relink it in Settings.',
+      message: 'Ride uploaded, but the linked bike could not be attached. Relink it in Settings.',
     });
   });
 
@@ -206,7 +206,7 @@ describe('reconcileGear', () => {
     expect(r).toEqual({
       status: 'warning',
       linkInvalid: false,
-      message: 'Workout uploaded, but Strava could not attach the linked bike. Reconnect Strava once, then try again.',
+      message: 'Ride uploaded, but Strava could not attach the linked bike. Reconnect Strava once, then try again.',
     });
   });
 
@@ -223,7 +223,7 @@ describe('reconcileGear', () => {
     expect(r).toEqual({
       status: 'warning',
       linkInvalid: false,
-      message: 'Workout uploaded, but Strava could not clear its default bike. Reconnect Strava once, then try again.',
+      message: 'Ride uploaded, but Strava could not clear its default bike. Reconnect Strava once, then try again.',
     });
   });
 });

@@ -18,7 +18,7 @@ interface WorkoutHistoryListItemProps {
 
 // Keeps deletion reachable by assistive tech (VoiceOver "Actions" rotor) in addition to the
 // visible swipe button — swipe and long press are pointer-only gestures.
-const DELETE_ACCESSIBILITY_ACTIONS = [{ name: 'delete', label: 'Delete workout' }];
+const DELETE_ACCESSIBILITY_ACTIONS = [{ name: 'delete', label: 'Delete ride' }];
 
 export function WorkoutHistoryListItem({
   session,
@@ -35,7 +35,7 @@ export function WorkoutHistoryListItem({
         onPress={onPress}
         onLongPress={onDelete}
         accessibilityRole="button"
-        accessibilityLabel={`Workout on ${formatShortDate(session.startedAtMs)}`}
+        accessibilityLabel={`Ride on ${formatShortDate(session.startedAtMs)}`}
         accessibilityHint="Opens the ride summary. Swipe left, long press, or use the Delete action to remove it."
         accessibilityActions={DELETE_ACCESSIBILITY_ACTIONS}
         onAccessibilityAction={(event) => {

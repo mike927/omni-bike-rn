@@ -41,7 +41,7 @@ describe('WorkoutHistoryListItem', () => {
       <WorkoutHistoryListItem session={session} uploadedProviderIds={[]} onPress={onPress} onDelete={jest.fn()} />,
     );
 
-    await fireEvent.press(getByLabelText(`Workout on ${formatShortDate(session.startedAtMs)}`));
+    await fireEvent.press(getByLabelText(`Ride on ${formatShortDate(session.startedAtMs)}`));
 
     expect(onPress).toHaveBeenCalledTimes(1);
   });
@@ -53,7 +53,7 @@ describe('WorkoutHistoryListItem', () => {
       <WorkoutHistoryListItem session={session} uploadedProviderIds={[]} onPress={jest.fn()} onDelete={onDelete} />,
     );
 
-    await fireEvent(getByLabelText(`Workout on ${formatShortDate(session.startedAtMs)}`), 'longPress');
+    await fireEvent(getByLabelText(`Ride on ${formatShortDate(session.startedAtMs)}`), 'longPress');
 
     expect(onDelete).toHaveBeenCalledTimes(1);
   });
@@ -80,8 +80,8 @@ describe('WorkoutHistoryListItem', () => {
       <WorkoutHistoryListItem session={session} uploadedProviderIds={[]} onPress={jest.fn()} onDelete={onDelete} />,
     );
 
-    const row = getByLabelText(`Workout on ${formatShortDate(session.startedAtMs)}`);
-    expect(row.props.accessibilityActions).toEqual([{ name: 'delete', label: 'Delete workout' }]);
+    const row = getByLabelText(`Ride on ${formatShortDate(session.startedAtMs)}`);
+    expect(row.props.accessibilityActions).toEqual([{ name: 'delete', label: 'Delete ride' }]);
 
     await fireEvent(row, 'accessibilityAction', { nativeEvent: { actionName: 'delete' } });
     expect(onDelete).toHaveBeenCalledTimes(1);
@@ -94,7 +94,7 @@ describe('WorkoutHistoryListItem', () => {
       <WorkoutHistoryListItem session={session} uploadedProviderIds={[]} onPress={jest.fn()} onDelete={onDelete} />,
     );
 
-    await fireEvent(getByLabelText(`Workout on ${formatShortDate(session.startedAtMs)}`), 'accessibilityAction', {
+    await fireEvent(getByLabelText(`Ride on ${formatShortDate(session.startedAtMs)}`), 'accessibilityAction', {
       nativeEvent: { actionName: 'activate' },
     });
 
@@ -114,6 +114,6 @@ describe('WorkoutHistoryListItem insets', () => {
       />,
     );
 
-    expect(getByLabelText(/^Workout on/)).toHaveStyle({ paddingHorizontal: noirLayout.rowInset });
+    expect(getByLabelText(/^Ride on/)).toHaveStyle({ paddingHorizontal: noirLayout.rowInset });
   });
 });

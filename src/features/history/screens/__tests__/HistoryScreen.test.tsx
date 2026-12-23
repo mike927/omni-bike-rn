@@ -64,8 +64,8 @@ describe('HistoryScreen', () => {
   it('shows the empty state and routes home from Start Training', async () => {
     const { getByText } = await render(<HistoryScreen />);
 
-    expect(getByText('No Workouts Yet')).toBeTruthy();
-    expect(getByText('Your completed cycling sessions will appear here.')).toBeTruthy();
+    expect(getByText('No Rides Yet')).toBeTruthy();
+    expect(getByText('Your completed rides will appear here.')).toBeTruthy();
 
     await fireEvent.press(getByText('Start Training'));
 
@@ -84,8 +84,8 @@ describe('HistoryScreen', () => {
 
     const { getByText, queryByText } = await render(<HistoryScreen />);
 
-    expect(getByText('Could Not Load Workouts')).toBeTruthy();
-    expect(queryByText('No Workouts Yet')).toBeNull();
+    expect(getByText('Could Not Load Rides')).toBeTruthy();
+    expect(queryByText('No Rides Yet')).toBeNull();
 
     await fireEvent.press(getByText('Retry'));
     expect(refresh).toHaveBeenCalledTimes(1);
@@ -107,12 +107,12 @@ describe('HistoryScreen', () => {
     });
 
     const { getByLabelText } = await render(<HistoryScreen />);
-    await fireEvent(getByLabelText(`Workout on ${formatShortDate(session.startedAtMs)}`), 'longPress');
+    await fireEvent(getByLabelText(`Ride on ${formatShortDate(session.startedAtMs)}`), 'longPress');
 
     expect(mockDeleteWorkout).toHaveBeenCalledWith('session-7');
     expect(alertSpy).toHaveBeenCalledWith(
-      'Couldn’t Delete Workout',
-      'Something went wrong deleting this session. Please try again.',
+      'Couldn’t Delete Ride',
+      'Something went wrong deleting this ride. Please try again.',
     );
 
     alertSpy.mockRestore();
@@ -133,11 +133,11 @@ describe('HistoryScreen', () => {
     });
 
     const { getByLabelText } = await render(<HistoryScreen />);
-    await fireEvent(getByLabelText(`Workout on ${formatShortDate(session.startedAtMs)}`), 'longPress');
+    await fireEvent(getByLabelText(`Ride on ${formatShortDate(session.startedAtMs)}`), 'longPress');
 
     expect(alertSpy).toHaveBeenLastCalledWith(
       'Upload In Progress',
-      'This workout is still being uploaded. Delete it when the upload has finished.',
+      'This ride is still being uploaded. Delete it when the upload has finished.',
     );
 
     alertSpy.mockRestore();
@@ -154,7 +154,7 @@ describe('HistoryScreen', () => {
     });
 
     const { getByLabelText } = await render(<HistoryScreen />);
-    await fireEvent.press(getByLabelText(`Workout on ${formatShortDate(session.startedAtMs)}`));
+    await fireEvent.press(getByLabelText(`Ride on ${formatShortDate(session.startedAtMs)}`));
 
     expect(mockPush).toHaveBeenCalledWith(
       buildTrainingSummaryRoute('session-7', SAVED_SESSION_TRAINING_SUMMARY_SOURCE, '/history'),
@@ -175,13 +175,13 @@ describe('HistoryScreen', () => {
     });
 
     const { getByLabelText } = await render(<HistoryScreen />);
-    await fireEvent(getByLabelText(`Workout on ${formatShortDate(session.startedAtMs)}`), 'longPress');
+    await fireEvent(getByLabelText(`Ride on ${formatShortDate(session.startedAtMs)}`), 'longPress');
 
     expect(mockDeleteWorkout).toHaveBeenCalledWith('session-7');
     expect(mockPush).not.toHaveBeenCalled();
     expect(alertSpy).toHaveBeenCalledWith(
-      'Delete Workout?',
-      'Are you sure you want to delete this session? This cannot be undone.',
+      'Delete Ride?',
+      'Are you sure you want to delete this ride? This cannot be undone.',
       expect.any(Array),
     );
 

@@ -23,7 +23,7 @@ export class AppleHealthExportProvider implements ExportProvider {
       const { workoutId } = await saveWorkout(session, samples);
       return { success: true, externalId: workoutId };
     } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : 'Failed to save workout to Apple Health.';
+      const message = error instanceof Error ? error.message : 'Failed to save ride to Apple Health.';
       console.error('[AppleHealthExportProvider] Failed to save workout:', error);
       return { success: false, errorMessage: message };
     }

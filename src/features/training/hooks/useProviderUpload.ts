@@ -31,7 +31,7 @@ interface UploadDestination {
 export const STRAVA_DESTINATION: UploadDestination = {
   providerId: STRAVA_PROVIDER_ID,
   isConnected: () => useStravaConnectionStore.getState().connected,
-  connectPrompt: 'Connect your Strava account in Settings to upload workouts.',
+  connectPrompt: 'Connect your Strava account in Settings to upload rides.',
   doneTitle: 'Upload Complete',
   doneVerb: 'uploaded to',
 };
@@ -39,7 +39,7 @@ export const STRAVA_DESTINATION: UploadDestination = {
 export const APPLE_HEALTH_DESTINATION: UploadDestination = {
   providerId: APPLE_HEALTH_PROVIDER_ID,
   isConnected: () => useAppleHealthConnectionStore.getState().connected,
-  connectPrompt: 'Connect Apple Health in Settings to save workouts there.',
+  connectPrompt: 'Connect Apple Health in Settings to save rides there.',
   doneTitle: 'Saved to Apple Health',
   doneVerb: 'saved to',
 };
@@ -116,7 +116,7 @@ export function useProviderUpload(sessionId: string, destination: UploadDestinat
   };
 
   const runUpload = async (startUpload: typeof uploadSessionToProvider, failureTitle: FailureTitle) => {
-    const failureMessage = `This workout could not be ${doneVerb} ${providerName}.`;
+    const failureMessage = `This ride could not be ${doneVerb} ${providerName}.`;
     setIsUploading(true);
 
     try {
@@ -128,7 +128,7 @@ export function useProviderUpload(sessionId: string, destination: UploadDestinat
       }
 
       if (outcome.alreadyUploading) {
-        Alert.alert('Upload In Progress', `This workout is still being ${doneVerb} ${providerName}.`);
+        Alert.alert('Upload In Progress', `This ride is still being ${doneVerb} ${providerName}.`);
         return;
       }
 
@@ -141,12 +141,12 @@ export function useProviderUpload(sessionId: string, destination: UploadDestinat
       if (outcome.alreadyUploaded) {
         Alert.alert(
           'Already Uploaded',
-          `This workout was already marked as uploaded to ${providerName}, so nothing was sent again.`,
+          `This ride was already marked as uploaded to ${providerName}, so nothing was sent again.`,
         );
         return;
       }
 
-      const doneMessage = appendWarning(`This workout was ${doneVerb} ${providerName}.`, outcome.warningMessage);
+      const doneMessage = appendWarning(`This ride was ${doneVerb} ${providerName}.`, outcome.warningMessage);
       Alert.alert(doneTitle, doneMessage);
     } catch (error: unknown) {
       console.error(`[useProviderUpload] Failed to send the ride to ${providerName}:`, error);

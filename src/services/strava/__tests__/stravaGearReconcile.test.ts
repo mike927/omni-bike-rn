@@ -6,7 +6,7 @@ describe('classifyStravaGearFailure', () => {
       const result = classifyStravaGearFailure({ isClear: false, rawMessage: 'Gear not found (404)' });
       expect(result).toEqual({
         linkInvalid: true,
-        message: 'Workout uploaded, but the linked bike could not be attached. Relink it in Settings.',
+        message: 'Ride uploaded, but the linked bike could not be attached. Relink it in Settings.',
       });
     });
 
@@ -25,8 +25,7 @@ describe('classifyStravaGearFailure', () => {
       });
       expect(result).toEqual({
         linkInvalid: false,
-        message:
-          'Workout uploaded, but Strava could not attach the linked bike. Reconnect Strava once, then try again.',
+        message: 'Ride uploaded, but Strava could not attach the linked bike. Reconnect Strava once, then try again.',
       });
     });
   });
@@ -39,8 +38,7 @@ describe('classifyStravaGearFailure', () => {
       });
       expect(result).toEqual({
         linkInvalid: false,
-        message:
-          'Workout uploaded, but Strava could not clear its default bike. Reconnect Strava once, then try again.',
+        message: 'Ride uploaded, but Strava could not clear its default bike. Reconnect Strava once, then try again.',
       });
     });
 
@@ -48,7 +46,7 @@ describe('classifyStravaGearFailure', () => {
       const result = classifyStravaGearFailure({ isClear: true, rawMessage: 'Internal Server Error (500)' });
       expect(result).toEqual({
         linkInvalid: false,
-        message: 'Workout uploaded, but Strava may still apply its default bike. Check your Strava gear settings.',
+        message: 'Ride uploaded, but Strava may still apply its default bike. Check your Strava gear settings.',
       });
     });
   });
