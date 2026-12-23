@@ -1,5 +1,5 @@
-import { Alert } from 'react-native';
-import { fireEvent, render, waitFor, within } from '@testing-library/react-native';
+import { Alert, type AlertButton } from 'react-native';
+import { act, fireEvent, render, waitFor, within } from '@testing-library/react-native';
 
 import { POST_FINISH_TRAINING_SUMMARY_SOURCE, SAVED_SESSION_TRAINING_SUMMARY_SOURCE } from '../../trainingSummaryRoute';
 import { TrainingSummaryScreen } from '../TrainingSummaryScreen';
@@ -306,6 +306,32 @@ describe('TrainingSummaryScreen', () => {
         'This workout was uploaded to Strava. Workout uploaded, but the app did not set the bike.',
       );
     });
+
+    alertSpy.mockRestore();
+  });
+
+  it('does not claim a fresh upload when the ride was already uploaded', async () => {
+    mockUploadSessionToProvider.mockResolvedValue({
+      providerId: 'strava',
+      success: true,
+      externalId: 'strava-activity-1',
+      alreadyUploaded: true,
+    });
+    const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(jest.fn());
+    const { getByLabelText } = await render(
+      <TrainingSummaryScreen
+        sessionId="session-1"
+        source={SAVED_SESSION_TRAINING_SUMMARY_SOURCE}
+        returnTo="/history"
+      />,
+    );
+
+    await fireEvent.press(getByLabelText('Upload to Strava'));
+
+    expect(alertSpy).toHaveBeenLastCalledWith(
+      'Already Uploaded',
+      'This workout was already marked as uploaded to Strava, so nothing was sent again.',
+    );
 
     alertSpy.mockRestore();
   });
@@ -664,6 +690,64 @@ describe('TrainingSummaryScreen', () => {
     alertSpy.mockRestore();
   });
 
+  // Answers the prompt after the tap that opened it has settled, as on a device.
+  async function pressUploadAgain(alertSpy: jest.SpyInstance): Promise<void> {
+    const promptCall = alertSpy.mock.calls.find(([title]) => title === 'Upload Interrupted');
+    const buttons = promptCall?.[2] as AlertButton[];
+    const uploadAgain = buttons.find((button) => button.text === 'Upload Again');
+    await act(async () => uploadAgain?.onPress?.());
+  }
+
+  it('shows the upload as failed when a storage error stops the resend before it starts', async () => {
+    arrangeInterruptedStravaUpload();
+    mockResendInterruptedUpload.mockRejectedValue(new Error('database is locked'));
+    const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(jest.fn());
+    const { getByLabelText } = await render(
+      <TrainingSummaryScreen
+        sessionId="session-1"
+        source={SAVED_SESSION_TRAINING_SUMMARY_SOURCE}
+        returnTo="/history"
+      />,
+    );
+
+    await fireEvent.press(getByLabelText('Check Strava'));
+    await pressUploadAgain(alertSpy);
+
+    expect(alertSpy).toHaveBeenLastCalledWith('Upload Failed', 'database is locked');
+    expect(getByLabelText('Check Strava')).toBeEnabled();
+
+    alertSpy.mockRestore();
+  });
+
+  it('shows the upload as running until the resend settles', async () => {
+    arrangeInterruptedStravaUpload();
+    let finishResend!: (outcome: { providerId: string; success: boolean }) => void;
+    mockResendInterruptedUpload.mockReturnValue(
+      new Promise((resolve) => {
+        finishResend = resolve;
+      }),
+    );
+    const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(jest.fn());
+    const { getByLabelText, queryByLabelText } = await render(
+      <TrainingSummaryScreen
+        sessionId="session-1"
+        source={SAVED_SESSION_TRAINING_SUMMARY_SOURCE}
+        returnTo="/history"
+      />,
+    );
+
+    await fireEvent.press(getByLabelText('Check Strava'));
+    await pressUploadAgain(alertSpy);
+
+    expect(getByLabelText('Uploading to Strava')).toBeDisabled();
+
+    await act(async () => finishResend({ providerId: 'strava', success: true }));
+
+    expect(queryByLabelText('Uploading to Strava')).toBeNull();
+
+    alertSpy.mockRestore();
+  });
+
   const INTERRUPTED_APPLE_HEALTH_UPLOAD = {
     id: 'upload-2',
     sessionId: 'session-1',
@@ -761,6 +845,30 @@ describe('TrainingSummaryScreen', () => {
       expect(mockResendInterruptedUpload).toHaveBeenCalledWith('session-1', 'apple_health');
     });
     expect(mockAcknowledgeInterruptedUpload).not.toHaveBeenCalled();
+
+    alertSpy.mockRestore();
+  });
+
+  it('says the ride was saved when an Apple Health resend succeeds', async () => {
+    arrangeInterruptedAppleHealthUpload();
+    mockResendInterruptedUpload.mockResolvedValue({
+      providerId: 'apple_health',
+      success: true,
+      externalId: 'workout-uuid',
+    });
+    const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(jest.fn());
+    const { getByLabelText } = await render(
+      <TrainingSummaryScreen
+        sessionId="session-1"
+        source={SAVED_SESSION_TRAINING_SUMMARY_SOURCE}
+        returnTo="/history"
+      />,
+    );
+
+    await fireEvent.press(getByLabelText('Check Apple Health'));
+    await pressUploadAgain(alertSpy);
+
+    expect(alertSpy).toHaveBeenLastCalledWith('Saved to Apple Health', 'This workout was saved to Apple Health.');
 
     alertSpy.mockRestore();
   });

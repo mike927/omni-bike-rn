@@ -341,6 +341,10 @@ stores rather than only the final instantaneous reading.
   `Not available right now` with a disabled `Upload` while Strava is switched off. Action labels
   name the provider for screen readers (`Retry Strava`, `Check Apple Health`). The longer notices
   stay as captions under the panel, followed by the `Recorded on …` gear caption.
+- **Upload alerts**: every send, `Upload Again` included, reports its outcome the same way:
+  `Upload Complete` (`Saved to Apple Health` for Apple Health) with any bike warning appended,
+  `Upload Failed` with the reason, or `Already Uploaded` when the ride was already settled as
+  uploaded and nothing was sent.
 - **Interrupted upload**: an attempt the app lost track of (process killed mid-upload) reads
   `Check <Provider>` over the caption `<Provider> upload was interrupted. Check <Provider> before
   uploading this ride again.` Tapping it opens the `Upload Interrupted` prompt with `Not Now`,
@@ -348,13 +352,11 @@ stores rather than only the final instantaneous reading.
   possible duplicate). The app never chooses for the user: it cannot know whether the provider
   already has the ride. An `Upload Again` that fails keeps the `Check <Provider>` state, so the
   warning is never traded for a plain `Retry`. `Already There` that arrives too late (the attempt
-  moved on) reports `Upload Not Updated`, and an `Upload Again` on a ride already settled as
-  uploaded reports `Already Uploaded` rather than claiming a fresh upload. If that `Upload Again`
-  fails, its error text is stored on the row and appended to the caption on the next visit
-  (`... was interrupted. The retry failed: <reason>. Check <Provider> before uploading this ride
-  again.`), so the reason is not lost after the transient `Upload Failed` alert closes; the
-  interruption framing stays in place because only the retry's own failure is a known fact, not
-  the provider's outcome.
+  moved on) reports `Upload Not Updated`. If an `Upload Again` fails, its error text is stored on
+  the row and appended to the caption on the next visit (`... was interrupted. The retry failed:
+  <reason>. Check <Provider> before uploading this ride again.`), so the reason is not lost after
+  the transient `Upload Failed` alert closes; the interruption framing stays in place because only
+  the retry's own failure is a known fact, not the provider's outcome.
 - Averages/peaks/trend/gear are a pure, unit-tested view-model (`deriveSummaryView`); the chart's
   reference line uses the same mean as `Avg power`. The
   final-snapshot fallback applies **only when no samples were persisted**; with samples present the
