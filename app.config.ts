@@ -110,8 +110,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     [
       './plugins/with-healthkit-minimal',
       {
-        healthSharePermission:
-          'Omni Bike reads your heart rate from Apple Watch to display live HR during training sessions.',
+        healthSharePermission: 'Omni Bike reads your heart rate from Apple Watch to display live HR during rides.',
         healthUpdatePermission:
           'Omni Bike saves your completed indoor cycling workouts (duration, distance, and calories) to Apple Health.',
       },

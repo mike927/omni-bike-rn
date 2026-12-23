@@ -72,7 +72,7 @@
     <key>NSFaceIDUsageDescription</key>
     <string>Allow Omni Bike to access your Face ID biometric data.</string>
     <key>NSHealthShareUsageDescription</key>
-    <string>Omni Bike reads your heart rate from Apple Watch to display live HR during training sessions.</string>
+    <string>Omni Bike reads your heart rate from Apple Watch to display live HR during rides.</string>
     <key>NSHealthUpdateUsageDescription</key>
     <string>Omni Bike saves your completed indoor cycling workouts (duration, distance, and calories) to Apple Health.</string>
     <key>NSLocalNetworkUsageDescription</key>
