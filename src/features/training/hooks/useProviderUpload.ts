@@ -123,6 +123,11 @@ export function useProviderUpload(sessionId: string, destination: UploadDestinat
         return;
       }
 
+      if (outcome.alreadyUploading) {
+        Alert.alert('Upload In Progress', `This workout is still being ${doneVerb} ${providerName}.`);
+        return;
+      }
+
       if (!outcome.success) {
         Alert.alert('Upload Failed', outcome.errorMessage ?? failureMessage);
         return;

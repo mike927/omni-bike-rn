@@ -243,7 +243,7 @@ describe('uploadOrchestrator', () => {
     expect(mockUpdateProviderUploadState).not.toHaveBeenCalled();
   });
 
-  it('returns already in progress when another caller wins the upload claim race', async () => {
+  it('returns already uploading when another caller wins the upload claim race', async () => {
     mockGetExportProvider.mockReturnValue(createMockProvider());
     mockGetSessionById.mockReturnValue(FINISHED_SESSION);
     mockGetOrCreateProviderUpload.mockReturnValue(READY_UPLOAD);
@@ -258,7 +258,7 @@ describe('uploadOrchestrator', () => {
     expect(result).toEqual({
       providerId: 'strava',
       success: false,
-      errorMessage: 'Upload already in progress.',
+      alreadyUploading: true,
     });
     expect(mockGetProviderUpload).toHaveBeenCalledWith('session-1', 'strava');
     expect(mockUpdateProviderUploadState).not.toHaveBeenCalled();

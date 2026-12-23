@@ -37,9 +37,13 @@ interface UploadSessionResult {
    * to the provider. Callers use it to avoid reporting an upload that never ran.
    */
   alreadyUploaded?: boolean;
+  /**
+   * Another call in this process is still sending the ride, so this one did nothing.
+   * Its outcome is not known yet; callers must not report it as a failure.
+   */
+  alreadyUploading?: boolean;
 }
 
-const UPLOAD_IN_PROGRESS_MESSAGE = 'Upload already in progress.';
 const UPLOAD_NOT_STARTED_MESSAGE = 'Upload could not be started.';
 const GEAR_LINK_UNREADABLE_MESSAGE =
   'Workout uploaded, but the bike link could not be read, so the app did not set the bike. Check the bike on the activity.';
@@ -76,6 +80,10 @@ function alreadyUploadedResult(providerId: string, upload: PersistedProviderUplo
   return { providerId, success: true, externalId: upload.externalId ?? undefined, alreadyUploaded: true };
 }
 
+function alreadyUploadingResult(providerId: string): UploadSessionResult {
+  return { providerId, success: false, alreadyUploading: true };
+}
+
 /**
  * Reports what happened to a call whose claim was refused, from the row as it
  * stands now. An `interrupted` row never reaches here: both callers check that
@@ -87,7 +95,7 @@ function describeUpload(providerId: string, upload: PersistedProviderUpload | nu
   }
 
   if (upload?.uploadState === 'uploading') {
-    return { providerId, success: false, errorMessage: UPLOAD_IN_PROGRESS_MESSAGE };
+    return alreadyUploadingResult(providerId);
   }
 
   return { providerId, success: false, errorMessage: UPLOAD_NOT_STARTED_MESSAGE };
@@ -297,7 +305,7 @@ export async function uploadSessionToProvider(sessionId: string, providerId: str
   }
 
   if (upload.uploadState === 'uploading') {
-    return { providerId, success: false, errorMessage: UPLOAD_IN_PROGRESS_MESSAGE };
+    return alreadyUploadingResult(providerId);
   }
 
   if (upload.uploadState === 'interrupted') {

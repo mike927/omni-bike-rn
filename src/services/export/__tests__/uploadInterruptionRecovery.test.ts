@@ -217,9 +217,7 @@ describe('interrupted upload recovery', () => {
     const inFlight = uploadSessionToProvider(SESSION_ID, PROVIDER_ID);
     const concurrent = await uploadSessionToProvider(SESSION_ID, PROVIDER_ID);
 
-    expect(concurrent.success).toBe(false);
-    expect(concurrent.errorMessage).toBe('Upload already in progress.');
-    expect(concurrent.needsInterruptionDecision).toBeUndefined();
+    expect(concurrent).toEqual({ providerId: PROVIDER_ID, success: false, alreadyUploading: true });
     expect(persistedState()).toBe('uploading');
 
     releaseExport({ success: true, externalId: 'ext-123' });
@@ -278,6 +276,25 @@ describe('interrupted upload recovery', () => {
       alreadyUploaded: true,
     });
     expect(exportSession).not.toHaveBeenCalled();
+  });
+
+  it('reports a second resend as already uploading while the first one runs', async () => {
+    let releaseExport!: (value: { success: boolean; externalId: string }) => void;
+    const exportSession = jest.fn().mockReturnValue(
+      new Promise((resolve) => {
+        releaseExport = resolve;
+      }),
+    );
+    useProvider(createProvider({ exportSession }));
+    seedRow('interrupted');
+
+    const inFlight = resendInterruptedUpload(SESSION_ID, PROVIDER_ID);
+    const second = await resendInterruptedUpload(SESSION_ID, PROVIDER_ID);
+    releaseExport({ success: true, externalId: 'ext-123' });
+    await inFlight;
+
+    expect(second).toEqual({ providerId: PROVIDER_ID, success: false, alreadyUploading: true });
+    expect(exportSession).toHaveBeenCalledTimes(1);
   });
 
   it('retries a failed upload directly, with no interruption decision', async () => {

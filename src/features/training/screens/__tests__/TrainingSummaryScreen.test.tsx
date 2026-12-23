@@ -336,6 +336,41 @@ describe('TrainingSummaryScreen', () => {
     alertSpy.mockRestore();
   });
 
+  it.each([
+    { provider: 'Strava', message: 'This workout is still being uploaded to Strava.' },
+    { provider: 'Apple Health', message: 'This workout is still being saved to Apple Health.' },
+  ])('does not call an upload to $provider that is still running a failure', async ({ provider, message }) => {
+    mockGetProviderUpload.mockImplementation((sessionId: string, providerId: string) => ({
+      id: 'upload-1',
+      sessionId,
+      providerId,
+      uploadState: 'uploading' as const,
+      externalId: null,
+      errorMessage: null,
+      createdAtMs: 100,
+      updatedAtMs: 200,
+    }));
+    mockUploadSessionToProvider.mockImplementation(async (_sessionId: string, providerId: string) => ({
+      providerId,
+      success: false,
+      alreadyUploading: true,
+    }));
+    const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(jest.fn());
+    const { getByLabelText } = await render(
+      <TrainingSummaryScreen
+        sessionId="session-1"
+        source={SAVED_SESSION_TRAINING_SUMMARY_SOURCE}
+        returnTo="/history"
+      />,
+    );
+
+    await fireEvent.press(getByLabelText(`Check ${provider}`));
+
+    expect(alertSpy).toHaveBeenLastCalledWith('Upload In Progress', message);
+
+    alertSpy.mockRestore();
+  });
+
   it('shows a not-connected alert when upload is tapped without Strava connected', async () => {
     mockStravaGetState.mockReturnValue({ connected: false });
     const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(jest.fn());
