@@ -319,8 +319,9 @@ The ride-finished screen (`src/features/training/screens/TrainingSummaryScreen.t
 `noir.bg`, the glass `Summary` header, and a **pinned opaque bottom bar** (no hairline) hosting
 `Discard` (danger) + `Save`/`Done` (primary). `Discard` is disabled while this screen sends the ride;
 when an upload started before the screen was reopened still runs, a confirmed `Discard` keeps the ride
-and shows `Upload In Progress`. The screen surfaces the per-second samples the DB already
-stores rather than only the final instantaneous reading.
+and shows `Upload In Progress`. When deleting the ride fails, the screen stays open and shows
+`Couldn’t Delete Workout`, the alert History shows for the same failure. The screen surfaces the
+per-second samples the DB already stores rather than only the final instantaneous reading.
 
 - **Headline** (`MetricHeadline`, shared with the live chart) - no card: chart-ink
   `Ride complete` label row with the date caption, then the **distance** at 64 pt + `km`.

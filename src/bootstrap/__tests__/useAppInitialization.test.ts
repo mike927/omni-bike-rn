@@ -1,6 +1,6 @@
 import { renderHook, waitFor, act } from '@testing-library/react-native';
 
-import { useAppInitialization } from '../useAppInitialization';
+import { resetAbandonedUploadSweepForTests, useAppInitialization } from '../useAppInitialization';
 import { initializeDatabase } from '../../services/db/migrations';
 import { markAbandonedProviderUploadsInterrupted } from '../../services/db/providerUploadRepository';
 import { registerExportProviders } from '../../services/export/registerExportProviders';
@@ -99,6 +99,7 @@ function setAllHydrated(onboardingCompleted = false) {
 }
 
 beforeEach(() => {
+  resetAbandonedUploadSweepForTests();
   mockMarkAbandonedUploads.mockReturnValue(0);
   setAllHydrated();
 });
@@ -138,8 +139,8 @@ describe('useAppInitialization', () => {
   it('sweeps abandoned uploads once per launch even across a database-init retry cycle', async () => {
     // StrictMode's double-invoke does not exercise the guard: both passes take the early
     // return before `isDatabaseReady` is ever true, so it cannot prove the guard does
-    // anything. The guard's only reachable trigger is `isDatabaseReady` flipping
-    // false -> true a second time within one launch, which happens when a retry fails
+    // anything. Within one mount, the guard's only reachable trigger is `isDatabaseReady`
+    // flipping false -> true a second time, which happens when a retry fails
     // after an earlier retry already succeeded. `retry` is part of the returned
     // `AppInitState` and is not single-use, so this is reachable through the hook's
     // public API: reject, retry, resolve, retry, reject, retry, resolve.
@@ -168,6 +169,18 @@ describe('useAppInitialization', () => {
     await waitFor(() => expect(result.current.phase).toBe('ready'));
 
     // The second success must not re-run the sweep: it already ran once this launch.
+    expect(mockMarkAbandonedUploads).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves the uploads alone when the app mounts again in the same process', async () => {
+    mockInit.mockResolvedValue(undefined);
+    const { result: firstMount, unmount } = await renderHook(() => useAppInitialization());
+    await waitFor(() => expect(firstMount.current.phase).toBe('ready'));
+    await unmount();
+
+    const { result: secondMount } = await renderHook(() => useAppInitialization());
+    await waitFor(() => expect(secondMount.current.phase).toBe('ready'));
+
     expect(mockMarkAbandonedUploads).toHaveBeenCalledTimes(1);
   });
 

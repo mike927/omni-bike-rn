@@ -236,6 +236,32 @@ describe('TrainingSummaryScreen', () => {
     alertSpy.mockRestore();
   });
 
+  it('keeps the ride open and says so when deleting it fails at Discard', async () => {
+    mockDeleteRide.mockImplementation(() => {
+      throw new Error('database is locked');
+    });
+    const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation((_, __, buttons) => {
+      buttons?.[1]?.onPress?.();
+    });
+    const { getByText } = await render(
+      <TrainingSummaryScreen
+        sessionId="session-1"
+        source={SAVED_SESSION_TRAINING_SUMMARY_SOURCE}
+        returnTo="/history"
+      />,
+    );
+
+    await fireEvent.press(getByText('Discard'));
+
+    expect(alertSpy).toHaveBeenLastCalledWith(
+      'Couldn’t Delete Workout',
+      'Something went wrong deleting this session. Please try again.',
+    );
+    expect(mockReplace).not.toHaveBeenCalled();
+
+    alertSpy.mockRestore();
+  });
+
   it('returns home when save is pressed after finishing a ride', async () => {
     const { getByText } = await render(
       <TrainingSummaryScreen sessionId="session-1" source={POST_FINISH_TRAINING_SUMMARY_SOURCE} returnTo="/" />,

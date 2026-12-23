@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { initializeDatabase } from '../services/db/migrations';
 import { markAbandonedProviderUploadsInterrupted } from '../services/db/providerUploadRepository';
@@ -16,6 +16,14 @@ import { useInterruptedSessionRecoveryLifecycle } from '../features/training/hoo
 import { useKeepAwakeLifecycle } from '../features/training/hooks/useKeepAwakeLifecycle';
 import { useTrainingSessionLifecycle } from '../features/training/hooks/useTrainingSessionLifecycle';
 import { useTrainingSessionPersistenceLifecycle } from '../features/training/hooks/useTrainingSessionPersistenceLifecycle';
+
+// Lives as long as the process, not the mount: `Try again` on the app-wide error screen
+// mounts the app anew, and a second sweep could reclassify an upload that has since gone live.
+let hasSweptAbandonedUploads = false;
+
+export function resetAbandonedUploadSweepForTests(): void {
+  hasSweptAbandonedUploads = false;
+}
 
 /** Boot status the root layout renders against. */
 type AppInitState =
@@ -40,7 +48,6 @@ export function useAppInitialization(): AppInitState {
   const hydrateUserProfile = useUserProfileStore((state) => state.hydrate);
   const userProfileHydrated = useUserProfileStore((state) => state.hydrated);
 
-  const hasSweptAbandonedUploadsRef = useRef(false);
   const [isDatabaseReady, setIsDatabaseReady] = useState(false);
   const [isDatabaseError, setIsDatabaseError] = useState(false);
   const [databaseInitAttempt, setDatabaseInitAttempt] = useState(0);
@@ -92,15 +99,13 @@ export function useAppInitialization(): AppInitState {
   // database still calls `uploading` at boot was abandoned when a previous launch
   // died. Reclassify it once here so the app stops showing a dead attempt as
   // in-flight; the provider is not contacted, because whether it accepted the ride
-  // is exactly what nobody knows yet. Once per launch, like the sibling
-  // `useInterruptedSessionRecoveryLifecycle`: a second pass could reclassify an upload that
-  // has since gone live.
+  // is exactly what nobody knows yet.
   useEffect(() => {
-    if (!isDatabaseReady || hasSweptAbandonedUploadsRef.current) {
+    if (!isDatabaseReady || hasSweptAbandonedUploads) {
       return;
     }
 
-    hasSweptAbandonedUploadsRef.current = true;
+    hasSweptAbandonedUploads = true;
 
     try {
       markAbandonedProviderUploadsInterrupted();
