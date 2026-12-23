@@ -546,34 +546,25 @@ describe('interrupted upload recovery', () => {
     expect(exportSession).toHaveBeenCalledTimes(2);
   });
 
-  // The error boundary mounts the app again in the same process, and the boot sweep with it.
-  async function sweepRowOfUnstoredFailure(): Promise<void> {
-    seedRow('ready');
-    const { restoreStorage } = failStateWrites();
-    await uploadSessionToProvider(SESSION_ID, PROVIDER_ID);
-    restoreStorage();
-    markProviderUploadInterrupted({ sessionId: SESSION_ID, providerId: PROVIDER_ID });
-  }
-
-  it('shows the stored state when the row has moved on from a failure that could not be stored', async () => {
-    const exportSession = jest.fn().mockResolvedValue({ success: false, errorMessage: 'Rate limited' });
-    useProvider(createProvider({ exportSession }));
-
-    await sweepRowOfUnstoredFailure();
-
-    expect(loadProviderUpload(SESSION_ID, PROVIDER_ID)).toMatchObject({
-      uploadState: 'interrupted',
-      errorMessage: null,
-    });
-  });
-
-  it('asks before sending again when an accepted resend follows a failure that could not be stored', async () => {
+  it('drops a failure that could not be stored when its row has moved on', async () => {
     const exportSession = jest
       .fn()
       .mockResolvedValueOnce({ success: false, errorMessage: 'Rate limited' })
       .mockResolvedValue({ success: true, externalId: 'ext-123' });
     useProvider(createProvider({ exportSession }));
-    await sweepRowOfUnstoredFailure();
+    seedRow('ready');
+    const { restoreStorage } = failStateWrites();
+    await uploadSessionToProvider(SESSION_ID, PROVIDER_ID);
+    restoreStorage();
+
+    // The error boundary mounts the app again in the same process, and the boot sweep with it.
+    markProviderUploadInterrupted({ sessionId: SESSION_ID, providerId: PROVIDER_ID });
+
+    expect(loadProviderUpload(SESSION_ID, PROVIDER_ID)).toMatchObject({
+      uploadState: 'interrupted',
+      errorMessage: null,
+    });
+
     failUploadedWrite();
     (markProviderUploadInterrupted as jest.Mock).mockImplementationOnce(() => {
       throw new Error('database is locked');

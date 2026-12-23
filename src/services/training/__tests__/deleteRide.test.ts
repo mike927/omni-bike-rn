@@ -52,6 +52,8 @@ const READY_UPLOAD: PersistedProviderUpload = {
   updatedAtMs: 1766487600000,
 };
 
+const CLAIMED_UPLOAD: PersistedProviderUpload = { ...READY_UPLOAD, uploadState: 'uploading' };
+
 function startHeldUpload(): { settle: (result: ExportResult) => Promise<unknown> } {
   let releaseExport!: (result: ExportResult) => void;
   const heldExport = new Promise<ExportResult>((resolve) => {
@@ -66,7 +68,7 @@ function startHeldUpload(): { settle: (result: ExportResult) => Promise<unknown>
   jest.mocked(getSessionById).mockReturnValue(FINISHED_SESSION);
   jest.mocked(getSamplesBySessionId).mockReturnValue([]);
   jest.mocked(getOrCreateProviderUpload).mockReturnValue(READY_UPLOAD);
-  jest.mocked(claimProviderUpload).mockReturnValue({ ...READY_UPLOAD, uploadState: 'uploading' });
+  jest.mocked(claimProviderUpload).mockReturnValue(CLAIMED_UPLOAD);
 
   const upload = uploadSessionToProvider(SENT_RIDE_ID, 'apple_health');
   return {
