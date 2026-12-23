@@ -11,37 +11,45 @@ const DEFAULT_GEAR: SavedGear = {
 
 export async function loadSavedGear(): Promise<SavedGear> {
   try {
-    const raw = await Storage.getItem(STORAGE_KEY);
-    if (!raw) {
-      return { ...DEFAULT_GEAR };
-    }
-    return JSON.parse(raw) as SavedGear;
+    return parseSavedGear(await Storage.getItem(STORAGE_KEY));
   } catch (error: unknown) {
     console.error('[gearStorage] Failed to load saved gear:', error);
     return { ...DEFAULT_GEAR };
   }
 }
 
-async function persist(gear: SavedGear): Promise<void> {
-  await Storage.setItem(STORAGE_KEY, JSON.stringify(gear));
+function parseSavedGear(raw: string | null): SavedGear {
+  if (!raw) {
+    return { ...DEFAULT_GEAR };
+  }
+  try {
+    return { ...DEFAULT_GEAR, ...(JSON.parse(raw) as Partial<SavedGear>) };
+  } catch (error: unknown) {
+    // A corrupt record reads as defaults everywhere, so there is nothing left to keep.
+    console.error('[gearStorage] Stored gear is unparsable:', error);
+    return { ...DEFAULT_GEAR };
+  }
+}
+
+// Unlike `loadSavedGear`, a failed read throws: defaults written back here would erase the other saved device.
+async function updateSavedGear(patch: Partial<SavedGear>): Promise<void> {
+  const current = parseSavedGear(await Storage.getItem(STORAGE_KEY));
+  const next: SavedGear = { ...current, ...patch };
+  await Storage.setItem(STORAGE_KEY, JSON.stringify(next));
 }
 
 export async function saveBikeDevice(device: SavedDevice): Promise<void> {
-  const current = await loadSavedGear();
-  await persist({ ...current, savedBike: device });
+  await updateSavedGear({ savedBike: device });
 }
 
 export async function saveHrDevice(device: SavedDevice): Promise<void> {
-  const current = await loadSavedGear();
-  await persist({ ...current, savedHrSource: device });
+  await updateSavedGear({ savedHrSource: device });
 }
 
 export async function removeBikeDevice(): Promise<void> {
-  const current = await loadSavedGear();
-  await persist({ ...current, savedBike: null });
+  await updateSavedGear({ savedBike: null });
 }
 
 export async function removeHrDevice(): Promise<void> {
-  const current = await loadSavedGear();
-  await persist({ ...current, savedHrSource: null });
+  await updateSavedGear({ savedHrSource: null });
 }

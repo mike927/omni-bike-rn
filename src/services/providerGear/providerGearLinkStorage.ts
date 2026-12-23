@@ -5,26 +5,33 @@ import type { LinkedProviderGear } from '../../types/providerGear';
 
 const STORAGE_KEY = 'omni:providerGearLinks';
 
-function createEmptyLinks(): LinkedProviderGear[] {
-  return [];
-}
-
 export async function loadProviderGearLinks(): Promise<LinkedProviderGear[]> {
   try {
-    const raw = await Storage.getItem(STORAGE_KEY);
-    if (!raw) {
-      return createEmptyLinks();
-    }
-
-    return JSON.parse(raw) as LinkedProviderGear[];
+    return parseProviderGearLinks(await Storage.getItem(STORAGE_KEY));
   } catch (error: unknown) {
     console.error('[providerGearLinkStorage] Failed to load provider gear links:', error);
-    return createEmptyLinks();
+    return [];
   }
 }
 
-async function persistProviderGearLinks(links: LinkedProviderGear[]): Promise<void> {
-  await Storage.setItem(STORAGE_KEY, JSON.stringify(links));
+function parseProviderGearLinks(raw: string | null): LinkedProviderGear[] {
+  if (!raw) {
+    return [];
+  }
+  try {
+    return JSON.parse(raw) as LinkedProviderGear[];
+  } catch (error: unknown) {
+    // A corrupt record reads as an empty list everywhere, so there is nothing left to keep.
+    console.error('[providerGearLinkStorage] Stored provider gear links are unparsable:', error);
+    return [];
+  }
+}
+
+// Unlike `loadProviderGearLinks`, a failed read throws: an empty list written back here would erase every other link.
+async function updateProviderGearLinks(update: (links: LinkedProviderGear[]) => LinkedProviderGear[]): Promise<void> {
+  const current = parseProviderGearLinks(await Storage.getItem(STORAGE_KEY));
+  const next = update(current);
+  await Storage.setItem(STORAGE_KEY, JSON.stringify(next));
 }
 
 function isSameLink(
@@ -37,12 +44,12 @@ function isSameLink(
 }
 
 export async function saveProviderGearLink(link: LinkedProviderGear): Promise<void> {
-  const current = await loadProviderGearLinks();
-  const next = current.filter(
-    (storedLink) => !isSameLink(storedLink, link.providerId, link.localGearId, link.localGearType),
-  );
-  next.push(link);
-  await persistProviderGearLinks(next);
+  await updateProviderGearLinks((links) => {
+    const otherLinks = links.filter(
+      (storedLink) => !isSameLink(storedLink, link.providerId, link.localGearId, link.localGearType),
+    );
+    return [...otherLinks, link];
+  });
 }
 
 export async function removeProviderGearLink(
@@ -50,9 +57,9 @@ export async function removeProviderGearLink(
   localGearId: string,
   localGearType: GearType,
 ): Promise<void> {
-  const current = await loadProviderGearLinks();
-  const next = current.filter((storedLink) => !isSameLink(storedLink, providerId, localGearId, localGearType));
-  await persistProviderGearLinks(next);
+  await updateProviderGearLinks((links) =>
+    links.filter((storedLink) => !isSameLink(storedLink, providerId, localGearId, localGearType)),
+  );
 }
 
 export async function markProviderGearLinkStale(
@@ -60,16 +67,15 @@ export async function markProviderGearLinkStale(
   localGearId: string,
   localGearType: GearType,
 ): Promise<void> {
-  const current = await loadProviderGearLinks();
-  const next = current.map((storedLink) =>
-    isSameLink(storedLink, providerId, localGearId, localGearType) ? { ...storedLink, stale: true } : storedLink,
+  await updateProviderGearLinks((links) =>
+    links.map((storedLink) =>
+      isSameLink(storedLink, providerId, localGearId, localGearType) ? { ...storedLink, stale: true } : storedLink,
+    ),
   );
-  await persistProviderGearLinks(next);
 }
 
 export async function removeProviderGearLinksForProvider(providerId: string): Promise<void> {
-  const current = await loadProviderGearLinks();
-  await persistProviderGearLinks(current.filter((storedLink) => storedLink.providerId !== providerId));
+  await updateProviderGearLinks((links) => links.filter((storedLink) => storedLink.providerId !== providerId));
 }
 
 export async function loadProviderGearLink(

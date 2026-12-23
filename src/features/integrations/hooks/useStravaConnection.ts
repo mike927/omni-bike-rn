@@ -27,6 +27,15 @@ export function useStravaConnection(): UseStravaConnectionResult {
   const connect = async () => {
     setIsLoading(true);
     try {
+      // A disconnect that could not clear the previous account's gear links leaves
+      // them stored. They go before `authorizeWithStrava`, which saves the new
+      // tokens, so a failure here changes nothing.
+      try {
+        await removeLinksForProvider(STRAVA_PROVIDER_ID);
+      } catch (error: unknown) {
+        console.error('[useStravaConnection] Failed to remove the previous gear links:', error);
+        return { success: false, errorMessage: 'Could not connect to Strava. Please try again.' };
+      }
       const tokens = await authorizeWithStrava();
       setConnected(tokens.athlete);
       return { success: true };
@@ -45,7 +54,12 @@ export function useStravaConnection(): UseStravaConnectionResult {
       setDisconnected();
       // Clear saved gear links so a future reconnect with a different athlete
       // does not reuse stale providerGearIds from the previous account.
-      await removeLinksForProvider(STRAVA_PROVIDER_ID);
+      try {
+        await removeLinksForProvider(STRAVA_PROVIDER_ID);
+      } catch (error: unknown) {
+        // Strava is disconnected all the same, and `connect` clears what is left.
+        console.error('[useStravaConnection] Failed to remove the saved gear links:', error);
+      }
       return { success: true };
     } catch (error: unknown) {
       const errorMessage = error instanceof Error ? error.message : 'Failed to disconnect from Strava.';

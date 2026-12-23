@@ -108,4 +108,43 @@ describe('providerGearLinkStorage', () => {
       JSON.stringify([{ ...BASE_LINK, providerId: 'garmin', providerGearId: 'g-2' }]),
     );
   });
+
+  it('returns an empty list when storage throws', async () => {
+    mockGetItem.mockRejectedValue(new Error('storage failure'));
+
+    await expect(loadProviderGearLinks()).resolves.toEqual([]);
+  });
+
+  it.each([
+    ['saving a link', () => saveProviderGearLink({ ...BASE_LINK, providerGearId: 'gear-9' })],
+    ['removing a link', () => removeProviderGearLink('strava', 'bike-1', 'bike')],
+    ['marking a link stale', () => markProviderGearLinkStale('strava', 'bike-1', 'bike')],
+    ["removing a provider's links", () => removeProviderGearLinksForProvider('strava')],
+  ])('rejects and keeps the stored links when the read fails while %s', async (_action, write) => {
+    const links = [BASE_LINK, { ...BASE_LINK, providerId: 'garmin', providerGearId: 'g-2' }];
+    let stored = JSON.stringify(links);
+    mockSetItem.mockImplementation((_key: string, value: string) => {
+      stored = value;
+      return Promise.resolve();
+    });
+    mockGetItem.mockImplementation(() => Promise.resolve(stored));
+    mockGetItem.mockRejectedValueOnce(new Error('storage failure'));
+
+    const outcome = await write().then(
+      () => 'saved',
+      () => 'rejected',
+    );
+
+    expect(await loadProviderGearLinks()).toEqual(links);
+    expect(outcome).toBe('rejected');
+  });
+
+  it('starts the next write from an empty list when the stored record is unparsable', async () => {
+    jest.spyOn(console, 'error').mockImplementationOnce(() => undefined);
+    mockGetItem.mockResolvedValue('[not json');
+
+    await saveProviderGearLink(BASE_LINK);
+
+    expect(mockSetItem).toHaveBeenCalledWith('omni:providerGearLinks', JSON.stringify([BASE_LINK]));
+  });
 });

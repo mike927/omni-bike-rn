@@ -1,4 +1,5 @@
-import { render } from '@testing-library/react-native';
+import { fireEvent, render } from '@testing-library/react-native';
+import { Alert } from 'react-native';
 
 import { ProviderGearLinkScreen } from '../ProviderGearLinkScreen';
 import type { UseProviderBikeLinkingResult } from '../../hooks/useProviderBikeLinking';
@@ -78,5 +79,51 @@ describe('ProviderGearLinkScreen', () => {
 
     const { getByText } = await render(<ProviderGearLinkScreen providerId="strava" />);
     expect(getByText('Save a bike in Omni Bike before linking provider gear.')).toBeTruthy();
+  });
+
+  it('tells the rider and stays on the screen when the link was not saved', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    mockUseSavedGear.mockReturnValue({
+      savedBike: { id: '6E400001-B5A3-F393-E0A9-E50E24DCCA9E', name: 'Wahoo KICKR Bike', type: 'bike' },
+    });
+    mockUseLinking.mockReturnValue(
+      makeLinkingResult({ selectedGearId: 'b12345678', confirmSelection: jest.fn().mockResolvedValue(false) }),
+    );
+
+    const { getByText } = await render(<ProviderGearLinkScreen providerId="strava" />);
+    await fireEvent.press(getByText('Link Bike'));
+
+    expect(alert).toHaveBeenCalledWith('Link Failed', 'Could not save the provider bike link. Please try again.');
+    expect(mockReplace).not.toHaveBeenCalled();
+    alert.mockRestore();
+  });
+
+  it('tells the rider and stays on the screen when the link was not removed', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    mockUseSavedGear.mockReturnValue({
+      savedBike: { id: '6E400001-B5A3-F393-E0A9-E50E24DCCA9E', name: 'Wahoo KICKR Bike', type: 'bike' },
+    });
+    mockUseLinking.mockReturnValue(
+      makeLinkingResult({
+        currentLink: {
+          providerId: 'strava',
+          localGearId: '6E400001-B5A3-F393-E0A9-E50E24DCCA9E',
+          localGearType: 'bike',
+          providerGearId: 'b12345678',
+          providerGearName: 'Wahoo Kickr Bike',
+          providerGearType: 'bike',
+          stale: false,
+          lastSyncedAtMs: 1766480000000,
+        },
+        clearLink: jest.fn().mockResolvedValue(false),
+      }),
+    );
+
+    const { getByText } = await render(<ProviderGearLinkScreen providerId="strava" />);
+    await fireEvent.press(getByText('Unlink'));
+
+    expect(alert).toHaveBeenCalledWith('Unlink Failed', 'Could not remove the provider bike link. Please try again.');
+    expect(mockReplace).not.toHaveBeenCalled();
+    alert.mockRestore();
   });
 });

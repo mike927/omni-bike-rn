@@ -68,6 +68,40 @@ describe('removeHrDevice', () => {
   });
 });
 
+describe('a failed read during a write', () => {
+  it.each([
+    ['saving a bike', () => saveBikeDevice({ ...bike, id: '6E400001-B5A3-F393-E0A9-E50E24DCCA9E' })],
+    ['saving an HR source', () => saveHrDevice({ ...hr, id: '0F0E3C52-7D1B-4B7E-9B0E-2C1D5A6F8E11' })],
+    ['removing the bike', () => removeBikeDevice()],
+    ['removing the HR source', () => removeHrDevice()],
+  ])('rejects and keeps the stored gear when %s', async (_action, write) => {
+    let stored = JSON.stringify({ savedBike: bike, savedHrSource: hr });
+    mockSetItem.mockImplementation((_key: string, value: string) => {
+      stored = value;
+      return Promise.resolve();
+    });
+    mockGetItem.mockImplementation(() => Promise.resolve(stored));
+    mockGetItem.mockRejectedValueOnce(new Error('storage failure'));
+
+    const outcome = await write().then(
+      () => 'saved',
+      () => 'rejected',
+    );
+
+    expect(await loadSavedGear()).toEqual({ savedBike: bike, savedHrSource: hr });
+    expect(outcome).toBe('rejected');
+  });
+});
+
+describe('an unparsable stored record', () => {
+  it('starts the next write from defaults', async () => {
+    jest.spyOn(console, 'error').mockImplementationOnce(() => undefined);
+    mockGetItem.mockResolvedValue('{not json');
+    await saveHrDevice(hr);
+    expect(mockSetItem).toHaveBeenCalledWith('omni:savedGear', JSON.stringify({ savedBike: null, savedHrSource: hr }));
+  });
+});
+
 describe('round-trip', () => {
   it('saves and loads gear correctly', async () => {
     let stored: string | null = null;
