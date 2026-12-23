@@ -5,7 +5,7 @@ import { noir } from '../../../../ui/theme';
 import { ProviderStatusIcons, providerIconColor } from '../ProviderStatusIcons';
 
 describe('providerIconColor', () => {
-  it('uses the Calm Noir mint for a synced provider, never a brand colour', () => {
+  it('uses the Calm Noir mint for a synced provider', () => {
     expect(providerIconColor(true)).toBe(noir.mintSoft);
   });
 
