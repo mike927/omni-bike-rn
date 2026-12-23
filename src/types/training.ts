@@ -123,7 +123,6 @@ export interface SessionAccumulator {
   lastCalorieSourceMode: CalorieSourceMode;
 }
 
-/** A ride is under way, recording or paused. */
 export function isRideInProgress(phase: TrainingPhase): phase is TrainingPhase.Active | TrainingPhase.Paused {
   return phase === TrainingPhase.Active || phase === TrainingPhase.Paused;
 }

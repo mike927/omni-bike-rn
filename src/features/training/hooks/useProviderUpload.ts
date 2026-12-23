@@ -20,13 +20,11 @@ import type { PersistedProviderUpload } from '../../../types/sessionPersistence'
 
 const SETTINGS_ROUTE = '/(tabs)/settings';
 
-/** Where a ride can be sent, and how the app words it. */
 interface UploadDestination {
   readonly providerId: KnownProviderId;
   readonly isConnected: () => boolean;
   readonly connectPrompt: string;
   readonly doneTitle: string;
-  /** Completes "This workout was ...". */
   readonly doneVerb: 'uploaded to' | 'saved to';
 }
 
@@ -49,13 +47,10 @@ export const APPLE_HEALTH_DESTINATION: UploadDestination = {
 export interface ProviderUploadControls {
   readonly upload: PersistedProviderUpload | null;
   readonly isUploading: boolean;
-  /** Reads the stored upload again. */
   readonly refresh: () => PersistedProviderUpload | null;
-  /** The row's action: sends the ride, or checks on an attempt stored as `uploading`. */
   readonly send: () => void | Promise<void>;
 }
 
-/** One provider's upload of one ride: the stored state, and sending it with every outcome told to the rider. */
 export function useProviderUpload(sessionId: string, destination: UploadDestination): ProviderUploadControls {
   const router = useRouter();
   const [upload, setUpload] = useState<PersistedProviderUpload | null>(null);

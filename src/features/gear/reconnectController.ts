@@ -307,7 +307,6 @@ async function startHrReconnect(deviceId: string): Promise<void> {
 
 // ── Reconciliation steps ─────────────────────────────────
 
-/** The saved device to dial when it has never been tried in this cycle, or null when there is nothing to do. */
 function deviceToAutoConnect(snapshot: ReconnectSnapshot): string | null {
   const isIdle = snapshot.reconnectState === 'idle' && !snapshot.adapterPresent;
   return snapshot.hydrated && !snapshot.autoReconnectSuppressed && isIdle ? snapshot.savedDeviceId : null;

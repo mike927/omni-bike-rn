@@ -1,10 +1,8 @@
-import { Platform } from 'react-native';
-
 import { isAppleWatchAvailable } from '../../../services/watch/isAppleWatchAvailable';
 import { availableHrSources, type HrSource } from '../../../services/hr/hrSource';
-import { useEffectivePrimary } from '../../../services/hr/effectiveHrSource';
 import { useHrSourceStore } from '../../../store/hrSourceStore';
 import { useSavedGearStore } from '../../../store/savedGearStore';
+import { useEffectivePrimary } from './useEffectivePrimary';
 
 interface WatchHrControls {
   /**
@@ -15,7 +13,7 @@ interface WatchHrControls {
    */
   readonly effectivePrimary: HrSource | null;
   /** Persist a new primary HR source selection. */
-  readonly setPrimary: (source: HrSource) => Promise<void>;
+  readonly persistPrimary: (source: HrSource) => Promise<void>;
   /** Ordered list of sources the user can choose from (watch → bluetooth). */
   readonly availableSources: HrSource[];
 }
@@ -27,16 +25,16 @@ interface WatchHrControls {
  * the root layout, owns the Watch session.
  */
 export function useWatchHrControls(): WatchHrControls {
-  const setPrimary = useHrSourceStore((state) => state.setPrimary);
+  const persistPrimary = useHrSourceStore((state) => state.persistPrimary);
   const savedHrSource = useSavedGearStore((state) => state.savedHrSource);
   const effectivePrimary = useEffectivePrimary();
 
   // The options stay platform-based (the Watch is always an option on iOS, shown with
   // its own readiness), while the effective primary follows runtime availability.
   const availableSources = availableHrSources({
-    watchSupported: isAppleWatchAvailable(Platform.OS),
+    watchSupported: isAppleWatchAvailable(),
     savedHrStrapName: savedHrSource?.name ?? null,
   });
 
-  return { effectivePrimary, setPrimary, availableSources };
+  return { effectivePrimary, persistPrimary, availableSources };
 }

@@ -29,7 +29,6 @@ interface SwipeableGearRowProps {
   readonly onForget: () => void;
 }
 
-/** A saved device: Connect sits inline, Replace and Forget behind a left swipe. */
 export function SwipeableGearRow({
   icon,
   name,

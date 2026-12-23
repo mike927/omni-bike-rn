@@ -42,7 +42,7 @@ export async function loadTokens(): Promise<StravaTokens | null> {
   }
 }
 
-export async function clearTokens(): Promise<void> {
+export async function removeTokens(): Promise<void> {
   await Promise.all([
     SecureStore.deleteItemAsync(SECURE_STORE_ACCESS_TOKEN_KEY),
     SecureStore.deleteItemAsync(SECURE_STORE_REFRESH_TOKEN_KEY),

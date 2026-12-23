@@ -70,7 +70,7 @@ export function SettingsScreen() {
   const { bikeConnected, hrConnected, watchAvailability } = useDeviceConnection();
   const watchHealthAccess = useWatchRideLinkStore((state) => state.access);
   const { bikeReconnectState, hrReconnectState, retryBike, retryHr } = useAutoReconnect();
-  const { effectivePrimary, setPrimary, availableSources } = useWatchHrControls();
+  const { effectivePrimary, persistPrimary, availableSources } = useWatchHrControls();
   const { savedBike, savedHrSource, forgetBike, forgetHr } = useSavedGear();
   const {
     integration: appleHealth,
@@ -110,7 +110,7 @@ export function SettingsScreen() {
         kind: 'Heart rate',
         status,
         selected: effectivePrimary === source,
-        onSelectPress: () => void setPrimary(source),
+        onSelectPress: () => void persistPrimary(source),
         testID: `hr-tile-${source}`,
       };
 

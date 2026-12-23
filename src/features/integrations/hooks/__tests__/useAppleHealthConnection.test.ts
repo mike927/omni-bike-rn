@@ -15,8 +15,8 @@ jest.mock('../../../../services/health/appleHealthAdapter', () => ({
   subscribeToAuthorizationRequests: jest.fn(),
 }));
 
-const mockSetConnected = jest.fn();
-const mockSetDisconnected = jest.fn();
+const mockPersistConnected = jest.fn();
+const mockPersistDisconnected = jest.fn();
 
 jest.mock('../../../../store/appleHealthConnectionStore', () => ({
   useAppleHealthConnectionStore: jest.fn(),
@@ -35,13 +35,13 @@ const HR_DENIED = { ...GRANTED, HKQuantityTypeIdentifierHeartRate: 1 };
 
 type MockStoreState = {
   connected: boolean;
-  setConnected: jest.Mock;
-  setDisconnected: jest.Mock;
+  persistConnected: jest.Mock;
+  persistDisconnected: jest.Mock;
 };
 
 function mockConnected(connected: boolean) {
   mockUseStore.mockImplementation((selector: (s: MockStoreState) => unknown) =>
-    selector({ connected, setConnected: mockSetConnected, setDisconnected: mockSetDisconnected }),
+    selector({ connected, persistConnected: mockPersistConnected, persistDisconnected: mockPersistDisconnected }),
   );
 }
 
@@ -94,20 +94,20 @@ describe('useAppleHealthConnection', () => {
   describe('connect', () => {
     it('asks iOS again, flips the store flag, re-reads the grants and returns success', async () => {
       mockInit.mockResolvedValue(undefined);
-      mockSetConnected.mockResolvedValue(undefined);
+      mockPersistConnected.mockResolvedValue(undefined);
       const { result } = await renderHook(() => useAppleHealthConnection());
 
       const outcome = await act(() => result.current.connect());
 
       expect(outcome).toEqual({ success: true });
       expect(mockInit).toHaveBeenCalledWith({ refresh: true });
-      expect(mockSetConnected).toHaveBeenCalled();
+      expect(mockPersistConnected).toHaveBeenCalled();
       expect(useAppleHealthWriteAccessStore.getState().statuses).toEqual(GRANTED);
     });
 
     it('returns the recovery steps when a core type is still denied after the request', async () => {
       mockInit.mockResolvedValue(undefined);
-      mockSetConnected.mockResolvedValue(undefined);
+      mockPersistConnected.mockResolvedValue(undefined);
       mockReadStatuses.mockReturnValue(HR_DENIED);
       const { result } = await renderHook(() => useAppleHealthConnection());
 
@@ -125,23 +125,23 @@ describe('useAppleHealthConnection', () => {
 
       expect(outcome.success).toBe(false);
       expect(outcome.errorMessage).toContain('permission denied');
-      expect(mockSetConnected).not.toHaveBeenCalled();
+      expect(mockPersistConnected).not.toHaveBeenCalled();
     });
   });
 
   describe('disconnect', () => {
     it('flips store flag and returns success', async () => {
-      mockSetDisconnected.mockResolvedValue(undefined);
+      mockPersistDisconnected.mockResolvedValue(undefined);
       const { result } = await renderHook(() => useAppleHealthConnection());
 
       const outcome = await act(() => result.current.disconnect());
 
       expect(outcome.success).toBe(true);
-      expect(mockSetDisconnected).toHaveBeenCalled();
+      expect(mockPersistDisconnected).toHaveBeenCalled();
     });
 
-    it('returns failure when setDisconnected throws', async () => {
-      mockSetDisconnected.mockRejectedValue(new Error('storage error'));
+    it('returns failure when persistDisconnected throws', async () => {
+      mockPersistDisconnected.mockRejectedValue(new Error('storage error'));
       const { result } = await renderHook(() => useAppleHealthConnection());
 
       const outcome = await act(() => result.current.disconnect());

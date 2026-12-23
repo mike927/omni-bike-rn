@@ -36,12 +36,12 @@ export async function saveHrDevice(device: SavedDevice): Promise<void> {
   await persist({ ...current, savedHrSource: device });
 }
 
-export async function forgetBikeDevice(): Promise<void> {
+export async function removeBikeDevice(): Promise<void> {
   const current = await loadSavedGear();
   await persist({ ...current, savedBike: null });
 }
 
-export async function forgetHrDevice(): Promise<void> {
+export async function removeHrDevice(): Promise<void> {
   const current = await loadSavedGear();
   await persist({ ...current, savedHrSource: null });
 }

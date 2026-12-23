@@ -38,20 +38,20 @@ describe('appleHealthConnectionStore', () => {
     });
   });
 
-  describe('setConnected', () => {
+  describe('persistConnected', () => {
     it('persists and updates state', async () => {
       mockSet.mockResolvedValue(undefined);
-      await useAppleHealthConnectionStore.getState().setConnected();
+      await useAppleHealthConnectionStore.getState().persistConnected();
       expect(mockSet).toHaveBeenCalledWith(true);
       expect(useAppleHealthConnectionStore.getState().connected).toBe(true);
     });
   });
 
-  describe('setDisconnected', () => {
+  describe('persistDisconnected', () => {
     it('persists and clears state', async () => {
       mockSet.mockResolvedValue(undefined);
       useAppleHealthConnectionStore.setState({ connected: true });
-      await useAppleHealthConnectionStore.getState().setDisconnected();
+      await useAppleHealthConnectionStore.getState().persistDisconnected();
       expect(mockSet).toHaveBeenCalledWith(false);
       expect(useAppleHealthConnectionStore.getState().connected).toBe(false);
     });

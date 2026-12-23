@@ -16,7 +16,6 @@ interface GearCardProps {
   readonly testID?: string;
 }
 
-/** A heart-rate source the rider picks by tapping it; there is nothing to manage behind it. */
 export function GearCard({ icon, name, kind, status, selected, onSelectPress, testID }: GearCardProps) {
   return (
     <View style={[styles.card, selected && styles.cardSelected]}>

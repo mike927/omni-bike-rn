@@ -29,7 +29,7 @@ interface RequiredGatt {
   readonly missingCharacteristic: ValidationFailureReason;
 }
 
-/** A valid device stays connected: the adapter reuses that connection. */
+// A valid device stays connected: the adapter reuses that connection.
 async function validateDevice(deviceId: string, required: RequiredGatt): Promise<GearValidationResult> {
   let connected = false;
   try {

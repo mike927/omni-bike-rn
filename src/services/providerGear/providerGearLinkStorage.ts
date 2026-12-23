@@ -72,7 +72,7 @@ export async function removeProviderGearLinksForProvider(providerId: string): Pr
   await persistProviderGearLinks(current.filter((storedLink) => storedLink.providerId !== providerId));
 }
 
-export async function getProviderGearLink(
+export async function loadProviderGearLink(
   providerId: string,
   localGearId: string,
   localGearType: GearType,

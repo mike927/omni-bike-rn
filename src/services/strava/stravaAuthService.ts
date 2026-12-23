@@ -12,7 +12,7 @@ import {
   STRAVA_TOKEN_URL,
   TOKEN_EXPIRY_BUFFER_MS,
 } from './stravaConstants';
-import { clearTokens, loadTokens, saveTokens } from './stravaTokenStorage';
+import { removeTokens, loadTokens, saveTokens } from './stravaTokenStorage';
 import type { StravaAthlete, StravaTokenResponse, StravaTokens } from './strava.types';
 
 /** Promise-based mutex to prevent concurrent token refreshes. */
@@ -222,5 +222,5 @@ export async function disconnectStrava(): Promise<void> {
       console.error('[stravaAuthService] Deauth request failed (continuing with local clear):', error);
     }
   }
-  await clearTokens();
+  await removeTokens();
 }

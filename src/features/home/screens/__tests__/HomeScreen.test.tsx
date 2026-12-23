@@ -53,7 +53,7 @@ const mockWatchHrControls = {
   watchAvailable: true,
   primary: null as null | 'watch' | 'bluetooth',
   effectivePrimary: null as null | 'watch' | 'bluetooth',
-  setPrimary: jest.fn(),
+  persistPrimary: jest.fn(),
   availableSources: [] as ('watch' | 'bluetooth')[],
 };
 

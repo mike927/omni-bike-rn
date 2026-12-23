@@ -7,8 +7,8 @@ jest.mock('../../services/gear/gearStorage');
 const mockLoadSavedGear = gearStorage.loadSavedGear as jest.Mock;
 const mockSaveBikeDevice = gearStorage.saveBikeDevice as jest.Mock;
 const mockSaveHrDevice = gearStorage.saveHrDevice as jest.Mock;
-const mockForgetBikeDevice = gearStorage.forgetBikeDevice as jest.Mock;
-const mockForgetHrDevice = gearStorage.forgetHrDevice as jest.Mock;
+const mockRemoveBikeDevice = gearStorage.removeBikeDevice as jest.Mock;
+const mockRemoveHrDevice = gearStorage.removeHrDevice as jest.Mock;
 
 const bike: SavedDevice = { id: 'bike-uuid', name: 'Zipro Rave', type: 'bike' };
 const hr: SavedDevice = { id: 'hr-uuid', name: 'Garmin HRM', type: 'hr' };
@@ -25,8 +25,8 @@ beforeEach(() => {
   });
   mockSaveBikeDevice.mockResolvedValue(undefined);
   mockSaveHrDevice.mockResolvedValue(undefined);
-  mockForgetBikeDevice.mockResolvedValue(undefined);
-  mockForgetHrDevice.mockResolvedValue(undefined);
+  mockRemoveBikeDevice.mockResolvedValue(undefined);
+  mockRemoveHrDevice.mockResolvedValue(undefined);
 });
 
 describe('hydrate', () => {
@@ -71,7 +71,7 @@ describe('removeBike', () => {
   it('forgets from storage, clears state, resets reconnect state', async () => {
     useSavedGearStore.setState({ savedBike: bike, bikeReconnectState: 'connected' });
     await useSavedGearStore.getState().removeBike();
-    expect(mockForgetBikeDevice).toHaveBeenCalled();
+    expect(mockRemoveBikeDevice).toHaveBeenCalled();
     const state = useSavedGearStore.getState();
     expect(state.savedBike).toBeNull();
     expect(state.bikeReconnectState).toBe('idle');
@@ -83,7 +83,7 @@ describe('removeHr', () => {
   it('forgets from storage, clears state, resets reconnect state', async () => {
     useSavedGearStore.setState({ savedHrSource: hr, hrReconnectState: 'failed' });
     await useSavedGearStore.getState().removeHr();
-    expect(mockForgetHrDevice).toHaveBeenCalled();
+    expect(mockRemoveHrDevice).toHaveBeenCalled();
     const state = useSavedGearStore.getState();
     expect(state.savedHrSource).toBeNull();
     expect(state.hrReconnectState).toBe('idle');

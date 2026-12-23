@@ -12,7 +12,7 @@ How code is written here, for what ESLint and `tsc` cannot check. Read it before
 
 - Name a value by what it holds in domain terms (`latestBikeMetrics`, `watchActiveKcal`), never a repeat of its type.
 - A lookup is `<value>By<key>` (`samplesBySessionId`); a boolean reads as a question (`isBusy`, `hasBikePower`); a function is a verb plus object (`deriveRideHero`, `loadUserProfile`).
-- Storage functions `load`, `save`, `remove` or `mark`; a store action that only changes memory `set`s.
+- Storage functions `load`, `save`, `remove` or `mark`. A store action named `set<Thing>` only changes memory; one that also writes storage `persist`s, `remove`s or `mark`s, or is named for the rider's step (`completeOnboarding`).
 - A callback parameter is named as the element (`device`, `sample`), a store selector's as `state`. A predicate with logic in it gets a name (`isLikelyHrCandidate`) before it goes to `.filter`, `.find`, `.some` or `.every`.
 - Reuse the vocabulary of [domain-model](../domain-model.md) and the status labels of [DESIGN.md](../../DESIGN.md); don't coin a synonym.
 

@@ -11,7 +11,6 @@ interface AddGearTileProps {
   readonly testID?: string;
 }
 
-/** The tap-to-add tile of an empty gear slot. */
 export function AddGearTile({ label, onPress, testID }: AddGearTileProps) {
   return (
     <Pressable

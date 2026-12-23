@@ -9,7 +9,7 @@ import {
   markProviderUploadInterrupted,
   updateProviderUploadState,
 } from '../db/providerUploadRepository';
-import { getProviderGearLink, markProviderGearLinkStale } from '../providerGear/providerGearLinkStorage';
+import { loadProviderGearLink, markProviderGearLinkStale } from '../providerGear/providerGearLinkStorage';
 import type { ExportProvider, GearReconcileOutcome } from './ExportProvider';
 import type {
   PersistedProviderUpload,
@@ -132,7 +132,7 @@ async function applyGearReconciliation(
   bikeId: string,
   reconcileGear: (activityId: string, gearId: string | null) => Promise<GearReconcileOutcome>,
 ): Promise<string | undefined> {
-  const linkedGear = await getProviderGearLink(providerId, bikeId, 'bike');
+  const linkedGear = await loadProviderGearLink(providerId, bikeId, 'bike');
   const outcome = await reconcileGear(activityId, linkedGear?.providerGearId ?? null);
 
   if (outcome.status !== 'warning') {

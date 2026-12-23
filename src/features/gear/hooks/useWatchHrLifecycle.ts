@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useRef } from 'react';
-import { AppState, Platform } from 'react-native';
+import { AppState } from 'react-native';
 
 import { WatchConnectivity } from 'watch-connectivity';
 import { WatchHrAdapter } from '../../../services/watch/WatchHrAdapter';
 import { isAppleWatchAvailable } from '../../../services/watch/isAppleWatchAvailable';
 import { useDeviceConnectionStore } from '../../../store/deviceConnectionStore';
 import { useHrSourceStore } from '../../../store/hrSourceStore';
-import { useEffectivePrimary } from '../../../services/hr/effectiveHrSource';
 import { useTrainingSessionStore } from '../../../store/trainingSessionStore';
 import { TrainingPhase } from '../../../types/training';
 import { logWc } from '../../../services/watch/wcLog';
@@ -21,6 +20,7 @@ import {
 import { reconcileWatchContact } from '../../training/sessionController';
 import { useWatchStartStore } from '../../../store/watchStartStore';
 import { HR_NO_SIGNAL_TIMEOUT_MS } from '../../../services/hr/hrSource';
+import { useEffectivePrimary } from './useEffectivePrimary';
 
 // Cadence of the mid-ride HR-drop watchdog. A drop is detected within roughly one
 // freshness window + one tick of silence; frequent enough to recover promptly,
@@ -43,7 +43,7 @@ const WATCH_PAUSE_RESUME_DEBOUNCE_MS = 350;
  * Mount exactly once, at the root layout.
  */
 export function useWatchHrLifecycle(): void {
-  const watchAvailable = isAppleWatchAvailable(Platform.OS);
+  const watchAvailable = isAppleWatchAvailable();
   const adapterRef = useRef<WatchHrAdapter | null>(null);
   const subRef = useRef<{ remove: () => void } | null>(null);
   const kcalSubRef = useRef<{ remove: () => void } | null>(null);

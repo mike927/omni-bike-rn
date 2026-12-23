@@ -42,7 +42,7 @@ export function useProviderBikeLinking(
 ): UseProviderBikeLinkingResult {
   const links = useProviderGearLinkStore((state) => state.links);
   const hydrated = useProviderGearLinkStore((state) => state.hydrated);
-  const upsertLink = useProviderGearLinkStore((state) => state.upsertLink);
+  const persistLink = useProviderGearLinkStore((state) => state.persistLink);
   const removeLink = useProviderGearLinkStore((state) => state.removeLink);
   const markLinkStale = useProviderGearLinkStore((state) => state.markLinkStale);
 
@@ -142,7 +142,7 @@ export function useProviderBikeLinking(
     setErrorMessage(null);
 
     try {
-      await upsertLink({
+      await persistLink({
         providerId,
         localGearId: localBike.id,
         localGearType: 'bike',

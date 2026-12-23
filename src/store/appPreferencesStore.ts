@@ -16,7 +16,7 @@ interface AppPreferencesStore {
 
   hydrate: () => Promise<void>;
   completeOnboarding: () => Promise<void>;
-  setFeaturedMetric: (metric: FeaturedMetric) => Promise<void>;
+  persistFeaturedMetric: (metric: FeaturedMetric) => Promise<void>;
 }
 
 export const useAppPreferencesStore = create<AppPreferencesStore>((set, get) => ({
@@ -49,7 +49,7 @@ export const useAppPreferencesStore = create<AppPreferencesStore>((set, get) => 
 
   // The switch happens mid-ride, so the screen follows the rider at once; a
   // failed write only means the choice is not remembered for the next ride.
-  setFeaturedMetric: async (metric) => {
+  persistFeaturedMetric: async (metric) => {
     set({ featuredMetric: metric });
     try {
       await saveFeaturedMetric(metric);

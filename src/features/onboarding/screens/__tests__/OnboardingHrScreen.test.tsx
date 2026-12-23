@@ -21,7 +21,7 @@ const STRAP = { name: 'Polar H10 8C2D1E' };
 describe('OnboardingHrScreen', () => {
   const back = jest.fn();
   const push = jest.fn();
-  const setPrimary = jest.fn();
+  const persistPrimary = jest.fn();
   let savedHrSource: { name: string } | null;
   let watchAvailability: string;
   let focusCallbacks: (() => void)[];
@@ -30,7 +30,7 @@ describe('OnboardingHrScreen', () => {
     (useSavedGear as jest.Mock).mockReturnValue({ savedHrSource });
     (useDeviceConnection as jest.Mock).mockReturnValue({ hrConnected: false, watchAvailability });
     (useAutoReconnect as jest.Mock).mockReturnValue({ hrReconnectState: 'idle' });
-    (useWatchHrControls as jest.Mock).mockReturnValue({ effectivePrimary: 'watch', setPrimary });
+    (useWatchHrControls as jest.Mock).mockReturnValue({ effectivePrimary: 'watch', persistPrimary });
   }
 
   beforeEach(() => {
@@ -51,7 +51,7 @@ describe('OnboardingHrScreen', () => {
   it('selects the watch when its card is pressed', async () => {
     await render(<OnboardingHrScreen />);
     await fireEvent.press(screen.getByText('Apple Watch'));
-    expect(setPrimary).toHaveBeenCalledWith('watch');
+    expect(persistPrimary).toHaveBeenCalledWith('watch');
   });
 
   it('selects a saved strap when its card is pressed', async () => {
@@ -59,7 +59,7 @@ describe('OnboardingHrScreen', () => {
     mockHooks();
     await render(<OnboardingHrScreen />);
     await fireEvent.press(screen.getByText(STRAP.name));
-    expect(setPrimary).toHaveBeenCalledWith('bluetooth');
+    expect(persistPrimary).toHaveBeenCalledWith('bluetooth');
   });
 
   it('makes a newly saved strap primary on focus', async () => {
@@ -68,8 +68,8 @@ describe('OnboardingHrScreen', () => {
     mockHooks();
     await view.rerender(<OnboardingHrScreen />);
     runFocus();
-    expect(setPrimary).toHaveBeenCalledTimes(1);
-    expect(setPrimary).toHaveBeenCalledWith('bluetooth');
+    expect(persistPrimary).toHaveBeenCalledTimes(1);
+    expect(persistPrimary).toHaveBeenCalledWith('bluetooth');
   });
 
   it('does not change primary on focus when the strap was already saved', async () => {
@@ -77,7 +77,7 @@ describe('OnboardingHrScreen', () => {
     mockHooks();
     await render(<OnboardingHrScreen />);
     runFocus();
-    expect(setPrimary).not.toHaveBeenCalled();
+    expect(persistPrimary).not.toHaveBeenCalled();
   });
 
   it('routes Add Bluetooth HR to pairing', async () => {

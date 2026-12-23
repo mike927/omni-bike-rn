@@ -1,7 +1,7 @@
 import Storage from 'expo-sqlite/kv-store';
 
 import {
-  getProviderGearLink,
+  loadProviderGearLink,
   loadProviderGearLinks,
   markProviderGearLinkStale,
   removeProviderGearLink,
@@ -77,7 +77,7 @@ describe('providerGearLinkStorage', () => {
   it('returns a specific link when present', async () => {
     mockGetItem.mockResolvedValue(JSON.stringify([BASE_LINK]));
 
-    await expect(getProviderGearLink('strava', 'bike-1', 'bike')).resolves.toEqual(BASE_LINK);
+    await expect(loadProviderGearLink('strava', 'bike-1', 'bike')).resolves.toEqual(BASE_LINK);
   });
 
   it('marks a stored link as stale', async () => {

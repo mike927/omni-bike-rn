@@ -1,6 +1,6 @@
 import * as SecureStore from 'expo-secure-store';
 
-import { clearTokens, loadTokens, saveTokens } from '../stravaTokenStorage';
+import { removeTokens, loadTokens, saveTokens } from '../stravaTokenStorage';
 import type { StravaTokens } from '../strava.types';
 
 jest.mock('expo-secure-store');
@@ -87,10 +87,10 @@ describe('stravaTokenStorage', () => {
     });
   });
 
-  describe('clearTokens', () => {
+  describe('removeTokens', () => {
     it('deletes all four keys', async () => {
       mockDeleteItem.mockResolvedValue(undefined);
-      await clearTokens();
+      await removeTokens();
 
       expect(mockDeleteItem).toHaveBeenCalledTimes(4);
       expect(mockDeleteItem).toHaveBeenCalledWith('strava:accessToken');

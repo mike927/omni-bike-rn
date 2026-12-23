@@ -8,7 +8,7 @@ import {
   markProviderUploadInterrupted,
   updateProviderUploadState,
 } from '../../db/providerUploadRepository';
-import { getProviderGearLink, markProviderGearLinkStale } from '../../providerGear/providerGearLinkStorage';
+import { loadProviderGearLink, markProviderGearLinkStale } from '../../providerGear/providerGearLinkStorage';
 
 import type { ExportProvider } from '../ExportProvider';
 import type { PersistedProviderUpload } from '../../../types/sessionPersistence';
@@ -33,7 +33,7 @@ jest.mock('../../db/providerUploadRepository', () => ({
 }));
 
 jest.mock('../../providerGear/providerGearLinkStorage', () => ({
-  getProviderGearLink: jest.fn(),
+  loadProviderGearLink: jest.fn(),
   markProviderGearLinkStale: jest.fn(),
 }));
 
@@ -51,7 +51,7 @@ const mockMarkProviderUploadInterrupted = markProviderUploadInterrupted as jest.
 const mockUpdateProviderUploadState = updateProviderUploadState as jest.MockedFunction<
   typeof updateProviderUploadState
 >;
-const mockGetProviderGearLink = getProviderGearLink as jest.MockedFunction<typeof getProviderGearLink>;
+const mockLoadProviderGearLink = loadProviderGearLink as jest.MockedFunction<typeof loadProviderGearLink>;
 const mockMarkProviderGearLinkStale = markProviderGearLinkStale as jest.MockedFunction<
   typeof markProviderGearLinkStale
 >;
@@ -102,7 +102,7 @@ function createMockProvider(overrides?: Partial<ExportProvider>): ExportProvider
 
 describe('uploadOrchestrator', () => {
   beforeEach(() => {
-    mockGetProviderGearLink.mockResolvedValue(null);
+    mockLoadProviderGearLink.mockResolvedValue(null);
     mockMarkProviderGearLinkStale.mockResolvedValue(undefined);
   });
 
@@ -347,12 +347,12 @@ describe('uploadOrchestrator', () => {
   it('reconciles linked gear after a successful upload when a link exists', async () => {
     const reconcileGear = jest.fn().mockResolvedValue({ status: 'ok' });
     arrangeUpload(createMockProvider({ reconcileGear }));
-    mockGetProviderGearLink.mockResolvedValue(LINKED_GEAR);
+    mockLoadProviderGearLink.mockResolvedValue(LINKED_GEAR);
 
     const result = await uploadSessionToProvider('session-1', 'strava');
 
     expect(result).toEqual({ providerId: 'strava', success: true, externalId: 'ext-123' });
-    expect(mockGetProviderGearLink).toHaveBeenCalledWith('strava', 'bike-1', 'bike');
+    expect(mockLoadProviderGearLink).toHaveBeenCalledWith('strava', 'bike-1', 'bike');
     expect(reconcileGear).toHaveBeenCalledWith('ext-123', 'gear-1');
     expect(mockMarkProviderGearLinkStale).not.toHaveBeenCalled();
   });
@@ -360,7 +360,7 @@ describe('uploadOrchestrator', () => {
   it('reconciles with a null gear id when no link exists', async () => {
     const reconcileGear = jest.fn().mockResolvedValue({ status: 'ok' });
     arrangeUpload(createMockProvider({ reconcileGear }));
-    mockGetProviderGearLink.mockResolvedValue(null);
+    mockLoadProviderGearLink.mockResolvedValue(null);
 
     const result = await uploadSessionToProvider('session-1', 'strava');
 
@@ -375,7 +375,7 @@ describe('uploadOrchestrator', () => {
       message: 'Workout uploaded, but Strava could not attach the linked bike. Reconnect Strava once, then try again.',
     });
     arrangeUpload(createMockProvider({ reconcileGear }));
-    mockGetProviderGearLink.mockResolvedValue(LINKED_GEAR);
+    mockLoadProviderGearLink.mockResolvedValue(LINKED_GEAR);
 
     const result = await uploadSessionToProvider('session-1', 'strava');
 
@@ -396,7 +396,7 @@ describe('uploadOrchestrator', () => {
       message: 'Workout uploaded, but the linked bike could not be attached. Relink it in Settings.',
     });
     arrangeUpload(createMockProvider({ reconcileGear }));
-    mockGetProviderGearLink.mockResolvedValue(LINKED_GEAR);
+    mockLoadProviderGearLink.mockResolvedValue(LINKED_GEAR);
 
     const result = await uploadSessionToProvider('session-1', 'strava');
 
@@ -416,7 +416,7 @@ describe('uploadOrchestrator', () => {
       message: 'Workout uploaded, but the linked bike could not be attached. Relink it in Settings.',
     });
     arrangeUpload(createMockProvider({ reconcileGear }));
-    mockGetProviderGearLink.mockResolvedValue(LINKED_GEAR);
+    mockLoadProviderGearLink.mockResolvedValue(LINKED_GEAR);
     mockMarkProviderGearLinkStale.mockRejectedValue(new Error('storage failure'));
 
     const result = await uploadSessionToProvider('session-1', 'strava');
@@ -439,7 +439,7 @@ describe('uploadOrchestrator', () => {
   it('skips gear reconciliation when the provider does not support it', async () => {
     const provider = createMockProvider(); // no reconcileGear
     arrangeUpload(provider);
-    mockGetProviderGearLink.mockResolvedValue(LINKED_GEAR);
+    mockLoadProviderGearLink.mockResolvedValue(LINKED_GEAR);
 
     const result = await uploadSessionToProvider('session-1', 'strava');
 

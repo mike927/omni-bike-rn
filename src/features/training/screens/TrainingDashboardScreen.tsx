@@ -16,7 +16,7 @@ import { useSavedGear } from '../../gear/hooks/useSavedGear';
 import { POST_FINISH_HOME_ROUTE, resolvePostFinishRoute } from '../trainingSummaryRoute';
 import { resolveHrSourceSummary } from '../../../services/hr/hrStatus';
 import { resolveHrReading } from '../../../services/hr/hrSource';
-import { useEffectiveHrSource } from '../../../services/hr/effectiveHrSource';
+import { useEffectiveHrSource } from '../../gear/hooks/useEffectiveHrSource';
 import { useDeviceConnectionStore } from '../../../store/deviceConnectionStore';
 import { useSessionPersistenceStore } from '../../../store/sessionPersistenceStore';
 import { ConnectionFooter } from '../components/ConnectionFooter';
@@ -122,7 +122,7 @@ export function TrainingDashboardScreen() {
   });
 
   const featuredMetric = useAppPreferencesStore((state) => state.featuredMetric);
-  const setFeaturedMetric = useAppPreferencesStore((state) => state.setFeaturedMetric);
+  const persistFeaturedMetric = useAppPreferencesStore((state) => state.persistFeaturedMetric);
   const { trends, latest } = useLatestReadings(session.currentMetrics);
   const reduceMotion = useReduceMotion();
 
@@ -211,7 +211,7 @@ export function TrainingDashboardScreen() {
         <View style={styles.pickerBar}>
           <FeaturedMetricPicker
             value={featuredMetric}
-            onSelect={(metric) => void setFeaturedMetric(metric)}
+            onSelect={(metric) => void persistFeaturedMetric(metric)}
             reduceMotion={reduceMotion}
           />
         </View>

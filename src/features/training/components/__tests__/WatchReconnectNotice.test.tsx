@@ -7,12 +7,14 @@ afterEach(() => {
   useWatchStartStore.setState({ start: { kind: 'idle' } });
 });
 
-it('shows during the ride why the Watch gave no heart rate and where to fix it', async () => {
-  useWatchStartStore.setState({ start: { kind: 'failed', origin: 'phone', status: 'no-heart-rate' } });
+describe('WatchReconnectNotice', () => {
+  test('says where to fix access when the Watch gives no heart rate during the ride', async () => {
+    useWatchStartStore.setState({ start: { kind: 'failed', origin: 'phone', status: 'no-heart-rate' } });
 
-  const { getByText } = await render(<WatchReconnectNotice />);
+    const { getByText } = await render(<WatchReconnectNotice />);
 
-  expect(getByText(/No heart rate from Apple Watch/)).toBeVisible();
-  expect(getByText(/Settings › Health › Apps › OmniBikeWatch/)).toBeVisible();
-  expect(getByText('Reconnect Apple Watch')).toBeVisible();
+    expect(getByText(/No heart rate from Apple Watch/)).toBeVisible();
+    expect(getByText(/Settings › Health › Apps › OmniBikeWatch/)).toBeVisible();
+    expect(getByText('Reconnect Apple Watch')).toBeVisible();
+  });
 });

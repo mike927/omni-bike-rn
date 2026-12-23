@@ -66,7 +66,6 @@ export function isProfileEmpty(profile: UserProfile): boolean {
   return profile.sex === null && profile.dateOfBirth === null && profile.weightKg === null && profile.heightCm === null;
 }
 
-/** What the sync card says before any provider is connected. */
 export function deriveSyncSetupHelp(availableSources: readonly ProfileSyncSource[]): string {
   if (availableSources.length === 0) {
     return 'Fill in the fields below manually.';

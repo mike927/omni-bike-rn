@@ -34,7 +34,6 @@ export const noir = {
   bgVeil: 'rgba(11, 14, 19, 0.88)',
 } as const;
 
-/** Accents at low opacity over a card: a fill behind an icon or badge, or the border of a highlighted card. */
 export const noirTint = {
   indigo: 'rgba(86, 99, 255, 0.14)',
   indigoStrong: 'rgba(86, 99, 255, 0.18)',
@@ -44,7 +43,6 @@ export const noirTint = {
   dangerBorder: 'rgba(239, 75, 92, 0.4)',
 } as const;
 
-/** Colours that belong to a provider, not to the app. */
 export const providerBrand = { strava: '#fc4c02' } as const;
 
 /**

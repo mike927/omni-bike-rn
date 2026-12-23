@@ -71,7 +71,7 @@ const mockAutoReconnect = {
 
 const mockWatchHr = {
   effectivePrimary: null as HrSource | null,
-  setPrimary: jest.fn(),
+  persistPrimary: jest.fn(),
   availableSources: [] as HrSource[],
 };
 
@@ -137,7 +137,7 @@ describe('SettingsScreen', () => {
     });
     Object.assign(mockWatchHr, {
       effectivePrimary: null,
-      setPrimary: jest.fn(),
+      persistPrimary: jest.fn(),
       availableSources: [] as HrSource[],
     });
     useSavedGearStore.setState({
@@ -463,20 +463,20 @@ describe('SettingsScreen', () => {
       expect(getAllByText('Polar H10').length).toBeGreaterThan(0);
     });
 
-    it('calls setPrimary with "watch" when Apple Watch option is pressed', async () => {
+    it('calls persistPrimary with "watch" when Apple Watch option is pressed', async () => {
       Object.assign(mockWatchHr, {
         availableSources: ['watch'],
-        setPrimary: jest.fn(),
+        persistPrimary: jest.fn(),
       });
       const { getByText } = await render(<SettingsScreen />);
       await fireEvent.press(getByText('Apple Watch'));
-      expect(mockWatchHr.setPrimary).toHaveBeenCalledWith('watch');
+      expect(mockWatchHr.persistPrimary).toHaveBeenCalledWith('watch');
     });
 
-    it('calls setPrimary with "bluetooth" when strap option is pressed', async () => {
+    it('calls persistPrimary with "bluetooth" when strap option is pressed', async () => {
       Object.assign(mockWatchHr, {
         availableSources: ['bluetooth'],
-        setPrimary: jest.fn(),
+        persistPrimary: jest.fn(),
       });
       Object.assign(mockSavedGear, {
         savedHrSource: { id: 'hr-1', name: 'Polar H10', type: 'hr' },
@@ -487,7 +487,7 @@ describe('SettingsScreen', () => {
         throw new Error('expected Bluetooth HR option');
       }
       await fireEvent.press(hrOption);
-      expect(mockWatchHr.setPrimary).toHaveBeenCalledWith('bluetooth');
+      expect(mockWatchHr.persistPrimary).toHaveBeenCalledWith('bluetooth');
     });
 
     it.each([
@@ -545,19 +545,19 @@ describe('SettingsScreen', () => {
       expect(getByText('Forget')).toBeTruthy();
     });
 
-    it('pressing Forget on the HR strap calls forgetHr and does NOT call setPrimary', async () => {
+    it('pressing Forget on the HR strap calls forgetHr and does NOT call persistPrimary', async () => {
       Object.assign(mockSavedGear, {
         savedBike: null,
         savedHrSource: { id: 'hr-1', name: 'HRM-Dual:031993', type: 'hr' },
       });
       Object.assign(mockWatchHr, {
         availableSources: ['bluetooth'],
-        setPrimary: jest.fn(),
+        persistPrimary: jest.fn(),
       });
       const { getByText } = await render(<SettingsScreen />);
       await fireEvent.press(getByText('Forget'));
       expect(mockSavedGear.forgetHr).toHaveBeenCalled();
-      expect(mockWatchHr.setPrimary).not.toHaveBeenCalled();
+      expect(mockWatchHr.persistPrimary).not.toHaveBeenCalled();
     });
 
     it('shows an inline Connect chip for the HR strap when disconnected; pressing it calls retryHr', async () => {
@@ -602,46 +602,46 @@ describe('SettingsScreen', () => {
       expect(getAllByText('Forget')).toHaveLength(1);
     });
 
-    it('selecting an HR source row calls setPrimary with the correct source', async () => {
+    it('selecting an HR source row calls persistPrimary with the correct source', async () => {
       Object.assign(mockWatchHr, {
         availableSources: ['watch', 'bluetooth'],
-        setPrimary: jest.fn(),
+        persistPrimary: jest.fn(),
       });
       Object.assign(mockSavedGear, {
         savedHrSource: { id: 'hr-1', name: 'HRM-Dual:031993', type: 'hr' },
       });
       const { getByText } = await render(<SettingsScreen />);
       await fireEvent.press(getByText('Apple Watch'));
-      expect(mockWatchHr.setPrimary).toHaveBeenCalledWith('watch');
+      expect(mockWatchHr.persistPrimary).toHaveBeenCalledWith('watch');
     });
 
     // --- Swipe-model spec (tap-to-select + swipe-to-manage, no expand) ---
 
-    it('tapping bike tile body does NOT call setPrimary', async () => {
+    it('tapping bike tile body does NOT call persistPrimary', async () => {
       Object.assign(mockSavedGear, {
         savedBike: { id: 'uuid', name: 'Zipro Rave', type: 'bike' },
       });
       Object.assign(mockWatchHr, {
         availableSources: [],
-        setPrimary: jest.fn(),
+        persistPrimary: jest.fn(),
       });
       const { getByText } = await render(<SettingsScreen />);
       await fireEvent.press(getByText('Zipro Rave'));
-      expect(mockWatchHr.setPrimary).not.toHaveBeenCalled();
+      expect(mockWatchHr.persistPrimary).not.toHaveBeenCalled();
     });
 
-    it('tapping HR strap tile body selects it (setPrimary bluetooth)', async () => {
+    it('tapping HR strap tile body selects it (persistPrimary bluetooth)', async () => {
       Object.assign(mockSavedGear, {
         savedBike: null,
         savedHrSource: { id: 'hr-1', name: 'HRM-Dual:031993', type: 'hr' },
       });
       Object.assign(mockWatchHr, {
         availableSources: ['bluetooth'],
-        setPrimary: jest.fn(),
+        persistPrimary: jest.fn(),
       });
       const { getByTestId } = await render(<SettingsScreen />);
       await fireEvent.press(getByTestId('hr-tile-bluetooth'));
-      expect(mockWatchHr.setPrimary).toHaveBeenCalledWith('bluetooth');
+      expect(mockWatchHr.persistPrimary).toHaveBeenCalledWith('bluetooth');
     });
 
     it('selected HR source tile has accessibilityState selected=true', async () => {

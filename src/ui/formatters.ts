@@ -10,7 +10,6 @@ export function formatDistanceKm(distanceMeters: number): string {
   return `${(distanceMeters / 1000).toFixed(2)} km`;
 }
 
-/** One-decimal kilometers without the unit, e.g. `18.4`. */
 export function formatKilometers(distanceMeters: number): string {
   return (distanceMeters / 1000).toFixed(1);
 }
@@ -31,7 +30,6 @@ export function formatCompactDuration(totalSeconds: number): string {
   return `${minutes}m`;
 }
 
-/** A ride on one line, e.g. `18.4 km · 1h 2m · 512 kcal`. */
 export function formatRideLine(ride: {
   readonly totalDistanceMeters: number;
   readonly elapsedSeconds: number;
@@ -44,10 +42,9 @@ export function formatRideLine(ride: {
   ].join(' · ');
 }
 
-/** Shown where the bike or sensor sent no reading (docs/domain-model.md "Missing reading"). */
+// A missing reading is never shown as 0 (docs/domain-model.md "Missing reading").
 export const MISSING_READING = '--';
 
-/** Compact date, e.g. `Sat, May 30`. */
 export function formatShortDate(timestampMs: number): string {
   return new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric' }).format(
     new Date(timestampMs),

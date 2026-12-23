@@ -41,11 +41,11 @@ beforeEach(() => {
 
 describe('useWatchHrControls', () => {
   describe('primary HR source', () => {
-    it('calls hrSourceStore.setPrimary when setPrimary is called', async () => {
+    it('calls hrSourceStore.persistPrimary when persistPrimary is called', async () => {
       const { result } = await renderHook(() => useWatchHrControls());
 
       await act(async () => {
-        await result.current.setPrimary('watch');
+        await result.current.persistPrimary('watch');
       });
 
       expect(getAppPreferencesMock().savePrimaryHrSource).toHaveBeenCalledWith('watch');

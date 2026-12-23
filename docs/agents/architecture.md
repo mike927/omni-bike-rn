@@ -57,7 +57,7 @@ ESLint enforces the last column and bans import cycles (`eslint.config.mjs`, "Ar
 | Test                            | `__tests__/` beside the code      | `<file>.test.ts(x)`; tests of `scripts/*.mjs` in `scripts/__tests__/`, `<script>.test.mjs` (`node --test`) or `.test.ts` (jest)                       |
 | Jest module mock                | `src/__mocks__/`                  | the module's name                                                                                                                                     |
 
-- [source-layout.test.mjs](../../scripts/__tests__/source-layout.test.mjs) fails a file in `src/` that breaks this table, so a new kind of file changes the table and that test together.
+- [source-layout.test.mjs](../../scripts/__tests__/source-layout.test.mjs) fails a file in `src/` or `app/` that breaks this table, so a new kind of file changes the table and that test together.
 - A new feature is a new folder under `src/features/` with only the subfolders it needs.
 - Put a new file beside its closest neighbour of the same kind and name it like that neighbour.
 - There is no `utils/`, `helpers/` or `common/` folder: a helper lives with the code that uses it.

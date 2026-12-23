@@ -18,7 +18,7 @@ export function useStravaConnection(): UseStravaConnectionResult {
   const athlete = useStravaConnectionStore((state) => state.athlete);
   const setConnected = useStravaConnectionStore((state) => state.setConnected);
   const setDisconnected = useStravaConnectionStore((state) => state.setDisconnected);
-  const clearLinksForProvider = useProviderGearLinkStore((state) => state.clearLinksForProvider);
+  const removeLinksForProvider = useProviderGearLinkStore((state) => state.removeLinksForProvider);
 
   const [isLoading, setIsLoading] = useState(false);
 
@@ -45,7 +45,7 @@ export function useStravaConnection(): UseStravaConnectionResult {
       setDisconnected();
       // Clear saved gear links so a future reconnect with a different athlete
       // does not reuse stale providerGearIds from the previous account.
-      await clearLinksForProvider(STRAVA_PROVIDER_ID);
+      await removeLinksForProvider(STRAVA_PROVIDER_ID);
       return { success: true };
     } catch (error: unknown) {
       const errorMessage = error instanceof Error ? error.message : 'Failed to disconnect from Strava.';

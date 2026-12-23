@@ -4,8 +4,8 @@ import {
   loadSavedGear,
   saveBikeDevice,
   saveHrDevice,
-  forgetBikeDevice,
-  forgetHrDevice,
+  removeBikeDevice,
+  removeHrDevice,
 } from '../services/gear/gearStorage';
 import type { SavedDevice, ReconnectState } from '../types/gear';
 
@@ -62,12 +62,12 @@ export const useSavedGearStore = create<SavedGearStore>((set, get) => ({
   },
 
   removeBike: async () => {
-    await forgetBikeDevice();
+    await removeBikeDevice();
     set({ savedBike: null, bikeReconnectState: 'idle', bikeAutoReconnectSuppressed: false });
   },
 
   removeHr: async () => {
-    await forgetHrDevice();
+    await removeHrDevice();
     set({ savedHrSource: null, hrReconnectState: 'idle', hrAutoReconnectSuppressed: false });
   },
 }));

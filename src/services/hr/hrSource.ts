@@ -1,6 +1,6 @@
 export type HrSource = 'watch' | 'bluetooth';
 
-/** Every heart-rate source, highest priority first. */
+// Highest priority first.
 const HR_SOURCES: readonly HrSource[] = ['watch', 'bluetooth'];
 
 /** Runtime guard — true only for current `HrSource` members. Backs persistence sanitization. */
@@ -9,6 +9,15 @@ export function isHrSource(value: unknown): value is HrSource {
 }
 
 interface HrSourceAvailabilityInput {
+  // `watchSupported` is a *candidacy* signal — whether the Watch can ever be an HR
+  // source on this platform — NOT live readiness. It must use platform support
+  // (`isAppleWatchAvailable`), matching `useWatchHrControls`, so a Watch-capable
+  // iPhone keeps Watch as the default even while the companion is currently
+  // `unavailable` (pre-connect/backgrounded). Readiness is a separate axis rendered
+  // by `hrSourceIdleReadiness` from live `watchAvailability`.
+  // Deriving candidacy from live availability would resolve a no-primary/no-strap
+  // iPhone to `null` whenever the companion is transiently unavailable — dropping
+  // the documented Watch default and stalling the Watch lifecycle.
   readonly watchSupported: boolean;
   readonly savedHrStrapName: string | null;
 }

@@ -31,8 +31,8 @@ interface UseAppleHealthConnectionResult {
 
 export function useAppleHealthConnection(): UseAppleHealthConnectionResult {
   const connected = useAppleHealthConnectionStore((state) => state.connected);
-  const setConnected = useAppleHealthConnectionStore((state) => state.setConnected);
-  const setDisconnected = useAppleHealthConnectionStore((state) => state.setDisconnected);
+  const persistConnected = useAppleHealthConnectionStore((state) => state.persistConnected);
+  const persistDisconnected = useAppleHealthConnectionStore((state) => state.persistDisconnected);
   const statuses = useAppleHealthWriteAccessStore((state) => state.statuses);
   const refreshStatuses = useAppleHealthWriteAccessStore((state) => state.refresh);
   // Heart Rate counts only with a real source: a saved strap, or a paired Watch with the
@@ -50,7 +50,7 @@ export function useAppleHealthConnection(): UseAppleHealthConnectionResult {
       // returns at once. The local flag records the rider's choice either way; export
       // still checks the grants each ride needs.
       await initWithWritePermissions({ refresh: true });
-      await setConnected();
+      await persistConnected();
       refreshStatuses();
       const access = deriveWriteAccess(useAppleHealthWriteAccessStore.getState().statuses, required);
       return access.kind === 'denied'
@@ -67,7 +67,7 @@ export function useAppleHealthConnection(): UseAppleHealthConnectionResult {
   const disconnect = async () => {
     setIsLoading(true);
     try {
-      await setDisconnected();
+      await persistDisconnected();
       return { success: true };
     } catch (error: unknown) {
       const errorMessage = error instanceof Error ? error.message : 'Failed to disconnect Apple Health.';

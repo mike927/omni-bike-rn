@@ -2,7 +2,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { Linking } from 'react-native';
 
 import { authorizeWithStrava, disconnectStrava, getValidAccessToken, refreshAccessToken } from '../stravaAuthService';
-import { clearTokens, loadTokens, saveTokens } from '../stravaTokenStorage';
+import { removeTokens, loadTokens, saveTokens } from '../stravaTokenStorage';
 import type { StravaTokens } from '../strava.types';
 
 jest.mock('expo-web-browser', () => ({
@@ -29,7 +29,7 @@ const mockOpenBrowser = WebBrowser.openBrowserAsync as jest.Mock;
 const mockDismissBrowser = WebBrowser.dismissBrowser as jest.Mock;
 const mockLoadTokens = loadTokens as jest.Mock;
 const mockSaveTokens = saveTokens as jest.Mock;
-const mockClearTokens = clearTokens as jest.Mock;
+const mockRemoveTokens = removeTokens as jest.Mock;
 
 type UrlEventHandler = (event: { url: string }) => void;
 
@@ -276,32 +276,32 @@ describe('disconnectStrava', () => {
   it('calls deauth endpoint and clears tokens', async () => {
     mockLoadTokens.mockResolvedValue(SAMPLE_TOKENS);
     (global.fetch as jest.Mock).mockResolvedValue({ ok: true });
-    mockClearTokens.mockResolvedValue(undefined);
+    mockRemoveTokens.mockResolvedValue(undefined);
 
     await disconnectStrava();
 
     const fetchCall = (global.fetch as jest.Mock).mock.calls[0];
     expect(fetchCall[0]).toContain('deauthorize');
-    expect(mockClearTokens).toHaveBeenCalled();
+    expect(mockRemoveTokens).toHaveBeenCalled();
   });
 
   it('clears tokens even when deauth request fails', async () => {
     mockLoadTokens.mockResolvedValue(SAMPLE_TOKENS);
     (global.fetch as jest.Mock).mockRejectedValue(new Error('network error'));
-    mockClearTokens.mockResolvedValue(undefined);
+    mockRemoveTokens.mockResolvedValue(undefined);
 
     await disconnectStrava();
 
-    expect(mockClearTokens).toHaveBeenCalled();
+    expect(mockRemoveTokens).toHaveBeenCalled();
   });
 
   it('clears tokens when no stored tokens exist', async () => {
     mockLoadTokens.mockResolvedValue(null);
-    mockClearTokens.mockResolvedValue(undefined);
+    mockRemoveTokens.mockResolvedValue(undefined);
 
     await disconnectStrava();
 
     expect(global.fetch).not.toHaveBeenCalled();
-    expect(mockClearTokens).toHaveBeenCalled();
+    expect(mockRemoveTokens).toHaveBeenCalled();
   });
 });

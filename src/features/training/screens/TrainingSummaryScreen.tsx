@@ -218,7 +218,6 @@ function providerIconColor(upload: PersistedProviderUpload | null): string {
 
 interface RideShareActionsProps {
   readonly strava: ProviderUploadControls;
-  /** Null where the platform has no Apple Health. */
   readonly appleHealth: ProviderUploadControls | null;
 }
 

@@ -24,7 +24,10 @@ interface UserProfileStore {
   loaded: boolean;
 
   hydrate: () => Promise<void>;
-  setManual: <F extends UserProfileField>(field: F, value: UserProfileFieldValueMap[F] | null) => Promise<void>;
+  persistManualValue: <F extends UserProfileField>(
+    field: F,
+    value: UserProfileFieldValueMap[F] | null,
+  ) => Promise<void>;
   applyProviderSync: (source: ProviderSyncSource, partial: ProviderSyncPartial) => Promise<void>;
 }
 
@@ -76,7 +79,7 @@ export const useUserProfileStore = create<UserProfileStore>((set, get) => ({
   },
 
   // The field editors fire and forget, so a failed read is logged and the edit dropped.
-  setManual: async (field, value) => {
+  persistManualValue: async (field, value) => {
     try {
       await ensureLoaded(get, set);
     } catch (error: unknown) {

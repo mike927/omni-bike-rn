@@ -39,7 +39,7 @@ jest.mock('../../db/providerUploadRepository', () => ({
 }));
 
 jest.mock('../../providerGear/providerGearLinkStorage', () => ({
-  getProviderGearLink: jest.fn().mockResolvedValue(null),
+  loadProviderGearLink: jest.fn().mockResolvedValue(null),
   markProviderGearLinkStale: jest.fn().mockResolvedValue(undefined),
 }));
 

@@ -35,6 +35,7 @@ const layout = [
   },
 ];
 const testNamePattern = /^[A-Za-z0-9._-]+\.test\.tsx?$/;
+const bannedFolderPattern = /\/(utils|helpers|common)(\/|$)/;
 
 function findMisplacedFiles(files) {
   return files.filter((file) => {
@@ -43,7 +44,7 @@ function findMisplacedFiles(files) {
     const rule = layout.find((candidate) => candidate.folder.test(isTest ? dirname(folder) : folder));
     const names = isTest ? [testNamePattern] : (rule?.names ?? []);
 
-    return !rule || !names.some((name) => name.test(basename(file)));
+    return bannedFolderPattern.test(folder) || !rule || !names.some((name) => name.test(basename(file)));
   });
 }
 
@@ -67,12 +68,29 @@ function promisedExport(file) {
   if (dirname(file) === 'src/store') {
     return `use${name[0].toUpperCase()}${name.slice(1)}`;
   }
-  return file.endsWith('.tsx') || hookPattern.test(basename(file)) ? name : null;
+  const isNamedAfterItsExport = file.endsWith('.tsx') || hookPattern.test(basename(file)) || isClassFile(file);
+  return isNamedAfterItsExport ? name : null;
 }
 
-function exportsName(file, name) {
-  const source = readFileSync(join(repoRoot, file), 'utf8');
-  return new RegExp(`export (async )?(function|const|class) ${name}\\b`).test(source);
+function isClassFile(file) {
+  return file.startsWith('src/services/') && /^[A-Z]/.test(basename(file));
+}
+
+function exportsPromisedName(file, source) {
+  const name = promisedExport(file);
+  const kinds = isClassFile(file) ? '(abstract )?class|interface' : '(async )?function|const|class';
+  return name === null || new RegExp(`export (${kinds}) ${name}\\b`).test(source);
+}
+
+function findStrayHooks(file, source) {
+  const exportedHooks = [...source.matchAll(/export (?:async )?(?:function|const) (use[A-Z]\w*)/g)].map(
+    ([, hook]) => hook,
+  );
+  return exportedHooks.filter((hook) => hook !== promisedExport(file));
+}
+
+function readSource(file) {
+  return readFileSync(join(repoRoot, file), 'utf8');
 }
 
 const sourceFiles = readSourceFiles();
@@ -83,13 +101,18 @@ describe('source layout', () => {
     assert.deepEqual(findMisplacedFiles(sourceFiles), []);
   });
 
-  test('every component, hook and store exports what its file is named after', () => {
-    const unmatched = codeFiles.filter((file) => {
-      const name = promisedExport(file);
-      return name !== null && !exportsName(file, name);
-    });
+  test('every component, hook, store and class file exports what it is named after', () => {
+    assert.deepEqual(
+      codeFiles.filter((file) => !exportsPromisedName(file, readSource(file))),
+      [],
+    );
+  });
 
-    assert.deepEqual(unmatched, []);
+  test('every hook is exported from the file named after it', () => {
+    assert.deepEqual(
+      codeFiles.filter((file) => findStrayHooks(file, readSource(file)).length > 0),
+      [],
+    );
   });
 
   test('every feature hook mounted at boot is named use<Thing>Lifecycle', () => {
@@ -108,6 +131,9 @@ describe('source layout', () => {
       'app/gearSetup.tsx',
       'app/training.ts',
       'src/utils/format.ts',
+      'src/features/helpers/format.ts',
+      'src/services/common/format.ts',
+      'src/services/ble/utils/format.ts',
       'src/features/training/useRide.ts',
       'src/features/training/navigation/route.ts',
       'src/features/training/components/rideGesture.ts',
@@ -118,5 +144,13 @@ describe('source layout', () => {
     ];
 
     assert.deepEqual(findMisplacedFiles(misplaced), misplaced);
+  });
+
+  test('reports a class file without its class and a hook hidden in another file', () => {
+    assert.equal(exportsPromisedName('src/services/ble/Adapter.ts', 'export function connect() {}'), false);
+    assert.equal(exportsPromisedName('src/services/ble/Adapter.ts', 'export const Adapter = {}'), false);
+    assert.deepEqual(findStrayHooks('src/services/hr/hrSource.ts', 'export function useHrSource() {}'), [
+      'useHrSource',
+    ]);
   });
 });

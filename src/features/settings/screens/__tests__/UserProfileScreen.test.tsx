@@ -117,7 +117,7 @@ describe('UserProfileScreen', () => {
     expect(getAllByText('Apple Health')).toHaveLength(4);
   });
 
-  it('writes a manual sex selection through setManual', async () => {
+  it('writes a manual sex selection through persistManualValue', async () => {
     const { getByLabelText } = await render(<UserProfileScreen />);
     await fireEvent.press(getByLabelText('Female'));
     await waitFor(() => {

@@ -7,8 +7,8 @@ interface AppleHealthConnectionStore {
   hydrated: boolean;
 
   hydrate: () => Promise<void>;
-  setConnected: () => Promise<void>;
-  setDisconnected: () => Promise<void>;
+  persistConnected: () => Promise<void>;
+  persistDisconnected: () => Promise<void>;
 }
 
 export const useAppleHealthConnectionStore = create<AppleHealthConnectionStore>((set, get) => ({
@@ -23,12 +23,12 @@ export const useAppleHealthConnectionStore = create<AppleHealthConnectionStore>(
     set({ connected, hydrated: true });
   },
 
-  setConnected: async () => {
+  persistConnected: async () => {
     await saveAppleHealthConnected(true);
     set({ connected: true });
   },
 
-  setDisconnected: async () => {
+  persistDisconnected: async () => {
     await saveAppleHealthConnected(false);
     set({ connected: false });
   },

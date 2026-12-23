@@ -10,14 +10,12 @@ interface RideHeroInput {
   readonly bikeConnected: boolean;
   readonly reconnecting: boolean;
   readonly bikeName: string | null;
-  /** The rider started on the trainer or the Watch, and Training has to confirm it. */
   readonly startWaitsInTraining: boolean;
 }
 
 interface RideHeroModel {
   readonly variant: 'primary' | 'setup';
   readonly title: string;
-  /** Why Start cannot be tapped yet, or where a waiting ride goes next. */
   readonly note: string | null;
   readonly disabled: boolean;
   readonly route: string | null;

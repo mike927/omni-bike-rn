@@ -37,7 +37,6 @@ export function readDeviceInfo(device, category, extraArgs = []) {
   return JSON.parse(output).result;
 }
 
-/** Copies one file out of an app's data container on the device. */
 export function copyFromAppContainer({ device, bundleId, source, destination }) {
   runDeviceCommand([
     'device',

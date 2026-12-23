@@ -259,7 +259,6 @@ export function deriveShareRow({ providerLabel, upload, isUploading, available }
   }
 }
 
-/** What a rider needs to know about an upload that did not finish; null when there is nothing to say. */
 export function deriveUploadNotice(upload: PersistedProviderUpload | null, providerLabel: string): string | null {
   if (upload?.uploadState === 'interrupted') {
     // The interruption framing has to survive here even when a retry has failed and left its

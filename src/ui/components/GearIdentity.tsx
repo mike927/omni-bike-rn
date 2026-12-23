@@ -8,13 +8,10 @@ import { Text } from './Text';
 interface GearIdentityProps {
   readonly icon: keyof typeof Ionicons.glyphMap;
   readonly name: string;
-  /** Sub-label under the name; a selectable source also shows its selection state. */
   readonly kind: string;
-  /** Left out for gear the rider does not pick between, such as the Smart Bike. */
   readonly selected?: boolean;
 }
 
-/** The icon, name and kind that open every gear row. */
 export function GearIdentity({ icon, name, kind, selected }: GearIdentityProps) {
   const isMuted = selected === false;
 

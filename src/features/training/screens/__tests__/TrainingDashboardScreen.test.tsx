@@ -137,7 +137,7 @@ jest.mock('../../../../store/hrSourceStore', () => ({
 // The featured-metric choice is real store state; only its disk write is stubbed.
 jest.mock('../../../../services/preferences/appPreferencesStorage', () => ({
   ...jest.requireActual('../../../../services/preferences/appPreferencesStorage'),
-  setFeaturedMetric: jest.fn().mockResolvedValue(undefined),
+  persistFeaturedMetric: jest.fn().mockResolvedValue(undefined),
 }));
 
 // Watch candidacy is platform-based; mock it so tests can model both a

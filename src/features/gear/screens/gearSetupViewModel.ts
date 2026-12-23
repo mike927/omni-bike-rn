@@ -38,7 +38,7 @@ interface NearbyDeviceRowInput {
 
 interface NearbyDeviceRowView {
   readonly state: NearbyDeviceRowState;
-  /** Locked while another device pairs, so a second selection can't race the first on shared hook state. */
+  // Locked while another device pairs, so a second selection can't race the first on shared hook state.
   readonly disabled: boolean;
   readonly errorMessage: string | null;
   readonly showsBroadcastHint: boolean;

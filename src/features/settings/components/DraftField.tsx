@@ -18,7 +18,6 @@ function toDraft(value: string | number | null): string {
   return value === null ? '' : String(value);
 }
 
-/** A text field that keeps a draft while the rider types and commits a valid value on blur. */
 export function DraftField<Value extends string | number>({
   label,
   value,

@@ -18,7 +18,7 @@ import { useDeviceConnection } from '../../training/hooks/useDeviceConnection';
 
 export function OnboardingHrScreen() {
   const router = useRouter();
-  const { effectivePrimary, setPrimary } = useWatchHrControls();
+  const { effectivePrimary, persistPrimary } = useWatchHrControls();
   const { savedHrSource } = useSavedGear();
   const { hrConnected, watchAvailability } = useDeviceConnection();
   const { hrReconnectState } = useAutoReconnect();
@@ -31,10 +31,10 @@ export function OnboardingHrScreen() {
   useFocusEffect(
     useCallback(() => {
       if (!hadStrapRef.current && hasStrap) {
-        void setPrimary('bluetooth');
+        void persistPrimary('bluetooth');
       }
       hadStrapRef.current = hasStrap;
-    }, [hasStrap, setPrimary]),
+    }, [hasStrap, persistPrimary]),
   );
 
   const watchStatus = hrSourceIdleReadiness({
@@ -61,7 +61,7 @@ export function OnboardingHrScreen() {
             kind="Heart rate"
             status={watchStatus}
             selected={effectivePrimary === 'watch'}
-            onSelectPress={() => void setPrimary('watch')}
+            onSelectPress={() => void persistPrimary('watch')}
             testID="hr-tile-watch"
           />
           {watchStatus === 'unavailable' ? <Text style={styles.hint}>{WATCH_HR_UNAVAILABLE_HINT}</Text> : null}
@@ -72,7 +72,7 @@ export function OnboardingHrScreen() {
               kind="Heart rate"
               status={strapStatus}
               selected={effectivePrimary === 'bluetooth'}
-              onSelectPress={() => void setPrimary('bluetooth')}
+              onSelectPress={() => void persistPrimary('bluetooth')}
               testID="hr-tile-bluetooth"
             />
           ) : (

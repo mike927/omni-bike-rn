@@ -8,7 +8,7 @@ interface HrSourceStore {
   hydrated: boolean;
 
   hydrate: () => Promise<void>;
-  setPrimary: (source: HrSource) => Promise<void>;
+  persistPrimary: (source: HrSource) => Promise<void>;
 }
 
 export const useHrSourceStore = create<HrSourceStore>((set, get) => ({
@@ -25,7 +25,7 @@ export const useHrSourceStore = create<HrSourceStore>((set, get) => ({
 
   // Callers fire and forget; a failed write only means the choice is not
   // remembered after a restart.
-  setPrimary: async (source: HrSource) => {
+  persistPrimary: async (source: HrSource) => {
     set({ primary: source });
     try {
       await savePrimaryHrSource(source);

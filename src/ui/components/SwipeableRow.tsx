@@ -6,12 +6,10 @@ import { Text } from './Text';
 import { noir, noirGlass, noirLayout, noirSurface } from '../theme';
 import { clampSwipeTranslate, resolveSwipeRelease } from '../swipeableRowGesture';
 
-/** One action revealed behind a {@link SwipeableRow}. */
 interface SwipeAction {
   readonly key: string;
   readonly label: string;
   readonly icon: keyof typeof Ionicons.glyphMap;
-  /** `danger` = destructive (red). Defaults to neutral. */
   readonly tone?: 'neutral' | 'danger';
   readonly onPress: () => void;
 }

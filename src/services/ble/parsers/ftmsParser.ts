@@ -119,13 +119,15 @@ function buildBikeMetrics(
   };
 }
 
-/** Reads Total Energy. The field also carries a per-hour and a per-minute rate, which the app does not use. */
+// The energy field is Total Energy (2 bytes), a per-hour rate (2) and a per-minute rate (1); the app reads the total.
 function readTotalEnergyKcal(cursor: FtmsCursor, shouldRead: boolean): number | undefined {
   if (!shouldRead || cursor.offset + FTMS_ENERGY_FIELD_BYTES > cursor.bytes.length) {
     return undefined;
   }
 
-  return readUint16LE(cursor.bytes, cursor.offset);
+  const totalEnergyKcal = readUint16LE(cursor.bytes, cursor.offset);
+  cursor.offset += FTMS_ENERGY_FIELD_BYTES;
+  return totalEnergyKcal;
 }
 
 /**

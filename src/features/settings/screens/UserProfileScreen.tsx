@@ -45,7 +45,7 @@ const DATE_INPUT_PROPS = {
 export function UserProfileScreen() {
   const router = useRouter();
   const profile = useUserProfileStore((state) => state.profile);
-  const setManual = useUserProfileStore((state) => state.setManual);
+  const persistManualValue = useUserProfileStore((state) => state.persistManualValue);
   const applyProviderSync = useUserProfileStore((state) => state.applyProviderSync);
   const appleHealthConnected = useAppleHealthConnectionStore((state) => state.connected);
   const stravaConnected = useStravaConnectionStore((state) => state.connected);
@@ -145,8 +145,8 @@ export function UserProfileScreen() {
               label="Sex"
               source={profile.sources.sex}
               canClear={profile.sex !== null}
-              onClear={() => void setManual('sex', null)}>
-              <SexSegment value={profile.sex} onChange={(value) => void setManual('sex', value)} />
+              onClear={() => void persistManualValue('sex', null)}>
+              <SexSegment value={profile.sex} onChange={(value) => void persistManualValue('sex', value)} />
             </ProfileFieldRow>
 
             <View style={styles.divider} />
@@ -155,14 +155,14 @@ export function UserProfileScreen() {
               label="Date of Birth"
               source={profile.sources.dateOfBirth}
               canClear={profile.dateOfBirth !== null}
-              onClear={() => void setManual('dateOfBirth', null)}>
+              onClear={() => void persistManualValue('dateOfBirth', null)}>
               <DraftField
                 label="Date of Birth"
                 value={profile.dateOfBirth}
                 parse={parseIsoDate}
                 invalidMessage="Use the date format yyyy-mm-dd."
                 inputProps={DATE_INPUT_PROPS}
-                onCommit={(value) => void setManual('dateOfBirth', value)}
+                onCommit={(value) => void persistManualValue('dateOfBirth', value)}
               />
             </ProfileFieldRow>
 
@@ -172,7 +172,7 @@ export function UserProfileScreen() {
               label="Weight"
               source={profile.sources.weightKg}
               canClear={profile.weightKg !== null}
-              onClear={() => void setManual('weightKg', null)}>
+              onClear={() => void persistManualValue('weightKg', null)}>
               <DraftField
                 label="Weight"
                 value={profile.weightKg}
@@ -180,7 +180,7 @@ export function UserProfileScreen() {
                 parse={parsePositiveNumber}
                 invalidMessage="Enter a valid weight in kg."
                 inputProps={{ keyboardType: 'decimal-pad', placeholder: 'e.g. 75' }}
-                onCommit={(value) => void setManual('weightKg', value)}
+                onCommit={(value) => void persistManualValue('weightKg', value)}
               />
             </ProfileFieldRow>
 
@@ -190,7 +190,7 @@ export function UserProfileScreen() {
               label="Height"
               source={profile.sources.heightCm}
               canClear={profile.heightCm !== null}
-              onClear={() => void setManual('heightCm', null)}>
+              onClear={() => void persistManualValue('heightCm', null)}>
               <DraftField
                 label="Height"
                 value={profile.heightCm}
@@ -198,7 +198,7 @@ export function UserProfileScreen() {
                 parse={parsePositiveNumber}
                 invalidMessage="Enter a valid height in cm."
                 inputProps={{ keyboardType: 'decimal-pad', placeholder: 'e.g. 178' }}
-                onCommit={(value) => void setManual('heightCm', value)}
+                onCommit={(value) => void persistManualValue('heightCm', value)}
               />
             </ProfileFieldRow>
           </View>
@@ -219,10 +219,10 @@ export function UserProfileScreen() {
                 label="Clear All Fields"
                 variant="danger"
                 onPress={async () => {
-                  await setManual('sex', null);
-                  await setManual('dateOfBirth', null);
-                  await setManual('weightKg', null);
-                  await setManual('heightCm', null);
+                  await persistManualValue('sex', null);
+                  await persistManualValue('dateOfBirth', null);
+                  await persistManualValue('weightKg', null);
+                  await persistManualValue('heightCm', null);
                 }}
               />
             )}

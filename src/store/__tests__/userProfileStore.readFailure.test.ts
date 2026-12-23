@@ -41,7 +41,7 @@ describe('a failed read of the stored profile', () => {
     mockGetItem.mockRejectedValue(new Error('storage failure'));
     await useUserProfileStore.getState().hydrate();
 
-    await useUserProfileStore.getState().setManual('weightKg', 75);
+    await useUserProfileStore.getState().persistManualValue('weightKg', 75);
 
     expect(mockSetItem).not.toHaveBeenCalled();
   });
@@ -61,7 +61,7 @@ describe('a failed read of the stored profile', () => {
     await useUserProfileStore.getState().hydrate();
     mockGetItem.mockResolvedValue(JSON.stringify(stored));
 
-    await useUserProfileStore.getState().setManual('weightKg', 75);
+    await useUserProfileStore.getState().persistManualValue('weightKg', 75);
 
     const expected: UserProfile = { ...stored, weightKg: 75, sources: { ...stored.sources, weightKg: 'manual' } };
     expect(mockSetItem).toHaveBeenCalledWith('omni:userProfile', JSON.stringify(expected));
@@ -78,9 +78,9 @@ describe('a failed read of the stored profile', () => {
       }),
     );
 
-    const first = useUserProfileStore.getState().setManual('sex', 'male');
-    const second = useUserProfileStore.getState().setManual('sex', 'female');
-    const third = useUserProfileStore.getState().setManual('weightKg', 75);
+    const first = useUserProfileStore.getState().persistManualValue('sex', 'male');
+    const second = useUserProfileStore.getState().persistManualValue('sex', 'female');
+    const third = useUserProfileStore.getState().persistManualValue('weightKg', 75);
     pendingRead.finish?.(JSON.stringify(stored));
     await Promise.all([first, second, third]);
 
@@ -98,7 +98,7 @@ describe('an unparseable stored profile', () => {
     mockGetItem.mockResolvedValue('{not json');
     await useUserProfileStore.getState().hydrate();
 
-    await useUserProfileStore.getState().setManual('weightKg', 75);
+    await useUserProfileStore.getState().persistManualValue('weightKg', 75);
 
     const expected: UserProfile = { ...EMPTY_USER_PROFILE, weightKg: 75, sources: { weightKg: 'manual' } };
     expect(mockSetItem).toHaveBeenCalledWith('omni:userProfile', JSON.stringify(expected));

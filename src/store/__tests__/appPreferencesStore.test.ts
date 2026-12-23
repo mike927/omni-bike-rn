@@ -35,7 +35,7 @@ describe('appPreferencesStore featured metric', () => {
 
   it('switches the metric at once and persists it', async () => {
     mockSaveFeatured.mockResolvedValue(undefined);
-    const saving = useAppPreferencesStore.getState().setFeaturedMetric('heartRate');
+    const saving = useAppPreferencesStore.getState().persistFeaturedMetric('heartRate');
     expect(useAppPreferencesStore.getState().featuredMetric).toBe('heartRate');
     await saving;
     expect(mockSaveFeatured).toHaveBeenCalledWith('heartRate');
@@ -44,7 +44,7 @@ describe('appPreferencesStore featured metric', () => {
   it('keeps the new metric on screen when saving it fails', async () => {
     jest.spyOn(console, 'error').mockImplementation(() => {});
     mockSaveFeatured.mockRejectedValue(new Error('disk full'));
-    await useAppPreferencesStore.getState().setFeaturedMetric('cadence');
+    await useAppPreferencesStore.getState().persistFeaturedMetric('cadence');
     expect(useAppPreferencesStore.getState().featuredMetric).toBe('cadence');
   });
 });

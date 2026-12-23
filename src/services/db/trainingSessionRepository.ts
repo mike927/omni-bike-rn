@@ -149,7 +149,7 @@ function toDeviceSnapshot(id: string | null, name: string | null): PersistedDevi
   return { id, name };
 }
 
-/** The session totals and last readings, in the column order every statement below lists them. */
+// The order is the column order every statement below lists.
 function summaryParams(summary: PersistedTrainingSummary): (number | null)[] {
   return [
     summary.elapsedSeconds,
