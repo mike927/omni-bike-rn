@@ -22,8 +22,8 @@ interface ProviderGearLinkStore {
 }
 
 // Storage owns all list + identity logic. This store is a thin reactive cache:
-// every mutation delegates to storage, then re-derives `links` from disk so the
-// in-memory copy can never diverge from the source of truth.
+// every mutation delegates to storage and shows the list storage wrote. Reading it
+// back would go through the display loader, where a failed read is an empty list.
 export const useProviderGearLinkStore = create<ProviderGearLinkStore>((set, get) => ({
   links: [],
   hydrated: false,
@@ -36,22 +36,18 @@ export const useProviderGearLinkStore = create<ProviderGearLinkStore>((set, get)
   },
 
   persistLink: async (link) => {
-    await saveProviderGearLink(link);
-    set({ links: await loadProviderGearLinks() });
+    set({ links: await saveProviderGearLink(link) });
   },
 
   removeLink: async (providerId, localGearId, localGearType) => {
-    await removeProviderGearLink(providerId, localGearId, localGearType);
-    set({ links: await loadProviderGearLinks() });
+    set({ links: await removeProviderGearLink(providerId, localGearId, localGearType) });
   },
 
   markLinkStale: async (providerId, localGearId, localGearType) => {
-    await markProviderGearLinkStale(providerId, localGearId, localGearType);
-    set({ links: await loadProviderGearLinks() });
+    set({ links: await markProviderGearLinkStale(providerId, localGearId, localGearType) });
   },
 
   removeLinksForProvider: async (providerId) => {
-    await removeProviderGearLinksForProvider(providerId);
-    set({ links: await loadProviderGearLinks() });
+    set({ links: await removeProviderGearLinksForProvider(providerId) });
   },
 }));

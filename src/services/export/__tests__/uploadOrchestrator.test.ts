@@ -103,7 +103,7 @@ function createMockProvider(overrides?: Partial<ExportProvider>): ExportProvider
 describe('uploadOrchestrator', () => {
   beforeEach(() => {
     mockLoadProviderGearLink.mockResolvedValue(null);
-    mockMarkProviderGearLinkStale.mockResolvedValue(undefined);
+    mockMarkProviderGearLinkStale.mockResolvedValue([]);
   });
 
   it('uploads successfully and transitions state through uploading to uploaded', async () => {
