@@ -13,7 +13,7 @@ type ProviderSyncPartial = Partial<{
   [F in UserProfileField]: UserProfileFieldValueMap[F];
 }>;
 
-export interface UserProfileStore {
+interface UserProfileStore {
   profile: UserProfile;
   /** Boot may go on: set even when the read failed, so a storage error never stalls the app. */
   hydrated: boolean;

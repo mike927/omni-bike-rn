@@ -23,7 +23,7 @@ const INITIAL_METRICS: MetricSnapshot = {
   distance: null,
 };
 
-export interface TrainingSessionStore {
+interface TrainingSessionStore {
   // ── State ──────────────────────────────────────────────
   phase: TrainingPhase;
   withoutHeartRate: boolean;

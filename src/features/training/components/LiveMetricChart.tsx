@@ -27,7 +27,7 @@ const HR_PAD = 10;
 const HR_MIN_SPAN = 40;
 const HR_DEFAULT = { min: 60, max: 180 };
 
-export const METRIC_ICONS: Record<FeaturedMetric, ComponentProps<typeof Ionicons>['name']> = {
+const METRIC_ICONS: Record<FeaturedMetric, ComponentProps<typeof Ionicons>['name']> = {
   power: 'flash-outline',
   heartRate: 'heart-outline',
   cadence: 'sync-outline',

@@ -1,14 +1,7 @@
 import * as WebBrowser from 'expo-web-browser';
 import { Linking } from 'react-native';
 
-import {
-  authorizeWithStrava,
-  disconnectStrava,
-  getConnectedAthlete,
-  getValidAccessToken,
-  isStravaConnected,
-  refreshAccessToken,
-} from '../stravaAuthService';
+import { authorizeWithStrava, disconnectStrava, getValidAccessToken, refreshAccessToken } from '../stravaAuthService';
 import { clearTokens, loadTokens, saveTokens } from '../stravaTokenStorage';
 import type { StravaTokens } from '../types';
 
@@ -311,29 +304,5 @@ describe('disconnectStrava', () => {
 
     expect(global.fetch).not.toHaveBeenCalled();
     expect(mockClearTokens).toHaveBeenCalled();
-  });
-});
-
-describe('isStravaConnected', () => {
-  it('returns true when tokens exist', async () => {
-    mockLoadTokens.mockResolvedValue(SAMPLE_TOKENS);
-    expect(await isStravaConnected()).toBe(true);
-  });
-
-  it('returns false when no tokens', async () => {
-    mockLoadTokens.mockResolvedValue(null);
-    expect(await isStravaConnected()).toBe(false);
-  });
-});
-
-describe('getConnectedAthlete', () => {
-  it('returns athlete when connected', async () => {
-    mockLoadTokens.mockResolvedValue(SAMPLE_TOKENS);
-    expect(await getConnectedAthlete()).toEqual(SAMPLE_TOKENS.athlete);
-  });
-
-  it('returns null when not connected', async () => {
-    mockLoadTokens.mockResolvedValue(null);
-    expect(await getConnectedAthlete()).toBeNull();
   });
 });

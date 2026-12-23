@@ -34,7 +34,7 @@ export function coreWriteTypes({ heartRate }: { readonly heartRate: boolean }): 
   return types;
 }
 
-export type WriteAccess =
+type WriteAccess =
   | { readonly kind: 'granted' }
   | { readonly kind: 'unknown' }
   | { readonly kind: 'needsRequest' | 'denied'; readonly labels: readonly string[] };
@@ -80,7 +80,7 @@ export function writeAccessRecoveryMessage(labels: readonly string[]): string {
   );
 }
 
-export type AppleHealthIntegrationStatus = 'notConnected' | 'connected' | 'accessNeeded';
+type AppleHealthIntegrationStatus = 'notConnected' | 'connected' | 'accessNeeded';
 
 export interface AppleHealthIntegration {
   readonly status: AppleHealthIntegrationStatus;

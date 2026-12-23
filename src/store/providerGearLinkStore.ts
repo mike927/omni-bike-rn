@@ -10,7 +10,7 @@ import {
 import type { GearType } from '../types/gear';
 import type { LinkedProviderGear } from '../types/providerGear';
 
-export interface ProviderGearLinkStore {
+interface ProviderGearLinkStore {
   links: LinkedProviderGear[];
   hydrated: boolean;
   hydrate: () => Promise<void>;

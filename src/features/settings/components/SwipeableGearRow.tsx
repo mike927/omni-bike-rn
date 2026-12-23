@@ -14,7 +14,7 @@ interface ConnectChip {
   readonly disabled?: boolean;
 }
 
-export interface SwipeableGearRowProps {
+interface SwipeableGearRowProps {
   readonly icon: keyof typeof Ionicons.glyphMap;
   readonly name: string;
   readonly kind: string;

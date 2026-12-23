@@ -10,7 +10,6 @@ import { validateBikeDevice, validateHrDevice } from '../../../services/ble/bleD
 import { BIKE_SCAN_SERVICE_UUIDS } from '../../../services/ble/bleUuids';
 import { isLikelyHrCandidate } from '../../../services/ble/scanFilters';
 import type { GearType, ValidationFailureReason } from '../../../types/gear';
-import type { BikeMetrics } from '../../../services/ble/BikeAdapter';
 
 // HR scan intentionally uses no service-UUID filter.
 //
@@ -40,7 +39,7 @@ const HR_SCAN_SERVICE_FILTER = null;
 
 const SIGNAL_TIMEOUT_MS = 8000;
 
-export type GearSetupStep = 'scanning' | 'validating' | 'connecting' | 'awaiting_signal' | 'ready' | 'error';
+type GearSetupStep = 'scanning' | 'validating' | 'connecting' | 'awaiting_signal' | 'ready' | 'error';
 
 interface UseGearSetupReturn {
   step: GearSetupStep;
@@ -50,13 +49,10 @@ interface UseGearSetupReturn {
   selectedDevice: Device | null;
   validationError: ValidationFailureReason | null;
   signalConfirmed: boolean;
-  latestBikeMetrics: BikeMetrics | null;
-  latestBluetoothHr: number | null;
   startScan: () => Promise<BlePermissionStatus>;
   stopScan: () => void;
   selectDevice: (device: Device) => Promise<void>;
   save: () => Promise<void>;
-  reset: () => void;
 }
 
 export function useGearSetup(target: GearType): UseGearSetupReturn {
@@ -74,8 +70,6 @@ export function useGearSetup(target: GearType): UseGearSetupReturn {
   const { connectBike, connectHr, disconnectBike, disconnectHr } = useDeviceConnection();
   const persistBike = useSavedGearStore((s) => s.persistBike);
   const persistHr = useSavedGearStore((s) => s.persistHr);
-  const latestBikeMetrics = useDeviceConnectionStore((s) => s.latestBikeMetrics);
-  const latestBluetoothHr = useDeviceConnectionStore((s) => s.latestBluetoothHr);
 
   const [step, setStep] = useState<GearSetupStep>('scanning');
   const [selectedDevice, setSelectedDevice] = useState<Device | null>(null);
@@ -95,17 +89,6 @@ export function useGearSetup(target: GearType): UseGearSetupReturn {
       signalTimeoutRef.current = null;
     }
   }, []);
-
-  const reset = useCallback(() => {
-    clearSignalTimeout();
-    setStep('scanning');
-    setSelectedDevice(null);
-    setValidationError(null);
-    setSignalConfirmed(false);
-    signalConfirmedRef.current = false;
-    connectedDuringSetupRef.current = false;
-    savedRef.current = false;
-  }, [clearSignalTimeout]);
 
   const startScan = useCallback(async () => {
     const permission = await requestBlePermission();
@@ -255,12 +238,9 @@ export function useGearSetup(target: GearType): UseGearSetupReturn {
     selectedDevice,
     validationError,
     signalConfirmed,
-    latestBikeMetrics,
-    latestBluetoothHr,
     startScan,
     stopScan,
     selectDevice,
     save,
-    reset,
   };
 }

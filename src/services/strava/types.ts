@@ -4,7 +4,7 @@ export interface StravaAthlete {
   lastName: string;
 }
 
-export interface StravaGear {
+interface StravaGear {
   id: string;
   name: string;
   primary: boolean;

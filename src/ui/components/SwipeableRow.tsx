@@ -7,7 +7,7 @@ import { noir, noirGlass, noirLayout, noirSurface } from '../theme';
 import { clampSwipeTranslate, resolveSwipeRelease } from './swipeableRowGesture';
 
 /** One action revealed behind a {@link SwipeableRow}. */
-export interface SwipeAction {
+interface SwipeAction {
   readonly key: string;
   readonly label: string;
   readonly icon: keyof typeof Ionicons.glyphMap;

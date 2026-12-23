@@ -6,7 +6,7 @@ import { Text } from '../../../ui/components/Text';
 import { noir, noirSurface } from '../../../ui/theme';
 import { deviceStatusLabel, type DeviceStatus } from '../../../types/deviceStatus';
 
-export interface GearChipProps {
+interface GearChipProps {
   readonly icon: keyof typeof Ionicons.glyphMap;
   /** What the chip stands for, read before the name: `Smart Bike`, `Heart rate`. */
   readonly kind: string;

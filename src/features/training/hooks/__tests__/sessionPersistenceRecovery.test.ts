@@ -112,7 +112,7 @@ describe('training session persistence failure recovery (A02)', () => {
     // the next one.
     jest.resetAllMocks();
     mockDisconnect.mockResolvedValue(undefined);
-    useDeviceConnectionStore.getState().clearAll();
+    useDeviceConnectionStore.setState(useDeviceConnectionStore.getInitialState(), true);
     useTrainingSessionStore.getState().reset();
     useSessionPersistenceStore.getState().clear();
     useSavedGearStore.setState({

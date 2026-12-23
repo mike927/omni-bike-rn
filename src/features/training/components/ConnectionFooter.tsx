@@ -11,7 +11,7 @@ interface DeviceLine {
   readonly status: DeviceStatus;
 }
 
-export interface ConnectionFooterProps {
+interface ConnectionFooterProps {
   readonly bike: DeviceLine;
   readonly hr: DeviceLine;
   readonly expanded?: boolean;

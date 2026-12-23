@@ -361,7 +361,6 @@ interface UseDeviceConnectionReturn {
   // ── Read-only state ────────────────────────────────────
   bikeConnected: boolean;
   hrConnected: boolean;
-  latestBikeMetrics: BikeMetrics | null;
   latestBluetoothHr: number | null;
   latestAppleWatchHr: number | null;
   lastAppleWatchSampleAtMs: number | null;
@@ -372,7 +371,6 @@ interface UseDeviceConnectionReturn {
   connectHr: (deviceId: string, options?: BleConnectionOptions) => Promise<void>;
   disconnectBike: () => Promise<void>;
   disconnectHr: () => Promise<void>;
-  disconnectAll: (options?: DisconnectDeviceConnectionsOptions) => Promise<void>;
 }
 
 /**
@@ -384,7 +382,6 @@ interface UseDeviceConnectionReturn {
 export function useDeviceConnection(): UseDeviceConnectionReturn {
   const bikeAdapter = useDeviceConnectionStore((s) => s.bikeAdapter);
   const hrAdapter = useDeviceConnectionStore((s) => s.hrAdapter);
-  const latestBikeMetrics = useDeviceConnectionStore((s) => s.latestBikeMetrics);
   const latestBluetoothHr = useDeviceConnectionStore((s) => s.latestBluetoothHr);
   const latestAppleWatchHr = useDeviceConnectionStore((s) => s.latestAppleWatchHr);
   const lastAppleWatchSampleAtMs = useDeviceConnectionStore((s) => s.lastAppleWatchSampleAtMs);
@@ -409,14 +406,9 @@ export function useDeviceConnection(): UseDeviceConnectionReturn {
     await connectHrDevice(deviceId, options);
   }, []);
 
-  const disconnectAll = useCallback(async (options?: DisconnectDeviceConnectionsOptions) => {
-    await disconnectAllDeviceConnections({ updateReconnectState: true, ...options });
-  }, []);
-
   return {
     bikeConnected: bikeAdapter !== null,
     hrConnected: hrAdapter !== null,
-    latestBikeMetrics,
     latestBluetoothHr,
     latestAppleWatchHr,
     lastAppleWatchSampleAtMs,
@@ -425,6 +417,5 @@ export function useDeviceConnection(): UseDeviceConnectionReturn {
     connectHr,
     disconnectBike,
     disconnectHr,
-    disconnectAll,
   };
 }

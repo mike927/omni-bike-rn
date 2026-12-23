@@ -180,7 +180,7 @@ export function __resetHealthKitInitPromiseForTests(): void {
   authorizationRequest = null;
 }
 
-export interface SaveWorkoutResult {
+interface SaveWorkoutResult {
   workoutId: string;
 }
 
@@ -385,7 +385,7 @@ export async function saveWorkout(
   }
 }
 
-export type AppleHealthProfilePartial = Partial<{
+type AppleHealthProfilePartial = Partial<{
   [F in UserProfileField]: F extends 'sex' ? BiologicalSex : F extends 'dateOfBirth' ? string : number;
 }>;
 

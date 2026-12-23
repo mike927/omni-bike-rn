@@ -60,7 +60,6 @@ const mockConnection = {
   watchAvailability: 'unavailable' as WatchAvailability,
   connectBike: jest.fn(),
   connectHr: jest.fn(),
-  disconnectAll: jest.fn(),
 };
 
 const mockAutoReconnect = {
@@ -71,8 +70,6 @@ const mockAutoReconnect = {
 };
 
 const mockWatchHr = {
-  watchAvailable: false,
-  primary: null as HrSource | null,
   effectivePrimary: null as HrSource | null,
   setPrimary: jest.fn(),
   availableSources: [] as HrSource[],
@@ -140,8 +137,6 @@ describe('SettingsScreen', () => {
       hrReconnectState: 'idle',
     });
     Object.assign(mockWatchHr, {
-      watchAvailable: false,
-      primary: null,
       effectivePrimary: null,
       setPrimary: jest.fn(),
       availableSources: [] as HrSource[],
@@ -431,7 +426,6 @@ describe('SettingsScreen', () => {
   describe('Primary HR source selector', () => {
     it('does not render the old Apple Watch HR toggle', async () => {
       Object.assign(mockWatchHr, {
-        watchAvailable: true,
         availableSources: ['watch'],
       });
       const { queryByText } = await render(<SettingsScreen />);
@@ -444,18 +438,16 @@ describe('SettingsScreen', () => {
       expect(getByText('Heart Rate Source')).toBeTruthy();
     });
 
-    it('shows Apple Watch option when watchAvailable is true', async () => {
+    it('shows Apple Watch option when the Watch is an available source', async () => {
       Object.assign(mockWatchHr, {
-        watchAvailable: true,
         availableSources: ['watch'],
       });
       const { getByText } = await render(<SettingsScreen />);
       expect(getByText('Apple Watch')).toBeTruthy();
     });
 
-    it('does not show Apple Watch option when watchAvailable is false', async () => {
+    it('does not show Apple Watch option when the Watch is not an available source', async () => {
       Object.assign(mockWatchHr, {
-        watchAvailable: false,
         availableSources: [],
       });
       const { queryByText } = await render(<SettingsScreen />);
@@ -474,9 +466,7 @@ describe('SettingsScreen', () => {
 
     it('calls setPrimary with "watch" when Apple Watch option is pressed', async () => {
       Object.assign(mockWatchHr, {
-        watchAvailable: true,
         availableSources: ['watch'],
-        primary: null,
         setPrimary: jest.fn(),
       });
       const { getByText } = await render(<SettingsScreen />);
@@ -487,7 +477,6 @@ describe('SettingsScreen', () => {
     it('calls setPrimary with "bluetooth" when strap option is pressed', async () => {
       Object.assign(mockWatchHr, {
         availableSources: ['bluetooth'],
-        primary: null,
         setPrimary: jest.fn(),
       });
       Object.assign(mockSavedGear, {
@@ -511,7 +500,6 @@ describe('SettingsScreen', () => {
       'separates Watch readiness from selection (%s, %s)',
       async (primary, availability, selection, status) => {
         Object.assign(mockWatchHr, {
-          watchAvailable: true,
           availableSources: ['watch', 'bluetooth'],
           effectivePrimary: primary,
         });
@@ -542,7 +530,6 @@ describe('SettingsScreen', () => {
       });
       Object.assign(mockWatchHr, {
         availableSources: ['bluetooth'],
-        primary: 'bluetooth',
       });
       const { getAllByText } = await render(<SettingsScreen />);
       // Name must appear exactly once — no duplicate standalone management row
@@ -566,7 +553,6 @@ describe('SettingsScreen', () => {
       });
       Object.assign(mockWatchHr, {
         availableSources: ['bluetooth'],
-        primary: 'bluetooth',
         setPrimary: jest.fn(),
       });
       const { getByText } = await render(<SettingsScreen />);
@@ -609,9 +595,7 @@ describe('SettingsScreen', () => {
       });
       Object.assign(mockConnection, { hrConnected: true });
       Object.assign(mockWatchHr, {
-        watchAvailable: true,
         availableSources: ['watch', 'bluetooth'],
-        primary: 'bluetooth',
       });
       const { getAllByText } = await render(<SettingsScreen />);
       // Replace/Forget appear exactly once — for the strap only (Apple Watch can't be removed)
@@ -621,9 +605,7 @@ describe('SettingsScreen', () => {
 
     it('selecting an HR source row calls setPrimary with the correct source', async () => {
       Object.assign(mockWatchHr, {
-        watchAvailable: true,
         availableSources: ['watch', 'bluetooth'],
-        primary: null,
         setPrimary: jest.fn(),
       });
       Object.assign(mockSavedGear, {
@@ -656,7 +638,6 @@ describe('SettingsScreen', () => {
       });
       Object.assign(mockWatchHr, {
         availableSources: ['bluetooth'],
-        primary: null,
         setPrimary: jest.fn(),
       });
       const { getByTestId } = await render(<SettingsScreen />);
@@ -666,9 +647,7 @@ describe('SettingsScreen', () => {
 
     it('selected HR source tile has accessibilityState selected=true', async () => {
       Object.assign(mockWatchHr, {
-        watchAvailable: true,
         availableSources: ['watch'],
-        primary: 'watch',
         effectivePrimary: 'watch',
       });
       const { getByTestId } = await render(<SettingsScreen />);
@@ -683,9 +662,7 @@ describe('SettingsScreen', () => {
         savedHrSource: { id: 'hr-1', name: 'Polar H10', type: 'hr' },
       });
       Object.assign(mockWatchHr, {
-        watchAvailable: true,
         availableSources: ['watch', 'bluetooth'],
-        primary: 'bluetooth',
         effectivePrimary: 'bluetooth',
       });
       const { getByTestId } = await render(<SettingsScreen />);
@@ -702,9 +679,7 @@ describe('SettingsScreen', () => {
         savedHrSource: { id: 'hr-1', name: 'Polar H10', type: 'hr' },
       });
       Object.assign(mockWatchHr, {
-        watchAvailable: true,
         availableSources: ['watch', 'bluetooth'],
-        primary: null,
         effectivePrimary: 'watch',
       });
       const { getByTestId } = await render(<SettingsScreen />);
@@ -740,7 +715,6 @@ describe('SettingsScreen', () => {
 
     it('Apple Watch HR tile has no chevron', async () => {
       Object.assign(mockWatchHr, {
-        watchAvailable: true,
         availableSources: ['watch'],
       });
       const { queryByTestId } = await render(<SettingsScreen />);

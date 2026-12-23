@@ -224,13 +224,3 @@ export async function disconnectStrava(): Promise<void> {
   }
   await clearTokens();
 }
-
-export async function isStravaConnected(): Promise<boolean> {
-  const tokens = await loadTokens();
-  return tokens !== null;
-}
-
-export async function getConnectedAthlete(): Promise<StravaAthlete | null> {
-  const tokens = await loadTokens();
-  return tokens?.athlete ?? null;
-}

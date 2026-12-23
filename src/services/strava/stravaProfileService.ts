@@ -3,7 +3,7 @@ import { getValidAccessToken } from './stravaAuthService';
 import { STRAVA_API_URL } from './stravaConstants';
 import type { StravaDetailedAthleteResponse } from './types';
 
-export interface StravaProfilePartial {
+interface StravaProfilePartial {
   sex?: BiologicalSex;
   weightKg?: number;
 }

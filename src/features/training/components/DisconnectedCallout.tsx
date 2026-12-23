@@ -4,7 +4,7 @@ import { Text } from '../../../ui/components/Text';
 import { ActionButton } from '../../../ui/components/ActionButton';
 import { noir, noirSurface } from '../../../ui/theme';
 
-export interface DisconnectedCalloutProps {
+interface DisconnectedCalloutProps {
   readonly body: string;
   readonly onSetup: () => void;
   readonly onHome: () => void;

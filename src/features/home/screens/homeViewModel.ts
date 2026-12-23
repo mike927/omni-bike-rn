@@ -4,37 +4,34 @@ import { TrainingPhase } from '../../../types/training';
 const TRAINING_ROUTE = '/training';
 const GEAR_SETUP_ROUTE = '/gear-setup';
 
-export interface RideHeroInput {
+interface RideHeroInput {
   readonly phase: TrainingPhase;
   readonly hasSavedBike: boolean;
   readonly bikeConnected: boolean;
   readonly reconnecting: boolean;
   readonly bikeName: string | null;
-  readonly hrName: string | null;
+  /** The rider started on the trainer or the Watch, and Training has to confirm it. */
+  readonly startWaitsInTraining: boolean;
 }
 
-export interface RideHeroModel {
+interface RideHeroModel {
   readonly variant: 'primary' | 'setup';
-  readonly kicker: string;
   readonly title: string;
-  readonly subline: string;
+  /** Why Start cannot be tapped yet, or where a waiting ride goes next. */
+  readonly note: string | null;
   readonly disabled: boolean;
   readonly route: string | null;
 }
 
-function gearSubline(bikeName: string | null, hrName: string | null): string {
-  return [bikeName, hrName].filter(Boolean).join(' · ');
-}
-
 export function deriveRideHero(input: RideHeroInput): RideHeroModel {
-  const { phase, hasSavedBike, bikeConnected, reconnecting, bikeName, hrName } = input;
+  const { phase, hasSavedBike, bikeConnected, reconnecting, bikeName, startWaitsInTraining } = input;
+  const note = startWaitsInTraining ? 'Open Training to start the ride.' : null;
 
   if (phase === TrainingPhase.Active || phase === TrainingPhase.Paused) {
     return {
       variant: 'primary',
-      kicker: 'Pick up where you left off',
       title: 'Resume Ride',
-      subline: gearSubline(bikeName, hrName),
+      note,
       disabled: false,
       route: TRAINING_ROUTE,
     };
@@ -57,9 +54,8 @@ export function deriveRideHero(input: RideHeroInput): RideHeroModel {
   if (!hasSavedBike) {
     return {
       variant: 'setup',
-      kicker: 'Get started',
       title: 'Set up your Smart Bike',
-      subline: 'Connect an FTMS trainer to ride',
+      note,
       disabled: false,
       route: GEAR_SETUP_ROUTE,
     };
@@ -68,9 +64,8 @@ export function deriveRideHero(input: RideHeroInput): RideHeroModel {
   if (!bikeConnected) {
     return {
       variant: 'primary',
-      kicker: reconnecting ? 'Connecting…' : 'Almost ready',
       title: 'Start Ride',
-      subline: reconnecting ? `Reconnecting ${bikeName ?? 'your bike'}…` : `${bikeName ?? 'Your bike'} not connected`,
+      note: reconnecting ? `Reconnecting ${bikeName ?? 'your bike'}…` : `${bikeName ?? 'Your bike'} not connected`,
       disabled: true,
       route: null,
     };
@@ -78,20 +73,19 @@ export function deriveRideHero(input: RideHeroInput): RideHeroModel {
 
   return {
     variant: 'primary',
-    kicker: 'Ready when you are',
     title: 'Start Ride',
-    subline: gearSubline(bikeName, hrName),
+    note,
     disabled: false,
     route: TRAINING_ROUTE,
   };
 }
 
-export interface HeaderInput {
+interface HeaderInput {
   readonly hasSavedBike: boolean;
   readonly bikeConnected: boolean;
 }
 
-export interface HeaderModel {
+interface HeaderModel {
   readonly greeting: string;
   readonly subline: string;
 }
@@ -106,7 +100,7 @@ export function deriveHeader({ hasSavedBike, bikeConnected }: HeaderInput): Head
   return { greeting: 'Ready to ride?', subline: 'Reconnecting your saved gear…' };
 }
 
-export interface HrChipInput {
+interface HrChipInput {
   /** The source the next ride reads heart rate from, as `useWatchHrControls` resolves it. */
   readonly effectivePrimary: 'watch' | 'bluetooth' | null;
   readonly savedHrName: string | null;
@@ -114,7 +108,7 @@ export interface HrChipInput {
   readonly watchStatus: DeviceStatus;
 }
 
-export interface HrChipModel {
+interface HrChipModel {
   readonly source: 'watch' | 'bluetooth' | 'none';
   readonly icon: 'watch-outline' | 'heart-outline';
   readonly name: string;

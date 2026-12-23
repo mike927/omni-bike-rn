@@ -48,19 +48,6 @@ describe('hydrate', () => {
   });
 });
 
-describe('setSavedBike', () => {
-  it('updates savedBike in state', () => {
-    useSavedGearStore.getState().setSavedBike(bike);
-    expect(useSavedGearStore.getState().savedBike).toEqual(bike);
-  });
-
-  it('clears savedBike when null', () => {
-    useSavedGearStore.setState({ savedBike: bike });
-    useSavedGearStore.getState().setSavedBike(null);
-    expect(useSavedGearStore.getState().savedBike).toBeNull();
-  });
-});
-
 describe('persistBike', () => {
   it('persists to storage and updates state', async () => {
     await useSavedGearStore.getState().persistBike(bike);

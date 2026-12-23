@@ -41,25 +41,7 @@ beforeEach(() => {
 });
 
 describe('useWatchHrControls', () => {
-  it('returns watchAvailable from isAppleWatchAvailable', async () => {
-    getIsAppleWatchAvailableMock().mockReturnValue(true);
-    const { result } = await renderHook(() => useWatchHrControls());
-    expect(result.current.watchAvailable).toBe(true);
-  });
-
   describe('primary HR source', () => {
-    it('returns primary from hrSourceStore', async () => {
-      useHrSourceStore.setState({ primary: 'watch', hydrated: true });
-      const { result } = await renderHook(() => useWatchHrControls());
-      expect(result.current.primary).toBe('watch');
-    });
-
-    it('returns null primary when not yet set', async () => {
-      useHrSourceStore.setState({ primary: null, hydrated: false });
-      const { result } = await renderHook(() => useWatchHrControls());
-      expect(result.current.primary).toBeNull();
-    });
-
     it('calls hrSourceStore.setPrimary when setPrimary is called', async () => {
       const { result } = await renderHook(() => useWatchHrControls());
 

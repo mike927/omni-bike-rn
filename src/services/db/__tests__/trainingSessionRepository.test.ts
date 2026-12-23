@@ -13,7 +13,6 @@ import {
   getSamplesBySessionId,
   getSessionById,
   normalizeRecoveredSessionToPaused,
-  updateUploadState,
   updateSessionStatus,
 } from '../trainingSessionRepository';
 import { getSQLiteDatabase } from '../database';
@@ -665,21 +664,6 @@ describe('trainingSessionRepository', () => {
     expect(database.runSync).toHaveBeenNthCalledWith(3, 'DELETE FROM training_sessions WHERE id = ?', 'session-9');
   });
 
-  it('updates upload state with a fresh timestamp', () => {
-    const database = buildDatabase();
-    const nowSpy = jest.spyOn(Date, 'now').mockReturnValue(1234);
-
-    updateUploadState('session-4', 'uploaded');
-
-    expect(database.runSync).toHaveBeenCalledWith(
-      'UPDATE training_sessions SET upload_state = ?, updated_at_ms = ? WHERE id = ?',
-      'uploaded',
-      1234,
-      'session-4',
-    );
-
-    nowSpy.mockRestore();
-  });
   describe('pause history', () => {
     const openSessionRow = (overrides: Record<string, unknown> = {}) => ({
       id: 'session-1',

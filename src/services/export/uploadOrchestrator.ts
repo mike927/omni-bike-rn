@@ -17,7 +17,7 @@ import type {
   SessionUploadState,
 } from '../../types/sessionPersistence';
 
-export interface UploadSessionResult {
+interface UploadSessionResult {
   providerId: string;
   success: boolean;
   externalId?: string;
@@ -181,17 +181,16 @@ async function runClaimedUpload(
     const result = await provider.exportSession(session, samples);
 
     if (result.success) {
-      let warningMessage: string | undefined = result.warningMessage;
+      let warningMessage: string | undefined;
 
       if (result.externalId && session.savedBikeSnapshot && provider.reconcileGear) {
-        warningMessage =
-          (await applyGearReconciliation(
-            sessionId,
-            providerId,
-            result.externalId,
-            session.savedBikeSnapshot.id,
-            provider.reconcileGear.bind(provider),
-          )) ?? warningMessage;
+        warningMessage = await applyGearReconciliation(
+          sessionId,
+          providerId,
+          result.externalId,
+          session.savedBikeSnapshot.id,
+          provider.reconcileGear.bind(provider),
+        );
       }
 
       updateProviderUploadState({

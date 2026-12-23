@@ -1,8 +1,6 @@
 import {
   claimInterruptedProviderUpload,
   claimProviderUpload,
-  createProviderUpload,
-  deleteProviderUploadsBySessionId,
   getProviderUpload,
   getOrCreateProviderUpload,
   getProviderUploadsBySessionId,
@@ -33,24 +31,6 @@ describe('providerUploadRepository', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
-  });
-
-  it('creates a provider upload record with ready state', () => {
-    const database = buildDatabase();
-    const nowSpy = jest.spyOn(Date, 'now').mockReturnValue(5000);
-
-    const result = createProviderUpload({ sessionId: 'session-1', providerId: 'strava' });
-
-    expect(database.runSync.mock.calls[0]?.[0]).toContain('INSERT INTO session_provider_uploads');
-    expect(result.sessionId).toBe('session-1');
-    expect(result.providerId).toBe('strava');
-    expect(result.uploadState).toBe('ready');
-    expect(result.externalId).toBeNull();
-    expect(result.errorMessage).toBeNull();
-    expect(result.createdAtMs).toBe(5000);
-    expect(result.id).toMatch(/^upload-5000-/);
-
-    nowSpy.mockRestore();
   });
 
   it('returns a provider upload by session and provider', () => {
@@ -374,16 +354,5 @@ describe('providerUploadRepository', () => {
     expect(recovered).toBe(3);
 
     nowSpy.mockRestore();
-  });
-
-  it('deletes all uploads for a session', () => {
-    const database = buildDatabase();
-
-    deleteProviderUploadsBySessionId('session-1');
-
-    expect(database.runSync).toHaveBeenCalledWith(
-      'DELETE FROM session_provider_uploads WHERE session_id = ?',
-      'session-1',
-    );
   });
 });

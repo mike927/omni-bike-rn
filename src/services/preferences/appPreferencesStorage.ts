@@ -5,7 +5,7 @@ import { isHrSource, type HrSource } from '../hr/hrSource';
 
 const STORAGE_KEY = 'omni:appPreferences';
 
-export interface AppPreferences {
+interface AppPreferences {
   onboardingCompleted: boolean;
   /**
    * The user's chosen primary HR source. Absent = no explicit preference set.
@@ -83,10 +83,6 @@ export async function setPrimaryHrSource(source: HrSource): Promise<void> {
 /** The stored featured metric, or Power when none (or an unknown one) is stored. */
 export function resolveFeaturedMetric(prefs: AppPreferences): FeaturedMetric {
   return isFeaturedMetric(prefs.featuredMetric) ? prefs.featuredMetric : DEFAULT_FEATURED_METRIC;
-}
-
-export async function loadFeaturedMetric(): Promise<FeaturedMetric> {
-  return resolveFeaturedMetric(await loadAppPreferences());
 }
 
 export async function setFeaturedMetric(metric: FeaturedMetric): Promise<void> {

@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { ActionButton } from '../../../ui/components/ActionButton';
 import type { TrainingControls } from '../screens/trainingViewModel';
 
-export interface RideControlsProps {
+interface RideControlsProps {
   readonly controls: TrainingControls;
   readonly isFinishing: boolean;
   readonly onStart: () => void;

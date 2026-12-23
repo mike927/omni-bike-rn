@@ -57,7 +57,7 @@ export function HomeScreen() {
     bikeConnected,
     reconnecting: bikeReconnectState === 'connecting',
     bikeName: savedBike?.name ?? null,
-    hrName: savedHrSource?.name ?? null,
+    startWaitsInTraining: watchStart.kind === 'trainer',
   });
   const header = deriveHeader({
     hasSavedBike: savedBike !== null,
@@ -82,14 +82,6 @@ export function HomeScreen() {
       hrConnected,
     }),
   });
-
-  // Why Start cannot be tapped yet, or where the Watch-started ride goes next.
-  let actionNote: string | null = null;
-  if (hero.disabled) {
-    actionNote = hero.subline;
-  } else if (watchStart.kind === 'trainer') {
-    actionNote = 'Open Training to start the ride.';
-  }
 
   const handleHeroPress = () => {
     if (hero.route) {
@@ -198,10 +190,10 @@ export function HomeScreen() {
         style={[styles.action, { bottom: tabBarClearance - 12 + ACTION_GAP }]}
         onLayout={(event) => setActionHeight(event.nativeEvent.layout.height)}
         testID="ride-hero">
-        {actionNote ? (
+        {hero.note ? (
           <View style={styles.notePill}>
             <Text style={styles.note} numberOfLines={1}>
-              {actionNote}
+              {hero.note}
             </Text>
           </View>
         ) : null}
@@ -210,7 +202,7 @@ export function HomeScreen() {
           label={hero.title}
           icon={hero.variant === 'setup' ? 'add' : 'play'}
           disabled={hero.disabled}
-          accessibilityHint={actionNote ?? undefined}
+          accessibilityHint={hero.note ?? undefined}
           onPress={handleHeroPress}
           fullWidth
         />

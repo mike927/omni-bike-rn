@@ -1,12 +1,9 @@
 import { BikeStatus, type BikeMetrics } from '../BikeAdapter';
 
-export enum FtmsMachineStatusOpCode {
+enum FtmsMachineStatusOpCode {
   Reset = 0x01,
   StoppedOrPausedByUser = 0x02,
   StartedOrResumedZipro = 0x04,
-  TargetResistanceChanged = 0x07,
-  SpeedRangeChanged = 0x08,
-  SpinDownStatus = 0x0a,
 }
 
 export enum FtmsControlPointOpCode {
@@ -69,7 +66,7 @@ const FTMS_RESISTANCE_FLAG = 0x0020;
 const FTMS_POWER_FLAG = 0x0040;
 const FTMS_AVERAGE_POWER_FLAG = 0x0080;
 const FTMS_ENERGY_FLAG = 0x0100;
-const FTMS_HEART_RATE_FLAG = 0x0200;
+const FTMS_ENERGY_FIELD_BYTES = 5;
 
 interface FtmsCursor {
   bytes: Uint8Array;
@@ -110,10 +107,7 @@ function buildBikeMetrics(
   power: number | undefined,
   distance: number | undefined,
   resistance: number | undefined,
-  heartRate: number | undefined,
   totalEnergyKcal: number | undefined,
-  energyPerHourKcal: number | undefined,
-  energyPerMinuteKcal: number | undefined,
 ): Partial<BikeMetrics> {
   return {
     ...(speed !== undefined && { speed }),
@@ -121,36 +115,17 @@ function buildBikeMetrics(
     ...(power !== undefined && { power }),
     ...(distance !== undefined && { distance }),
     ...(resistance !== undefined && { resistance }),
-    ...(heartRate !== undefined && { heartRate }),
     ...(totalEnergyKcal !== undefined && { totalEnergyKcal }),
-    ...(energyPerHourKcal !== undefined && { energyPerHourKcal }),
-    ...(energyPerMinuteKcal !== undefined && { energyPerMinuteKcal }),
   };
 }
 
-function readFtmsEnergy(
-  cursor: FtmsCursor,
-  shouldRead: boolean,
-): { totalEnergyKcal: number; energyPerHourKcal: number; energyPerMinuteKcal: number } | undefined {
-  if (!shouldRead) {
+/** Reads Total Energy. The field also carries a per-hour and a per-minute rate, which the app does not use. */
+function readTotalEnergyKcal(cursor: FtmsCursor, shouldRead: boolean): number | undefined {
+  if (!shouldRead || cursor.offset + FTMS_ENERGY_FIELD_BYTES > cursor.bytes.length) {
     return undefined;
   }
 
-  const totalEnergyKcal = readUint16LE(cursor.bytes, cursor.offset);
-  const energyPerHourKcal = readUint16LE(cursor.bytes, cursor.offset + 2);
-  const energyPerMinuteKcal = readUint8(cursor.bytes, cursor.offset + 4);
-
-  if (totalEnergyKcal === undefined || energyPerHourKcal === undefined || energyPerMinuteKcal === undefined) {
-    return undefined;
-  }
-
-  cursor.offset += 5;
-
-  return {
-    totalEnergyKcal,
-    energyPerHourKcal,
-    energyPerMinuteKcal,
-  };
+  return readUint16LE(cursor.bytes, cursor.offset);
 }
 
 /**
@@ -187,23 +162,11 @@ export function parseFtmsIndoorBikeData(bytes: Uint8Array): Partial<BikeMetrics>
 
   skipField(cursor, (flags & FTMS_AVERAGE_POWER_FLAG) !== 0, 2);
 
-  const energy = readFtmsEnergy(cursor, (flags & FTMS_ENERGY_FLAG) !== 0);
+  const totalEnergyKcal = readTotalEnergyKcal(cursor, (flags & FTMS_ENERGY_FLAG) !== 0);
 
-  const heartRate = readOptionalField(cursor, (flags & FTMS_HEART_RATE_FLAG) !== 0, 1, readUint8);
+  // Heart Rate, MET, Elapsed Time and Remaining Time follow; the app reads none of them.
 
-  // Elapsed Time is present if Bit 11 is 1 (UINT16)
-
-  return buildBikeMetrics(
-    speed,
-    cadence,
-    power,
-    distance,
-    resistance,
-    heartRate,
-    energy?.totalEnergyKcal,
-    energy?.energyPerHourKcal,
-    energy?.energyPerMinuteKcal,
-  );
+  return buildBikeMetrics(speed, cadence, power, distance, resistance, totalEnergyKcal);
 }
 
 /**

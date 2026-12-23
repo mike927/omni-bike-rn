@@ -109,7 +109,7 @@ describe('training session engine ownership', () => {
     jest.useFakeTimers();
     jest.setSystemTime(new Date('2026-09-05T08:00:00.000Z'));
     mockSetControlState.mockResolvedValue(undefined);
-    useDeviceConnectionStore.getState().clearAll();
+    useDeviceConnectionStore.setState(useDeviceConnectionStore.getInitialState(), true);
     useTrainingSessionStore.getState().reset();
     useHrSourceStore.setState({ primary: 'bluetooth', hydrated: true });
     useSessionPersistenceStore.getState().clear();

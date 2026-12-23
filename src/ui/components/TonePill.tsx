@@ -13,7 +13,7 @@ import Animated, {
 import { type DeviceStatusTone } from '../../types/deviceStatus';
 import { noirPillTones } from '../theme';
 
-export interface TonePillProps {
+interface TonePillProps {
   readonly tone: DeviceStatusTone;
   readonly label: string;
   readonly pulsing?: boolean;

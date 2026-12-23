@@ -1,4 +1,3 @@
-import { useCallback } from 'react';
 import { Platform } from 'react-native';
 
 import { isAppleWatchAvailable } from '../../../services/watch/isAppleWatchAvailable';
@@ -8,9 +7,6 @@ import { useHrSourceStore } from '../../../store/hrSourceStore';
 import { useSavedGearStore } from '../../../store/savedGearStore';
 
 interface WatchHrControls {
-  readonly watchAvailable: boolean;
-  /** Currently selected primary HR source (null = not yet persisted/hydrated). */
-  readonly primary: HrSource | null;
   /**
    * The source actually in effect for display: the explicit primary when still
    * valid, otherwise the availability-ranked default. Null when no source is
@@ -25,46 +21,22 @@ interface WatchHrControls {
 }
 
 /**
- * UI hook for reading the Apple Watch availability and for the Primary HR source selector.
+ * The heart-rate source choices a screen shows.
  *
- * Has no side effects of its own — the lifecycle (connect/disconnect,
- * reachability retry) is owned by `useWatchHr`, mounted once at the root
- * layout. Safe to mount in any number of screens without creating duplicate
- * Watch sessions.
+ * Effect-free, so any number of screens can mount it: `useWatchHr`, mounted once at
+ * the root layout, owns the Watch session.
  */
 export function useWatchHrControls(): WatchHrControls {
-  const watchAvailable = isAppleWatchAvailable(Platform.OS);
-
-  const primary = useHrSourceStore((s) => s.primary);
-  const hrSourceSetPrimary = useHrSourceStore((s) => s.setPrimary);
-
+  const setPrimary = useHrSourceStore((s) => s.setPrimary);
   const savedHrSource = useSavedGearStore((s) => s.savedHrSource);
-
-  const savedHrStrapName = savedHrSource?.name ?? null;
-
-  // The selectable options stay platform-based (the Watch is always an option on
-  // iOS, shown with its own readiness), but the *effective* primary resolves
-  // against runtime availability so the selected/displayed source matches what
-  // the engine actually reads.
-  const availableSources = availableHrSources({
-    watchSupported: watchAvailable,
-    savedHrStrapName,
-  });
-
   const effectivePrimary = useEffectivePrimary();
 
-  const setPrimary = useCallback(
-    async (source: HrSource) => {
-      await hrSourceSetPrimary(source);
-    },
-    [hrSourceSetPrimary],
-  );
+  // The options stay platform-based (the Watch is always an option on iOS, shown with
+  // its own readiness), while the effective primary follows runtime availability.
+  const availableSources = availableHrSources({
+    watchSupported: isAppleWatchAvailable(Platform.OS),
+    savedHrStrapName: savedHrSource?.name ?? null,
+  });
 
-  return {
-    watchAvailable,
-    primary,
-    effectivePrimary,
-    setPrimary,
-    availableSources,
-  };
+  return { effectivePrimary, setPrimary, availableSources };
 }

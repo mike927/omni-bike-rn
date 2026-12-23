@@ -19,7 +19,7 @@ import { create } from 'zustand';
  */
 export type SessionPersistenceStatus = 'idle' | 'pending' | 'recording' | 'atRisk' | 'saved' | 'unsaved';
 
-export interface SessionPersistenceStore {
+interface SessionPersistenceStore {
   status: SessionPersistenceStatus;
   /** Identity of the ride these writes belong to. Stable across retries. */
   sessionId: string | null;

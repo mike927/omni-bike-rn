@@ -48,7 +48,7 @@ describe('useTrainingSession', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockSetControlState.mockResolvedValue(undefined);
-    useDeviceConnectionStore.getState().clearAll();
+    useDeviceConnectionStore.setState(useDeviceConnectionStore.getInitialState(), true);
     useTrainingSessionStore.setState({
       phase: TrainingPhase.Idle,
       elapsedSeconds: 0,

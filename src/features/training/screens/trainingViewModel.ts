@@ -36,7 +36,7 @@ export interface TrainingViewInput {
   readonly hasHrSource: boolean;
 }
 
-export interface MetricValue {
+interface MetricValue {
   readonly value: string;
   readonly unit: string;
 }
@@ -55,7 +55,7 @@ export interface FeaturedMetricView extends MetricValue {
   readonly emptyLabel: string;
 }
 
-export interface TrainingViewModel {
+interface TrainingViewModel {
   readonly timerLabel: string;
   readonly timerText: string;
   readonly controls: TrainingControls;
@@ -156,7 +156,7 @@ export function deriveTrainingView(input: TrainingViewInput): TrainingViewModel 
  * other two are warnings about a ride still in progress, so the user is never
  * told a ride is being recorded when it is not.
  */
-export type StorageNoticeKind = 'none' | 'atRisk' | 'droppedSamples' | 'unsaved';
+type StorageNoticeKind = 'none' | 'atRisk' | 'droppedSamples' | 'unsaved';
 
 export interface StorageNotice {
   readonly kind: StorageNoticeKind;
@@ -164,7 +164,7 @@ export interface StorageNotice {
   readonly body: string;
 }
 
-export interface StorageNoticeInput {
+interface StorageNoticeInput {
   readonly phase: TrainingPhase;
   readonly status: SessionPersistenceStatus;
   readonly droppedSampleCount: number;

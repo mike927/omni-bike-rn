@@ -1,6 +1,6 @@
 import type { PersistedTrainingSession } from '../../types/sessionPersistence';
 
-export type WeekDayState = 'past' | 'today' | 'future';
+type WeekDayState = 'past' | 'today' | 'future';
 
 export interface WeekDay {
   /** One-letter weekday, Monday first. */

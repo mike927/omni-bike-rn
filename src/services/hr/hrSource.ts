@@ -7,7 +7,7 @@ export function isHrSource(value: unknown): value is HrSource {
   return typeof value === 'string' && (HR_SOURCES as readonly string[]).includes(value);
 }
 
-export interface HrSourceAvailabilityInput {
+interface HrSourceAvailabilityInput {
   readonly watchSupported: boolean;
   readonly savedHrStrapName: string | null;
 }
@@ -50,7 +50,7 @@ function isPrimaryStillValid(primary: HrSource, savedHrStrapName: string | null)
   return true;
 }
 
-export interface ResolveEffectivePrimaryInput extends HrSourceAvailabilityInput {
+interface ResolveEffectivePrimaryInput extends HrSourceAvailabilityInput {
   readonly primaryHrSource: HrSource | null;
 }
 
@@ -75,7 +75,7 @@ export function resolveEffectivePrimary({
   return resolveDefaultPrimary(availableHrSources({ watchSupported, savedHrStrapName }));
 }
 
-export interface ResolveEffectiveHrSourceInput extends HrSourceAvailabilityInput {
+interface ResolveEffectiveHrSourceInput extends HrSourceAvailabilityInput {
   readonly activeHrSource: HrSource | null;
   readonly primaryHrSource: HrSource | null;
 }
@@ -103,7 +103,7 @@ export function resolveEffectiveHrSource({
 // does not blank the value; only a real loss does.
 export const HR_NO_SIGNAL_TIMEOUT_MS = 15_000;
 
-export interface HrReadingInput {
+interface HrReadingInput {
   /** The locked/effective source, or null when no HR source is available. */
   readonly activeSource: HrSource | null;
   readonly latestAppleWatchHr: number | null;

@@ -1,4 +1,4 @@
-export interface SwipeSnapInput {
+interface SwipeSnapInput {
   /** Current x translation of the foreground; negative = open-ward (swiped left). */
   readonly translateX: number;
   /** Release horizontal velocity (RN gesture units); negative = moving left. */
@@ -7,7 +7,7 @@ export interface SwipeSnapInput {
   readonly openWidth: number;
 }
 
-export interface SwipeClampInput {
+interface SwipeClampInput {
   /** Foreground translation when the drag began. */
   readonly startX: number;
   /** Horizontal drag delta since the gesture began (negative = left). */
@@ -38,7 +38,7 @@ export function resolveSwipeOpen({ translateX, velocityX, openWidth }: SwipeSnap
   return -translateX > openWidth / 2;
 }
 
-export interface SwipeReleaseInput {
+interface SwipeReleaseInput {
   /** Foreground translation when the drag began (closed or open offset). */
   readonly startX: number;
   /** Horizontal drag delta since the gesture began (negative = left). */

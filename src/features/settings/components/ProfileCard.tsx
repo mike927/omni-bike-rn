@@ -4,7 +4,7 @@ import { Text } from '../../../ui/components/Text';
 import { ActionButton } from '../../../ui/components/ActionButton';
 import { noir, noirSurface } from '../../../ui/theme';
 
-export interface ProfileCardProps {
+interface ProfileCardProps {
   readonly summary: string;
   readonly onEdit: () => void;
 }

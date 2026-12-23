@@ -18,7 +18,7 @@ import { useTrainingSessionLifecycle } from '../features/training/hooks/useTrain
 import { useTrainingSessionPersistence } from '../features/training/hooks/useTrainingSessionPersistence';
 
 /** Boot status the root layout renders against. */
-export type AppInitState =
+type AppInitState =
   { phase: 'loading' } | { phase: 'error'; retry: () => void } | { phase: 'ready'; onboardingCompleted: boolean };
 
 /**

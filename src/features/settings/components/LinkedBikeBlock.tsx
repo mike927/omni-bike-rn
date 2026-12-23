@@ -3,7 +3,7 @@ import { StyleSheet, TouchableOpacity, View } from 'react-native';
 import { Text } from '../../../ui/components/Text';
 import { noir } from '../../../ui/theme';
 
-export interface LinkedBikeBlockProps {
+interface LinkedBikeBlockProps {
   readonly savedBikeName: string | null;
   readonly currentLink: { providerGearName: string; stale: boolean } | null;
   readonly status: string;

@@ -1,6 +1,6 @@
 import type { PersistedProviderUpload } from '../../../types/sessionPersistence';
 
-export interface ShareRowAction {
+interface ShareRowAction {
   readonly label: string;
   /** Names the provider, since the visible label alone ("Retry") does not. */
   readonly accessibilityLabel: string;
@@ -15,7 +15,7 @@ export interface ShareRowView {
   readonly action: ShareRowAction | null;
 }
 
-export interface ShareRowInput {
+interface ShareRowInput {
   readonly providerLabel: string;
   readonly upload: PersistedProviderUpload | null;
   readonly isUploading: boolean;

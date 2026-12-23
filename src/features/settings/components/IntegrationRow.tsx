@@ -2,7 +2,7 @@ import { StyleSheet, View } from 'react-native';
 import { Text } from '../../../ui/components/Text';
 import { noir, noirPillTones, noirSurface } from '../../../ui/theme';
 
-export interface IntegrationRowProps {
+interface IntegrationRowProps {
   readonly icon: React.ReactNode;
   readonly name: string;
   readonly statusLabel: string;

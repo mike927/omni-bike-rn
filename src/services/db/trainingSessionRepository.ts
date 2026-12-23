@@ -635,13 +635,3 @@ export function getLastSampleSequence(sessionId: string): number {
 export function deleteSession(sessionId: string): void {
   deleteSessionById(sessionId);
 }
-
-export function updateUploadState(sessionId: string, uploadState: SessionUploadState): void {
-  const database = getSQLiteDatabase();
-  database.runSync(
-    'UPDATE training_sessions SET upload_state = ?, updated_at_ms = ? WHERE id = ?',
-    uploadState,
-    Date.now(),
-    sessionId,
-  );
-}

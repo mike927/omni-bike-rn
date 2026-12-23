@@ -16,7 +16,6 @@ jest.mock('../../../../features/training/hooks/useDeviceConnection', () => ({
     connectHr: mockConnectHr,
     disconnectBike: mockDisconnectBike,
     disconnectHr: mockDisconnectHr,
-    disconnectAll: jest.fn(),
     bikeConnected: false,
     hrConnected: false,
     latestBikeMetrics: null,

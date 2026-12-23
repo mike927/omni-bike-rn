@@ -2,7 +2,7 @@ import { StyleSheet, View } from 'react-native';
 import { Text } from '../../../ui/components/Text';
 import { noirTypography } from '../../../ui/theme';
 
-export interface SettingsHeaderProps {
+interface SettingsHeaderProps {
   readonly title: string;
   readonly subtitle: string;
 }

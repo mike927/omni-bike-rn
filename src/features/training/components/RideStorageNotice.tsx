@@ -5,7 +5,7 @@ import { ActionButton } from '../../../ui/components/ActionButton';
 import { noir, noirSurface } from '../../../ui/theme';
 import type { StorageNotice } from '../screens/trainingViewModel';
 
-export interface RideStorageNoticeProps {
+interface RideStorageNoticeProps {
   readonly notice: StorageNotice;
   readonly busy: boolean;
   readonly onRetrySave: () => void | Promise<void>;

@@ -15,7 +15,7 @@ export const HR_CONNECTING_GRACE_SECONDS = 30;
 export const WATCH_HR_UNAVAILABLE_HINT =
   'Open the Omni Bike app on your Apple Watch. If it is not installed yet, add it from the iPhone Watch app.';
 
-export interface HrSourceSummaryInput {
+interface HrSourceSummaryInput {
   /** The per-session locked HR source. Null = pre-workout (idle). */
   readonly activeHrSource: HrSource | null;
   /**
@@ -41,7 +41,7 @@ export interface HrSourceSummaryInput {
   readonly elapsedSeconds: number;
 }
 
-export interface HrSourceSummary {
+interface HrSourceSummary {
   readonly name: string;
   readonly status: DeviceStatus;
 }
@@ -56,7 +56,7 @@ export function hrSourceName(source: HrSource, savedHrName: string | null): stri
   }
 }
 
-export interface HrSourceIdleReadinessInput {
+interface HrSourceIdleReadinessInput {
   readonly source: HrSource;
   readonly watchAvailability: WatchAvailability;
   readonly watchHealthAccess?: WatchRideStatus | null;

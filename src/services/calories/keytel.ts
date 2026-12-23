@@ -1,6 +1,6 @@
 import type { BiologicalSex } from '../../types/userProfile';
 
-export interface KeytelTickInputs {
+interface KeytelTickInputs {
   sex: BiologicalSex;
   heartRateBpm: number;
   ageYears: number;

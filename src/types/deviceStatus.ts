@@ -38,7 +38,7 @@ export function deviceStatusLabel(status: DeviceStatus): string {
   return DEVICE_STATUS_LABELS[status];
 }
 
-export interface BleDeviceStatusInput {
+interface BleDeviceStatusInput {
   /** Whether a device of this kind is saved (false → nothing to connect to). */
   readonly hasSavedDevice: boolean;
   /** Whether the live adapter is currently connected. */

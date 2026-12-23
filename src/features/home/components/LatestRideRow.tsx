@@ -7,7 +7,7 @@ import { formatCompactDuration, formatDistanceKmShort, formatHistoryDate } from 
 import { noir, noirLayout, noirSurface } from '../../../ui/theme';
 import type { PersistedTrainingSession } from '../../../types/sessionPersistence';
 
-export interface LatestRideRowProps {
+interface LatestRideRowProps {
   readonly workout: PersistedTrainingSession | null;
   readonly timestampMs: number | null;
   readonly onViewSummary: () => void;

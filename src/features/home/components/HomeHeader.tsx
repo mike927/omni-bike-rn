@@ -3,7 +3,7 @@ import { Text } from '../../../ui/components/Text';
 
 import { noir, noirTypography } from '../../../ui/theme';
 
-export interface HomeHeaderProps {
+interface HomeHeaderProps {
   readonly greeting: string;
   readonly subline: string;
 }

@@ -1,6 +1,6 @@
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 
-import { useDeviceConnection } from '../useDeviceConnection';
+import { disconnectAllDeviceConnections, useDeviceConnection } from '../useDeviceConnection';
 import { useDeviceConnectionStore } from '../../../../store/deviceConnectionStore';
 import { useSavedGearStore } from '../../../../store/savedGearStore';
 import { ConnectInProgressError } from '../../../../services/ble/ConnectInProgressError';
@@ -113,7 +113,7 @@ describe('useDeviceConnection', () => {
       disconnectObservers.push(observer);
       return { remove: observer.remove };
     });
-    useDeviceConnectionStore.getState().clearAll();
+    useDeviceConnectionStore.setState(useDeviceConnectionStore.getInitialState(), true);
     useSavedGearStore.setState({
       savedBike: null,
       savedHrSource: null,
@@ -245,7 +245,7 @@ describe('useDeviceConnection', () => {
     });
 
     await act(async () => {
-      await result.current.disconnectAll();
+      await disconnectAllDeviceConnections({ updateReconnectState: true });
     });
 
     expect(bikeSubscription.remove).toHaveBeenCalledTimes(1);
@@ -278,7 +278,7 @@ describe('useDeviceConnection', () => {
     });
 
     await act(async () => {
-      await result.current.disconnectAll();
+      await disconnectAllDeviceConnections({ updateReconnectState: true });
     });
 
     expect(useDeviceConnectionStore.getState().bikeAdapter).toBeNull();
@@ -306,7 +306,7 @@ describe('useDeviceConnection', () => {
     });
 
     await act(async () => {
-      await result.current.disconnectAll();
+      await disconnectAllDeviceConnections({ updateReconnectState: true });
     });
 
     expect(useDeviceConnectionStore.getState().hrAdapter).toBeNull();
@@ -366,10 +366,10 @@ describe('useDeviceConnection', () => {
   });
 
   it('should leave reconnect state idle when intentionally disconnecting without saved gear', async () => {
-    const { result } = await renderHook(() => useDeviceConnection());
+    await renderHook(() => useDeviceConnection());
 
     await act(async () => {
-      await result.current.disconnectAll();
+      await disconnectAllDeviceConnections({ updateReconnectState: true });
     });
 
     expect(useSavedGearStore.getState().bikeReconnectState).toBe('idle');
@@ -398,7 +398,7 @@ describe('useDeviceConnection', () => {
     await act(async () => {
       await result.current.connectBike('bike-1');
       await result.current.connectHr('hr-1');
-      await result.current.disconnectAll({ suppressAutoReconnect: true });
+      await disconnectAllDeviceConnections({ updateReconnectState: true, suppressAutoReconnect: true });
     });
 
     expect(useSavedGearStore.getState().bikeReconnectState).toBe('disconnected');
@@ -693,7 +693,7 @@ describe('useDeviceConnection', () => {
     await act(async () => {
       await result.current.connectBike('bike-1');
       await result.current.connectHr('hr-1');
-      await result.current.disconnectAll({ suppressAutoReconnect: true });
+      await disconnectAllDeviceConnections({ updateReconnectState: true, suppressAutoReconnect: true });
     });
 
     expect(observersFor('bike-1').at(-1)?.remove).toHaveBeenCalledTimes(1);
@@ -786,7 +786,7 @@ describe('useDeviceConnection', () => {
 
     let teardown!: Promise<void>;
     await act(() => {
-      teardown = result.current.disconnectAll({ suppressAutoReconnect: true });
+      teardown = disconnectAllDeviceConnections({ updateReconnectState: true, suppressAutoReconnect: true });
     });
 
     // The bike half is still draining its command queue, which takes seconds on
@@ -807,7 +807,7 @@ describe('useDeviceConnection', () => {
     expect(useSavedGearStore.getState().bikeAutoReconnectSuppressed).toBe(true);
   });
 
-  it('still tears down the HR role when the bike half throws partway through disconnectAll', async () => {
+  it('still tears down the HR role when the bike half throws partway through a full teardown', async () => {
     // A throw here is realistic (a `Subscription.remove()` failing), and lands
     // between the up-front observer release and the bike role's own cleanup.
     const bikeRemoveError = new Error('bike metrics subscription remove failed');
@@ -841,7 +841,7 @@ describe('useDeviceConnection', () => {
     let disconnectError: unknown;
     await act(async () => {
       try {
-        await result.current.disconnectAll({ suppressAutoReconnect: true });
+        await disconnectAllDeviceConnections({ updateReconnectState: true, suppressAutoReconnect: true });
       } catch (err: unknown) {
         disconnectError = err;
       }

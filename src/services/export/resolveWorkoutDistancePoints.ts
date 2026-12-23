@@ -6,7 +6,7 @@ import {
 import type { PersistedTrainingSample, PersistedTrainingSession } from '../../types/sessionPersistence';
 
 /** A persisted sample paired with the metres an export should publish for it. */
-export interface WorkoutDistancePoint {
+interface WorkoutDistancePoint {
   readonly sample: PersistedTrainingSample;
   /** Cumulative workout-relative metres at that sample. */
   readonly distanceMeters: number;

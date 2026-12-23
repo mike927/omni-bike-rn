@@ -1,7 +1,8 @@
 import Storage from 'expo-sqlite/kv-store';
 
 import {
-  loadFeaturedMetric,
+  resolveFeaturedMetric,
+  loadAppPreferences,
   loadPrimaryHrSource,
   setFeaturedMetric,
   setPrimaryHrSource,
@@ -94,20 +95,20 @@ describe('round-trip', () => {
   });
 });
 
-describe('loadFeaturedMetric', () => {
+describe('resolveFeaturedMetric', () => {
   it('defaults to power when nothing is stored', async () => {
     mockGetItem.mockResolvedValue(null);
-    expect(await loadFeaturedMetric()).toBe('power');
+    expect(resolveFeaturedMetric(await loadAppPreferences())).toBe('power');
   });
 
   it('returns the stored metric', async () => {
     mockGetItem.mockResolvedValue(JSON.stringify({ featuredMetric: 'heartRate' }));
-    expect(await loadFeaturedMetric()).toBe('heartRate');
+    expect(resolveFeaturedMetric(await loadAppPreferences())).toBe('heartRate');
   });
 
   it('falls back to power for an unrecognized stored value', async () => {
     mockGetItem.mockResolvedValue(JSON.stringify({ featuredMetric: 'distance' }));
-    expect(await loadFeaturedMetric()).toBe('power');
+    expect(resolveFeaturedMetric(await loadAppPreferences())).toBe('power');
   });
 });
 

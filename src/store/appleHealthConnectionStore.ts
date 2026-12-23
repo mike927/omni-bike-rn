@@ -2,7 +2,7 @@ import { create } from 'zustand';
 
 import { loadAppleHealthConnected, setAppleHealthConnected } from '../services/health/appleHealthConnectionStorage';
 
-export interface AppleHealthConnectionStore {
+interface AppleHealthConnectionStore {
   connected: boolean;
   hydrated: boolean;
 

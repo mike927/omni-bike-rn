@@ -6,7 +6,7 @@ import type { AppleHealthIntegration } from '../../../services/health/appleHealt
 
 export type OnboardingRowId = 'bike' | 'hr' | 'health' | 'profile';
 
-export interface OnboardingSection {
+interface OnboardingSection {
   readonly title: 'Ride' | 'Calories & history';
   readonly rows: readonly OnboardingRowId[];
 }
@@ -34,9 +34,9 @@ export interface OnboardingRowInputs {
   readonly profileAccuracy: ProfileAccuracy; // deriveProfileView(profile, now).accuracy
 }
 
-export type OnboardingRowIcon = 'bike' | 'watch' | 'heart' | 'fitness' | 'person';
+type OnboardingRowIcon = 'bike' | 'watch' | 'heart' | 'fitness' | 'person';
 
-export type OnboardingPill =
+type OnboardingPill =
   | { readonly kind: 'device'; readonly status: DeviceStatus }
   | { readonly kind: 'tone'; readonly tone: DeviceStatusTone; readonly label: string };
 

@@ -3,7 +3,7 @@ import { create } from 'zustand';
 import { loadTokens } from '../services/strava/stravaTokenStorage';
 import type { StravaAthlete } from '../services/strava/types';
 
-export interface StravaConnectionStore {
+interface StravaConnectionStore {
   connected: boolean;
   athlete: StravaAthlete | null;
   hydrated: boolean;

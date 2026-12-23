@@ -2,7 +2,7 @@ import { samplesWithMeasuredPower } from '../../../services/training/measuredPow
 import type { PersistedTrainingSample, PersistedTrainingSession } from '../../../types/sessionPersistence';
 import { formatCompactDuration, formatDuration, formatHistoryDate } from '../../../ui/formatters';
 
-export interface SummaryHero {
+interface SummaryHero {
   readonly distance: string;
   readonly distanceUnit: string;
   readonly dateLabel: string;
@@ -21,7 +21,7 @@ export interface EffortStat {
   readonly peakLabel: string | null;
 }
 
-export interface SummaryViewModel {
+interface SummaryViewModel {
   readonly hero: SummaryHero;
   readonly effort: readonly EffortStat[];
   /**
@@ -35,7 +35,7 @@ export interface SummaryViewModel {
   readonly gearLabel: string | null;
 }
 
-export interface SummaryViewInput {
+interface SummaryViewInput {
   readonly session: PersistedTrainingSession;
   readonly samples: readonly PersistedTrainingSample[];
 }
@@ -57,7 +57,7 @@ function maxOf(values: readonly number[]): number | null {
   return values.reduce((acc, v) => (v > acc ? v : acc), -Infinity);
 }
 
-export interface PowerReading {
+interface PowerReading {
   /** Zero-based start of the second the reading covers: 0 is the ride's first second. */
   readonly elapsedSeconds: number;
   readonly power: number;

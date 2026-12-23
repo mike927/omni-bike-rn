@@ -32,14 +32,14 @@ interface PersistedSessionSeed {
  * Deliberately does not carry the session id: the ride's identity has exactly
  * one source, {@link getActiveSessionId}, and the callers read it from there.
  */
-export interface SessionSaveOutcome {
+interface SessionSaveOutcome {
   /** False only when the ride is finished and is NOT on disk. */
   readonly saved: boolean;
   readonly message: string | null;
 }
 
 /** Outcome of deleting a ride the user chose to abandon. */
-export interface SessionDiscardOutcome {
+interface SessionDiscardOutcome {
   /** False when the ride's row is still on the device despite the request. */
   readonly discarded: boolean;
   readonly message: string | null;

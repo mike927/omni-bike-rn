@@ -44,7 +44,7 @@ beforeEach(() => {
   cancelWatchStart();
   jest.clearAllMocks();
   useTrainingSessionStore.getState().reset();
-  useDeviceConnectionStore.getState().clearAll();
+  useDeviceConnectionStore.setState(useDeviceConnectionStore.getInitialState(), true);
   useHrSourceStore.setState({ primary: 'watch', hydrated: true });
   useDeviceConnectionStore.getState().setBikeAdapter({
     connect: jest.fn(),

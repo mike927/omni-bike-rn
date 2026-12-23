@@ -53,7 +53,7 @@ const mockBikeAdapter = {
 beforeEach(() => {
   jest.clearAllMocks();
   jest.useFakeTimers();
-  useDeviceConnectionStore.getState().clearAll();
+  useDeviceConnectionStore.setState(useDeviceConnectionStore.getInitialState(), true);
   useSavedGearStore.setState({
     savedBike: null,
     savedHrSource: null,
@@ -89,24 +89,6 @@ describe('scan service filter', () => {
     // free of laptops/TVs/headphones.
     await renderHook(() => useGearSetup('hr'));
     expect(mockUseBleScanner).toHaveBeenCalledWith(null, isLikelyHrCandidate);
-  });
-});
-
-describe('live metrics exposure', () => {
-  it('exposes the latest bike metrics from the device connection store', async () => {
-    useDeviceConnectionStore.getState().updateBikeMetrics({ speed: 30, cadence: 90, power: 120 });
-
-    const { result } = await renderHook(() => useGearSetup('bike'));
-
-    expect(result.current.latestBikeMetrics).toEqual({ speed: 30, cadence: 90, power: 120 });
-  });
-
-  it('exposes the latest bluetooth HR from the device connection store', async () => {
-    useDeviceConnectionStore.getState().updateBluetoothHr(142);
-
-    const { result } = await renderHook(() => useGearSetup('hr'));
-
-    expect(result.current.latestBluetoothHr).toBe(142);
   });
 });
 
