@@ -80,6 +80,18 @@ describe('providerGearLinkStorage', () => {
     await expect(loadProviderGearLink('strava', 'bike-1', 'bike')).resolves.toEqual(BASE_LINK);
   });
 
+  it('returns no link when the stored one is stale', async () => {
+    mockGetItem.mockResolvedValue(JSON.stringify([{ ...BASE_LINK, stale: true }]));
+
+    await expect(loadProviderGearLink('strava', 'bike-1', 'bike')).resolves.toBeNull();
+  });
+
+  it('rejects instead of reporting no link when the read of a link fails', async () => {
+    mockGetItem.mockRejectedValue(new Error('storage failure'));
+
+    await expect(loadProviderGearLink('strava', 'bike-1', 'bike')).rejects.toThrow('storage failure');
+  });
+
   it('marks a stored link as stale', async () => {
     mockGetItem.mockResolvedValue(JSON.stringify([BASE_LINK]));
 

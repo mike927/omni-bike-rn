@@ -368,6 +368,31 @@ describe('uploadOrchestrator', () => {
     expect(reconcileGear).toHaveBeenCalledWith('ext-123', null);
   });
 
+  it('leaves the gear on the activity alone and warns the rider when the link cannot be read', async () => {
+    const reconcileGear = jest.fn().mockResolvedValue({ status: 'ok' });
+    arrangeUpload(createMockProvider({ reconcileGear }));
+    mockLoadProviderGearLink.mockRejectedValue(new Error('storage failure'));
+
+    const result = await uploadSessionToProvider('session-1', 'strava');
+
+    expect(result).toEqual({
+      providerId: 'strava',
+      success: true,
+      externalId: 'ext-123',
+      warningMessage:
+        'Workout uploaded, but the saved bike link could not be read, so the bike was not set on the activity. Check the bike there.',
+    });
+    expect(reconcileGear).not.toHaveBeenCalled();
+    expect(mockMarkProviderGearLinkStale).not.toHaveBeenCalled();
+    expect(mockUpdateProviderUploadState).toHaveBeenLastCalledWith({
+      sessionId: 'session-1',
+      providerId: 'strava',
+      uploadState: 'uploaded',
+      externalId: 'ext-123',
+      errorMessage: null,
+    });
+  });
+
   it('surfaces the reconcile warning without marking the link when linkInvalid is false', async () => {
     const reconcileGear = jest.fn().mockResolvedValue({
       status: 'warning',

@@ -78,12 +78,13 @@ export async function removeProviderGearLinksForProvider(providerId: string): Pr
   await updateProviderGearLinks((links) => links.filter((storedLink) => storedLink.providerId !== providerId));
 }
 
+// Unlike `loadProviderGearLinks`, a failed read throws: `null` makes the upload clear the bike on the activity.
 export async function loadProviderGearLink(
   providerId: string,
   localGearId: string,
   localGearType: GearType,
 ): Promise<LinkedProviderGear | null> {
-  const current = await loadProviderGearLinks();
+  const current = parseProviderGearLinks(await Storage.getItem(STORAGE_KEY));
   const link = current.find((storedLink) => isSameLink(storedLink, providerId, localGearId, localGearType));
   // Stale links are excluded so the upload orchestrator falls back to the "no linked gear" path
   // rather than retrying an invalid providerGearId on every future upload.
