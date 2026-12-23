@@ -1,11 +1,11 @@
-const RECONNECT_MESSAGE = 'The connection to Strava has expired. Reconnect Strava in Settings.';
+const RECONNECT_MESSAGE = 'The connection to Strava has expired. Disconnect Strava in Settings, then connect it again.';
 const REFUSED_MESSAGE = 'Strava does not let this app upload right now.';
+const UNREACHABLE_MESSAGE = 'Strava did not answer. Check your internet connection and try again.';
 const RATE_LIMITED_MESSAGE = 'Strava is limiting uploads right now. Try again later.';
 
-/** The rider's text once Strava has the file: whether the ride is there is not known. */
-export const STRAVA_UNCONFIRMED_MESSAGE = 'Strava received this ride but has not confirmed it.';
+// Once Strava has the file, no text may say that the ride is or is not there: the app does not know.
+export const STRAVA_UNCONFIRMED_MESSAGE = 'Strava did not confirm this ride, so it may already be there.';
 
-/** Strava answered with an error status. */
 export class StravaResponseError extends Error {
   constructor(
     message: string,
@@ -16,7 +16,6 @@ export class StravaResponseError extends Error {
   }
 }
 
-/** The stored tokens are gone or refused: only connecting again helps. */
 export class StravaConnectionLostError extends Error {
   constructor(message: string) {
     super(message);
@@ -24,10 +23,20 @@ export class StravaConnectionLostError extends Error {
   }
 }
 
-/** The rider's text for a failure before Strava has the file, or `undefined` when it tells them nothing useful. */
+export class StravaUnreachableError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'StravaUnreachableError';
+  }
+}
+
 export function describeStravaUploadFailure(error: unknown): string | undefined {
   if (error instanceof StravaConnectionLostError) {
     return RECONNECT_MESSAGE;
+  }
+
+  if (error instanceof StravaUnreachableError) {
+    return UNREACHABLE_MESSAGE;
   }
 
   if (!(error instanceof StravaResponseError)) {

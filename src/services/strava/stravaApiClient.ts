@@ -2,6 +2,7 @@ import { Paths, type File } from 'expo-file-system';
 
 import { STRAVA_UPLOAD_URL } from './stravaConstants';
 import { STRAVA_UNCONFIRMED_MESSAGE, StravaResponseError } from './stravaErrors';
+import { requestStrava } from './stravaRequest';
 import type { StravaUploadResponse, StravaUploadResult } from './strava.types';
 
 const STRAVA_SPORT_TYPE = 'VirtualRide';
@@ -64,7 +65,7 @@ export async function uploadActivity(
       fileName: uploadFile.name,
     });
 
-    const response = await fetch(STRAVA_UPLOAD_URL, {
+    const response = await requestStrava(STRAVA_UPLOAD_URL, {
       method: 'POST',
       headers: { Authorization: `Bearer ${accessToken}` },
       body: form,

@@ -14,6 +14,7 @@ import {
   TOKEN_EXPIRY_BUFFER_MS,
 } from './stravaConstants';
 import { StravaConnectionLostError, StravaResponseError } from './stravaErrors';
+import { requestStrava } from './stravaRequest';
 import { removeTokens, loadTokens, saveTokens } from './stravaTokenStorage';
 import type { StravaAthlete, StravaTokenResponse, StravaTokens } from './strava.types';
 
@@ -198,7 +199,7 @@ export async function refreshAccessToken(): Promise<StravaTokens> {
     throw new StravaConnectionLostError('[stravaAuthService] Cannot refresh: no tokens stored.');
   }
 
-  const response = await fetch(STRAVA_TOKEN_URL, {
+  const response = await requestStrava(STRAVA_TOKEN_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({

@@ -2,7 +2,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { Linking } from 'react-native';
 
 import { authorizeWithStrava, disconnectStrava, getValidAccessToken, refreshAccessToken } from '../stravaAuthService';
-import { StravaConnectionLostError, StravaResponseError } from '../stravaErrors';
+import { StravaConnectionLostError, StravaResponseError, StravaUnreachableError } from '../stravaErrors';
 import { removeTokens, loadTokens, saveTokens } from '../stravaTokenStorage';
 import type { StravaTokens } from '../strava.types';
 
@@ -319,6 +319,15 @@ describe('refreshAccessToken', () => {
 });
 
 describe('getValidAccessToken', () => {
+  it('throws a StravaUnreachableError when the refresh gets no answer', async () => {
+    mockLoadTokens.mockResolvedValue({ ...SAMPLE_TOKENS, expiresAt: Math.floor(Date.now() / 1000) - 60 });
+    (global.fetch as jest.Mock).mockRejectedValue(
+      new Error('fetch failed: The Internet connection appears to be offline.'),
+    );
+
+    await expect(getValidAccessToken()).rejects.toThrow(StravaUnreachableError);
+  });
+
   it('returns stored token when not expired', async () => {
     mockLoadTokens.mockResolvedValue(SAMPLE_TOKENS);
     const token = await getValidAccessToken();

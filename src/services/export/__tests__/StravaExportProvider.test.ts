@@ -113,7 +113,9 @@ describe('exportSession', () => {
     const result = await provider.exportSession(BASE_SESSION, SAMPLES);
 
     expect(result.success).toBe(false);
-    expect(result.errorMessage).toBe('The connection to Strava has expired. Reconnect Strava in Settings.');
+    expect(result.errorMessage).toBe(
+      'The connection to Strava has expired. Disconnect Strava in Settings, then connect it again.',
+    );
   });
 
   it('names a cause the rider can act on when Strava refuses the upload', async () => {
@@ -146,7 +148,7 @@ describe('exportSession', () => {
 
     expect(result).toEqual({
       success: false,
-      errorMessage: 'Strava received this ride but has not confirmed it.',
+      errorMessage: 'Strava did not confirm this ride, so it may already be there.',
     });
   });
 

@@ -1,4 +1,5 @@
 import { pollUploadStatus, uploadActivity, waitForProcessing } from '../stravaApiClient';
+import { StravaUnreachableError } from '../stravaErrors';
 
 jest.mock('../stravaConstants', () => ({
   STRAVA_UPLOAD_URL: 'https://www.strava.com/api/v3/uploads',
@@ -88,6 +89,16 @@ describe('uploadActivity', () => {
     await expect(uploadActivity(ACCESS_TOKEN, '<tcx/>', 'name', 'session-1.tcx')).rejects.toMatchObject({
       status: 422,
     });
+  });
+
+  it('throws a StravaUnreachableError when the request gets no answer', async () => {
+    (global.fetch as jest.Mock).mockRejectedValue(
+      new Error('fetch failed: The Internet connection appears to be offline.'),
+    );
+
+    await expect(uploadActivity(ACCESS_TOKEN, '<tcx/>', 'name', 'session-1.tcx')).rejects.toThrow(
+      StravaUnreachableError,
+    );
   });
 
   it('writes a temporary tcx file and deletes it after upload', async () => {
@@ -203,6 +214,6 @@ describe('waitForProcessing', () => {
     const result = await promise;
 
     expect(result.activityId).toBeNull();
-    expect(result.error).toBe('Strava received this ride but has not confirmed it.');
+    expect(result.error).toBe('Strava did not confirm this ride, so it may already be there.');
   });
 });
