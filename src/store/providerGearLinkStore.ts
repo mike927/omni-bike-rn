@@ -20,7 +20,7 @@ interface ProviderGearLinkStore {
     providerId: string,
     localGearId: string,
     localGearType: GearType,
-    providerGearId?: string,
+    providerGearId: string,
   ) => Promise<void>;
   /** Clears all stored gear links for a provider. Call on provider disconnect to prevent stale links being reused after account switch. */
   removeLinksForProvider: (providerId: string) => Promise<void>;

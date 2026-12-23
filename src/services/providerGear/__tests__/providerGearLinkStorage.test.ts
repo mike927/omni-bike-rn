@@ -112,20 +112,12 @@ describe('providerGearLinkStorage', () => {
     await expect(loadProviderGearLink('strava', 'bike-1', 'bike')).rejects.toThrow('storage failure');
   });
 
-  it('marks a stored link as stale', async () => {
-    mockGetItem.mockResolvedValue(JSON.stringify([BASE_LINK]));
-
-    await markProviderGearLinkStale('strava', 'bike-1', 'bike');
-
-    expect(mockSetItem).toHaveBeenCalledWith('omni:providerGearLinks', JSON.stringify([{ ...BASE_LINK, stale: true }]));
-  });
-
   it('marks the link stale when it still points at the rejected provider bike', async () => {
     mockGetItem.mockResolvedValue(JSON.stringify([BASE_LINK]));
 
-    await expect(markProviderGearLinkStale('strava', 'bike-1', 'bike', 'gear-1')).resolves.toEqual([
-      { ...BASE_LINK, stale: true },
-    ]);
+    await markProviderGearLinkStale('strava', 'bike-1', 'bike', 'gear-1');
+
+    expect(mockSetItem).toHaveBeenCalledWith('omni:providerGearLinks', JSON.stringify([{ ...BASE_LINK, stale: true }]));
   });
 
   it('leaves a link to another provider bike alone when the previous one was rejected', async () => {
@@ -165,7 +157,7 @@ describe('providerGearLinkStorage', () => {
   it.each([
     ['saving a link', () => saveProviderGearLink({ ...BASE_LINK, providerGearId: 'gear-9' })],
     ['removing a link', () => removeProviderGearLink('strava', 'bike-1', 'bike')],
-    ['marking a link stale', () => markProviderGearLinkStale('strava', 'bike-1', 'bike')],
+    ['marking a link stale', () => markProviderGearLinkStale('strava', 'bike-1', 'bike', 'gear-1')],
     ["removing a provider's links", () => removeProviderGearLinksForProvider('strava')],
   ])('rejects and keeps the stored links when the read fails while %s', async (_action, write) => {
     const links = [BASE_LINK, OTHER_PROVIDER_LINK];
@@ -185,7 +177,7 @@ describe('providerGearLinkStorage', () => {
     const readStoredLinks = mockStoredLinks([BASE_LINK, OTHER_PROVIDER_LINK]);
 
     const writtenLists = await Promise.all([
-      markProviderGearLinkStale('strava', 'bike-1', 'bike'),
+      markProviderGearLinkStale('strava', 'bike-1', 'bike', 'gear-1'),
       removeProviderGearLinksForProvider('garmin'),
     ]);
 
@@ -214,7 +206,7 @@ describe('providerGearLinkStorage', () => {
     failOnce();
 
     const [failedWrite, nextWrite] = await Promise.allSettled([
-      markProviderGearLinkStale('strava', 'bike-1', 'bike'),
+      markProviderGearLinkStale('strava', 'bike-1', 'bike', 'gear-1'),
       removeProviderGearLinksForProvider('garmin'),
     ]);
 

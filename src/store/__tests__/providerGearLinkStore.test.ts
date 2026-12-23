@@ -55,7 +55,8 @@ describe('useProviderGearLinkStore', () => {
     },
     {
       action: 'markLinkStale',
-      write: () => useProviderGearLinkStore.getState().markLinkStale('strava', LINK.localGearId, 'bike'),
+      write: () =>
+        useProviderGearLinkStore.getState().markLinkStale('strava', LINK.localGearId, 'bike', LINK.providerGearId),
       written: [{ ...LINK, stale: true }, OTHER_PROVIDER_LINK],
     },
     {
@@ -75,7 +76,10 @@ describe('useProviderGearLinkStore', () => {
   test('shows the last stored links when two writes overlap', async () => {
     const { markLinkStale, removeLinksForProvider } = useProviderGearLinkStore.getState();
 
-    await Promise.all([removeLinksForProvider('garmin'), markLinkStale('strava', LINK.localGearId, 'bike')]);
+    await Promise.all([
+      removeLinksForProvider('garmin'),
+      markLinkStale('strava', LINK.localGearId, 'bike', LINK.providerGearId),
+    ]);
 
     const staleLink = { ...LINK, stale: true };
     expect(useProviderGearLinkStore.getState().links).toEqual([staleLink]);
