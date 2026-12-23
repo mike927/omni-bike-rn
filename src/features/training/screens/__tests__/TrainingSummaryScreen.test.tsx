@@ -281,6 +281,35 @@ describe('TrainingSummaryScreen', () => {
     alertSpy.mockRestore();
   });
 
+  it('shows the upload warning when the first upload succeeds without its bike', async () => {
+    mockUploadSessionToProvider.mockResolvedValue({
+      providerId: 'strava',
+      success: true,
+      externalId: 'strava-activity-1',
+      warningMessage: 'Workout uploaded, but the app did not set the bike.',
+    });
+    const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(jest.fn());
+
+    const { getByLabelText } = await render(
+      <TrainingSummaryScreen
+        sessionId="session-1"
+        source={SAVED_SESSION_TRAINING_SUMMARY_SOURCE}
+        returnTo="/history"
+      />,
+    );
+
+    await fireEvent.press(getByLabelText('Upload to Strava'));
+
+    await waitFor(() => {
+      expect(alertSpy).toHaveBeenCalledWith(
+        'Upload Complete',
+        'This workout was uploaded to Strava. Workout uploaded, but the app did not set the bike.',
+      );
+    });
+
+    alertSpy.mockRestore();
+  });
+
   it('shows a not-connected alert when upload is tapped without Strava connected', async () => {
     mockStravaGetState.mockReturnValue({ connected: false });
     const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(jest.fn());
@@ -597,6 +626,40 @@ describe('TrainingSummaryScreen', () => {
       expect(mockResendInterruptedUpload).toHaveBeenCalledWith('session-1', 'strava');
     });
     expect(mockAcknowledgeInterruptedUpload).not.toHaveBeenCalled();
+
+    alertSpy.mockRestore();
+  });
+
+  it('shows the upload warning when a resent upload succeeds without its bike', async () => {
+    arrangeInterruptedStravaUpload();
+    mockResendInterruptedUpload.mockResolvedValue({
+      providerId: 'strava',
+      success: true,
+      externalId: 'strava-activity-1',
+      warningMessage: 'Workout uploaded, but the app did not set the bike.',
+    });
+    const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation((title, _, buttons) => {
+      if (title === 'Upload Interrupted') {
+        buttons?.[2]?.onPress?.();
+      }
+    });
+
+    const { getByLabelText } = await render(
+      <TrainingSummaryScreen
+        sessionId="session-1"
+        source={SAVED_SESSION_TRAINING_SUMMARY_SOURCE}
+        returnTo="/history"
+      />,
+    );
+
+    await fireEvent.press(getByLabelText('Check Strava'));
+
+    await waitFor(() => {
+      expect(alertSpy).toHaveBeenCalledWith(
+        'Upload Complete',
+        'This workout was uploaded to Strava. Workout uploaded, but the app did not set the bike.',
+      );
+    });
 
     alertSpy.mockRestore();
   });

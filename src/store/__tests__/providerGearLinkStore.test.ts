@@ -1,83 +1,83 @@
+import Storage from 'expo-sqlite/kv-store';
+
 import { useProviderGearLinkStore } from '../providerGearLinkStore';
-import {
-  loadProviderGearLinks,
-  markProviderGearLinkStale,
-  removeProviderGearLink,
-  removeProviderGearLinksForProvider,
-  saveProviderGearLink,
-} from '../../services/providerGear/providerGearLinkStorage';
 import type { LinkedProviderGear } from '../../types/providerGear';
 
-jest.mock('../../services/providerGear/providerGearLinkStorage', () => ({
-  loadProviderGearLinks: jest.fn(),
-  saveProviderGearLink: jest.fn(),
-  removeProviderGearLink: jest.fn(),
-  markProviderGearLinkStale: jest.fn(),
-  removeProviderGearLinksForProvider: jest.fn(),
-  clearProviderGearLinks: jest.fn(),
-}));
-
-const mockLoad = loadProviderGearLinks as jest.Mock;
-const mockSave = saveProviderGearLink as jest.Mock;
-const mockRemove = removeProviderGearLink as jest.Mock;
-const mockMarkStale = markProviderGearLinkStale as jest.Mock;
-const mockRemoveForProvider = removeProviderGearLinksForProvider as jest.Mock;
+// The real storage over a mocked kv-store: what the store shows after a write depends on how the storage reads.
+const mockGetItem = Storage.getItem as jest.Mock;
+const mockSetItem = Storage.setItem as jest.Mock;
 
 const LINK: LinkedProviderGear = {
   providerId: 'strava',
-  localGearId: 'bike-1',
+  localGearId: '6E400001-B5A3-F393-E0A9-E50E24DCCA9E',
   localGearType: 'bike',
-  providerGearId: 'gear-1',
+  providerGearId: 'b12345678',
   providerGearName: 'Rave',
   providerGearType: 'bike',
   stale: false,
-  lastSyncedAtMs: 1,
+  lastSyncedAtMs: 1766480000000,
 };
+const RELINKED: LinkedProviderGear = { ...LINK, providerGearId: 'b87654321', providerGearName: 'Rave 2' };
+const OTHER_PROVIDER_LINK: LinkedProviderGear = { ...LINK, providerId: 'garmin', providerGearId: 'g-2' };
+
+let storedLinks: string;
 
 beforeEach(() => {
+  storedLinks = JSON.stringify([LINK, OTHER_PROVIDER_LINK]);
+  mockGetItem.mockImplementation(() => Promise.resolve(storedLinks));
+  mockSetItem.mockImplementation((_key: string, value: string) => {
+    storedLinks = value;
+    return Promise.resolve();
+  });
   useProviderGearLinkStore.setState({ links: [], hydrated: false });
-  mockSave.mockResolvedValue(undefined);
-  mockRemove.mockResolvedValue(undefined);
-  mockMarkStale.mockResolvedValue(undefined);
-  mockRemoveForProvider.mockResolvedValue(undefined);
 });
 
 describe('useProviderGearLinkStore', () => {
-  it('hydrates links from storage once', async () => {
-    mockLoad.mockResolvedValue([LINK]);
+  test('hydrates links from storage once', async () => {
     await useProviderGearLinkStore.getState().hydrate();
-    expect(useProviderGearLinkStore.getState().links).toEqual([LINK]);
+    await useProviderGearLinkStore.getState().hydrate();
+
+    expect(useProviderGearLinkStore.getState().links).toEqual([LINK, OTHER_PROVIDER_LINK]);
     expect(useProviderGearLinkStore.getState().hydrated).toBe(true);
-    await useProviderGearLinkStore.getState().hydrate();
-    expect(mockLoad).toHaveBeenCalledTimes(1);
+    expect(mockGetItem).toHaveBeenCalledTimes(1);
   });
 
-  it('persistLink persists then re-derives links from storage', async () => {
-    mockLoad.mockResolvedValue([LINK]);
-    await useProviderGearLinkStore.getState().persistLink(LINK);
-    expect(mockSave).toHaveBeenCalledWith(LINK);
-    expect(mockLoad).toHaveBeenCalled();
-    expect(useProviderGearLinkStore.getState().links).toEqual([LINK]);
+  test.each([
+    {
+      action: 'persistLink',
+      write: () => useProviderGearLinkStore.getState().persistLink(RELINKED),
+      written: [OTHER_PROVIDER_LINK, RELINKED],
+    },
+    {
+      action: 'removeLink',
+      write: () => useProviderGearLinkStore.getState().removeLink('strava', LINK.localGearId, 'bike'),
+      written: [OTHER_PROVIDER_LINK],
+    },
+    {
+      action: 'markLinkStale',
+      write: () => useProviderGearLinkStore.getState().markLinkStale('strava', LINK.localGearId, 'bike'),
+      written: [{ ...LINK, stale: true }, OTHER_PROVIDER_LINK],
+    },
+    {
+      action: 'removeLinksForProvider',
+      write: () => useProviderGearLinkStore.getState().removeLinksForProvider('strava'),
+      written: [OTHER_PROVIDER_LINK],
+    },
+  ])('shows the links it wrote when the next read fails after $action', async ({ write, written }) => {
+    mockGetItem.mockResolvedValueOnce(storedLinks).mockRejectedValue(new Error('storage failure'));
+
+    await write();
+
+    expect(useProviderGearLinkStore.getState().links).toEqual(written);
+    expect(JSON.parse(storedLinks)).toEqual(written);
   });
 
-  it('removeLink delegates to storage then re-derives', async () => {
-    mockLoad.mockResolvedValue([]);
-    await useProviderGearLinkStore.getState().removeLink('strava', 'bike-1', 'bike');
-    expect(mockRemove).toHaveBeenCalledWith('strava', 'bike-1', 'bike');
-    expect(useProviderGearLinkStore.getState().links).toEqual([]);
-  });
+  test('keeps the links it shows when a write is rejected', async () => {
+    useProviderGearLinkStore.setState({ links: [LINK, OTHER_PROVIDER_LINK], hydrated: true });
+    mockSetItem.mockRejectedValue(new Error('storage failure'));
 
-  it('markLinkStale delegates to storage then re-derives', async () => {
-    mockLoad.mockResolvedValue([{ ...LINK, stale: true }]);
-    await useProviderGearLinkStore.getState().markLinkStale('strava', 'bike-1', 'bike');
-    expect(mockMarkStale).toHaveBeenCalledWith('strava', 'bike-1', 'bike');
-    expect(useProviderGearLinkStore.getState().links).toEqual([{ ...LINK, stale: true }]);
-  });
+    await expect(useProviderGearLinkStore.getState().persistLink(RELINKED)).rejects.toThrow('storage failure');
 
-  it('removeLinksForProvider removes that provider via storage then re-derives', async () => {
-    mockLoad.mockResolvedValue([]);
-    await useProviderGearLinkStore.getState().removeLinksForProvider('strava');
-    expect(mockRemoveForProvider).toHaveBeenCalledWith('strava');
-    expect(useProviderGearLinkStore.getState().links).toEqual([]);
+    expect(useProviderGearLinkStore.getState().links).toEqual([LINK, OTHER_PROVIDER_LINK]);
   });
 });

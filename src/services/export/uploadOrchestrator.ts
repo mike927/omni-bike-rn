@@ -11,6 +11,7 @@ import {
 } from '../db/providerUploadRepository';
 import { loadProviderGearLink, markProviderGearLinkStale } from '../providerGear/providerGearLinkStorage';
 import type { ExportProvider, GearReconcileOutcome } from './ExportProvider';
+import type { LinkedProviderGear } from '../../types/providerGear';
 import type {
   PersistedProviderUpload,
   PersistedTrainingSession,
@@ -39,6 +40,8 @@ interface UploadSessionResult {
 
 const UPLOAD_IN_PROGRESS_MESSAGE = 'Upload already in progress.';
 const UPLOAD_NOT_STARTED_MESSAGE = 'Upload could not be started.';
+const GEAR_LINK_UNREADABLE_MESSAGE =
+  'Workout uploaded, but the bike link could not be read, so the app did not set the bike. Check the bike on the activity.';
 
 /**
  * Keys of the uploads this process is currently running. A persisted `uploading`
@@ -132,7 +135,15 @@ async function applyGearReconciliation(
   bikeId: string,
   reconcileGear: (activityId: string, gearId: string | null) => Promise<GearReconcileOutcome>,
 ): Promise<string | undefined> {
-  const linkedGear = await loadProviderGearLink(providerId, bikeId, 'bike');
+  let linkedGear: LinkedProviderGear | null;
+  try {
+    linkedGear = await loadProviderGearLink(providerId, bikeId, 'bike');
+  } catch (readError: unknown) {
+    // The provider already has the ride: letting this throw would store the upload as failed and invite a duplicate.
+    console.error(`[uploadOrchestrator] Failed to read the provider gear link for session "${sessionId}":`, readError);
+    return GEAR_LINK_UNREADABLE_MESSAGE;
+  }
+
   const outcome = await reconcileGear(activityId, linkedGear?.providerGearId ?? null);
 
   if (outcome.status !== 'warning') {

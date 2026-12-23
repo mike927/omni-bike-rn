@@ -7,11 +7,16 @@ const STORAGE_KEY = 'omni:providerGearLinks';
 
 export async function loadProviderGearLinks(): Promise<LinkedProviderGear[]> {
   try {
-    return parseProviderGearLinks(await Storage.getItem(STORAGE_KEY));
+    return await readProviderGearLinks();
   } catch (error: unknown) {
     console.error('[providerGearLinkStorage] Failed to load provider gear links:', error);
     return [];
   }
+}
+
+async function readProviderGearLinks(): Promise<LinkedProviderGear[]> {
+  const raw = await Storage.getItem(STORAGE_KEY);
+  return parseProviderGearLinks(raw);
 }
 
 function parseProviderGearLinks(raw: string | null): LinkedProviderGear[] {
@@ -28,10 +33,14 @@ function parseProviderGearLinks(raw: string | null): LinkedProviderGear[] {
 }
 
 // Unlike `loadProviderGearLinks`, a failed read throws: an empty list written back here would erase every other link.
-async function updateProviderGearLinks(update: (links: LinkedProviderGear[]) => LinkedProviderGear[]): Promise<void> {
-  const current = parseProviderGearLinks(await Storage.getItem(STORAGE_KEY));
+// Returns the written list, so no caller has to read it back: that second read can fail after a good write.
+async function updateProviderGearLinks(
+  update: (links: LinkedProviderGear[]) => LinkedProviderGear[],
+): Promise<LinkedProviderGear[]> {
+  const current = await readProviderGearLinks();
   const next = update(current);
   await Storage.setItem(STORAGE_KEY, JSON.stringify(next));
+  return next;
 }
 
 function isSameLink(
@@ -43,8 +52,8 @@ function isSameLink(
   return link.providerId === providerId && link.localGearId === localGearId && link.localGearType === localGearType;
 }
 
-export async function saveProviderGearLink(link: LinkedProviderGear): Promise<void> {
-  await updateProviderGearLinks((links) => {
+export async function saveProviderGearLink(link: LinkedProviderGear): Promise<LinkedProviderGear[]> {
+  return updateProviderGearLinks((links) => {
     const otherLinks = links.filter(
       (storedLink) => !isSameLink(storedLink, link.providerId, link.localGearId, link.localGearType),
     );
@@ -56,8 +65,8 @@ export async function removeProviderGearLink(
   providerId: string,
   localGearId: string,
   localGearType: GearType,
-): Promise<void> {
-  await updateProviderGearLinks((links) =>
+): Promise<LinkedProviderGear[]> {
+  return updateProviderGearLinks((links) =>
     links.filter((storedLink) => !isSameLink(storedLink, providerId, localGearId, localGearType)),
   );
 }
@@ -66,24 +75,25 @@ export async function markProviderGearLinkStale(
   providerId: string,
   localGearId: string,
   localGearType: GearType,
-): Promise<void> {
-  await updateProviderGearLinks((links) =>
+): Promise<LinkedProviderGear[]> {
+  return updateProviderGearLinks((links) =>
     links.map((storedLink) =>
       isSameLink(storedLink, providerId, localGearId, localGearType) ? { ...storedLink, stale: true } : storedLink,
     ),
   );
 }
 
-export async function removeProviderGearLinksForProvider(providerId: string): Promise<void> {
-  await updateProviderGearLinks((links) => links.filter((storedLink) => storedLink.providerId !== providerId));
+export async function removeProviderGearLinksForProvider(providerId: string): Promise<LinkedProviderGear[]> {
+  return updateProviderGearLinks((links) => links.filter((storedLink) => storedLink.providerId !== providerId));
 }
 
+// Unlike `loadProviderGearLinks`, a failed read throws: `null` makes the upload clear the bike on the activity.
 export async function loadProviderGearLink(
   providerId: string,
   localGearId: string,
   localGearType: GearType,
 ): Promise<LinkedProviderGear | null> {
-  const current = await loadProviderGearLinks();
+  const current = await readProviderGearLinks();
   const link = current.find((storedLink) => isSameLink(storedLink, providerId, localGearId, localGearType));
   // Stale links are excluded so the upload orchestrator falls back to the "no linked gear" path
   // rather than retrying an invalid providerGearId on every future upload.
