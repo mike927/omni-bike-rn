@@ -87,4 +87,26 @@ describe('eslint.config.mjs', () => {
       'unicorn/prefer-node-protocol',
     ]);
   });
+
+  // eslint-config-prettier turns curly off, so it only holds when it is declared after that config.
+  test('reports a missing brace when an if body stands on the same line', async () => {
+    const bracelessIf = {
+      path: 'src/services/lintProbe.ts',
+      source: 'export function lintProbe(isReady: boolean): void {\n  if (isReady) return;\n}\n',
+    };
+
+    assert.deepEqual(await reportedRules('curly', bracelessIf), ['curly']);
+  });
+
+  test('reports a colour literal outside the theme', async () => {
+    const hardCodedColour = {
+      path: 'src/ui/components/lintProbe.ts',
+      source: "export const lintProbe = { color: '#ffffff', backgroundColor: 'rgba(0, 0, 0, 0.5)' };\n",
+    };
+
+    assert.deepEqual(await reportedRules('no-restricted-syntax', hardCodedColour), [
+      'no-restricted-syntax',
+      'no-restricted-syntax',
+    ]);
+  });
 });

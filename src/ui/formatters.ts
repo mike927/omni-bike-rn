@@ -10,9 +10,13 @@ export function formatDistanceKm(distanceMeters: number): string {
   return `${(distanceMeters / 1000).toFixed(2)} km`;
 }
 
+export function formatKilometers(distanceMeters: number): string {
+  return (distanceMeters / 1000).toFixed(1);
+}
+
 /** One-decimal kilometers for compact rows, e.g. `18.4 km`. */
 export function formatDistanceKmShort(distanceMeters: number): string {
-  return `${(distanceMeters / 1000).toFixed(1)} km`;
+  return `${formatKilometers(distanceMeters)} km`;
 }
 
 /** Human-readable duration for history rows + aggregates, e.g. `1h 2m`, `38m`. */
@@ -26,16 +30,22 @@ export function formatCompactDuration(totalSeconds: number): string {
   return `${minutes}m`;
 }
 
-export function formatMetricValue(value: number | null | undefined, suffix: string): string {
-  if (value === null || value === undefined) {
-    return '--';
-  }
-
-  return `${value}${suffix}`;
+export function formatRideLine(ride: {
+  readonly totalDistanceMeters: number;
+  readonly elapsedSeconds: number;
+  readonly totalCaloriesKcal: number;
+}): string {
+  return [
+    formatDistanceKmShort(ride.totalDistanceMeters),
+    formatCompactDuration(ride.elapsedSeconds),
+    `${Math.round(ride.totalCaloriesKcal)} kcal`,
+  ].join(' · ');
 }
 
-/** Compact ride date for history rows, e.g. `Sat, May 30`. */
-export function formatHistoryDate(timestampMs: number): string {
+// A missing reading is never shown as 0 (docs/domain-model.md "Missing reading").
+export const MISSING_READING = '--';
+
+export function formatShortDate(timestampMs: number): string {
   return new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric' }).format(
     new Date(timestampMs),
   );

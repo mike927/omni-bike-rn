@@ -6,7 +6,7 @@ import { Text } from '../../../ui/components/Text';
 import { noir, noirSurface } from '../../../ui/theme';
 import { deviceStatusLabel, type DeviceStatus } from '../../../types/deviceStatus';
 
-export interface GearChipProps {
+interface GearChipProps {
   readonly icon: keyof typeof Ionicons.glyphMap;
   /** What the chip stands for, read before the name: `Smart Bike`, `Heart rate`. */
   readonly kind: string;
@@ -26,7 +26,7 @@ export function GearChip({ icon, kind, name, status, muted = false, testID }: Ge
       accessible
       accessibilityLabel={`${kind}: ${name}, ${deviceStatusLabel(status)}`}>
       <View style={styles.head}>
-        <View style={styles.iconBox}>
+        <View style={styles.iconTile}>
           <Ionicons name={icon} size={17} color={muted ? noir.ink3 : noir.chartInk} />
         </View>
         <Text style={[styles.name, muted && styles.nameMuted]} numberOfLines={1}>
@@ -34,7 +34,7 @@ export function GearChip({ icon, kind, name, status, muted = false, testID }: Ge
         </Text>
       </View>
       {/* Its own row: a half-width chip is too narrow for the longest status beside the name. */}
-      <StatusPill status={status} scheme="noir" />
+      <StatusPill status={status} />
     </View>
   );
 }
@@ -49,7 +49,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
   },
   head: { flexDirection: 'row', alignItems: 'center', gap: 9, alignSelf: 'stretch' },
-  iconBox: {
+  iconTile: {
     ...noirSurface.icon,
     width: 32,
     height: 32,

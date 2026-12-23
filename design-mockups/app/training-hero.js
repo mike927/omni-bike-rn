@@ -69,12 +69,16 @@
     }
     series[key][WINDOW - 1] = m.base;
   }
-  if (noHr) series.hr = series.hr.map(() => null);
+  if (noHr) {
+    series.hr = series.hr.map(() => null);
+  }
 
   function tick() {
     live.elapsed += 1;
     for (const key of HERO_ORDER) {
-      if (key === 'hr' && noHr) continue;
+      if (key === 'hr' && noHr) {
+        continue;
+      }
       const m = METRICS[key];
       const prev = series[key][WINDOW - 1];
       series[key] = [...series[key].slice(1), prev + (m.base - prev) * m.pull + rand() * 2 * m.jitter];
@@ -84,13 +88,17 @@
   }
 
   function current(key) {
-    if (key in live) return live[key];
+    if (key in live) {
+      return live[key];
+    }
     return series[key][WINDOW - 1];
   }
 
   function fmt(key) {
     const v = current(key);
-    if (v === null || v === undefined) return '--';
+    if (v === null || v === undefined) {
+      return '--';
+    }
     return v.toFixed(METRICS[key].dec);
   }
 
@@ -122,7 +130,9 @@
     const grid = [inset, H / 2, H - inset]
       .map((y) => `<line x1="0" y1="${y}" x2="${W}" y2="${y}" stroke="#38425b" stroke-width="1"/>`)
       .join('');
-    if (pts.length < 2) return grid;
+    if (pts.length < 2) {
+      return grid;
+    }
     const line = pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join(' ');
     const last = pts[pts.length - 1];
     const area = `${line} L${last[0]} ${H - inset} H${pts[0][0]} Z`;
@@ -203,10 +213,15 @@
         return flashed;
       },
       feature(key, { animate = true } = {}) {
-        if (key === slots.hero || !METRICS[key]?.hero) return false;
+        if (key === slots.hero || !METRICS[key]?.hero) {
+          return false;
+        }
         const old = slots.hero;
-        if (slots.reading === key) slots.reading = old;
-        else slots.grid[slots.grid.indexOf(key)] = old;
+        if (slots.reading === key) {
+          slots.reading = old;
+        } else {
+          slots.grid[slots.grid.indexOf(key)] = old;
+        }
         slots.hero = key;
         flashed = animate ? old : null;
         return true;
@@ -226,7 +241,9 @@
     const indexAt = (clientX) => Math.max(0, Math.min(count - 1, Math.floor((clientX - left()) / segW())));
     const setX = (x) => picker.style.setProperty('--x', `${x}px`);
     const markUnder = (i) => {
-      for (const [j, seg] of segs.entries()) seg.classList.toggle('under', j === i);
+      for (const [j, seg] of segs.entries()) {
+        seg.classList.toggle('under', j === i);
+      }
     };
     picker.placeLens = (i) => setX(i * segW());
 
@@ -239,7 +256,9 @@
       markUnder(drag.i);
     }
     function lift(clientX) {
-      if (!drag) return;
+      if (!drag) {
+        return;
+      }
       drag.held = true;
       picker.classList.add('held');
       follow(clientX);
@@ -257,7 +276,9 @@
     }
 
     picker.addEventListener('pointerdown', (e) => {
-      if (e.button !== 0) return;
+      if (e.button !== 0) {
+        return;
+      }
       try {
         picker.setPointerCapture(e.pointerId); // keep the scrub alive when the finger leaves the bar
       } catch {
@@ -267,15 +288,21 @@
       holdTimer = setTimeout(() => lift(e.clientX), 180); // press and hold lifts the lens
     });
     picker.addEventListener('pointermove', (e) => {
-      if (drag?.id !== e.pointerId) return; // only the finger that started the gesture
+      if (drag?.id !== e.pointerId) {
+        return;
+      } // only the finger that started the gesture
       if (!drag.held && Math.abs(e.clientX - drag.startX) > 6) {
         clearTimeout(holdTimer);
         lift(e.clientX); // dragging straight away lifts it too
       }
-      if (drag.held) follow(e.clientX);
+      if (drag.held) {
+        follow(e.clientX);
+      }
     });
     picker.addEventListener('pointerup', (e) => {
-      if (drag?.id !== e.pointerId) return;
+      if (drag?.id !== e.pointerId) {
+        return;
+      }
       clearTimeout(holdTimer);
       const i = drag.held ? drag.i : indexAt(e.clientX);
       drag = null;
@@ -287,10 +314,13 @@
       settle(state.slots.hero);
     });
     // Keyboard and VoiceOver activate the buttons directly (click with no pointer).
-    for (const seg of segs)
+    for (const seg of segs) {
       seg.addEventListener('click', (e) => {
-        if (e.detail === 0) settle(seg.dataset.feature);
+        if (e.detail === 0) {
+          settle(seg.dataset.feature);
+        }
       });
+    }
   }
 
   // ---------- variants ----------
@@ -307,8 +337,9 @@
         </div>
         <div class="panel grid reveal d3">${slots.grid.map((k) => cell(k, opts(k))).join('')}</div>
         <div class="reveal d4">${devicesHtml()}</div>`;
-      for (const el of root.querySelectorAll('[data-feature]'))
+      for (const el of root.querySelectorAll('[data-feature]')) {
         el.addEventListener('click', () => state.feature(el.dataset.feature) && state.render());
+      }
     },
 
     // B · Metric chips: an explicit segmented selector on the hero card.
@@ -330,8 +361,9 @@
         </div>
         <div class="panel grid reveal d3">${slots.grid.map((k) => cell(k, opts(k))).join('')}</div>
         <div class="reveal d4">${devicesHtml()}</div>`;
-      for (const el of root.querySelectorAll('[data-feature]'))
+      for (const el of root.querySelectorAll('[data-feature]')) {
         el.addEventListener('click', () => state.feature(el.dataset.feature) && state.render());
+      }
     },
 
     // B · Liquid Glass: the metric picker and ride controls float as a glass layer over the
@@ -399,29 +431,38 @@
           (k) =>
             `<button type="button" class="dot-btn${k === slots.hero ? ' on' : ''}" data-go="${k}" aria-label="${METRICS[k].label}"><i></i>${k === slots.hero ? METRICS[k].label : ''}</button>`,
         ).join('');
-        for (const el of root.querySelectorAll('[data-go]')) el.addEventListener('click', () => go(el.dataset.go));
+        for (const el of root.querySelectorAll('[data-go]')) {
+          el.addEventListener('click', () => go(el.dataset.go));
+        }
       };
       // A tap (dot or arrow) features the metric at once; the pager only follows.
       let followUntil = 0; // ignore the pager's own scroll events while it follows a tap
       const go = (key, smooth = true) => {
         followUntil = Date.now() + 800;
-        if (state.feature(key)) paint();
+        if (state.feature(key)) {
+          paint();
+        }
         pager.scrollTo({ left: HERO_ORDER.indexOf(key) * pager.clientWidth, behavior: smooth ? 'smooth' : 'auto' });
       };
       let settle;
       pager.addEventListener('scroll', () => {
         clearTimeout(settle);
         settle = setTimeout(() => {
-          if (Date.now() < followUntil) return;
+          if (Date.now() < followUntil) {
+            return;
+          }
           const key = HERO_ORDER[Math.round(pager.scrollLeft / pager.clientWidth)];
-          if (state.feature(key)) paint();
+          if (state.feature(key)) {
+            paint();
+          }
         }, 90);
       });
-      for (const el of root.querySelectorAll('[data-step]'))
+      for (const el of root.querySelectorAll('[data-step]')) {
         el.addEventListener('click', () => {
           const i = (HERO_ORDER.indexOf(slots.hero) + Number(el.dataset.step) + HERO_ORDER.length) % HERO_ORDER.length;
           go(HERO_ORDER[i]);
         });
+      }
       state.render = paint; // later re-renders only repaint the readings and dots
       paint();
       requestAnimationFrame(() => go(slots.hero, false));
@@ -443,12 +484,15 @@
           .map((k) => cell(k, { tappable: METRICS[k].hero, featured: k === key }))
           .join('')}</div>
         <div class="reveal d4">${devicesHtml()}</div>`;
-      for (const el of root.querySelectorAll('[data-feature]'))
+      for (const el of root.querySelectorAll('[data-feature]')) {
         el.addEventListener('click', () => {
-          if (el.dataset.feature === state.slots.hero) return;
+          if (el.dataset.feature === state.slots.hero) {
+            return;
+          }
           state.slots.hero = el.dataset.feature; // nothing else moves
           state.render();
         });
+      }
     },
   };
 
@@ -458,9 +502,12 @@
       const key = el.dataset.num;
       el.textContent = key === 'elapsed' ? fmtElapsed(live.elapsed) : fmt(key);
     }
-    for (const el of root.querySelectorAll('[data-chart]'))
+    for (const el of root.querySelectorAll('[data-chart]')) {
       el.innerHTML = chartSvg(el.dataset.chart, Number(el.dataset.h) || 128);
-    for (const el of root.querySelectorAll('[data-axis]')) el.innerHTML = axisHtml(el.dataset.axis);
+    }
+    for (const el of root.querySelectorAll('[data-axis]')) {
+      el.innerHTML = axisHtml(el.dataset.axis);
+    }
   }
 
   window.TrainingHero = {
@@ -469,16 +516,20 @@
       const state = makeSlots();
       const initial = params.get('hero');
       if (initial && METRICS[initial]?.hero) {
-        if (variant === 'D') state.slots.hero = initial;
-        else state.feature(initial, { animate: false });
+        if (variant === 'D') {
+          state.slots.hero = initial;
+        } else {
+          state.feature(initial, { animate: false });
+        }
       }
       state.render = () => VARIANTS[variant](root, state);
       state.render();
-      if (!frozen)
+      if (!frozen) {
         setInterval(() => {
           tick();
           refresh(root);
         }, 1000);
+      }
     },
   };
 })();

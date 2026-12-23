@@ -5,7 +5,7 @@ import { connectToBleDeviceWithOptions } from './bleConnectionUtils';
 import { Buffer } from 'buffer';
 import type { BleConnectionOptions } from './BleConnectionOptions';
 import { HR_MEASUREMENT_CHARACTERISTIC_UUID_SHORT, HR_SERVICE_UUID, HR_SERVICE_UUID_SHORT } from './bleUuids';
-import { isExpectedBleDisconnectError } from './isExpectedBleDisconnectError';
+import { isExpectedBleDisconnectError } from './bleErrors';
 
 export class StandardHrAdapter implements HrAdapter {
   private device: Device | null = null;
@@ -23,9 +23,9 @@ export class StandardHrAdapter implements HrAdapter {
 
     try {
       await this.device.discoverAllServicesAndCharacteristics();
-    } catch (err) {
+    } catch (error) {
       await this.disconnect();
-      throw err;
+      throw error;
     }
   }
 
@@ -60,8 +60,8 @@ export class StandardHrAdapter implements HrAdapter {
             const isUint16 = (flags & 0x01) !== 0; // 0th bit of flags determines format
             const hr = isUint16 ? buffer.readUInt16LE(1) : buffer.readUInt8(1);
             callback(hr);
-          } catch (err) {
-            console.error('[StandardHrAdapter] Error parsing HR data:', err);
+          } catch (error_) {
+            console.error('[StandardHrAdapter] Error parsing HR data:', error_);
           }
         }
       },

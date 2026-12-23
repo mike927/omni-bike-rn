@@ -1,8 +1,9 @@
 // Drives Metro without its TTY: `status` finds the Metro that serves this checkout; `reload` and `menu` send
 // the broadcasts of Metro's `r` and `m` keys, only to that Metro.
-import { execFileSync } from 'node:child_process';
 import { realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+
+import { readGit } from './git.mjs';
 
 const candidatePorts = process.env.RCT_METRO_PORT
   ? [process.env.RCT_METRO_PORT]
@@ -17,7 +18,7 @@ function resolveReal(path) {
   }
 }
 
-export function findOwnPort(projectRootsByPort, checkout) {
+function findOwnPort(projectRootsByPort, checkout) {
   const ownEntry = Object.entries(projectRootsByPort).find(
     ([, projectRoot]) => resolveReal(projectRoot) === resolveReal(checkout),
   );
@@ -98,7 +99,7 @@ async function main() {
     process.exit(1);
   }
 
-  const checkout = execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
+  const checkout = readGit('rev-parse', '--show-toplevel');
   const metros = describeMetros(await findMetros(), checkout);
 
   if (command === 'status' || !metros.ownPort) {
@@ -109,4 +110,6 @@ async function main() {
   sendBroadcast(metros.ownPort, broadcast);
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main();
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  await main();
+}

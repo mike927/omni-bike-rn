@@ -43,11 +43,11 @@ interface UseTrainingSessionReturn {
  * order: mounting it starts nothing and unmounting it stops nothing.
  */
 export function useTrainingSession(): UseTrainingSessionReturn {
-  const phase = useTrainingSessionStore((s) => s.phase);
-  const elapsedSeconds = useTrainingSessionStore((s) => s.elapsedSeconds);
-  const totalDistance = useTrainingSessionStore((s) => s.totalDistance);
-  const totalCalories = useTrainingSessionStore((s) => s.totalCalories);
-  const currentMetrics = useTrainingSessionStore((s) => s.currentMetrics);
+  const phase = useTrainingSessionStore((state) => state.phase);
+  const elapsedSeconds = useTrainingSessionStore((state) => state.elapsedSeconds);
+  const totalDistance = useTrainingSessionStore((state) => state.totalDistance);
+  const totalCalories = useTrainingSessionStore((state) => state.totalCalories);
+  const currentMetrics = useTrainingSessionStore((state) => state.currentMetrics);
 
   return {
     phase,

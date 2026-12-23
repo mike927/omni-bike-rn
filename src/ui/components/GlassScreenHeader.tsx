@@ -1,5 +1,4 @@
 import { Ionicons } from '@expo/vector-icons';
-import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from './Text';
 
@@ -9,10 +8,9 @@ import { GlassBackground } from './GlassBackground';
 interface GlassScreenHeaderProps {
   readonly title: string;
   readonly onBack?: () => void;
-  readonly trailing?: ReactNode;
 }
 
-export function GlassScreenHeader({ title, onBack, trailing }: GlassScreenHeaderProps) {
+export function GlassScreenHeader({ title, onBack }: GlassScreenHeaderProps) {
   return (
     <View style={styles.header}>
       <View style={styles.side}>
@@ -30,7 +28,7 @@ export function GlassScreenHeader({ title, onBack, trailing }: GlassScreenHeader
       <Text accessibilityRole="header" style={styles.title}>
         {title}
       </Text>
-      <View style={[styles.side, styles.trailing]}>{trailing}</View>
+      <View style={styles.side} />
     </View>
   );
 }
@@ -47,7 +45,6 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   side: { flex: 1, minWidth: noirLayout.controlSize },
-  trailing: { alignItems: 'flex-end' },
   title: {
     ...noirTypography.navigationTitle,
     flexShrink: 1,

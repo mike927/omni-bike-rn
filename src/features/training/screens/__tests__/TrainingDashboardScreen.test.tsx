@@ -3,7 +3,7 @@ import { Alert } from 'react-native';
 
 import type { SavedDevice } from '../../../../types/gear';
 import { useAppPreferencesStore } from '../../../../store/appPreferencesStore';
-import { buildTrainingSummaryRoute, POST_FINISH_TRAINING_SUMMARY_SOURCE } from '../../navigation/trainingSummaryRoute';
+import { buildTrainingSummaryRoute, POST_FINISH_TRAINING_SUMMARY_SOURCE } from '../../trainingSummaryRoute';
 import { TrainingDashboardScreen } from '../TrainingDashboardScreen';
 
 const mockPush = jest.fn();
@@ -137,7 +137,7 @@ jest.mock('../../../../store/hrSourceStore', () => ({
 // The featured-metric choice is real store state; only its disk write is stubbed.
 jest.mock('../../../../services/preferences/appPreferencesStorage', () => ({
   ...jest.requireActual('../../../../services/preferences/appPreferencesStorage'),
-  setFeaturedMetric: jest.fn().mockResolvedValue(undefined),
+  persistFeaturedMetric: jest.fn().mockResolvedValue(undefined),
 }));
 
 // Watch candidacy is platform-based; mock it so tests can model both a
@@ -156,7 +156,6 @@ function getIsAppleWatchAvailableMock() {
 
 describe('TrainingDashboardScreen', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
     getIsAppleWatchAvailableMock().mockReturnValue(true);
     Object.assign(mockSession, {
       phase: 'idle',

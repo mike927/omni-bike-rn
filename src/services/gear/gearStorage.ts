@@ -12,10 +12,12 @@ const DEFAULT_GEAR: SavedGear = {
 export async function loadSavedGear(): Promise<SavedGear> {
   try {
     const raw = await Storage.getItem(STORAGE_KEY);
-    if (!raw) return { ...DEFAULT_GEAR };
+    if (!raw) {
+      return { ...DEFAULT_GEAR };
+    }
     return JSON.parse(raw) as SavedGear;
-  } catch (err: unknown) {
-    console.error('[gearStorage] Failed to load saved gear:', err);
+  } catch (error: unknown) {
+    console.error('[gearStorage] Failed to load saved gear:', error);
     return { ...DEFAULT_GEAR };
   }
 }
@@ -34,12 +36,12 @@ export async function saveHrDevice(device: SavedDevice): Promise<void> {
   await persist({ ...current, savedHrSource: device });
 }
 
-export async function forgetBikeDevice(): Promise<void> {
+export async function removeBikeDevice(): Promise<void> {
   const current = await loadSavedGear();
   await persist({ ...current, savedBike: null });
 }
 
-export async function forgetHrDevice(): Promise<void> {
+export async function removeHrDevice(): Promise<void> {
   const current = await loadSavedGear();
   await persist({ ...current, savedHrSource: null });
 }

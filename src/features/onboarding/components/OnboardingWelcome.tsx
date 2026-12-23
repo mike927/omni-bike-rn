@@ -2,7 +2,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../../../ui/components/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { BikeGlyph } from '../../gear/components/BikeGlyph';
+import { BikeGlyph } from '../../../ui/components/BikeGlyph';
 import { ActionButton } from '../../../ui/components/ActionButton';
 import { noir, noirLayout, noirSurface, noirTypography } from '../../../ui/theme';
 
@@ -21,7 +21,7 @@ export function OnboardingWelcome({ onStart }: OnboardingWelcomeProps) {
     <SafeAreaView edges={['top', 'left', 'right', 'bottom']} style={styles.safeArea}>
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.hero}>
-          <View style={styles.iconBox}>
+          <View style={styles.iconTile}>
             <BikeGlyph color={noir.indigoSoft} size={26} />
           </View>
           <Text style={styles.kicker}>Omni Bike</Text>
@@ -41,7 +41,7 @@ export function OnboardingWelcome({ onStart }: OnboardingWelcomeProps) {
         </View>
       </ScrollView>
       <View style={styles.footer}>
-        <ActionButton scheme="noir" label="Get started" fullWidth onPress={onStart} />
+        <ActionButton label="Get started" fullWidth onPress={onStart} />
         <Text style={styles.note}>About a minute. Everything can be changed later in Settings.</Text>
       </View>
     </SafeAreaView>
@@ -52,7 +52,7 @@ const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: noir.bg },
   content: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: noirLayout.screenGutter, paddingVertical: 16 },
   hero: { ...noirSurface.hero, padding: 22, gap: 14 },
-  iconBox: {
+  iconTile: {
     ...noirSurface.icon,
     width: 48,
     height: 48,

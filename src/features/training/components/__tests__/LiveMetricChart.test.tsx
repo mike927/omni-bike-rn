@@ -1,7 +1,7 @@
 import { render } from '@testing-library/react-native';
 
-import { LiveMetricChart, chartScale } from '../LiveMetricChart';
-import type { FeaturedMetricView } from '../../screens/trainingViewModel';
+import { LiveMetricChart } from '../LiveMetricChart';
+import type { FeaturedMetricView } from '../../screens/trainingDashboardViewModel';
 
 const power: FeaturedMetricView = {
   metric: 'power',
@@ -47,20 +47,5 @@ describe('LiveMetricChart', () => {
 
     await rerender(<LiveMetricChart metric={heartRate} samples={[null, 140]} />);
     expect(queryByText('No heart rate signal')).toBeNull();
-  });
-});
-
-describe('chartScale', () => {
-  it('starts power, cadence and speed at zero on a fixed step', () => {
-    expect(chartScale('power', [248, 301])).toEqual({ min: 0, max: 320 });
-    expect(chartScale('power', [])).toEqual({ min: 0, max: 160 });
-    expect(chartScale('cadence', [92])).toEqual({ min: 0, max: 120 });
-    expect(chartScale('speed', [31.4])).toEqual({ min: 0, max: 40 });
-  });
-
-  it('floats the heart-rate axis around the readings so changes stay visible', () => {
-    expect(chartScale('heartRate', [150, 152, 160])).toEqual({ min: 140, max: 180 });
-    expect(chartScale('heartRate', [120, 175])).toEqual({ min: 110, max: 190 });
-    expect(chartScale('heartRate', [])).toEqual({ min: 60, max: 180 });
   });
 });

@@ -64,7 +64,9 @@
       animate: true,
     });
     // Watch candidacy is platform-based: a watch-capable iPhone defaults to the Watch.
-    if (hasWatch()) S.hrPrimary = 'watch';
+    if (hasWatch()) {
+      S.hrPrimary = 'watch';
+    }
     render();
   }
   const hasWatch = () => S.platform === 'ios';
@@ -81,9 +83,13 @@
     render();
   };
   function back(result) {
-    if (S.stack.length > 1) S.stack.pop();
+    if (S.stack.length > 1) {
+      S.stack.pop();
+    }
     S.animate = true;
-    if (result === 'saved' && OPTION === 'B' && top().name === 'step') S.stepIdx += 1;
+    if (result === 'saved' && OPTION === 'B' && top().name === 'step') {
+      S.stepIdx += 1;
+    }
     render();
   }
 
@@ -245,7 +251,9 @@
     // ----- B: one step at a time -----
     step() {
       const steps = items();
-      if (S.stepIdx >= steps.length) return SCREENS.done();
+      if (S.stepIdx >= steps.length) {
+        return SCREENS.done();
+      }
       const it = steps[S.stepIdx];
       const next = () => {
         S.stepIdx += 1;
@@ -253,8 +261,9 @@
         render();
       };
       const prev = () => {
-        if (S.stepIdx === 0) back();
-        else {
+        if (S.stepIdx === 0) {
+          back();
+        } else {
           S.stepIdx -= 1;
           S.animate = true;
           render();
@@ -368,7 +377,9 @@
     pair(params) {
       const bikeTarget = params.target === 'bike';
       const st = params.st || (params.st = { phase: 'idle', picked: null });
-      if (st.phase === 'idle') beginPairing(st);
+      if (st.phase === 'idle') {
+        beginPairing(st);
+      }
       const devices = bikeTarget
         ? [
             ['KICKR CORE 5A1F', 'FTMS · −48 dBm'],
@@ -612,8 +623,9 @@
       render();
     }, 1500);
     setTimeout(() => {
-      if (params.target === 'bike') S.bike = name;
-      else {
+      if (params.target === 'bike') {
+        S.bike = name;
+      } else {
         S.strap = name;
         S.hrPrimary = 'bluetooth';
       }
@@ -678,7 +690,9 @@
       S.health = true;
       S.overlay = null;
       S.hsAll = false;
-      if (OPTION === 'B' && top().name === 'step') S.stepIdx += 1;
+      if (OPTION === 'B' && top().name === 'step') {
+        S.stepIdx += 1;
+      }
       S.animate = true;
       render();
     };
@@ -708,9 +722,13 @@
   }
   screenEl.addEventListener('click', (e) => {
     const el = e.target.closest('[data-act]');
-    if (!el) return;
+    if (!el) {
+      return;
+    }
     const fn = actions.get(el.dataset.act);
-    if (fn) fn();
+    if (fn) {
+      fn();
+    }
   });
 
   // ---------- control panel ----------
@@ -733,7 +751,9 @@
   };
   function renderMap() {
     const map = document.getElementById('flow-map');
-    if (!map) return;
+    if (!map) {
+      return;
+    }
     const lines = FLOW[OPTION]();
     const skipped =
       S.platform === 'android'
@@ -744,11 +764,13 @@
       lines
         .map((l) => `<div><span class="n">${l.startsWith('  ') ? '·' : ++n}</span><span>${l.trim()}</span></div>`)
         .join('') + skipped;
-    for (const b of document.querySelectorAll('[data-platform]'))
+    for (const b of document.querySelectorAll('[data-platform]')) {
       b.classList.toggle('on', b.dataset.platform === S.platform);
+    }
   }
-  for (const b of document.querySelectorAll('[data-platform]'))
+  for (const b of document.querySelectorAll('[data-platform]')) {
     b.addEventListener('click', () => reset(b.dataset.platform));
+  }
   document.getElementById('restart')?.addEventListener('click', () => reset());
 
   // Fit the device + panel into small windows (e.g. a side pane).

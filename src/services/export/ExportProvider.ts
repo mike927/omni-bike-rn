@@ -6,7 +6,6 @@ export interface ExportResult {
   success: boolean;
   externalId?: string;
   errorMessage?: string;
-  warningMessage?: string;
 }
 
 /**

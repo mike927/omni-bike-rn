@@ -3,7 +3,7 @@ import { useTrainingSessionStore } from '../../store/trainingSessionStore';
 import { useUserProfileStore } from '../../store/userProfileStore';
 import { BIKE_SIGNAL_STALE_TIMEOUT_MS, type BikeMetrics } from '../ble/BikeAdapter';
 import { resolveHrReading, type HrReading } from '../hr/hrSource';
-import { getEffectiveHrSource } from '../hr/useEffectiveHrSource';
+import { getEffectiveHrSource } from '../hr/effectiveHrSource';
 import type { MetricSnapshot, TrainingTickInput } from '../../types/training';
 import { toKeytelInputs } from '../../types/userProfile';
 
@@ -26,7 +26,9 @@ export class MetronomeEngine {
 
   /** Start the 1 Hz loop. Double-start is a no-op. */
   start(): void {
-    if (this.intervalId !== null) return;
+    if (this.intervalId !== null) {
+      return;
+    }
 
     this.intervalId = setInterval(() => {
       this.tick();

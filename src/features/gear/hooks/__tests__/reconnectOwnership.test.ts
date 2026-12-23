@@ -71,7 +71,6 @@ async function settleProbe(): Promise<void> {
 
 beforeEach(() => {
   jest.restoreAllMocks();
-  jest.clearAllMocks();
   jest.useFakeTimers();
   // The policy is a module singleton, so each test starts from a stood-down
   // owner: a probe left in flight by the previous test must not spend this

@@ -54,7 +54,7 @@ export function OnboardingChecklist({
         ))}
       </ScrollView>
       <View style={styles.footer}>
-        <ActionButton scheme="noir" label="Continue" fullWidth onPress={onContinue} />
+        <ActionButton label="Continue" fullWidth onPress={onContinue} />
         <Text style={styles.note}>You can change all of this later in Settings.</Text>
       </View>
     </SafeAreaView>

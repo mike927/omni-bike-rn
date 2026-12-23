@@ -184,6 +184,18 @@ export default [
       'unicorn/no-lonely-if': 'error',
       'unicorn/no-negated-condition': 'warn',
       'unicorn/prefer-string-replace-all': 'warn',
+      'unicorn/catch-error-name': 'error',
+    },
+  },
+
+  // ── Layer 3c: Names say what a value holds (docs/agents/code-style.md "Naming") ──
+  // Tests keep `result`: it is React Native Testing Library's own name.
+  {
+    files: ['src/**/*.{ts,tsx}', 'app/**/*.{ts,tsx}'],
+    ignores: ['**/__tests__/**', '**/__mocks__/**'],
+    rules: {
+      'id-length': ['error', { min: 2, properties: 'never', exceptions: ['_', 'x', 'y'] }],
+      'id-denylist': ['error', 'arr', 'data', 'item', 'obj', 'res', 'result', 'tmp', 'val', 'vm'],
     },
   },
 
@@ -222,6 +234,21 @@ export default [
               message: "Import Text / TextInput from src/ui/components/Text so text uses the app's typeface.",
             },
           ],
+        },
+      ],
+    },
+  },
+
+  // A colour is a token in src/ui/theme.ts (DESIGN.md), so a literal elsewhere is a second source for it.
+  {
+    files: ['src/**/*.{ts,tsx}', 'app/**/*.{ts,tsx}'],
+    ignores: ['src/ui/theme.ts', '**/__tests__/**', '**/__mocks__/**'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'Literal[value=/^(#[0-9a-fA-F]{3,8}$|rgba?[(])/]',
+          message: 'Use a colour token from src/ui/theme.ts.',
         },
       ],
     },
@@ -277,13 +304,18 @@ export default [
     rules: {
       'no-console': ['warn', { allow: ['warn', 'error'] }],
       eqeqeq: ['error', 'always'],
-      curly: ['error', 'all'],
       'no-var': 'error',
       'prefer-const': 'error',
       'no-duplicate-imports': 'error',
     },
   },
 
-  // ── Layer 5: turn off the rules Prettier owns; Prettier itself runs on its own (.prettierrc.json) ──
+  // ── Layer 5: Prettier formats on its own (.prettierrc.json); this turns off the rules that would fight it ──
   eslintConfigPrettier,
+  {
+    // Declared after eslint-config-prettier, which turns curly off; the 'all' option never conflicts with Prettier.
+    rules: {
+      curly: ['error', 'all'],
+    },
+  },
 ];

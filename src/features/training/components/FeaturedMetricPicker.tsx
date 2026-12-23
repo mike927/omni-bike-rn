@@ -50,7 +50,9 @@ export function lensOffsetAt(fingerX: number, segmentWidth: number, count: numbe
 
 /** The segment a lens at this offset mostly covers. */
 export function segmentAt(lensOffset: number, segmentWidth: number, count: number): number {
-  if (segmentWidth <= 0) return 0;
+  if (segmentWidth <= 0) {
+    return 0;
+  }
   return Math.min(count - 1, Math.max(0, Math.round(lensOffset / segmentWidth)));
 }
 
@@ -93,7 +95,9 @@ export function FeaturedMetricPicker({ value, onSelect, reduceMotion }: Featured
   }
 
   useEffect(() => {
-    if (gesture.current.lifted || segmentWidth <= 0) return;
+    if (gesture.current.lifted || segmentWidth <= 0) {
+      return;
+    }
     const toValue = selectedIndex * segmentWidth;
     // The first placement (and every move under Reduce Motion) is instant: the
     // lens must open on the remembered metric, not slide in from the first one.
@@ -124,7 +128,9 @@ export function FeaturedMetricPicker({ value, onSelect, reduceMotion }: Featured
     }
 
     function markUnder(index: number) {
-      if (gesture.current.underIndex === index) return;
+      if (gesture.current.underIndex === index) {
+        return;
+      }
       gesture.current.underIndex = index;
       setUnderIndex(index);
     }
@@ -157,7 +163,9 @@ export function FeaturedMetricPicker({ value, onSelect, reduceMotion }: Featured
         Animated.spring(lensOffset, { toValue, useNativeDriver, damping: 14, stiffness: 240, mass: 0.8 }).start();
       }
       const metric = FEATURED_METRICS[index];
-      if (metric && index !== live.current.selectedIndex) live.current.onSelect(metric);
+      if (metric && index !== live.current.selectedIndex) {
+        live.current.onSelect(metric);
+      }
     }
 
     const responder = PanResponder.create({
@@ -168,7 +176,9 @@ export function FeaturedMetricPicker({ value, onSelect, reduceMotion }: Featured
       // settles a scrub that is still going.
       onMoveShouldSetPanResponderCapture: (_, { dx }) => {
         const takeOver = gesture.current.lifted || Math.abs(dx) > SCRUB_SLOP;
-        if (takeOver) gesture.current.scrubbing = true;
+        if (takeOver) {
+          gesture.current.scrubbing = true;
+        }
         return takeOver;
       },
       onPanResponderTerminationRequest: () => false,
@@ -176,7 +186,9 @@ export function FeaturedMetricPicker({ value, onSelect, reduceMotion }: Featured
         gesture.current.scrubbing = true;
         // moveX stays 0 until the finger moves, so a fresh touch lifts at its start point.
         const touchX = moveX === 0 ? x0 : moveX;
-        if (!gesture.current.lifted) liftAt(touchX);
+        if (!gesture.current.lifted) {
+          liftAt(touchX);
+        }
       },
       onPanResponderMove: (_, { moveX }) => followFinger(moveX, false),
       onPanResponderRelease: () => settle(gesture.current.underIndex),
@@ -216,8 +228,11 @@ export function FeaturedMetricPicker({ value, onSelect, reduceMotion }: Featured
           const selected = index === selectedIndex;
           const magnified = lifted && index === underIndex;
           let color: string = noir.ink2;
-          if (lifted) color = magnified ? noir.ink : noir.ink3;
-          else if (selected) color = noirGlass.selection.ink;
+          if (lifted) {
+            color = magnified ? noir.ink : noir.ink3;
+          } else if (selected) {
+            color = noirGlass.selection.ink;
+          }
 
           return (
             <Pressable
@@ -231,10 +246,14 @@ export function FeaturedMetricPicker({ value, onSelect, reduceMotion }: Featured
               onLongPress={({ nativeEvent }) => controller.liftAt(nativeEvent.pageX)}
               onPressOut={() => {
                 // A hold released in place: the bar never took the touch over.
-                if (gesture.current.lifted && !gesture.current.scrubbing) controller.settle(controller.underIndex());
+                if (gesture.current.lifted && !gesture.current.scrubbing) {
+                  controller.settle(controller.underIndex());
+                }
               }}
               onPress={() => {
-                if (!selected) onSelect(metric);
+                if (!selected) {
+                  onSelect(metric);
+                }
               }}
               style={styles.segment}>
               <Text
@@ -276,8 +295,8 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
   },
   lensLifted: {
-    backgroundColor: 'rgba(255,255,255,0.12)',
-    borderColor: 'rgba(255,255,255,0.46)',
+    backgroundColor: noirGlass.lens.fill,
+    borderColor: noirGlass.lens.border,
     borderWidth: 1,
   },
 });

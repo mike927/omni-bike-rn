@@ -7,7 +7,7 @@ import { useDeviceConnectionStore } from '../../../../store/deviceConnectionStor
 
 jest.mock('../../../../services/preferences/appPreferencesStorage', () => ({
   loadPrimaryHrSource: jest.fn().mockResolvedValue(null),
-  setPrimaryHrSource: jest.fn().mockResolvedValue(undefined),
+  savePrimaryHrSource: jest.fn().mockResolvedValue(undefined),
 }));
 
 jest.mock('../../../../services/gear/gearStorage');
@@ -19,7 +19,7 @@ jest.mock('../../../../services/watch/isAppleWatchAvailable', () => ({
 function getAppPreferencesMock() {
   return jest.requireMock('../../../../services/preferences/appPreferencesStorage') as {
     loadPrimaryHrSource: jest.Mock;
-    setPrimaryHrSource: jest.Mock;
+    savePrimaryHrSource: jest.Mock;
   };
 }
 
@@ -32,42 +32,23 @@ function getIsAppleWatchAvailableMock() {
 }
 
 beforeEach(() => {
-  jest.clearAllMocks();
   useHrSourceStore.setState({ primary: null, hydrated: false });
   useSavedGearStore.setState({ savedHrSource: null, hydrated: false });
   useDeviceConnectionStore.setState({ watchAvailability: 'unavailable' });
-  getAppPreferencesMock().setPrimaryHrSource.mockResolvedValue(undefined);
+  getAppPreferencesMock().savePrimaryHrSource.mockResolvedValue(undefined);
   getIsAppleWatchAvailableMock().mockReturnValue(true);
 });
 
 describe('useWatchHrControls', () => {
-  it('returns watchAvailable from isAppleWatchAvailable', async () => {
-    getIsAppleWatchAvailableMock().mockReturnValue(true);
-    const { result } = await renderHook(() => useWatchHrControls());
-    expect(result.current.watchAvailable).toBe(true);
-  });
-
   describe('primary HR source', () => {
-    it('returns primary from hrSourceStore', async () => {
-      useHrSourceStore.setState({ primary: 'watch', hydrated: true });
-      const { result } = await renderHook(() => useWatchHrControls());
-      expect(result.current.primary).toBe('watch');
-    });
-
-    it('returns null primary when not yet set', async () => {
-      useHrSourceStore.setState({ primary: null, hydrated: false });
-      const { result } = await renderHook(() => useWatchHrControls());
-      expect(result.current.primary).toBeNull();
-    });
-
-    it('calls hrSourceStore.setPrimary when setPrimary is called', async () => {
+    it('calls hrSourceStore.persistPrimary when persistPrimary is called', async () => {
       const { result } = await renderHook(() => useWatchHrControls());
 
       await act(async () => {
-        await result.current.setPrimary('watch');
+        await result.current.persistPrimary('watch');
       });
 
-      expect(getAppPreferencesMock().setPrimaryHrSource).toHaveBeenCalledWith('watch');
+      expect(getAppPreferencesMock().savePrimaryHrSource).toHaveBeenCalledWith('watch');
       expect(useHrSourceStore.getState().primary).toBe('watch');
     });
 

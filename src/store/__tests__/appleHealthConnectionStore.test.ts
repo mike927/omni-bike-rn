@@ -1,16 +1,15 @@
-import { loadAppleHealthConnected, setAppleHealthConnected } from '../../services/health/appleHealthConnectionStorage';
+import { loadAppleHealthConnected, saveAppleHealthConnected } from '../../services/health/appleHealthConnectionStorage';
 import { useAppleHealthConnectionStore } from '../appleHealthConnectionStore';
 
 jest.mock('../../services/health/appleHealthConnectionStorage', () => ({
   loadAppleHealthConnected: jest.fn(),
-  setAppleHealthConnected: jest.fn(),
+  saveAppleHealthConnected: jest.fn(),
 }));
 
 const mockLoad = loadAppleHealthConnected as jest.Mock;
-const mockSet = setAppleHealthConnected as jest.Mock;
+const mockSet = saveAppleHealthConnected as jest.Mock;
 
 beforeEach(() => {
-  jest.clearAllMocks();
   useAppleHealthConnectionStore.setState({ connected: false, hydrated: false });
 });
 
@@ -39,20 +38,20 @@ describe('appleHealthConnectionStore', () => {
     });
   });
 
-  describe('setConnected', () => {
+  describe('persistConnected', () => {
     it('persists and updates state', async () => {
       mockSet.mockResolvedValue(undefined);
-      await useAppleHealthConnectionStore.getState().setConnected();
+      await useAppleHealthConnectionStore.getState().persistConnected();
       expect(mockSet).toHaveBeenCalledWith(true);
       expect(useAppleHealthConnectionStore.getState().connected).toBe(true);
     });
   });
 
-  describe('setDisconnected', () => {
+  describe('persistDisconnected', () => {
     it('persists and clears state', async () => {
       mockSet.mockResolvedValue(undefined);
       useAppleHealthConnectionStore.setState({ connected: true });
-      await useAppleHealthConnectionStore.getState().setDisconnected();
+      await useAppleHealthConnectionStore.getState().persistDisconnected();
       expect(mockSet).toHaveBeenCalledWith(false);
       expect(useAppleHealthConnectionStore.getState().connected).toBe(false);
     });

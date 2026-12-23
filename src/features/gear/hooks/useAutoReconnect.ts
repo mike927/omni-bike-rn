@@ -21,8 +21,8 @@ interface AutoReconnect {
  * and one reconnect cycle behaves the same however the user is navigating.
  */
 export function useAutoReconnect(): AutoReconnect {
-  const bikeReconnectState = useSavedGearStore((s) => s.bikeReconnectState);
-  const hrReconnectState = useSavedGearStore((s) => s.hrReconnectState);
+  const bikeReconnectState = useSavedGearStore((state) => state.bikeReconnectState);
+  const hrReconnectState = useSavedGearStore((state) => state.hrReconnectState);
 
   return {
     bikeReconnectState,

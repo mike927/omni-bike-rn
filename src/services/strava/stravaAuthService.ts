@@ -12,8 +12,8 @@ import {
   STRAVA_TOKEN_URL,
   TOKEN_EXPIRY_BUFFER_MS,
 } from './stravaConstants';
-import { clearTokens, loadTokens, saveTokens } from './stravaTokenStorage';
-import type { StravaAthlete, StravaTokenResponse, StravaTokens } from './types';
+import { removeTokens, loadTokens, saveTokens } from './stravaTokenStorage';
+import type { StravaAthlete, StravaTokenResponse, StravaTokens } from './strava.types';
 
 /** Promise-based mutex to prevent concurrent token refreshes. */
 let refreshPromise: Promise<StravaTokens> | null = null;
@@ -46,12 +46,12 @@ async function exchangeCodeForTokens(code: string): Promise<StravaTokens> {
     throw new Error(`[stravaAuthService] Token exchange failed (${response.status}): ${text}`);
   }
 
-  const data = (await response.json()) as StravaTokenResponse;
+  const tokenResponse = (await response.json()) as StravaTokenResponse;
   const tokens: StravaTokens = {
-    accessToken: data.access_token,
-    refreshToken: data.refresh_token,
-    expiresAt: data.expires_at,
-    athlete: parseAthleteFromResponse(data.athlete),
+    accessToken: tokenResponse.access_token,
+    refreshToken: tokenResponse.refresh_token,
+    expiresAt: tokenResponse.expires_at,
+    athlete: parseAthleteFromResponse(tokenResponse.athlete),
   };
   await saveTokens(tokens);
   return tokens;
@@ -112,7 +112,9 @@ async function awaitRedirectCode(authUrl: string, expectedState: string): Promis
     let settled = false;
 
     const subscription = Linking.addEventListener('url', ({ url }) => {
-      if (settled || !isStravaRedirect(url)) return;
+      if (settled || !isStravaRedirect(url)) {
+        return;
+      }
       settled = true;
       subscription.remove();
       void WebBrowser.dismissBrowser();
@@ -136,16 +138,20 @@ async function awaitRedirectCode(authUrl: string, expectedState: string): Promis
 
     WebBrowser.openBrowserAsync(authUrl)
       .then(() => {
-        if (settled) return;
+        if (settled) {
+          return;
+        }
         settled = true;
         subscription.remove();
         reject(new Error('[stravaAuthService] Strava authorization was cancelled or failed.'));
       })
-      .catch((err: unknown) => {
-        if (settled) return;
+      .catch((error: unknown) => {
+        if (settled) {
+          return;
+        }
         settled = true;
         subscription.remove();
-        reject(err instanceof Error ? err : new Error(String(err)));
+        reject(error instanceof Error ? error : new Error(String(error)));
       });
   });
 }
@@ -172,11 +178,11 @@ export async function refreshAccessToken(): Promise<StravaTokens> {
     throw new Error(`[stravaAuthService] Token refresh failed (${response.status}): ${text}`);
   }
 
-  const data = (await response.json()) as StravaTokenResponse;
+  const tokenResponse = (await response.json()) as StravaTokenResponse;
   const tokens: StravaTokens = {
-    accessToken: data.access_token,
-    refreshToken: data.refresh_token,
-    expiresAt: data.expires_at,
+    accessToken: tokenResponse.access_token,
+    refreshToken: tokenResponse.refresh_token,
+    expiresAt: tokenResponse.expires_at,
     athlete: stored.athlete,
   };
   await saveTokens(tokens);
@@ -212,19 +218,9 @@ export async function disconnectStrava(): Promise<void> {
         method: 'POST',
         headers: { Authorization: `Bearer ${stored.accessToken}` },
       });
-    } catch (err: unknown) {
-      console.error('[stravaAuthService] Deauth request failed (continuing with local clear):', err);
+    } catch (error: unknown) {
+      console.error('[stravaAuthService] Deauth request failed (continuing with local clear):', error);
     }
   }
-  await clearTokens();
-}
-
-export async function isStravaConnected(): Promise<boolean> {
-  const tokens = await loadTokens();
-  return tokens !== null;
-}
-
-export async function getConnectedAthlete(): Promise<StravaAthlete | null> {
-  const tokens = await loadTokens();
-  return tokens?.athlete ?? null;
+  await removeTokens();
 }

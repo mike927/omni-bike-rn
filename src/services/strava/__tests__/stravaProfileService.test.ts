@@ -12,7 +12,6 @@ jest.mock('../stravaConstants', () => ({
 const mockGetValidAccessToken = getValidAccessToken as jest.MockedFunction<typeof getValidAccessToken>;
 
 beforeEach(() => {
-  jest.clearAllMocks();
   global.fetch = jest.fn();
   mockGetValidAccessToken.mockResolvedValue('access-token');
 });

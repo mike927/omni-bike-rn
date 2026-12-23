@@ -1,9 +1,9 @@
 import { StyleSheet, View } from 'react-native';
 
 import { ActionButton } from '../../../ui/components/ActionButton';
-import type { TrainingControls } from '../screens/trainingViewModel';
+import type { TrainingControls } from '../screens/trainingDashboardViewModel';
 
-export interface RideControlsProps {
+interface RideControlsProps {
   readonly controls: TrainingControls;
   readonly isFinishing: boolean;
   readonly onStart: () => void;
@@ -15,7 +15,7 @@ export interface RideControlsProps {
 export function RideControls({ controls, isFinishing, onStart, onPause, onResume, onFinish }: RideControlsProps) {
   if (controls.kind === 'finishing') {
     // Session has ended; no Start/Resume until cleanup + navigation complete.
-    return <ActionButton label="Finishing..." onPress={noop} variant="primary" scheme="noir" disabled fullWidth />;
+    return <ActionButton label="Finishing..." onPress={noop} variant="primary" disabled fullWidth />;
   }
 
   if (controls.kind === 'idle') {
@@ -25,7 +25,6 @@ export function RideControls({ controls, isFinishing, onStart, onPause, onResume
         icon="play-outline"
         onPress={onStart}
         variant="primary"
-        scheme="noir"
         disabled={controls.startDisabled}
         accessibilityHint={controls.startDisabled ? 'Connect your smart bike to start a ride.' : undefined}
         fullWidth
@@ -35,14 +34,13 @@ export function RideControls({ controls, isFinishing, onStart, onPause, onResume
 
   const primary =
     controls.kind === 'active' ? (
-      <ActionButton label="Pause" icon="pause-outline" onPress={onPause} variant="primary" scheme="noir" fullWidth />
+      <ActionButton label="Pause" icon="pause-outline" onPress={onPause} variant="primary" fullWidth />
     ) : (
       <ActionButton
         label="Resume"
         icon="play-outline"
         onPress={onResume}
         variant="primary"
-        scheme="noir"
         disabled={controls.resumeDisabled}
         accessibilityHint={controls.resumeDisabled ? 'Reconnect your smart bike to resume.' : undefined}
         fullWidth
@@ -58,7 +56,6 @@ export function RideControls({ controls, isFinishing, onStart, onPause, onResume
           label={isFinishing ? 'Finishing...' : 'Finish'}
           onPress={onFinish}
           variant="danger"
-          scheme="noir"
           disabled={isFinishing}
           fullWidth
         />

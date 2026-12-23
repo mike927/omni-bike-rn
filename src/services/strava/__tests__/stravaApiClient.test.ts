@@ -25,7 +25,6 @@ class MockFormData {
 }
 
 beforeEach(() => {
-  jest.clearAllMocks();
   jest.useFakeTimers();
   global.fetch = jest.fn();
   global.FormData = MockFormData as unknown as typeof FormData;

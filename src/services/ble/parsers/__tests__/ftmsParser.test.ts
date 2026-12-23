@@ -48,19 +48,16 @@ describe('parseFtmsIndoorBikeData', () => {
     expect(parseFtmsIndoorBikeData(payload).power).toBe(-10);
   });
 
-  it('parses heart rate (UINT8) when bit 9 is set', () => {
-    // flags = 0x0201 (bit 0 = 1, bit 9 → HR), HR = 142
-    const payload = buildPayload(0x0201, 0x8e);
-    expect(parseFtmsIndoorBikeData(payload).heartRate).toBe(142);
-  });
-
-  it('parses the full FTMS energy block when bit 10 is set', () => {
+  it('parses total energy when the energy block is present', () => {
     const payload = buildPayload(0x0101, 0x2a, 0x00, 0x58, 0x02, 0x0a);
     expect(parseFtmsIndoorBikeData(payload)).toEqual({
       totalEnergyKcal: 42,
-      energyPerHourKcal: 600,
-      energyPerMinuteKcal: 10,
     });
+  });
+
+  it('ignores an energy block that is cut short', () => {
+    const payload = buildPayload(0x0101, 0x2a, 0x00, 0x58);
+    expect(parseFtmsIndoorBikeData(payload)).toEqual({});
   });
 
   it('parses a small bike calorie total without inflating it via byte order', () => {
@@ -75,8 +72,6 @@ describe('parseFtmsIndoorBikeData', () => {
       cadence: 72,
       power: 4,
       totalEnergyKcal: 180,
-      energyPerHourKcal: 2,
-      energyPerMinuteKcal: 42,
     });
   });
 
@@ -160,10 +155,7 @@ describe('parseFtmsIndoorBikeData', () => {
         distance: 118,
         resistance: 1,
         power: 42,
-        heartRate: 0,
         totalEnergyKcal: 1,
-        energyPerHourKcal: 430,
-        energyPerMinuteKcal: 7,
       }),
     );
   });

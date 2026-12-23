@@ -2,11 +2,11 @@ import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../../../ui/components/Text';
 
-import { BikeGlyph } from '../../gear/components/BikeGlyph';
+import { BikeGlyph } from '../../../ui/components/BikeGlyph';
 import { deviceStatusLabel } from '../../../types/deviceStatus';
 import { StatusPill } from '../../../ui/components/StatusPill';
 import { TonePill } from '../../../ui/components/TonePill';
-import { noir, noirSurface } from '../../../ui/theme';
+import { noir, noirSurface, noirTypography } from '../../../ui/theme';
 import type { OnboardingRowView } from '../screens/onboardingViewModel';
 
 interface OnboardingRowProps {
@@ -16,7 +16,9 @@ interface OnboardingRowProps {
 }
 
 function RowIcon({ icon }: { readonly icon: OnboardingRowView['icon'] }) {
-  if (icon === 'bike') return <BikeGlyph color={noir.indigoSoft} size={22} />;
+  if (icon === 'bike') {
+    return <BikeGlyph color={noir.indigoSoft} size={22} />;
+  }
   return <Ionicons name={icon} size={22} color={noir.indigoSoft} />;
 }
 
@@ -33,7 +35,7 @@ export function OnboardingRow({ row, onPress, disabled = false }: OnboardingRowP
       accessibilityLabel={label}
       accessibilityHint={row.kind}
       accessibilityState={{ disabled }}>
-      <View style={styles.iconBox}>
+      <View style={styles.iconTile}>
         <RowIcon icon={row.icon} />
       </View>
       <View style={styles.meta}>
@@ -42,7 +44,7 @@ export function OnboardingRow({ row, onPress, disabled = false }: OnboardingRowP
       </View>
       <View style={styles.pillSlot}>
         {row.pill.kind === 'device' ? (
-          <StatusPill status={row.pill.status} scheme="noir" accessibilityLabel={label} />
+          <StatusPill status={row.pill.status} accessibilityLabel={label} />
         ) : (
           <TonePill tone={row.pill.tone} label={row.pill.label} accessibilityLabel={label} />
         )}
@@ -61,15 +63,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   pressed: { opacity: 0.85 },
-  iconBox: {
-    ...noirSurface.icon,
-    width: 42,
-    height: 42,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  iconTile: noirSurface.iconTile,
   meta: { flex: 1, minWidth: 0 },
-  name: { color: noir.ink, fontSize: 15, fontWeight: '700', letterSpacing: -0.1 },
+  name: { ...noirTypography.rowTitle, letterSpacing: -0.1 },
   kind: { color: noir.ink3, fontSize: 12.5, marginTop: 2 },
   pillSlot: { justifyContent: 'center' },
 });

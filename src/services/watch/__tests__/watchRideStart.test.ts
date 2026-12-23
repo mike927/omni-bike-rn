@@ -99,12 +99,16 @@ it('retries immediately when reachability returns just after the old 15-second d
     .mockResolvedValueOnce({ status: 'collecting' })
     .mockResolvedValueOnce({ status: 'confirmed', attemptId: 'late-watch', bpm: 132 });
   const reachability = listen.mock.calls.findLast(([event]) => event === 'onReachabilityChange');
-  if (reachability) (reachability[1] as (state: { reachable: boolean }) => void)({ reachable: true });
+  if (reachability) {
+    (reachability[1] as (state: { reachable: boolean }) => void)({ reachable: true });
+  }
 
   await jest.advanceTimersByTimeAsync(0);
   expect(request).toHaveBeenLastCalledWith('start', 'late-watch', '');
   const proof = listen.mock.calls.find(([event]) => event === 'onWatchRideProof');
-  if (proof) (proof[1] as (sample: { attemptId: string }) => void)({ attemptId: 'late-watch' });
+  if (proof) {
+    (proof[1] as (sample: { attemptId: string }) => void)({ attemptId: 'late-watch' });
+  }
   await expect(outcome).resolves.toMatchObject({ attemptId: 'late-watch', bpm: 132 });
 });
 

@@ -1,9 +1,9 @@
 import { create } from 'zustand';
 
 import { loadTokens } from '../services/strava/stravaTokenStorage';
-import type { StravaAthlete } from '../services/strava/types';
+import type { StravaAthlete } from '../services/strava/strava.types';
 
-export interface StravaConnectionStore {
+interface StravaConnectionStore {
   connected: boolean;
   athlete: StravaAthlete | null;
   hydrated: boolean;
@@ -19,12 +19,14 @@ export const useStravaConnectionStore = create<StravaConnectionStore>((set, get)
   hydrated: false,
 
   hydrate: async () => {
-    if (get().hydrated) return;
+    if (get().hydrated) {
+      return;
+    }
     try {
       const tokens = await loadTokens();
       set({ connected: tokens !== null, athlete: tokens?.athlete ?? null, hydrated: true });
-    } catch (err: unknown) {
-      console.error('[stravaConnectionStore] Failed to load tokens during hydration:', err);
+    } catch (error: unknown) {
+      console.error('[stravaConnectionStore] Failed to load tokens during hydration:', error);
       set({ connected: false, athlete: null, hydrated: true });
     }
   },

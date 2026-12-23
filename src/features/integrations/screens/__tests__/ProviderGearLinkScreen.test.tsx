@@ -50,10 +50,6 @@ function makeLinkingResult(overrides: Partial<UseProviderBikeLinkingResult> = {}
 }
 
 describe('ProviderGearLinkScreen', () => {
-  beforeEach(() => {
-    jest.clearAllMocks();
-  });
-
   it('renders available provider bikes and a Link Bike action', async () => {
     mockUseSavedGear.mockReturnValue({ savedBike: { id: 'b1', name: 'Wahoo KICKR Bike', type: 'bike' } });
     const gear = {

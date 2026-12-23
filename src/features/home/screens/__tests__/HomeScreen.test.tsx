@@ -3,7 +3,7 @@ import { fireEvent, render, within } from '@testing-library/react-native';
 import {
   buildTrainingSummaryRoute,
   SAVED_SESSION_TRAINING_SUMMARY_SOURCE,
-} from '../../../training/navigation/trainingSummaryRoute';
+} from '../../../training/trainingSummaryRoute';
 import { TrainingPhase } from '../../../../types/training';
 import { HomeScreen } from '../HomeScreen';
 
@@ -53,7 +53,7 @@ const mockWatchHrControls = {
   watchAvailable: true,
   primary: null as null | 'watch' | 'bluetooth',
   effectivePrimary: null as null | 'watch' | 'bluetooth',
-  setPrimary: jest.fn(),
+  persistPrimary: jest.fn(),
   availableSources: [] as ('watch' | 'bluetooth')[],
 };
 
@@ -90,7 +90,7 @@ jest.mock('../../../gear/hooks/useAutoReconnect', () => ({
   useAutoReconnect: () => mockAutoReconnect,
 }));
 
-jest.mock('../../../training/hooks/useLatestWorkout', () => ({
+jest.mock('../../hooks/useLatestWorkout', () => ({
   useLatestWorkout: () => mockLatestWorkoutHook(),
 }));
 
@@ -114,7 +114,6 @@ jest.mock('../../../gear/hooks/useWatchHrControls', () => ({
 
 describe('HomeScreen', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
     Object.assign(mockSession, {
       phase: TrainingPhase.Idle,
     });

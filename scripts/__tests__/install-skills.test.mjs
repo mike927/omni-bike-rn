@@ -17,7 +17,9 @@ test('postinstall uses a pinned frozen skill restore and preserves the lockfile'
   const { version, skills } = JSON.parse(initialLock);
   assert.equal(version, 2);
   for (const skill of Object.values(skills)) {
-    if (skill.sourceType === 'github') assert.match(skill.commit, /^[a-f0-9]{40}$/);
+    if (skill.sourceType === 'github') {
+      assert.match(skill.commit, /^[a-f0-9]{40}$/);
+    }
   }
   writeFileSync(lockfile, initialLock);
   const fakeNpm = path.join(root, 'fake-npm.mjs');

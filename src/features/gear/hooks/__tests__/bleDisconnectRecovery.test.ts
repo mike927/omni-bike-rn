@@ -94,7 +94,6 @@ function renderAutoReconnect() {
 
 beforeEach(() => {
   jest.restoreAllMocks();
-  jest.clearAllMocks();
   jest.useRealTimers();
   disconnectObservers.length = 0;
   appStateListeners.length = 0;
@@ -133,7 +132,7 @@ beforeEach(() => {
   mockBikeConnect.mockResolvedValue(undefined);
   mockBikeDisconnect.mockResolvedValue(undefined);
   mockBikeSubscribe.mockReturnValue({ remove: jest.fn() });
-  useDeviceConnectionStore.getState().clearAll();
+  useDeviceConnectionStore.setState(useDeviceConnectionStore.getInitialState(), true);
   useSavedGearStore.setState({
     savedBike: null,
     savedHrSource: { id: HR_DEVICE_ID, name: 'Garmin HRM', type: 'hr' },

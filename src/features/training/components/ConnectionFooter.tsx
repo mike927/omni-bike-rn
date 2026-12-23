@@ -4,14 +4,14 @@ import { Text } from '../../../ui/components/Text';
 
 import { StatusPill } from '../../../ui/components/StatusPill';
 import { deviceStatusLabel, type DeviceStatus } from '../../../types/deviceStatus';
-import { noir, noirSurface } from '../../../ui/theme';
+import { noir, noirSurface, noirTypography } from '../../../ui/theme';
 
 interface DeviceLine {
   readonly name: string;
   readonly status: DeviceStatus;
 }
 
-export interface ConnectionFooterProps {
+interface ConnectionFooterProps {
   readonly bike: DeviceLine;
   readonly hr: DeviceLine;
   readonly expanded?: boolean;
@@ -28,7 +28,7 @@ function Row({
 }) {
   return (
     <View style={styles.row}>
-      <View style={styles.iconBox}>
+      <View style={styles.iconTile}>
         <Ionicons name={icon} size={17} color={noir.chartInk} />
       </View>
       <View style={styles.meta}>
@@ -37,11 +37,7 @@ function Row({
           {device.name}
         </Text>
       </View>
-      <StatusPill
-        status={device.status}
-        scheme="noir"
-        accessibilityLabel={`${device.name}: ${deviceStatusLabel(device.status)}`}
-      />
+      <StatusPill status={device.status} accessibilityLabel={`${device.name}: ${deviceStatusLabel(device.status)}`} />
     </View>
   );
 }
@@ -93,7 +89,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 13 },
-  iconBox: { ...noirSurface.icon, width: 34, height: 34, alignItems: 'center', justifyContent: 'center' },
+  iconTile: { ...noirSurface.icon, width: 34, height: 34, alignItems: 'center', justifyContent: 'center' },
   meta: { flex: 1, minWidth: 0 },
   eyebrow: {
     color: noir.ink3,
@@ -102,6 +98,6 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
     textTransform: 'uppercase',
   },
-  name: { marginTop: 3, color: noir.ink, fontSize: 15, fontWeight: '700', letterSpacing: -0.1 },
+  name: { ...noirTypography.rowTitle, marginTop: 3, letterSpacing: -0.1 },
   divider: { height: 1, backgroundColor: noir.hairline },
 });

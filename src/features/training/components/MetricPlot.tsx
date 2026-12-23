@@ -3,15 +3,11 @@ import Svg, { Circle, Defs, Line, LinearGradient, Path, Stop } from 'react-nativ
 
 import { Text } from '../../../ui/components/Text';
 import { noir } from '../../../ui/theme';
+import type { ChartScale } from '../chartScale';
 
 const PLOT_WIDTH = 300;
 const PLOT_INSET = 4;
 export const PLOT_HEIGHT = 136;
-
-export interface ChartScale {
-  readonly min: number;
-  readonly max: number;
-}
 
 interface MetricPlotProps {
   /** Readings from oldest to newest; `null` is a gap, never 0. */
@@ -63,7 +59,9 @@ export function MetricPlot({
   function closeSegment() {
     const first = segment[0];
     const last = segment.at(-1);
-    if (!first || !last) return;
+    if (!first || !last) {
+      return;
+    }
 
     if (first === last) {
       markers.push(first);
@@ -85,7 +83,9 @@ export function MetricPlot({
     segment.push({ x: plotRight - (samples.length - 1 - index) * plotStep, y: toY(value) });
   }
   const latest = segment.at(-1);
-  if (markLatest && latest && segment.length > 1) markers.push(latest);
+  if (markLatest && latest && segment.length > 1) {
+    markers.push(latest);
+  }
   closeSegment();
   const line = paths.map((path) => path.line).join(' ');
   const area = paths.map((path) => path.area).join(' ');

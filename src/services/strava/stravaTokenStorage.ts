@@ -6,7 +6,7 @@ import {
   SECURE_STORE_EXPIRES_AT_KEY,
   SECURE_STORE_REFRESH_TOKEN_KEY,
 } from './stravaConstants';
-import type { StravaTokens } from './types';
+import type { StravaTokens } from './strava.types';
 
 export async function saveTokens(tokens: StravaTokens): Promise<void> {
   await Promise.all([
@@ -42,7 +42,7 @@ export async function loadTokens(): Promise<StravaTokens | null> {
   }
 }
 
-export async function clearTokens(): Promise<void> {
+export async function removeTokens(): Promise<void> {
   await Promise.all([
     SecureStore.deleteItemAsync(SECURE_STORE_ACCESS_TOKEN_KEY),
     SecureStore.deleteItemAsync(SECURE_STORE_REFRESH_TOKEN_KEY),

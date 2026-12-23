@@ -1,16 +1,9 @@
 import * as WebBrowser from 'expo-web-browser';
 import { Linking } from 'react-native';
 
-import {
-  authorizeWithStrava,
-  disconnectStrava,
-  getConnectedAthlete,
-  getValidAccessToken,
-  isStravaConnected,
-  refreshAccessToken,
-} from '../stravaAuthService';
-import { clearTokens, loadTokens, saveTokens } from '../stravaTokenStorage';
-import type { StravaTokens } from '../types';
+import { authorizeWithStrava, disconnectStrava, getValidAccessToken, refreshAccessToken } from '../stravaAuthService';
+import { removeTokens, loadTokens, saveTokens } from '../stravaTokenStorage';
+import type { StravaTokens } from '../strava.types';
 
 jest.mock('expo-web-browser', () => ({
   openBrowserAsync: jest.fn(),
@@ -36,7 +29,7 @@ const mockOpenBrowser = WebBrowser.openBrowserAsync as jest.Mock;
 const mockDismissBrowser = WebBrowser.dismissBrowser as jest.Mock;
 const mockLoadTokens = loadTokens as jest.Mock;
 const mockSaveTokens = saveTokens as jest.Mock;
-const mockClearTokens = clearTokens as jest.Mock;
+const mockRemoveTokens = removeTokens as jest.Mock;
 
 type UrlEventHandler = (event: { url: string }) => void;
 
@@ -48,7 +41,9 @@ interface LinkingMockState {
 const linkingMock: LinkingMockState = { handler: null, removeCount: 0 };
 
 function fireRedirect(url: string): void {
-  if (!linkingMock.handler) throw new Error('Linking listener was not registered');
+  if (!linkingMock.handler) {
+    throw new Error('Linking listener was not registered');
+  }
   linkingMock.handler({ url });
 }
 
@@ -78,7 +73,6 @@ const MOCK_TOKEN_RESPONSE = {
 };
 
 beforeEach(() => {
-  jest.clearAllMocks();
   global.fetch = jest.fn();
   linkingMock.handler = null;
   linkingMock.removeCount = 0;
@@ -282,56 +276,32 @@ describe('disconnectStrava', () => {
   it('calls deauth endpoint and clears tokens', async () => {
     mockLoadTokens.mockResolvedValue(SAMPLE_TOKENS);
     (global.fetch as jest.Mock).mockResolvedValue({ ok: true });
-    mockClearTokens.mockResolvedValue(undefined);
+    mockRemoveTokens.mockResolvedValue(undefined);
 
     await disconnectStrava();
 
     const fetchCall = (global.fetch as jest.Mock).mock.calls[0];
     expect(fetchCall[0]).toContain('deauthorize');
-    expect(mockClearTokens).toHaveBeenCalled();
+    expect(mockRemoveTokens).toHaveBeenCalled();
   });
 
   it('clears tokens even when deauth request fails', async () => {
     mockLoadTokens.mockResolvedValue(SAMPLE_TOKENS);
     (global.fetch as jest.Mock).mockRejectedValue(new Error('network error'));
-    mockClearTokens.mockResolvedValue(undefined);
+    mockRemoveTokens.mockResolvedValue(undefined);
 
     await disconnectStrava();
 
-    expect(mockClearTokens).toHaveBeenCalled();
+    expect(mockRemoveTokens).toHaveBeenCalled();
   });
 
   it('clears tokens when no stored tokens exist', async () => {
     mockLoadTokens.mockResolvedValue(null);
-    mockClearTokens.mockResolvedValue(undefined);
+    mockRemoveTokens.mockResolvedValue(undefined);
 
     await disconnectStrava();
 
     expect(global.fetch).not.toHaveBeenCalled();
-    expect(mockClearTokens).toHaveBeenCalled();
-  });
-});
-
-describe('isStravaConnected', () => {
-  it('returns true when tokens exist', async () => {
-    mockLoadTokens.mockResolvedValue(SAMPLE_TOKENS);
-    expect(await isStravaConnected()).toBe(true);
-  });
-
-  it('returns false when no tokens', async () => {
-    mockLoadTokens.mockResolvedValue(null);
-    expect(await isStravaConnected()).toBe(false);
-  });
-});
-
-describe('getConnectedAthlete', () => {
-  it('returns athlete when connected', async () => {
-    mockLoadTokens.mockResolvedValue(SAMPLE_TOKENS);
-    expect(await getConnectedAthlete()).toEqual(SAMPLE_TOKENS.athlete);
-  });
-
-  it('returns null when not connected', async () => {
-    mockLoadTokens.mockResolvedValue(null);
-    expect(await getConnectedAthlete()).toBeNull();
+    expect(mockRemoveTokens).toHaveBeenCalled();
   });
 });

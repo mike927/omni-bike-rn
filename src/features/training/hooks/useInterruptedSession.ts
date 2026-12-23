@@ -5,8 +5,13 @@ import { useInterruptedSessionStore } from '../../../store/interruptedSessionSto
 import type { TrainingSessionRestoreInput } from '../../../types/training';
 import type { PersistedTrainingSession } from '../../../types/sessionPersistence';
 import { restoreSession } from '../sessionController';
-import { seedFromPersistedSession } from './useTrainingSessionPersistence';
-import type { UseInterruptedSessionReturn } from './InterruptedSessionTypes';
+import { seedFromPersistedSession } from './useTrainingSessionPersistenceLifecycle';
+
+interface UseInterruptedSessionReturn {
+  interruptedSession: PersistedTrainingSession | null;
+  resumeInterruptedSession: () => boolean;
+  discardInterruptedSession: () => boolean;
+}
 
 function toRestoreInput(session: PersistedTrainingSession): TrainingSessionRestoreInput {
   return {
@@ -19,7 +24,7 @@ function toRestoreInput(session: PersistedTrainingSession): TrainingSessionResto
 }
 
 export function useInterruptedSession(): UseInterruptedSessionReturn {
-  const interruptedSession = useInterruptedSessionStore((s) => s.interruptedSession);
+  const interruptedSession = useInterruptedSessionStore((state) => state.interruptedSession);
 
   const resumeInterruptedSession = useCallback(() => {
     if (!interruptedSession) {

@@ -4,24 +4,21 @@ import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { hrSourceIdleReadiness } from '../../../services/hr/hrStatus';
-import { useWatchRideLink } from '../../../services/watch/watchRideStart';
+import { useWatchRideLinkStore } from '../../../store/watchRideLinkStore';
 import { bleDeviceStatus } from '../../../types/deviceStatus';
 import { ActionButton } from '../../../ui/components/ActionButton';
 import { Text } from '../../../ui/components/Text';
-import { useMainTabBottomPadding } from '../../../ui/navigation/tabBarLayout';
+import { useMainTabBottomPadding } from '../../../ui/hooks/useMainTabBottomPadding';
 import { noir, noirLayout } from '../../../ui/theme';
 import { useAutoReconnect } from '../../gear/hooks/useAutoReconnect';
 import { useSavedGear } from '../../gear/hooks/useSavedGear';
 import { useWatchHrControls } from '../../gear/hooks/useWatchHrControls';
 import { useDeviceConnection } from '../../training/hooks/useDeviceConnection';
 import { useInterruptedSession } from '../../training/hooks/useInterruptedSession';
-import { useLatestWorkout } from '../../training/hooks/useLatestWorkout';
+import { useLatestWorkout } from '../hooks/useLatestWorkout';
 import { useTrainingSession } from '../../training/hooks/useTrainingSession';
-import {
-  buildTrainingSummaryRoute,
-  SAVED_SESSION_TRAINING_SUMMARY_SOURCE,
-} from '../../training/navigation/trainingSummaryRoute';
-import { useWatchStartState } from '../../training/sessionController';
+import { buildTrainingSummaryRoute, SAVED_SESSION_TRAINING_SUMMARY_SOURCE } from '../../training/trainingSummaryRoute';
+import { useWatchStartStore } from '../../../store/watchStartStore';
 import { GearChip } from '../components/GearChip';
 import { HomeHeader } from '../components/HomeHeader';
 import { InterruptedSessionCard } from '../components/InterruptedSessionCard';
@@ -40,8 +37,8 @@ export function HomeScreen() {
   const { interruptedSession, resumeInterruptedSession, discardInterruptedSession } = useInterruptedSession();
   const { bikeConnected, hrConnected, watchAvailability } = useDeviceConnection();
   const { effectivePrimary } = useWatchHrControls();
-  const watchHealthAccess = useWatchRideLink((state) => state.access);
-  const watchStart = useWatchStartState((state) => state.start);
+  const watchHealthAccess = useWatchRideLinkStore((state) => state.access);
+  const watchStart = useWatchStartStore((state) => state.start);
   const { savedBike, savedHrSource } = useSavedGear();
   const { bikeReconnectState, hrReconnectState } = useAutoReconnect();
   const latestWorkout = useLatestWorkout();
@@ -57,7 +54,7 @@ export function HomeScreen() {
     bikeConnected,
     reconnecting: bikeReconnectState === 'connecting',
     bikeName: savedBike?.name ?? null,
-    hrName: savedHrSource?.name ?? null,
+    startWaitsInTraining: watchStart.kind === 'trainer',
   });
   const header = deriveHeader({
     hasSavedBike: savedBike !== null,
@@ -83,11 +80,6 @@ export function HomeScreen() {
     }),
   });
 
-  // Why Start cannot be tapped yet, or where the Watch-started ride goes next.
-  let actionNote: string | null = null;
-  if (hero.disabled) actionNote = hero.subline;
-  else if (watchStart.kind === 'trainer') actionNote = 'Open Training to start the ride.';
-
   const handleHeroPress = () => {
     if (hero.route) {
       router.push(hero.route);
@@ -95,7 +87,9 @@ export function HomeScreen() {
   };
 
   const viewLatestWorkoutSummary = () => {
-    if (!latestWorkout) return;
+    if (!latestWorkout) {
+      return;
+    }
     router.push(buildTrainingSummaryRoute(latestWorkout.id, SAVED_SESSION_TRAINING_SUMMARY_SOURCE, '/'));
   };
 
@@ -106,7 +100,9 @@ export function HomeScreen() {
   };
 
   const handleDiscardInterruptedSession = () => {
-    if (!interruptedSession) return;
+    if (!interruptedSession) {
+      return;
+    }
     Alert.alert(
       'Discard Interrupted Session',
       'This interrupted workout and its saved samples will be permanently deleted.',
@@ -141,7 +137,6 @@ export function HomeScreen() {
         <View style={styles.sectionLabel}>
           <Text style={styles.sectionTitle}>Your gear</Text>
           <ActionButton
-            scheme="noir"
             variant="ghost"
             size="sm"
             label="Manage"
@@ -172,7 +167,6 @@ export function HomeScreen() {
           <Text style={styles.sectionTitle}>Latest ride</Text>
           {latestWorkout ? (
             <ActionButton
-              scheme="noir"
               variant="ghost"
               size="sm"
               label="History"
@@ -193,20 +187,19 @@ export function HomeScreen() {
         style={[styles.action, { bottom: tabBarClearance - 12 + ACTION_GAP }]}
         onLayout={(event) => setActionHeight(event.nativeEvent.layout.height)}
         testID="ride-hero">
-        {actionNote ? (
+        {hero.note ? (
           <View style={styles.notePill}>
             <Text style={styles.note} numberOfLines={1}>
-              {actionNote}
+              {hero.note}
             </Text>
           </View>
         ) : null}
         <ActionButton
-          scheme="noir"
           variant={hero.variant === 'setup' ? 'secondary' : 'primary'}
           label={hero.title}
           icon={hero.variant === 'setup' ? 'add' : 'play'}
           disabled={hero.disabled}
-          accessibilityHint={actionNote ?? undefined}
+          accessibilityHint={hero.note ?? undefined}
           onPress={handleHeroPress}
           fullWidth
         />

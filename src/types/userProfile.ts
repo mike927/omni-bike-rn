@@ -57,25 +57,37 @@ const MS_PER_YEAR = 365.25 * 24 * 60 * 60 * 1000;
 
 export function deriveAgeYears(dobIso: string, nowMs: number): number | null {
   const dobMs = Date.parse(dobIso);
-  if (!Number.isFinite(dobMs)) return null;
+  if (!Number.isFinite(dobMs)) {
+    return null;
+  }
   const ageMs = nowMs - dobMs;
-  if (ageMs <= 0) return null;
+  if (ageMs <= 0) {
+    return null;
+  }
   return ageMs / MS_PER_YEAR;
 }
 
 export function toKeytelInputs(profile: UserProfile, nowMs: number = Date.now()): KeytelInputs | null {
   const { sex, dateOfBirth, weightKg } = profile;
-  if (sex === null || dateOfBirth === null || weightKg === null) return null;
+  if (sex === null || dateOfBirth === null || weightKg === null) {
+    return null;
+  }
   const ageYears = deriveAgeYears(dateOfBirth, nowMs);
-  if (ageYears === null) return null;
+  if (ageYears === null) {
+    return null;
+  }
   return { sex, ageYears, weightKg };
 }
 
 export function toMifflinInputs(profile: UserProfile, nowMs: number = Date.now()): MifflinInputs | null {
   const { sex, dateOfBirth, weightKg, heightCm } = profile;
-  if (sex === null || dateOfBirth === null || weightKg === null || heightCm === null) return null;
+  if (sex === null || dateOfBirth === null || weightKg === null || heightCm === null) {
+    return null;
+  }
   const ageYears = deriveAgeYears(dateOfBirth, nowMs);
-  if (ageYears === null) return null;
+  if (ageYears === null) {
+    return null;
+  }
   return { sex, ageYears, weightKg, heightCm };
 }
 

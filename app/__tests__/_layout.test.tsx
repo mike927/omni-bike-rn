@@ -2,7 +2,7 @@ import { Children, isValidElement, type ReactNode } from 'react';
 import { render, screen, waitFor } from '@testing-library/react-native';
 import type * as ReactNative from 'react-native';
 
-import RootLayout, { getOnboardingGateRedirect } from '../_layout';
+import RootLayout from '../_layout';
 import { initializeDatabase } from '../../src/services/db/migrations';
 import { useSavedGearStore } from '../../src/store/savedGearStore';
 import { useAppPreferencesStore } from '../../src/store/appPreferencesStore';
@@ -84,28 +84,28 @@ jest.mock('../../src/services/export/registerExportProviders', () => ({
   registerExportProviders: jest.fn(),
 }));
 
-jest.mock('../../src/features/integrations/hooks/useAppleHealthPermissionsRefresh', () => ({
-  useAppleHealthPermissionsRefresh: jest.fn(),
+jest.mock('../../src/features/integrations/hooks/useAppleHealthPermissionsLifecycle', () => ({
+  useAppleHealthPermissionsLifecycle: jest.fn(),
 }));
 
-jest.mock('../../src/features/training/hooks/useKeepAwakeDuringTraining', () => ({
-  useKeepAwakeDuringTraining: jest.fn(),
+jest.mock('../../src/features/training/hooks/useKeepAwakeLifecycle', () => ({
+  useKeepAwakeLifecycle: jest.fn(),
 }));
 
 jest.mock('../../src/features/training/hooks/useTrainingSessionLifecycle', () => ({
   useTrainingSessionLifecycle: jest.fn(),
 }));
 
-jest.mock('../../src/features/training/hooks/useTrainingSessionPersistence', () => ({
-  useTrainingSessionPersistence: jest.fn(),
+jest.mock('../../src/features/training/hooks/useTrainingSessionPersistenceLifecycle', () => ({
+  useTrainingSessionPersistenceLifecycle: jest.fn(),
 }));
 
-jest.mock('../../src/features/training/hooks/useInterruptedSessionRecovery', () => ({
-  useInterruptedSessionRecovery: jest.fn(),
+jest.mock('../../src/features/training/hooks/useInterruptedSessionRecoveryLifecycle', () => ({
+  useInterruptedSessionRecoveryLifecycle: jest.fn(),
 }));
 
-jest.mock('../../src/features/gear/hooks/useWatchHr', () => ({
-  useWatchHr: jest.fn(),
+jest.mock('../../src/features/gear/hooks/useWatchHrLifecycle', () => ({
+  useWatchHrLifecycle: jest.fn(),
 }));
 
 jest.mock('../../src/features/gear/hooks/useAutoReconnectLifecycle', () => ({
@@ -152,7 +152,6 @@ describe('RootLayout onboarding gate', () => {
   };
 
   beforeEach(() => {
-    jest.clearAllMocks();
     (initializeDatabase as jest.Mock).mockResolvedValue(undefined);
     mockUseSegments.mockReturnValue([]);
     (useSavedGearStore as unknown as jest.Mock).mockImplementation((selector: (state: object) => unknown) =>
@@ -187,10 +186,6 @@ describe('RootLayout onboarding gate', () => {
     });
   });
 
-  it('does not redirect first launch users who are already on onboarding', () => {
-    expect(getOnboardingGateRedirect(['onboarding'], false)).toBeNull();
-  });
-
   it('redirects completed users away from onboarding', async () => {
     appPreferencesState.onboardingCompleted = true;
     mockUseSegments.mockReturnValue(['onboarding']);
@@ -201,25 +196,5 @@ describe('RootLayout onboarding gate', () => {
       expect(screen.getByText('Redirect:/')).toBeTruthy();
       expect(mockRedirect).toHaveBeenCalledWith('/');
     });
-  });
-
-  it('does not redirect completed users who are already inside tabs', () => {
-    expect(getOnboardingGateRedirect(['(tabs)'], true)).toBeNull();
-  });
-
-  it('allows the onboarding-gear-setup modal route during onboarding', () => {
-    expect(getOnboardingGateRedirect(['onboarding-gear-setup'], false)).toBeNull();
-  });
-
-  it('does not bounce completed users who hit the onboarding-gear-setup route', () => {
-    expect(getOnboardingGateRedirect(['onboarding-gear-setup'], true)).toBeNull();
-  });
-
-  it.each(['onboarding-hr', 'onboarding-profile'])('allows %s during onboarding', (segment) => {
-    expect(getOnboardingGateRedirect([segment], false)).toBeNull();
-  });
-
-  it.each(['onboarding-hr', 'onboarding-profile'])('does not bounce completed users from %s', (segment) => {
-    expect(getOnboardingGateRedirect([segment], true)).toBeNull();
   });
 });

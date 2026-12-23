@@ -1,19 +1,10 @@
-import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { ActionButton } from '../../../ui/components/ActionButton';
 import { Text } from '../../../ui/components/Text';
-import { noir, noirSurface } from '../../../ui/theme';
-import type { ShareRowView } from '../screens/shareRowModel';
-
-export interface ShareRowItem {
-  readonly key: string;
-  readonly name: string;
-  /** The provider glyph, already coloured. */
-  readonly icon: ReactNode;
-  readonly view: ShareRowView;
-  readonly onPress: () => void | Promise<void>;
-}
+import { noir, noirSurface, noirTypography } from '../../../ui/theme';
+import type { ShareRowView } from '../screens/trainingSummaryViewModel';
+import type { ShareRowItem } from './ShareRows.types';
 
 const TONE_COLOR: Record<ShareRowView['tone'], string> = {
   muted: noir.ink3,
@@ -36,7 +27,6 @@ export function ShareRows({ rows }: { readonly rows: readonly ShareRowItem[] }) 
           </View>
           {row.view.action ? (
             <ActionButton
-              scheme="noir"
               variant="ghost"
               size="sm"
               label={row.view.action.label}
@@ -70,6 +60,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   meta: { flex: 1, minWidth: 0 },
-  name: { color: noir.ink, fontSize: 15, fontWeight: '700' },
+  name: noirTypography.rowTitle,
   status: { fontSize: 12.5, marginTop: 2 },
 });

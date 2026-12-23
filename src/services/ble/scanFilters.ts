@@ -35,7 +35,9 @@ export const WEARABLE_VENDOR_COMPANY_IDS: ReadonlySet<number> = new Set<number>(
  * short to contain a company ID (< 2 bytes).
  */
 export function extractCompanyId(manufacturerDataBase64: string | null | undefined): number | null {
-  if (!manufacturerDataBase64) return null;
+  if (!manufacturerDataBase64) {
+    return null;
+  }
 
   let bytes: Buffer;
   try {
@@ -44,7 +46,9 @@ export function extractCompanyId(manufacturerDataBase64: string | null | undefin
     return null;
   }
 
-  if (bytes.length < 2) return null;
+  if (bytes.length < 2) {
+    return null;
+  }
 
   // Little-endian: byte[0] is the low byte, byte[1] is the high byte.
   const lo = bytes[0] ?? 0;
@@ -53,7 +57,9 @@ export function extractCompanyId(manufacturerDataBase64: string | null | undefin
 }
 
 function advertisementExposesHrService(serviceUUIDs: readonly string[] | null | undefined): boolean {
-  if (!serviceUUIDs || serviceUUIDs.length === 0) return false;
+  if (!serviceUUIDs || serviceUUIDs.length === 0) {
+    return false;
+  }
   return serviceUUIDs.some((uuid) => {
     const normalized = uuid.toLowerCase();
     return normalized === HR_SERVICE_UUID || normalized === HR_SERVICE_UUID_SHORT;
@@ -121,10 +127,14 @@ function advertisementExposesHrService(serviceUUIDs: readonly string[] | null | 
  * `missing_hr_service` error path (with recovery hint) handles it.
  */
 export function isLikelyHrCandidate(device: Device): boolean {
-  if (advertisementExposesHrService(device.serviceUUIDs)) return true;
+  if (advertisementExposesHrService(device.serviceUUIDs)) {
+    return true;
+  }
 
   const companyId = extractCompanyId(device.manufacturerData);
-  if (companyId !== null && WEARABLE_VENDOR_COMPANY_IDS.has(companyId)) return true;
+  if (companyId !== null && WEARABLE_VENDOR_COMPANY_IDS.has(companyId)) {
+    return true;
+  }
 
   return false;
 }

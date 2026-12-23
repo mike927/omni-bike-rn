@@ -62,7 +62,7 @@ it('selectable row calls onSelectPress and exposes selected a11y state', async (
       status="ready"
       selected
       onSelectPress={onSelect}
-      bodyTestId="hr-tile-bluetooth"
+      testID="hr-tile-bluetooth"
       onReplace={() => {}}
       onForget={() => {}}
     />,
@@ -100,7 +100,7 @@ it('a non-selectable row (bike) does not call onSelectPress and has no selected 
       name="Rave"
       kind="Smart trainer"
       status="ready"
-      bodyTestId="bike-tile-header"
+      testID="bike-tile-header"
       onReplace={() => {}}
       onForget={() => {}}
     />,

@@ -5,10 +5,7 @@ import {
   type HeartRateSampleInput,
   type SaveCyclingWorkoutOptions,
 } from 'apple-health-workout';
-import {
-  appendAppleHealthDiagnostic,
-  getAppleHealthDiagnosticsRelativePath,
-} from '../diagnostics/appleHealthDiagnostics';
+import { appendAppleHealthDiagnostic, getAppleHealthDiagnosticsRelativePath } from './appleHealthDiagnostics';
 import { basalKcalForWindow } from '../calories/mifflinStJeor';
 import { samplesWithMeasuredPower } from '../training/measuredPower';
 import { impliedActiveSeconds, toWorkoutEvents } from './workoutPauseEvents';
@@ -134,7 +131,9 @@ export function subscribeToAuthorizationRequests(listener: () => void): () => vo
 }
 
 function notifyAuthorizationRequestSettled(): void {
-  for (const listener of authorizationRequestListeners) listener();
+  for (const listener of authorizationRequestListeners) {
+    listener();
+  }
 }
 
 // Startup and profile sync share a request, even after the sheet closes.
@@ -143,8 +142,12 @@ let authorizationRequest: Promise<void> | 'requested' | null = null;
 
 export async function initWithWritePermissions({ refresh = false } = {}): Promise<void> {
   assertAppleHealthAvailable();
-  if (authorizationRequest !== null && authorizationRequest !== 'requested') return authorizationRequest;
-  if (authorizationRequest === 'requested' && !refresh) return;
+  if (authorizationRequest !== null && authorizationRequest !== 'requested') {
+    return authorizationRequest;
+  }
+  if (authorizationRequest === 'requested' && !refresh) {
+    return;
+  }
   authorizationRequest = requestHealthKitAuthorization()
     .then(() => {
       authorizationRequest = 'requested';
@@ -162,17 +165,19 @@ export async function initWithWritePermissions({ refresh = false } = {}): Promis
  * Health is unavailable or the read fails. Never presents a sheet.
  */
 export function readWriteAuthorizationStatuses(): WriteStatuses | null {
-  if (!isAppleHealthWorkoutAvailable) return null;
+  if (!isAppleHealthWorkoutAvailable) {
+    return null;
+  }
   return readWriteStatuses('status-snapshot');
 }
 
 // Test seam: reset the memoized init promise so each test starts from a
 // known state.
-export function __resetHealthKitInitPromiseForTests(): void {
+export function resetHealthKitInitPromiseForTests(): void {
   authorizationRequest = null;
 }
 
-export interface SaveWorkoutResult {
+interface SaveWorkoutResult {
   workoutId: string;
 }
 
@@ -241,11 +246,17 @@ interface ResolveBasalArgs {
  * which matches pre-fallback behaviour.
  */
 function resolveBasalKcal({ queriedBasalKcal, durationSeconds }: ResolveBasalArgs): number {
-  if (queriedBasalKcal > 0) return queriedBasalKcal;
-  if (durationSeconds <= 0) return 0;
+  if (queriedBasalKcal > 0) {
+    return queriedBasalKcal;
+  }
+  if (durationSeconds <= 0) {
+    return 0;
+  }
   const profile = useUserProfileStore.getState().profile;
   const mifflinInputs = toMifflinInputs(profile);
-  if (mifflinInputs === null) return 0;
+  if (mifflinInputs === null) {
+    return 0;
+  }
   const estimate = basalKcalForWindow(mifflinInputs, durationSeconds);
   appendAppleHealthDiagnostic('basalEnergy-mifflin-fallback', { estimate, durationSeconds });
   return estimate;
@@ -269,13 +280,17 @@ async function ensureWorkoutWriteAccess(workout: SaveCyclingWorkoutOptions, star
     .filter(([, needed]) => needed)
     .map(([identifier]) => identifier);
   const initial = readWriteStatuses('before-export');
-  if (!initial) return;
+  if (!initial) {
+    return;
+  }
   const needsRequest = required.some((identifier) => initial[identifier] === HEALTHKIT_NOT_DETERMINED);
   if (needsRequest) {
     await initWithWritePermissions({ refresh: true });
   }
   const statuses = needsRequest ? readWriteStatuses('after-export-request') : initial;
-  if (!statuses) return;
+  if (!statuses) {
+    return;
+  }
 
   const labelsFor = (status: number) =>
     required.filter((identifier) => statuses[identifier] === status).map((identifier) => WRITE_TYPE_LABELS[identifier]);
@@ -288,7 +303,9 @@ async function ensureWorkoutWriteAccess(workout: SaveCyclingWorkoutOptions, star
   if (pending.length > 0) {
     messages.push(`Permission still pending for ${pending.join(', ')}. Retry the export to request access.`);
   }
-  if (messages.length > 0) throw new Error(messages.join(' '));
+  if (messages.length > 0) {
+    throw new Error(messages.join(' '));
+  }
 }
 
 export async function saveWorkout(
@@ -301,9 +318,9 @@ export async function saveWorkout(
   const endDate = new Date(endDateMs).toISOString();
   const heartRateSamples = mapHeartRateSamples(samples);
   const measuredPowerSamples = samplesWithMeasuredPower(samples);
-  const cyclingPowerSamples = mapCyclingSamples(measuredPowerSamples, (m) => m.power);
-  const cyclingCadenceSamples = mapCyclingSamples(samples, (m) => m.cadence);
-  const cyclingSpeedSamples = mapCyclingSamples(samples, (m) => m.speed * KMH_TO_MPS);
+  const cyclingPowerSamples = mapCyclingSamples(measuredPowerSamples, (metrics) => metrics.power);
+  const cyclingCadenceSamples = mapCyclingSamples(samples, (metrics) => metrics.cadence);
+  const cyclingSpeedSamples = mapCyclingSamples(samples, (metrics) => metrics.speed * KMH_TO_MPS);
   // The workout keeps its real start and end; the pause events are what tell
   // HealthKit which parts of that window were not effort. See
   // `toWorkoutEvents` for why an old ride without a pause history stays whole.
@@ -313,6 +330,18 @@ export async function saveWorkout(
     queriedBasalKcal,
     durationSeconds: Math.max(0, (endDateMs - session.startedAtMs) / 1000),
   });
+  const workoutDiagnostics = {
+    startDate,
+    endDate,
+    activeEnergyKcal: session.totalCaloriesKcal,
+    basalEnergyKcal,
+    distanceMeters: session.totalDistanceMeters,
+    hrSampleCount: heartRateSamples.length,
+    powerSampleCount: cyclingPowerSamples.length,
+    cadenceSampleCount: cyclingCadenceSamples.length,
+    speedSampleCount: cyclingSpeedSamples.length,
+    workoutEvents,
+  };
 
   try {
     const workout = {
@@ -331,16 +360,7 @@ export async function saveWorkout(
     const workoutId = await AppleHealthWorkout.saveCyclingWorkout(workout);
     appendAppleHealthDiagnostic('saveWorkout-success', {
       workoutId,
-      startDate,
-      endDate,
-      activeEnergyKcal: session.totalCaloriesKcal,
-      basalEnergyKcal,
-      distanceMeters: session.totalDistanceMeters,
-      hrSampleCount: heartRateSamples.length,
-      powerSampleCount: cyclingPowerSamples.length,
-      cadenceSampleCount: cyclingCadenceSamples.length,
-      speedSampleCount: cyclingSpeedSamples.length,
-      workoutEvents,
+      ...workoutDiagnostics,
       // What HealthKit should report as the workout's duration, next to what the
       // app recorded, so a device check can compare the two without arithmetic.
       impliedActiveSeconds: impliedActiveSeconds(workoutEvents, session.startedAtMs, endDateMs),
@@ -350,22 +370,13 @@ export async function saveWorkout(
   } catch (error: unknown) {
     appendAppleHealthDiagnostic('saveWorkout-error', {
       error,
-      startDate,
-      endDate,
-      activeEnergyKcal: session.totalCaloriesKcal,
-      basalEnergyKcal,
-      distanceMeters: session.totalDistanceMeters,
-      hrSampleCount: heartRateSamples.length,
-      powerSampleCount: cyclingPowerSamples.length,
-      cadenceSampleCount: cyclingCadenceSamples.length,
-      speedSampleCount: cyclingSpeedSamples.length,
-      workoutEvents,
+      ...workoutDiagnostics,
     });
     throw normalizeHealthKitError(error, 'Failed to save Apple Health workout.');
   }
 }
 
-export type AppleHealthProfilePartial = Partial<{
+type AppleHealthProfilePartial = Partial<{
   [F in UserProfileField]: F extends 'sex' ? BiologicalSex : F extends 'dateOfBirth' ? string : number;
 }>;
 
@@ -411,9 +422,17 @@ export async function loadProfileFromAppleHealth(): Promise<AppleHealthProfilePa
     getLatestHeightCm(),
   ]);
   const partial: AppleHealthProfilePartial = {};
-  if (sex !== null) partial.sex = sex;
-  if (dateOfBirth !== null) partial.dateOfBirth = dateOfBirth;
-  if (weightKg !== null) partial.weightKg = weightKg;
-  if (heightCm !== null) partial.heightCm = heightCm;
+  if (sex !== null) {
+    partial.sex = sex;
+  }
+  if (dateOfBirth !== null) {
+    partial.dateOfBirth = dateOfBirth;
+  }
+  if (weightKg !== null) {
+    partial.weightKg = weightKg;
+  }
+  if (heightCm !== null) {
+    partial.heightCm = heightCm;
+  }
   return partial;
 }

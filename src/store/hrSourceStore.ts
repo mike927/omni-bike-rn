@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 
-import { loadPrimaryHrSource, setPrimaryHrSource } from '../services/preferences/appPreferencesStorage';
+import { loadPrimaryHrSource, savePrimaryHrSource } from '../services/preferences/appPreferencesStorage';
 import type { HrSource } from '../services/hr/hrSource';
 
 interface HrSourceStore {
@@ -8,7 +8,7 @@ interface HrSourceStore {
   hydrated: boolean;
 
   hydrate: () => Promise<void>;
-  setPrimary: (source: HrSource) => Promise<void>;
+  persistPrimary: (source: HrSource) => Promise<void>;
 }
 
 export const useHrSourceStore = create<HrSourceStore>((set, get) => ({
@@ -16,19 +16,21 @@ export const useHrSourceStore = create<HrSourceStore>((set, get) => ({
   hydrated: false,
 
   hydrate: async () => {
-    if (get().hydrated) return;
+    if (get().hydrated) {
+      return;
+    }
     const primary = await loadPrimaryHrSource();
     set({ primary, hydrated: true });
   },
 
   // Callers fire and forget; a failed write only means the choice is not
   // remembered after a restart.
-  setPrimary: async (source: HrSource) => {
+  persistPrimary: async (source: HrSource) => {
     set({ primary: source });
     try {
-      await setPrimaryHrSource(source);
-    } catch (err: unknown) {
-      console.error('[hrSourceStore] Failed to save the heart rate source:', err);
+      await savePrimaryHrSource(source);
+    } catch (error: unknown) {
+      console.error('[hrSourceStore] Failed to save the heart rate source:', error);
     }
   },
 }));

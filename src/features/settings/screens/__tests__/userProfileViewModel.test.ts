@@ -1,4 +1,10 @@
-import { deriveProfileView } from '../userProfileViewModel';
+import {
+  deriveProfileView,
+  deriveSyncFeedback,
+  deriveSyncSetupHelp,
+  parseIsoDate,
+  parsePositiveNumber,
+} from '../userProfileViewModel';
 import { EMPTY_USER_PROFILE, type UserProfile } from '../../../../types/userProfile';
 
 const NOW = Date.parse('2026-06-05T00:00:00Z');
@@ -26,5 +32,49 @@ describe('deriveProfileView', () => {
     const vm = deriveProfileView({ ...full, heightCm: null }, NOW);
     expect(vm.accuracy.label).toBe('Good');
     expect(vm.accuracy.tone).toBe('working');
+  });
+});
+
+describe('parsePositiveNumber', () => {
+  test('returns the number when the draft holds one with spaces around it', () => {
+    expect(parsePositiveNumber(' 75.5 ')).toBe(75.5);
+  });
+
+  test.each(['', '  ', '0', '-3', 'abc'])('returns null when the draft is "%s"', (draft) => {
+    expect(parsePositiveNumber(draft)).toBeNull();
+  });
+});
+
+describe('parseIsoDate', () => {
+  test('returns the trimmed date when the draft is a yyyy-mm-dd date', () => {
+    expect(parseIsoDate(' 1990-05-12 ')).toBe('1990-05-12');
+  });
+
+  test.each(['', '1990', '12-05-1990', '1990-13-40'])('returns null when the draft is "%s"', (draft) => {
+    expect(parseIsoDate(draft)).toBeNull();
+  });
+});
+
+describe('deriveSyncSetupHelp', () => {
+  test('names every source the rider can connect when there is more than one', () => {
+    expect(deriveSyncSetupHelp(['apple-health', 'strava'])).toContain('Connect Apple Health or Strava in Settings');
+  });
+
+  test('asks for manual entry when no source is available', () => {
+    expect(deriveSyncSetupHelp([])).toBe('Fill in the fields below manually.');
+  });
+});
+
+describe('deriveSyncFeedback', () => {
+  test('returns nothing when no sync has run', () => {
+    expect(deriveSyncFeedback({ kind: 'idle' })).toBeNull();
+  });
+
+  test.each([
+    [0, 'Strava returned no profile data.'],
+    [1, 'Updated 1 field from Strava.'],
+    [2, 'Updated 2 fields from Strava.'],
+  ])('counts the fields when a sync returned %i', (fieldCount, message) => {
+    expect(deriveSyncFeedback({ kind: 'success', source: 'strava', fieldCount })).toEqual({ tone: 'success', message });
   });
 });

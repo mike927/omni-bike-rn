@@ -2,11 +2,13 @@ import { useCallback, useEffect, useState } from 'react';
 import { Linking } from 'react-native';
 
 import { getExportProvider } from '../../../services/export/exportProviderRegistry';
-import { listPotentialProviderGearMatches } from '../../../services/export/providerGearMatcher';
+import { listPotentialProviderGearMatches } from '../../../services/providerGear/providerGearMatcher';
 import { STRAVA_GEAR_SETTINGS_URL, STRAVA_RECONNECT_ERROR_MARKER } from '../../../services/strava/stravaConstants';
 import { useProviderGearLinkStore } from '../../../store/providerGearLinkStore';
 import type { SavedDevice } from '../../../types/gear';
-import type { LinkedProviderGear, ProviderGearLinkStatus, ProviderGearSummary } from '../../../types/providerGear';
+import type { LinkedProviderGear, ProviderGearSummary } from '../../../types/providerGear';
+
+type ProviderGearLinkStatus = 'not_linked' | 'linked' | 'stale' | 'no_provider_gear';
 
 export interface UseProviderBikeLinkingResult {
   currentLink: LinkedProviderGear | null;
@@ -38,11 +40,11 @@ export function useProviderBikeLinking(
   providerId: string,
   localBike: SavedDevice | null,
 ): UseProviderBikeLinkingResult {
-  const links = useProviderGearLinkStore((s) => s.links);
-  const hydrated = useProviderGearLinkStore((s) => s.hydrated);
-  const upsertLink = useProviderGearLinkStore((s) => s.upsertLink);
-  const removeLink = useProviderGearLinkStore((s) => s.removeLink);
-  const markLinkStale = useProviderGearLinkStore((s) => s.markLinkStale);
+  const links = useProviderGearLinkStore((state) => state.links);
+  const hydrated = useProviderGearLinkStore((state) => state.hydrated);
+  const persistLink = useProviderGearLinkStore((state) => state.persistLink);
+  const removeLink = useProviderGearLinkStore((state) => state.removeLink);
+  const markLinkStale = useProviderGearLinkStore((state) => state.markLinkStale);
 
   const [availableGear, setAvailableGear] = useState<ProviderGearSummary[]>([]);
   const [selectedGearId, setSelectedGearId] = useState<string | null>(null);
@@ -56,8 +58,8 @@ export function useProviderBikeLinking(
     localBike === null
       ? null
       : (links.find(
-          (item) =>
-            item.providerId === providerId && item.localGearId === localBike.id && item.localGearType === 'bike',
+          (link) =>
+            link.providerId === providerId && link.localGearId === localBike.id && link.localGearType === 'bike',
         ) ?? null);
 
   const status: ProviderGearLinkStatus = currentLink?.stale
@@ -92,7 +94,8 @@ export function useProviderBikeLinking(
     try {
       const gear = await provider.listAvailableGear('bike');
       const nextPotentialMatches = listPotentialProviderGearMatches(localBike.name, gear);
-      const linkedGearStillExists = currentLink !== null && gear.some((item) => item.id === currentLink.providerGearId);
+      const linkedGearStillExists =
+        currentLink !== null && gear.some((providerGear) => providerGear.id === currentLink.providerGearId);
 
       if (currentLink && !linkedGearStillExists) {
         try {
@@ -108,8 +111,8 @@ export function useProviderBikeLinking(
       const nextSelectedGearId = linkedGearStillExists ? currentLink.providerGearId : null;
 
       setSelectedGearId(nextSelectedGearId);
-    } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Failed to load provider gear.';
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : 'Failed to load provider gear.';
       setAvailableGear([]);
       setPotentialMatches([]);
       setSelectedGearId(null);
@@ -129,7 +132,7 @@ export function useProviderBikeLinking(
       return false;
     }
 
-    const selectedGear = availableGear.find((item) => item.id === selectedGearId);
+    const selectedGear = availableGear.find((providerGear) => providerGear.id === selectedGearId);
 
     if (!selectedGear) {
       return false;
@@ -139,7 +142,7 @@ export function useProviderBikeLinking(
     setErrorMessage(null);
 
     try {
-      await upsertLink({
+      await persistLink({
         providerId,
         localGearId: localBike.id,
         localGearType: 'bike',
@@ -150,9 +153,9 @@ export function useProviderBikeLinking(
         lastSyncedAtMs: Date.now(),
       });
       return true;
-    } catch (err: unknown) {
-      console.error('[useProviderBikeLinking] Failed to save provider bike link:', err);
-      setErrorMessage(err instanceof Error ? err.message : 'Could not save provider bike link.');
+    } catch (error: unknown) {
+      console.error('[useProviderBikeLinking] Failed to save provider bike link:', error);
+      setErrorMessage(error instanceof Error ? error.message : 'Could not save provider bike link.');
       return false;
     } finally {
       setIsSaving(false);
@@ -171,9 +174,9 @@ export function useProviderBikeLinking(
       await removeLink(providerId, localBike.id, 'bike');
       setSelectedGearId(null);
       return true;
-    } catch (err: unknown) {
-      console.error('[useProviderBikeLinking] Failed to clear provider bike link:', err);
-      setErrorMessage(err instanceof Error ? err.message : 'Could not clear provider bike link.');
+    } catch (error: unknown) {
+      console.error('[useProviderBikeLinking] Failed to clear provider bike link:', error);
+      setErrorMessage(error instanceof Error ? error.message : 'Could not clear provider bike link.');
       return false;
     } finally {
       setIsSaving(false);
@@ -188,9 +191,9 @@ export function useProviderBikeLinking(
 
     try {
       await Linking.openURL(url);
-    } catch (err: unknown) {
-      console.error('[useProviderBikeLinking] Failed to open provider gear settings:', err);
-      setErrorMessage(err instanceof Error ? err.message : 'Could not open provider gear settings.');
+    } catch (error: unknown) {
+      console.error('[useProviderBikeLinking] Failed to open provider gear settings:', error);
+      setErrorMessage(error instanceof Error ? error.message : 'Could not open provider gear settings.');
     }
   };
 

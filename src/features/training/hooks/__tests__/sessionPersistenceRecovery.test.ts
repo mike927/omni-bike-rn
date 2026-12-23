@@ -1,6 +1,6 @@
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 
-import { getActiveSessionId, useTrainingSessionPersistence } from '../useTrainingSessionPersistence';
+import { getActiveSessionId, useTrainingSessionPersistenceLifecycle } from '../useTrainingSessionPersistenceLifecycle';
 import { useInterruptedSession } from '../useInterruptedSession';
 import {
   discardUnsavedSession,
@@ -89,7 +89,7 @@ function seedConnectedBike(): void {
 }
 
 async function mountPersistence() {
-  return renderHook(() => useTrainingSessionPersistence());
+  return renderHook(() => useTrainingSessionPersistenceLifecycle());
 }
 
 async function rideOneSecond(): Promise<void> {
@@ -112,7 +112,7 @@ describe('training session persistence failure recovery (A02)', () => {
     // the next one.
     jest.resetAllMocks();
     mockDisconnect.mockResolvedValue(undefined);
-    useDeviceConnectionStore.getState().clearAll();
+    useDeviceConnectionStore.setState(useDeviceConnectionStore.getInitialState(), true);
     useTrainingSessionStore.getState().reset();
     useSessionPersistenceStore.getState().clear();
     useSavedGearStore.setState({
@@ -619,8 +619,8 @@ describe('training session persistence failure recovery (A02)', () => {
       await act(() => {
         resumed = view.result.current.resumeInterruptedSession();
       });
-    } catch (err: unknown) {
-      caught = err;
+    } catch (error: unknown) {
+      caught = error;
     }
 
     expect(caught).toBeUndefined();

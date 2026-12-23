@@ -4,7 +4,7 @@ import {
   loadAppPreferences,
   markOnboardingCompleted,
   resolveFeaturedMetric,
-  setFeaturedMetric,
+  saveFeaturedMetric,
 } from '../services/preferences/appPreferencesStorage';
 import { DEFAULT_FEATURED_METRIC, type FeaturedMetric } from '../types/training';
 
@@ -16,7 +16,7 @@ interface AppPreferencesStore {
 
   hydrate: () => Promise<void>;
   completeOnboarding: () => Promise<void>;
-  setFeaturedMetric: (metric: FeaturedMetric) => Promise<void>;
+  persistFeaturedMetric: (metric: FeaturedMetric) => Promise<void>;
 }
 
 export const useAppPreferencesStore = create<AppPreferencesStore>((set, get) => ({
@@ -25,7 +25,9 @@ export const useAppPreferencesStore = create<AppPreferencesStore>((set, get) => 
   hydrated: false,
 
   hydrate: async () => {
-    if (get().hydrated) return;
+    if (get().hydrated) {
+      return;
+    }
     const prefs = await loadAppPreferences();
     set({
       onboardingCompleted: prefs.onboardingCompleted,
@@ -40,19 +42,19 @@ export const useAppPreferencesStore = create<AppPreferencesStore>((set, get) => 
     set({ onboardingCompleted: true });
     try {
       await markOnboardingCompleted();
-    } catch (err: unknown) {
-      console.error('[appPreferencesStore] Failed to save onboarding completion:', err);
+    } catch (error: unknown) {
+      console.error('[appPreferencesStore] Failed to save onboarding completion:', error);
     }
   },
 
   // The switch happens mid-ride, so the screen follows the rider at once; a
   // failed write only means the choice is not remembered for the next ride.
-  setFeaturedMetric: async (metric) => {
+  persistFeaturedMetric: async (metric) => {
     set({ featuredMetric: metric });
     try {
-      await setFeaturedMetric(metric);
-    } catch (err: unknown) {
-      console.error('[appPreferencesStore] Failed to save the featured metric:', err);
+      await saveFeaturedMetric(metric);
+    } catch (error: unknown) {
+      console.error('[appPreferencesStore] Failed to save the featured metric:', error);
     }
   },
 }));

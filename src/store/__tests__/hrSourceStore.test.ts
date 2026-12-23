@@ -4,10 +4,9 @@ import * as storage from '../../services/preferences/appPreferencesStorage';
 jest.mock('../../services/preferences/appPreferencesStorage');
 
 const mockLoad = storage.loadPrimaryHrSource as jest.Mock;
-const mockSet = storage.setPrimaryHrSource as jest.Mock;
+const mockSet = storage.savePrimaryHrSource as jest.Mock;
 
 beforeEach(() => {
-  jest.clearAllMocks();
   useHrSourceStore.setState({ primary: null, hydrated: false });
   mockSet.mockResolvedValue(undefined);
 });
@@ -53,14 +52,14 @@ describe('hydrate', () => {
   });
 });
 
-describe('setPrimary', () => {
+describe('persistPrimary', () => {
   it('updates primary in state', async () => {
-    await useHrSourceStore.getState().setPrimary('bluetooth');
+    await useHrSourceStore.getState().persistPrimary('bluetooth');
     expect(useHrSourceStore.getState().primary).toBe('bluetooth');
   });
 
   it('persists the new source to storage', async () => {
-    await useHrSourceStore.getState().setPrimary('watch');
+    await useHrSourceStore.getState().persistPrimary('watch');
     expect(mockSet).toHaveBeenCalledWith('watch');
   });
 
@@ -68,13 +67,13 @@ describe('setPrimary', () => {
     jest.spyOn(console, 'error').mockImplementation(() => {});
     mockSet.mockRejectedValue(new Error('database is locked'));
 
-    await expect(useHrSourceStore.getState().setPrimary('watch')).resolves.toBeUndefined();
+    await expect(useHrSourceStore.getState().persistPrimary('watch')).resolves.toBeUndefined();
     expect(useHrSourceStore.getState().primary).toBe('watch');
   });
 
   it('updates state for each source value', async () => {
     for (const source of ['watch', 'bluetooth'] as const) {
-      await useHrSourceStore.getState().setPrimary(source);
+      await useHrSourceStore.getState().persistPrimary(source);
       expect(useHrSourceStore.getState().primary).toBe(source);
       expect(mockSet).toHaveBeenLastCalledWith(source);
     }

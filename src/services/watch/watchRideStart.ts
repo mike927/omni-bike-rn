@@ -1,10 +1,11 @@
-import { create } from 'zustand';
 import {
   isWatchConnectivityAvailable,
   WatchConnectivity,
   type WatchRideReply,
   type WatchRideStatus,
 } from 'watch-connectivity';
+
+import { useWatchRideLinkStore, type WatchRideLink } from '../../store/watchRideLinkStore';
 import { logWc } from './wcLog';
 
 const ACTIVATION_TIMEOUT_MS = 10_000;
@@ -46,19 +47,8 @@ export interface PreparedWatchRide {
 export type WatchConnectionProgress = 'waiting-for-watch' | 'checking';
 type ReportWatchConnectionProgress = (progress: WatchConnectionProgress) => void;
 
-interface WatchRideLink {
-  readonly attemptId: string;
-  readonly rideId: string;
-  readonly status: 'confirming' | 'active' | 'unconfirmed' | 'lost';
-  readonly reason?: 'workout-interrupted';
-}
 let deferredControl: { attemptId: string; command: 'pause' | 'resume' } | null = null;
 let accessRevision = 0;
-
-export const useWatchRideLink = create<{ link: WatchRideLink | null; access: WatchRideStatus | null }>(() => ({
-  link: null,
-  access: null,
-}));
 
 function bounded<T>(work: Promise<T>, waitMs: number, status: WatchRideFailure, signal?: AbortSignal): Promise<T> {
   return new Promise((resolve, reject) => {
@@ -75,13 +65,19 @@ function bounded<T>(work: Promise<T>, waitMs: number, status: WatchRideFailure, 
       cleanup();
       reject(new WatchRideCheckError(status));
     }, waitMs);
-    if (signal?.aborted) abort();
-    else signal?.addEventListener('abort', abort, { once: true });
+    if (signal?.aborted) {
+      abort();
+    } else {
+      signal?.addEventListener('abort', abort, { once: true });
+    }
     void work.then(
       (value) => {
         cleanup();
-        if (performance.now() >= deadline) reject(new WatchRideCheckError(status));
-        else resolve(value);
+        if (performance.now() >= deadline) {
+          reject(new WatchRideCheckError(status));
+        } else {
+          resolve(value);
+        }
       },
       (error: unknown) => {
         cleanup();
@@ -107,11 +103,16 @@ function waitBeforeWatchRetry(waitMs: number, signal: AbortSignal): Promise<void
       resolve();
     };
     const reachability = WatchConnectivity.addListener('onReachabilityChange', ({ reachable }) => {
-      if (reachable) done();
+      if (reachable) {
+        done();
+      }
     });
     const timer = setTimeout(done, waitMs);
-    if (signal.aborted) done();
-    else signal.addEventListener('abort', done, { once: true });
+    if (signal.aborted) {
+      done();
+    } else {
+      signal.addEventListener('abort', done, { once: true });
+    }
   });
 }
 
@@ -127,14 +128,19 @@ async function waitForWatchReply(
     const request = WatchConnectivity.requestRide(operation, attemptId, '');
     const waitMs = Math.min(REQUEST_TIMEOUT_MS, deadline - performance.now());
     const reply = await bounded(request, waitMs, 'unreachable', signal).catch((error: unknown) => {
-      if (error instanceof WatchRideCheckError && error.status === 'unreachable')
+      if (error instanceof WatchRideCheckError && error.status === 'unreachable') {
         return { status: 'unreachable' } satisfies WatchRideReply;
+      }
       throw error;
     });
     // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- the signal can abort during the await; TypeScript keeps the loop condition's narrowing
-    if (signal.aborted) break;
+    if (signal.aborted) {
+      break;
+    }
     if (reply.status !== 'unreachable') {
-      if (waiting) reportProgress?.('checking');
+      if (waiting) {
+        reportProgress?.('checking');
+      }
       return reply;
     }
     if (!waiting) {
@@ -142,7 +148,9 @@ async function waitForWatchReply(
       reportProgress?.('waiting-for-watch');
     }
     const retryMs = Math.min(WATCH_CONNECTION_RETRY_MS, deadline - performance.now());
-    if (retryMs > 0) await waitBeforeWatchRetry(retryMs, signal);
+    if (retryMs > 0) {
+      await waitBeforeWatchRetry(retryMs, signal);
+    }
   }
   throw new WatchRideCheckError(signal.aborted ? 'cancelled' : 'unreachable');
 }
@@ -159,14 +167,18 @@ export async function prepareWatchRide(
     await retireWatchRide(readiness.attemptId, signal);
     readiness = await waitForWatchReply('check', attemptId, connectionDeadline, signal, reportProgress);
   }
-  if (readiness.status !== 'ready') throw new WatchRideCheckError(readiness.status);
+  if (readiness.status !== 'ready') {
+    throw new WatchRideCheckError(readiness.status);
+  }
 
   let markProof: () => void = () => undefined;
   const proof = new Promise<void>((resolve) => {
     markProof = resolve;
   });
   const subscription = WatchConnectivity.addListener('onWatchRideProof', ({ attemptId: proofId }) => {
-    if (proofId === attemptId) markProof();
+    if (proofId === attemptId) {
+      markProof();
+    }
   });
   const startedAt = performance.now();
   const deadline = startedAt + START_TIMEOUT_MS;
@@ -178,7 +190,9 @@ export async function prepareWatchRide(
       signal,
       reportProgress,
     );
-    if (started.status !== 'collecting') throw new WatchRideCheckError(started.status);
+    if (started.status !== 'collecting') {
+      throw new WatchRideCheckError(started.status);
+    }
     await bounded(proof, deadline - performance.now(), 'no-heart-rate', signal);
 
     const bpm = await confirmWatchHeartRate(attemptId, deadline, signal);
@@ -190,7 +204,9 @@ export async function prepareWatchRide(
 
 export async function confirmWatchHeartRate(attemptId: string, deadline: number, signal: AbortSignal): Promise<number> {
   const remaining = deadline - performance.now();
-  if (remaining <= 0 || signal.aborted) throw new WatchRideCheckError('no-heart-rate');
+  if (remaining <= 0 || signal.aborted) {
+    throw new WatchRideCheckError('no-heart-rate');
+  }
   const confirmed = await bounded(
     WatchConnectivity.requestRide('confirm', attemptId, ''),
     Math.min(REQUEST_TIMEOUT_MS, remaining),
@@ -232,40 +248,52 @@ async function retireWatchRide(attemptId: string, signal: AbortSignal): Promise<
   const deadline = performance.now() + REQUEST_TIMEOUT_MS;
   while (!signal.aborted && performance.now() < deadline) {
     const reply = await queryWatchRide(signal);
-    if (reply.status === 'ended') return;
-    if (reply.status !== 'ending' && reply.attemptId !== attemptId) break;
+    if (reply.status === 'ended') {
+      return;
+    }
+    if (reply.status !== 'ending' && reply.attemptId !== attemptId) {
+      break;
+    }
     await new Promise<void>((resolve) => setTimeout(resolve, 200));
   }
   throw new WatchRideCheckError('ending');
 }
 
 export async function refreshWatchRideAccess(): Promise<void> {
-  if (!hasWatchRideProtocol()) return;
+  if (!hasWatchRideProtocol()) {
+    return;
+  }
   const revision = ++accessRevision;
   try {
     const request = WatchConnectivity.requestRide('check', '', '');
     const access = await bounded(request, REQUEST_TIMEOUT_MS, 'unreachable');
-    if (revision === accessRevision) updateWatchRideAccess(access.status);
+    if (revision === accessRevision) {
+      updateWatchRideAccess(access.status);
+    }
   } catch {
-    if (revision === accessRevision) updateWatchRideAccess('unreachable');
+    if (revision === accessRevision) {
+      updateWatchRideAccess('unreachable');
+    }
   }
 }
 
 export function updateWatchRideAccess(access: WatchRideStatus | null): void {
   accessRevision += 1;
-  useWatchRideLink.setState({ access });
+  useWatchRideLinkStore.setState({ access });
 }
 
 export function finishWatchRideLink(): void {
-  const { link } = useWatchRideLink.getState();
-  if (!link) return;
-  useWatchRideLink.setState({ link: null });
+  const { link } = useWatchRideLinkStore.getState();
+  if (!link) {
+    return;
+  }
+  useWatchRideLinkStore.setState({ link: null });
   deferredControl = null;
   stopWatchRideAttempt(link.attemptId);
 }
 
 export function sendWatchRideControl(command: 'pause' | 'resume'): Promise<void> {
-  const { link } = useWatchRideLink.getState();
+  const { link } = useWatchRideLinkStore.getState();
   if (link?.status === 'unconfirmed' || link?.status === 'confirming') {
     deferredControl = { attemptId: link.attemptId, command };
     return Promise.resolve();
@@ -274,9 +302,11 @@ export function sendWatchRideControl(command: 'pause' | 'resume'): Promise<void>
 }
 
 export function confirmActiveWatchRide(attemptId: string): void {
-  const { link } = useWatchRideLink.getState();
-  if (link?.attemptId !== attemptId) return;
-  useWatchRideLink.setState({ link: { ...link, status: 'active' } });
+  const { link } = useWatchRideLinkStore.getState();
+  if (link?.attemptId !== attemptId) {
+    return;
+  }
+  useWatchRideLinkStore.setState({ link: { ...link, status: 'active' } });
   if (deferredControl?.attemptId === attemptId) {
     const { command } = deferredControl;
     deferredControl = null;
@@ -285,9 +315,10 @@ export function confirmActiveWatchRide(attemptId: string): void {
 }
 
 export function reportWatchRideLoss(attemptId: string, reason?: 'workout-interrupted'): void {
-  const { link } = useWatchRideLink.getState();
-  if (link?.attemptId === attemptId)
-    useWatchRideLink.setState({ link: { ...link, status: 'lost', reason: reason ?? link.reason } });
+  const { link } = useWatchRideLinkStore.getState();
+  if (link?.attemptId === attemptId) {
+    useWatchRideLinkStore.setState({ link: { ...link, status: 'lost', reason: reason ?? link.reason } });
+  }
 }
 
 export async function announceWatchRide(
@@ -297,9 +328,9 @@ export async function announceWatchRide(
 ): Promise<void> {
   const { attemptId, handoffDeadline } = prepared;
   const link: WatchRideLink = { attemptId, rideId, status: 'confirming' };
-  useWatchRideLink.setState({ link });
+  useWatchRideLinkStore.setState({ link });
   const isCurrent = () => {
-    const current = useWatchRideLink.getState().link;
+    const current = useWatchRideLinkStore.getState().link;
     return current?.attemptId === attemptId && current.status === 'confirming';
   };
   while (isCurrent() && performance.now() < handoffDeadline) {
@@ -310,16 +341,25 @@ export async function announceWatchRide(
         Math.min(handoffDeadline - performance.now(), REQUEST_TIMEOUT_MS),
         'unconfirmed',
       );
-      if (!isCurrent()) return;
-      if (reply.status === 'unreachable') throw new WatchRideCheckError('unreachable');
+      if (!isCurrent()) {
+        return;
+      }
+      if (reply.status === 'unreachable') {
+        throw new WatchRideCheckError('unreachable');
+      }
       const attached = reply.status === 'active' && reply.attemptId === attemptId && reply.rideId === rideId;
-      if (attached) confirmActiveWatchRide(attemptId);
-      else reportWatchRideLoss(attemptId);
+      if (attached) {
+        confirmActiveWatchRide(attemptId);
+      } else {
+        reportWatchRideLoss(attemptId);
+      }
       logWc(`watch ride ${attemptId} handoff ${attached ? 'active' : 'lost'}`);
       return;
     } catch {
       await new Promise<void>((resolve) => setTimeout(resolve, 250));
     }
   }
-  if (isCurrent()) useWatchRideLink.setState({ link: { ...link, status: 'unconfirmed' } });
+  if (isCurrent()) {
+    useWatchRideLinkStore.setState({ link: { ...link, status: 'unconfirmed' } });
+  }
 }

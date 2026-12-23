@@ -1,9 +1,9 @@
 import type { BiologicalSex } from '../../types/userProfile';
 import { getValidAccessToken } from './stravaAuthService';
 import { STRAVA_API_URL } from './stravaConstants';
-import type { StravaDetailedAthleteResponse } from './types';
+import type { StravaDetailedAthleteResponse } from './strava.types';
 
-export interface StravaProfilePartial {
+interface StravaProfilePartial {
   sex?: BiologicalSex;
   weightKg?: number;
 }
@@ -32,8 +32,12 @@ async function fetchAuthenticatedAthlete(accessToken: string): Promise<StravaDet
 }
 
 function mapStravaSex(sex: StravaDetailedAthleteResponse['sex']): BiologicalSex | undefined {
-  if (sex === 'M') return 'male';
-  if (sex === 'F') return 'female';
+  if (sex === 'M') {
+    return 'male';
+  }
+  if (sex === 'F') {
+    return 'female';
+  }
   return undefined;
 }
 
@@ -44,7 +48,9 @@ export async function loadProfileFromStrava(): Promise<StravaProfilePartial> {
 
   const partial: StravaProfilePartial = {};
   const sex = mapStravaSex(athlete.sex);
-  if (sex) partial.sex = sex;
+  if (sex) {
+    partial.sex = sex;
+  }
   // Strava reports weight in kilograms.
   if (typeof athlete.weight === 'number' && Number.isFinite(athlete.weight) && athlete.weight > 0) {
     partial.weightKg = athlete.weight;

@@ -36,8 +36,8 @@ describe('StatusPill', () => {
   });
 });
 
-it('renders noir tone colors when scheme is noir', async () => {
-  const { getByTestId } = await render(<StatusPill status="ready" scheme="noir" testID="pill" />);
+it('renders the tone colours of its status', async () => {
+  const { getByTestId } = await render(<StatusPill status="ready" testID="pill" />);
   const pill = getByTestId('pill');
   expect(pill.props.style).toEqual(
     expect.arrayContaining([expect.objectContaining({ backgroundColor: noirPillTones.good.bg })]),

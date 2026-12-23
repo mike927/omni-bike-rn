@@ -16,10 +16,6 @@ jest.mock('../../../training/hooks/useDeviceConnection', () => ({ useDeviceConne
 jest.mock('../../../integrations/hooks/useAppleHealthConnection', () => ({ useAppleHealthConnection: jest.fn() }));
 jest.mock('../../../../services/watch/isAppleWatchAvailable', () => ({ isAppleWatchAvailable: jest.fn() }));
 jest.mock('../../../../services/health/isAppleHealthSupported', () => ({ isAppleHealthSupported: jest.fn() }));
-jest.mock('../../../../services/watch/watchRideStart', () => ({
-  useWatchRideLink: jest.fn((selector: (state: object) => unknown) => selector({ access: undefined })),
-}));
-
 describe('useOnboardingRows', () => {
   function mockHooks(overrides: { bike?: { name: string } | null; watchAvailability?: string } = {}) {
     (isAppleWatchAvailable as jest.Mock).mockReturnValue(true);

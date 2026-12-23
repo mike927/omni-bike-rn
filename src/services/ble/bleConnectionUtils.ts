@@ -1,8 +1,7 @@
 import type { Device } from 'react-native-ble-plx';
 
 import { bleManager } from './bleClient';
-import { isExpectedBleConnectTimeoutError } from './isExpectedBleConnectTimeoutError';
-import { isExpectedBleDisconnectError } from './isExpectedBleDisconnectError';
+import { isExpectedBleConnectTimeoutError, isExpectedBleDisconnectError } from './bleErrors';
 import type { BleConnectionOptions } from './BleConnectionOptions';
 
 const BLE_CONNECT_TIMEOUT_MS = 10000;
@@ -10,7 +9,7 @@ const BLE_DISCONNECT_TIMEOUT_MS = 5000;
 const BLE_DISCONNECT_POLL_INTERVAL_MS = 100;
 const BLE_RECONNECT_RETRY_DELAY_MS = 500;
 
-export interface ConnectToBleDeviceOptions extends BleConnectionOptions {
+interface ConnectToBleDeviceOptions extends BleConnectionOptions {
   connectedServiceUuids?: string[];
 }
 
@@ -23,9 +22,9 @@ function delay(ms: number): Promise<void> {
 async function forceCancelBleConnection(deviceId: string): Promise<void> {
   try {
     await bleManager.cancelDeviceConnection(deviceId);
-  } catch (err: unknown) {
-    if (!isExpectedBleDisconnectError(err)) {
-      throw err;
+  } catch (error: unknown) {
+    if (!isExpectedBleDisconnectError(error)) {
+      throw error;
     }
   }
 }
@@ -33,9 +32,9 @@ async function forceCancelBleConnection(deviceId: string): Promise<void> {
 async function connectToBleDeviceWithTimeoutRecovery(deviceId: string): Promise<Device> {
   try {
     return await bleManager.connectToDevice(deviceId, { timeout: BLE_CONNECT_TIMEOUT_MS });
-  } catch (err: unknown) {
-    if (!isExpectedBleConnectTimeoutError(err)) {
-      throw err;
+  } catch (error: unknown) {
+    if (!isExpectedBleConnectTimeoutError(error)) {
+      throw error;
     }
 
     await forceCancelBleConnection(deviceId);
@@ -64,7 +63,7 @@ export async function waitForBleDeviceDisconnect(
   throw new Error(`Timed out disconnecting BLE device ${deviceId}`);
 }
 
-export async function prepareBleDeviceForConnection(deviceId: string): Promise<void> {
+async function prepareBleDeviceForConnection(deviceId: string): Promise<void> {
   const alreadyConnected = await bleManager.isDeviceConnected(deviceId);
   if (!alreadyConnected) {
     return;
@@ -72,9 +71,9 @@ export async function prepareBleDeviceForConnection(deviceId: string): Promise<v
 
   try {
     await bleManager.cancelDeviceConnection(deviceId);
-  } catch (err: unknown) {
-    if (!isExpectedBleDisconnectError(err)) {
-      throw err;
+  } catch (error: unknown) {
+    if (!isExpectedBleDisconnectError(error)) {
+      throw error;
     }
   }
 

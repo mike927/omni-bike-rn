@@ -18,5 +18,3 @@ export interface LinkedProviderGear {
   stale: boolean;
   lastSyncedAtMs: number;
 }
-
-export type ProviderGearLinkStatus = 'not_linked' | 'linked' | 'stale' | 'no_provider_gear';

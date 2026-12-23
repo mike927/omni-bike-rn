@@ -5,7 +5,7 @@ import { useAutoReconnect } from '../useAutoReconnect';
 import { useAutoReconnectLifecycle } from '../useAutoReconnectLifecycle';
 import { useDeviceConnectionStore } from '../../../../store/deviceConnectionStore';
 import { useSavedGearStore } from '../../../../store/savedGearStore';
-import { ConnectInProgressError } from '../../../../services/ble/ConnectInProgressError';
+import { ConnectInProgressError } from '../../../../services/ble/bleErrors';
 
 const mockAppStateListeners: ((nextState: 'active' | 'background' | 'inactive') => void)[] = [];
 
@@ -16,7 +16,6 @@ jest.mock('../../../../features/training/hooks/useDeviceConnection', () => ({
     connectHr: mockConnectHr,
     disconnectBike: mockDisconnectBike,
     disconnectHr: mockDisconnectHr,
-    disconnectAll: jest.fn(),
     bikeConnected: false,
     hrConnected: false,
     latestBikeMetrics: null,
@@ -61,7 +60,6 @@ function renderAutoReconnect() {
 
 beforeEach(() => {
   jest.restoreAllMocks();
-  jest.clearAllMocks();
   jest.useRealTimers();
   mockAppStateListeners.splice(0, mockAppStateListeners.length);
   jest.spyOn(AppState, 'addEventListener').mockImplementation((eventType, listener) => {

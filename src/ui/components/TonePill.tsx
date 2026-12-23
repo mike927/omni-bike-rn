@@ -11,9 +11,9 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { type DeviceStatusTone } from '../../types/deviceStatus';
-import { noirPillTones } from '../theme';
+import { noirLayout, noirPillTones } from '../theme';
 
-export interface TonePillProps {
+interface TonePillProps {
   readonly tone: DeviceStatusTone;
   readonly label: string;
   readonly pulsing?: boolean;
@@ -63,7 +63,7 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingVertical: 3,
     paddingHorizontal: 10,
-    borderRadius: 999,
+    borderRadius: noirLayout.pillRadius,
     flexShrink: 0,
   },
   dot: { width: 7, height: 7, borderRadius: 3.5 },

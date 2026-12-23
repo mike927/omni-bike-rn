@@ -5,7 +5,7 @@ import { Text } from '../../../ui/components/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { hrSourceIdleReadiness, WATCH_HR_UNAVAILABLE_HINT } from '../../../services/hr/hrStatus';
-import { useWatchRideLink } from '../../../services/watch/watchRideStart';
+import { useWatchRideLinkStore } from '../../../store/watchRideLinkStore';
 import { bleDeviceStatus } from '../../../types/deviceStatus';
 import { ActionButton } from '../../../ui/components/ActionButton';
 import { GlassScreenHeader } from '../../../ui/components/GlassScreenHeader';
@@ -13,16 +13,16 @@ import { noir, noirLayout, noirTypography } from '../../../ui/theme';
 import { useAutoReconnect } from '../../gear/hooks/useAutoReconnect';
 import { useSavedGear } from '../../gear/hooks/useSavedGear';
 import { useWatchHrControls } from '../../gear/hooks/useWatchHrControls';
-import { GearCard } from '../../settings/components/GearCard';
+import { GearCard } from '../../../ui/components/GearCard';
 import { useDeviceConnection } from '../../training/hooks/useDeviceConnection';
 
 export function OnboardingHrScreen() {
   const router = useRouter();
-  const { effectivePrimary, setPrimary } = useWatchHrControls();
+  const { effectivePrimary, persistPrimary } = useWatchHrControls();
   const { savedHrSource } = useSavedGear();
   const { hrConnected, watchAvailability } = useDeviceConnection();
   const { hrReconnectState } = useAutoReconnect();
-  const watchHealthAccess = useWatchRideLink((state) => state.access);
+  const watchHealthAccess = useWatchRideLinkStore((state) => state.access);
 
   // A strap saved while this screen was away (pairing pushes over it) becomes the
   // primary source; one that was already saved at mount is left alone.
@@ -31,10 +31,10 @@ export function OnboardingHrScreen() {
   useFocusEffect(
     useCallback(() => {
       if (!hadStrapRef.current && hasStrap) {
-        void setPrimary('bluetooth');
+        void persistPrimary('bluetooth');
       }
       hadStrapRef.current = hasStrap;
-    }, [hasStrap, setPrimary]),
+    }, [hasStrap, persistPrimary]),
   );
 
   const watchStatus = hrSourceIdleReadiness({
@@ -61,8 +61,8 @@ export function OnboardingHrScreen() {
             kind="Heart rate"
             status={watchStatus}
             selected={effectivePrimary === 'watch'}
-            onSelectPress={() => void setPrimary('watch')}
-            headerTestId="hr-tile-watch"
+            onSelectPress={() => void persistPrimary('watch')}
+            testID="hr-tile-watch"
           />
           {watchStatus === 'unavailable' ? <Text style={styles.hint}>{WATCH_HR_UNAVAILABLE_HINT}</Text> : null}
           {savedHrSource ? (
@@ -72,12 +72,11 @@ export function OnboardingHrScreen() {
               kind="Heart rate"
               status={strapStatus}
               selected={effectivePrimary === 'bluetooth'}
-              onSelectPress={() => void setPrimary('bluetooth')}
-              headerTestId="hr-tile-bluetooth"
+              onSelectPress={() => void persistPrimary('bluetooth')}
+              testID="hr-tile-bluetooth"
             />
           ) : (
             <ActionButton
-              scheme="noir"
               variant="secondary"
               label="Add Bluetooth HR"
               onPress={() => router.push('/onboarding-gear-setup?target=hr')}
@@ -86,7 +85,7 @@ export function OnboardingHrScreen() {
         </View>
       </ScrollView>
       <View style={styles.footer}>
-        <ActionButton scheme="noir" label="Done" fullWidth onPress={router.back} />
+        <ActionButton label="Done" fullWidth onPress={router.back} />
       </View>
     </SafeAreaView>
   );

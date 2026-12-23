@@ -86,7 +86,6 @@ describe('OnboardingScreen', () => {
   let alertSpy: jest.SpyInstance;
 
   beforeEach(() => {
-    jest.clearAllMocks();
     mockFocused = true;
     (useRouter as jest.Mock).mockReturnValue({ replace, push });
     (useAppPreferencesStore as unknown as jest.Mock).mockImplementation((selector: (s: object) => unknown) =>

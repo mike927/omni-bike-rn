@@ -5,7 +5,7 @@ import * as schema from './schema';
 
 const DATABASE_NAME = 'omni-bike.db';
 
-export type AppDatabase = ExpoSQLiteDatabase<typeof schema> & {
+type AppDatabase = ExpoSQLiteDatabase<typeof schema> & {
   $client: SQLiteDatabase;
 };
 

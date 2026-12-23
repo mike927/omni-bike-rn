@@ -21,7 +21,7 @@ strap / bike pulse), lock it for the session, and show one honest status per dev
 | 7 | **Unified `DeviceStatus` vocabulary** + completion (paused/connecting states, bike gating) | `2026-05-27-unify-device-status-labels` | ✅ done — §2 gaps resolved (I1–I3 done, I4–I5 decided) |
 | 8 | **Background HR sync** (instant recovery on foreground mid-ride) | `2026-05-26-watch-background-hr-sync` | ⏸️ **deferred to its own branch** (per §4.4) — on-device diagnosis task, spec+plan ready |
 
-Canonical vocabulary (`src/services/status/deviceStatus.ts`): `notSetUp` "Not set up" ·
+Canonical vocabulary (`src/types/deviceStatus.ts`): `notSetUp` "Not set up" ·
 `connecting` "Connecting..." · `ready` "Ready" · `noSignal` "No signal" · `unavailable`
 "Unavailable" · `off` "Off". Reference: `docs/apple-watch/watch-iphone-communication.md`.
 
@@ -99,7 +99,7 @@ in-workout state machine is verifiable from the Metro stream, not by eye):
 - ✅ **Pause propagates** — `phase Active→Paused — sending pauseMirroredWorkout` observed.
 - 🟡 **Background wake fails (→ sub-project 8):** during a backgrounded ride the mid-ride
   reachability-retry calls `startWatchApp`, which throws
-  `Error: Cannot start watch app when phone app is in background` (caught + logged by `useWatchHr`).
+  `Error: Cannot start watch app when phone app is in background` (caught + logged by `useWatchHrLifecycle`).
   Pre-existing (the documented wake-on-start limit), NOT a regression from I1–I3. **Lead for the
   background-sync task:** the retry should not attempt `startWatchApp` while the iPhone app is
   backgrounded (it can't succeed); a backgrounded ride with a running session should rely on the

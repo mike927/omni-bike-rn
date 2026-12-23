@@ -1,22 +1,17 @@
 import Storage from 'expo-sqlite/kv-store';
 
 import {
-  loadFeaturedMetric,
+  resolveFeaturedMetric,
+  loadAppPreferences,
   loadPrimaryHrSource,
-  setFeaturedMetric,
-  setPrimaryHrSource,
+  saveFeaturedMetric,
+  savePrimaryHrSource,
 } from '../appPreferencesStorage';
-
-jest.mock('expo-sqlite/kv-store', () => ({
-  getItem: jest.fn(),
-  setItem: jest.fn(),
-}));
 
 const mockGetItem = Storage.getItem as jest.Mock;
 const mockSetItem = Storage.setItem as jest.Mock;
 
 beforeEach(() => {
-  jest.clearAllMocks();
   mockSetItem.mockResolvedValue(undefined);
 });
 
@@ -53,10 +48,10 @@ describe('loadPrimaryHrSource', () => {
   });
 });
 
-describe('setPrimaryHrSource', () => {
+describe('savePrimaryHrSource', () => {
   it('persists "watch" under the canonical key', async () => {
     mockGetItem.mockResolvedValue(null);
-    await setPrimaryHrSource('watch');
+    await savePrimaryHrSource('watch');
     const [key, value] = mockSetItem.mock.calls[0] as [string, string];
     expect(key).toBe('omni:appPreferences');
     expect(JSON.parse(value).primaryHrSource).toBe('watch');
@@ -64,7 +59,7 @@ describe('setPrimaryHrSource', () => {
 
   it('persists "bluetooth" under the canonical key', async () => {
     mockGetItem.mockResolvedValue(null);
-    await setPrimaryHrSource('bluetooth');
+    await savePrimaryHrSource('bluetooth');
     const [key, value] = mockSetItem.mock.calls[0] as [string, string];
     expect(key).toBe('omni:appPreferences');
     expect(JSON.parse(value).primaryHrSource).toBe('bluetooth');
@@ -72,7 +67,7 @@ describe('setPrimaryHrSource', () => {
 
   it('does not clobber existing preferences when writing', async () => {
     mockGetItem.mockResolvedValue(JSON.stringify({ onboardingCompleted: true }));
-    await setPrimaryHrSource('watch');
+    await savePrimaryHrSource('watch');
     const [, value] = mockSetItem.mock.calls[0] as [string, string];
     const written = JSON.parse(value);
     expect(written.onboardingCompleted).toBe(true);
@@ -89,32 +84,32 @@ describe('round-trip', () => {
     });
     mockGetItem.mockImplementation(() => Promise.resolve(stored));
 
-    await setPrimaryHrSource(source);
+    await savePrimaryHrSource(source);
     expect(await loadPrimaryHrSource()).toBe(source);
   });
 });
 
-describe('loadFeaturedMetric', () => {
+describe('resolveFeaturedMetric', () => {
   it('defaults to power when nothing is stored', async () => {
     mockGetItem.mockResolvedValue(null);
-    expect(await loadFeaturedMetric()).toBe('power');
+    expect(resolveFeaturedMetric(await loadAppPreferences())).toBe('power');
   });
 
   it('returns the stored metric', async () => {
     mockGetItem.mockResolvedValue(JSON.stringify({ featuredMetric: 'heartRate' }));
-    expect(await loadFeaturedMetric()).toBe('heartRate');
+    expect(resolveFeaturedMetric(await loadAppPreferences())).toBe('heartRate');
   });
 
   it('falls back to power for an unrecognized stored value', async () => {
     mockGetItem.mockResolvedValue(JSON.stringify({ featuredMetric: 'distance' }));
-    expect(await loadFeaturedMetric()).toBe('power');
+    expect(resolveFeaturedMetric(await loadAppPreferences())).toBe('power');
   });
 });
 
-describe('setFeaturedMetric', () => {
+describe('saveFeaturedMetric', () => {
   it('persists the metric without touching the other preferences', async () => {
     mockGetItem.mockResolvedValue(JSON.stringify({ onboardingCompleted: true, primaryHrSource: 'watch' }));
-    await setFeaturedMetric('cadence');
+    await saveFeaturedMetric('cadence');
     const [key, value] = mockSetItem.mock.calls[0] as [string, string];
     expect(key).toBe('omni:appPreferences');
     expect(JSON.parse(value)).toEqual({
@@ -129,14 +124,14 @@ describe('writing a preference when storage cannot be read', () => {
   it('writes nothing rather than replacing the saved preferences with defaults', async () => {
     mockGetItem.mockRejectedValue(new Error('database is locked'));
 
-    await expect(setFeaturedMetric('speed')).rejects.toThrow('database is locked');
-    await expect(setPrimaryHrSource('watch')).rejects.toThrow('database is locked');
+    await expect(saveFeaturedMetric('speed')).rejects.toThrow('database is locked');
+    await expect(savePrimaryHrSource('watch')).rejects.toThrow('database is locked');
     expect(mockSetItem).not.toHaveBeenCalled();
   });
 
   it('stores an unreadable (corrupt) record over again, since there is nothing left to keep', async () => {
     mockGetItem.mockResolvedValue('{not json');
-    await setFeaturedMetric('speed');
+    await saveFeaturedMetric('speed');
     const [, value] = mockSetItem.mock.calls[0] as [string, string];
     expect(JSON.parse(value)).toEqual({ onboardingCompleted: false, featuredMetric: 'speed' });
   });

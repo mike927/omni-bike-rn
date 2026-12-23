@@ -2,10 +2,10 @@ import { act, renderHook } from '@testing-library/react-native';
 import { AppState } from 'react-native';
 import { WatchConnectivity } from 'watch-connectivity';
 import { useAutoReconnectLifecycle } from '../../../gear/hooks/useAutoReconnectLifecycle';
-import { useWatchHr } from '../../../gear/hooks/useWatchHr';
+import { useWatchHrLifecycle } from '../../../gear/hooks/useWatchHrLifecycle';
 import { retryBikeConnection } from '../../../gear/reconnectController';
 import { BikeStatus, type BikeMetrics } from '../../../../services/ble/BikeAdapter';
-import { useWatchRideLink } from '../../../../services/watch/watchRideStart';
+import { useWatchRideLinkStore } from '../../../../store/watchRideLinkStore';
 import { useDeviceConnectionStore } from '../../../../store/deviceConnectionStore';
 import { useHrSourceStore } from '../../../../store/hrSourceStore';
 import { useSavedGearStore } from '../../../../store/savedGearStore';
@@ -16,10 +16,10 @@ import {
   resetSession,
   RIDE_START_HEART_RATE_WAIT_MS,
   startSession,
-  useWatchStartState,
 } from '../../sessionController';
+import { useWatchStartStore } from '../../../../store/watchStartStore';
 import { useTrainingSessionLifecycle } from '../useTrainingSessionLifecycle';
-import { useTrainingSessionPersistence } from '../useTrainingSessionPersistence';
+import { useTrainingSessionPersistenceLifecycle } from '../useTrainingSessionPersistenceLifecycle';
 
 const mockBikeMetrics = jest.fn((_: (metrics: BikeMetrics) => void) => ({ remove: jest.fn() }));
 const mockBikeControl = jest.fn().mockResolvedValue(undefined);
@@ -78,13 +78,17 @@ it('starts a new Watch workout with fresh heart rate after finishing and reconne
     return { remove: () => handlers.delete(handler) };
   });
   const emit = (event: string, payload: unknown) => {
-    for (const listener of [...(listeners.get(event) ?? [])]) listener(payload);
+    for (const listener of [...(listeners.get(event) ?? [])]) {
+      listener(payload);
+    }
   };
   const request = jest.mocked(WatchConnectivity.requestRide);
   const startedAttempts: string[] = [];
   let reachable = true;
   request.mockImplementation(async (operation, attemptId, rideId) => {
-    if (!reachable) return { status: 'unreachable' };
+    if (!reachable) {
+      return { status: 'unreachable' };
+    }
     switch (operation) {
       case 'check':
         return { status: 'ready' };
@@ -103,8 +107,8 @@ it('starts a new Watch workout with fresh heart rate after finishing and reconne
   await renderHook(() => {
     useAutoReconnectLifecycle();
     useTrainingSessionLifecycle();
-    useTrainingSessionPersistence();
-    useWatchHr();
+    useTrainingSessionPersistenceLifecycle();
+    useWatchHrLifecycle();
   });
   expect(useSavedGearStore.getState().bikeReconnectState).toBe('connected');
   await act(async () => {
@@ -115,7 +119,7 @@ it('starts a new Watch workout with fresh heart rate after finishing and reconne
   const firstAttempt = startedAttempts[0];
   const firstAdapter = useDeviceConnectionStore.getState().bikeAdapter;
   const firstMetrics = mockBikeMetrics.mock.calls[0]?.[0];
-  expect(useWatchStartState.getState().start).toMatchObject({ kind: 'checking', origin: 'phone' });
+  expect(useWatchStartStore.getState().start).toMatchObject({ kind: 'checking', origin: 'phone' });
   expect(firstAttempt).toBeDefined();
   expect(firstMetrics).toBeDefined();
   await act(async () => {
@@ -124,7 +128,7 @@ it('starts a new Watch workout with fresh heart rate after finishing and reconne
     firstMetrics?.({ speed: 10, cadence: 60, status: BikeStatus.Started, statusEventSequence: 1 });
   });
   await act(async () => jest.advanceTimersByTimeAsync(1_000));
-  const firstRideId = useWatchRideLink.getState().link?.rideId;
+  const firstRideId = useWatchRideLinkStore.getState().link?.rideId;
   expect(firstRideId).toBeDefined();
   expect(useTrainingSessionStore.getState().currentMetrics.heartRate).toBe(132);
 
@@ -141,7 +145,7 @@ it('starts a new Watch workout with fresh heart rate after finishing and reconne
   ]);
   expect(useDeviceConnectionStore.getState().bikeAdapter).toBeNull();
   expect(useSavedGearStore.getState().bikeReconnectState).toBe('disconnected');
-  expect(useWatchRideLink.getState().link).toBeNull();
+  expect(useWatchRideLinkStore.getState().link).toBeNull();
 
   reachable = false;
   await act(async () => {
@@ -157,7 +161,7 @@ it('starts a new Watch workout with fresh heart rate after finishing and reconne
     firstMetrics?.({ speed: 0, cadence: 0, status: BikeStatus.Reset, statusEventSequence: 2 });
     await jest.advanceTimersByTimeAsync(RIDE_START_HEART_RATE_WAIT_MS - 1);
   });
-  expect(useWatchStartState.getState().start).toMatchObject({ kind: 'checking', status: 'waiting-for-watch' });
+  expect(useWatchStartStore.getState().start).toMatchObject({ kind: 'checking', status: 'waiting-for-watch' });
   expect(useTrainingSessionStore.getState().phase).toBe(TrainingPhase.Idle);
   expect(mockBikeControl).toHaveBeenCalledTimes(3);
 
@@ -169,7 +173,7 @@ it('starts a new Watch workout with fresh heart rate after finishing and reconne
   expect(useTrainingSessionStore.getState().phase).toBe(TrainingPhase.Active);
   expect(mockBikeControl).toHaveBeenLastCalledWith(BikeStatus.Started);
   expect(mockBikeControl).toHaveBeenCalledTimes(4);
-  expect(useWatchRideLink.getState().link).toBeNull();
+  expect(useWatchRideLinkStore.getState().link).toBeNull();
 
   await act(async () => {
     reachable = true;
@@ -184,7 +188,7 @@ it('starts a new Watch workout with fresh heart rate after finishing and reconne
     emit('onWatchRideProof', { attemptId: firstAttempt });
     await jest.advanceTimersByTimeAsync(0);
   });
-  expect(useWatchRideLink.getState().link).toBeNull();
+  expect(useWatchRideLinkStore.getState().link).toBeNull();
   expect(request).not.toHaveBeenCalledWith('confirm', secondAttempt, '');
 
   // The late proof attaches heart rate to the running ride without a second bike Start.
@@ -195,8 +199,8 @@ it('starts a new Watch workout with fresh heart rate after finishing and reconne
   });
   expect(mockBikeControl).toHaveBeenCalledTimes(4);
   expect(useTrainingSessionStore.getState().phase).toBe(TrainingPhase.Active);
-  expect(useWatchRideLink.getState().link).toMatchObject({ attemptId: secondAttempt, status: 'active' });
-  expect(useWatchRideLink.getState().link?.rideId).not.toBe(firstRideId);
+  expect(useWatchRideLinkStore.getState().link).toMatchObject({ attemptId: secondAttempt, status: 'active' });
+  expect(useWatchRideLinkStore.getState().link?.rideId).not.toBe(firstRideId);
   expect(useDeviceConnectionStore.getState().latestAppleWatchHr).toBe(145);
 
   await act(async () => {
@@ -213,5 +217,5 @@ it('starts a new Watch workout with fresh heart rate after finishing and reconne
   expect(
     jest.mocked(WatchConnectivity.controlRide).mock.calls.filter(([, attemptId]) => attemptId === secondAttempt),
   ).toEqual([['stop', secondAttempt]]);
-  expect(useWatchRideLink.getState().link).toBeNull();
+  expect(useWatchRideLinkStore.getState().link).toBeNull();
 });

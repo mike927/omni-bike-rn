@@ -99,7 +99,7 @@ export interface TrainingTickInput {
   keytelInputs: KeytelInputs | null;
 }
 
-export type CalorieSourceMode = 'keytel' | 'app' | 'bike' | 'watch' | 'none';
+type CalorieSourceMode = 'keytel' | 'app' | 'bike' | 'watch' | 'none';
 
 /**
  * The running-total state the MetronomeEngine advances once per active second.
@@ -116,9 +116,15 @@ export interface SessionAccumulator {
   bikeCaloriesOffset: number | null;
   lastBikeTotalEnergyKcal: number | null;
   lastBikeDistance: number | null;
+  /** Offset that maps the Watch's cumulative kcal stream onto `totalCalories`. */
   watchCaloriesOffset: number | null;
+  /** Last Watch cumulative kcal observed; used to detect counter resets. */
   lastWatchActiveKcal: number | null;
   lastCalorieSourceMode: CalorieSourceMode;
+}
+
+export function isRideInProgress(phase: TrainingPhase): phase is TrainingPhase.Active | TrainingPhase.Paused {
+  return phase === TrainingPhase.Active || phase === TrainingPhase.Paused;
 }
 
 /** Allowed transitions for the training state machine. */

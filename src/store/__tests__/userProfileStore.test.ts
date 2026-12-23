@@ -8,7 +8,6 @@ const mockLoad = storage.loadUserProfile as jest.Mock;
 const mockSave = storage.saveUserProfile as jest.Mock;
 
 beforeEach(() => {
-  jest.clearAllMocks();
   useUserProfileStore.setState({
     profile: { ...EMPTY_USER_PROFILE, sources: {} },
     hydrated: false,
@@ -41,9 +40,9 @@ describe('hydrate', () => {
   });
 });
 
-describe('setManual', () => {
+describe('persistManualValue', () => {
   it('stores the value and marks the field source manual', async () => {
-    await useUserProfileStore.getState().setManual('weightKg', 75);
+    await useUserProfileStore.getState().persistManualValue('weightKg', 75);
     const profile = useUserProfileStore.getState().profile;
     expect(profile.weightKg).toBe(75);
     expect(profile.sources.weightKg).toBe('manual');
@@ -65,7 +64,7 @@ describe('setManual', () => {
         },
       },
     });
-    await useUserProfileStore.getState().setManual('weightKg', null);
+    await useUserProfileStore.getState().persistManualValue('weightKg', null);
     const profile = useUserProfileStore.getState().profile;
     expect(profile.weightKg).toBeNull();
     expect(profile.sources.weightKg).toBe('manual');

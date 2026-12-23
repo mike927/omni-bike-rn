@@ -44,7 +44,7 @@ function seedConnectedBike(): void {
 
 describe('sessionController manual pause precedence (A06)', () => {
   beforeEach(() => {
-    useDeviceConnectionStore.getState().clearAll();
+    useDeviceConnectionStore.setState(useDeviceConnectionStore.getInitialState(), true);
     useTrainingSessionStore.getState().reset();
     seedConnectedBike();
   });
@@ -110,7 +110,7 @@ describe('sessionController manual pause precedence (A06)', () => {
  */
 describe('sessionController teardown and restore guards (A02)', () => {
   beforeEach(() => {
-    useDeviceConnectionStore.getState().clearAll();
+    useDeviceConnectionStore.setState(useDeviceConnectionStore.getInitialState(), true);
     useTrainingSessionStore.getState().reset();
     jest.spyOn(console, 'warn').mockImplementation(() => {});
   });

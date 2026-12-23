@@ -1,7 +1,7 @@
 import { NativeModules } from 'react-native';
 
 import {
-  __resetHealthKitInitPromiseForTests,
+  resetHealthKitInitPromiseForTests,
   getBiologicalSex,
   getDateOfBirth,
   getLatestHeightCm,
@@ -111,9 +111,8 @@ function buildSample(index: number, overrides: SampleOverrides = {}): PersistedT
 
 beforeEach(() => {
   mockAppleHealthAvailable = true;
-  jest.clearAllMocks();
   mockSaveCyclingWorkout.mockReset();
-  __resetHealthKitInitPromiseForTests();
+  resetHealthKitInitPromiseForTests();
   delete NativeModules.AppleHealthKit;
   mockRequestAuth.mockResolvedValue(undefined);
   mockWriteStatus.mockReturnValue(AUTHORIZED_WRITE_TYPES);

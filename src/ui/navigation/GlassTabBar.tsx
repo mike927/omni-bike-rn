@@ -80,7 +80,9 @@ export function GlassTabBar({
         )}
         {state.routes.map((route, index) => {
           const options = descriptors[route.key]?.options;
-          if (!options) return null;
+          if (!options) {
+            return null;
+          }
           const focused = state.index === index;
           const label = options.title ?? route.name;
           const color = focused ? noirGlass.selection.ink : noir.ink2;
@@ -98,7 +100,9 @@ export function GlassTabBar({
                   target: route.key,
                   canPreventDefault: true,
                 });
-                if (!focused && !event.defaultPrevented) navigateToTab(route.key);
+                if (!focused && !event.defaultPrevented) {
+                  navigateToTab(route.key);
+                }
               }}
               onLongPress={() => emitter.emit({ type: 'tabLongPress', target: route.key })}
               style={styles.tab}>

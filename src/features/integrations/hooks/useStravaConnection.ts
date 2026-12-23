@@ -1,20 +1,24 @@
 import { useState } from 'react';
 
+import { STRAVA_PROVIDER_ID } from '../../../services/export/providerIds';
 import { authorizeWithStrava, disconnectStrava } from '../../../services/strava/stravaAuthService';
 import { useStravaConnectionStore } from '../../../store/stravaConnectionStore';
 import { useProviderGearLinkStore } from '../../../store/providerGearLinkStore';
-import type { UseStravaConnectionResult } from './useStravaConnectionTypes';
 
-const STRAVA_PROVIDER_ID = 'strava';
-
-export type { UseStravaConnectionResult } from './useStravaConnectionTypes';
+interface UseStravaConnectionResult {
+  isConnected: boolean;
+  athleteName: string | null;
+  isLoading: boolean;
+  connect: () => Promise<{ success: boolean; errorMessage?: string }>;
+  disconnect: () => Promise<{ success: boolean; errorMessage?: string }>;
+}
 
 export function useStravaConnection(): UseStravaConnectionResult {
-  const connected = useStravaConnectionStore((s) => s.connected);
-  const athlete = useStravaConnectionStore((s) => s.athlete);
-  const setConnected = useStravaConnectionStore((s) => s.setConnected);
-  const setDisconnected = useStravaConnectionStore((s) => s.setDisconnected);
-  const clearLinksForProvider = useProviderGearLinkStore((s) => s.clearLinksForProvider);
+  const connected = useStravaConnectionStore((state) => state.connected);
+  const athlete = useStravaConnectionStore((state) => state.athlete);
+  const setConnected = useStravaConnectionStore((state) => state.setConnected);
+  const setDisconnected = useStravaConnectionStore((state) => state.setDisconnected);
+  const removeLinksForProvider = useProviderGearLinkStore((state) => state.removeLinksForProvider);
 
   const [isLoading, setIsLoading] = useState(false);
 
@@ -26,8 +30,8 @@ export function useStravaConnection(): UseStravaConnectionResult {
       const tokens = await authorizeWithStrava();
       setConnected(tokens.athlete);
       return { success: true };
-    } catch (err: unknown) {
-      const errorMessage = err instanceof Error ? err.message : 'Failed to connect to Strava.';
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : 'Failed to connect to Strava.';
       return { success: false, errorMessage };
     } finally {
       setIsLoading(false);
@@ -41,10 +45,10 @@ export function useStravaConnection(): UseStravaConnectionResult {
       setDisconnected();
       // Clear saved gear links so a future reconnect with a different athlete
       // does not reuse stale providerGearIds from the previous account.
-      await clearLinksForProvider(STRAVA_PROVIDER_ID);
+      await removeLinksForProvider(STRAVA_PROVIDER_ID);
       return { success: true };
-    } catch (err: unknown) {
-      const errorMessage = err instanceof Error ? err.message : 'Failed to disconnect from Strava.';
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : 'Failed to disconnect from Strava.';
       return { success: false, errorMessage };
     } finally {
       setIsLoading(false);

@@ -4,7 +4,9 @@ import path from 'node:path';
 
 const require = createRequire(import.meta.url);
 const [major, minor] = process.versions.node.split('.').map(Number);
-if (major !== 24 || minor < 3) throw new Error('Use Node 24.3 or newer on the 24 line (see .nvmrc).');
+if (major !== 24 || minor < 3) {
+  throw new Error('Use Node 24.3 or newer on the 24 line (see .nvmrc).');
+}
 const expoRoot = path.dirname(require.resolve('expo/package.json'));
 execFileSync(process.execPath, [path.join(expoRoot, 'bin/cli'), 'install', '--check'], {
   stdio: 'inherit',

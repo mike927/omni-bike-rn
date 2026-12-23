@@ -22,12 +22,12 @@ jest.mock('../../store/providerGearLinkStore', () => ({ useProviderGearLinkStore
 jest.mock('../../store/stravaConnectionStore', () => ({ useStravaConnectionStore: jest.fn() }));
 jest.mock('../../store/appleHealthConnectionStore', () => ({ useAppleHealthConnectionStore: jest.fn() }));
 jest.mock('../../store/userProfileStore', () => ({ useUserProfileStore: jest.fn() }));
-jest.mock('../../features/gear/hooks/useWatchHr', () => ({ useWatchHr: jest.fn() }));
-jest.mock('../../features/integrations/hooks/useAppleHealthPermissionsRefresh', () => ({
-  useAppleHealthPermissionsRefresh: jest.fn(),
+jest.mock('../../features/gear/hooks/useWatchHrLifecycle', () => ({ useWatchHrLifecycle: jest.fn() }));
+jest.mock('../../features/integrations/hooks/useAppleHealthPermissionsLifecycle', () => ({
+  useAppleHealthPermissionsLifecycle: jest.fn(),
 }));
-jest.mock('../../features/training/hooks/useKeepAwakeDuringTraining', () => ({
-  useKeepAwakeDuringTraining: jest.fn(),
+jest.mock('../../features/training/hooks/useKeepAwakeLifecycle', () => ({
+  useKeepAwakeLifecycle: jest.fn(),
 }));
 
 // The ride is owned by exactly one lifecycle instance, mounted here at boot. The
@@ -71,11 +71,11 @@ jest.mock('../../features/gear/hooks/useAutoReconnectLifecycle', () => {
     },
   };
 });
-jest.mock('../../features/training/hooks/useTrainingSessionPersistence', () => ({
-  useTrainingSessionPersistence: jest.fn(),
+jest.mock('../../features/training/hooks/useTrainingSessionPersistenceLifecycle', () => ({
+  useTrainingSessionPersistenceLifecycle: jest.fn(),
 }));
-jest.mock('../../features/training/hooks/useInterruptedSessionRecovery', () => ({
-  useInterruptedSessionRecovery: jest.fn(),
+jest.mock('../../features/training/hooks/useInterruptedSessionRecoveryLifecycle', () => ({
+  useInterruptedSessionRecoveryLifecycle: jest.fn(),
 }));
 
 const mockInit = initializeDatabase as jest.Mock;
@@ -99,7 +99,6 @@ function setAllHydrated(onboardingCompleted = false) {
 }
 
 beforeEach(() => {
-  jest.clearAllMocks();
   mockMarkAbandonedUploads.mockReturnValue(0);
   setAllHydrated();
 });
@@ -153,7 +152,9 @@ describe('useAppInitialization', () => {
     const { result } = await renderHook(() => useAppInitialization());
     await waitFor(() => expect(result.current.phase).toBe('error'));
     const errorState = result.current;
-    if (errorState.phase !== 'error') throw new Error('expected error phase');
+    if (errorState.phase !== 'error') {
+      throw new Error('expected error phase');
+    }
     const retry = errorState.retry;
 
     await act(() => retry());
@@ -222,7 +223,9 @@ describe('useAppInitialization', () => {
     await waitFor(() => expect(result.current.phase).toBe('error'));
 
     const errorState = result.current;
-    if (errorState.phase !== 'error') throw new Error('expected error phase');
+    if (errorState.phase !== 'error') {
+      throw new Error('expected error phase');
+    }
     await act(() => errorState.retry());
     await waitFor(() => expect(result.current.phase).toBe('ready'));
 
@@ -237,7 +240,9 @@ describe('useAppInitialization', () => {
     const { result } = await renderHook(() => useAppInitialization());
     await waitFor(() => expect(result.current.phase).toBe('error'));
     const errorState = result.current;
-    if (errorState.phase !== 'error') throw new Error('expected error phase');
+    if (errorState.phase !== 'error') {
+      throw new Error('expected error phase');
+    }
     await act(() => errorState.retry());
     await waitFor(() => expect(result.current.phase).toBe('ready'));
     expect(mockInit).toHaveBeenCalledTimes(2);

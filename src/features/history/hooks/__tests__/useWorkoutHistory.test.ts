@@ -74,7 +74,6 @@ function primeFocusCallback(): { trigger: () => void } {
 
 describe('useWorkoutHistory', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
     mockGetProviderUploadsBySessionId.mockReturnValue([]);
   });
 
@@ -119,7 +118,7 @@ describe('useWorkoutHistory', () => {
     expect(result.current.items).toEqual([]);
   });
 
-  it('sets loadError and keeps an empty list when fetching sessions fails', async () => {
+  it('sets hasLoadError and keeps an empty list when fetching sessions fails', async () => {
     const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
     const { trigger } = primeFocusCallback();
     mockGetFinishedSessions.mockImplementation(() => {
@@ -132,7 +131,7 @@ describe('useWorkoutHistory', () => {
       trigger();
     });
 
-    expect(result.current.loadError).toBe(true);
+    expect(result.current.hasLoadError).toBe(true);
     expect(result.current.items).toEqual([]);
     expect(result.current.isLoading).toBe(false);
 

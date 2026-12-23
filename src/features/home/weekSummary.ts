@@ -1,6 +1,6 @@
 import type { PersistedTrainingSession } from '../../types/sessionPersistence';
 
-export type WeekDayState = 'past' | 'today' | 'future';
+type WeekDayState = 'past' | 'today' | 'future';
 
 export interface WeekDay {
   /** One-letter weekday, Monday first. */
@@ -19,7 +19,7 @@ export interface WeekSummary {
 }
 
 const DAY_LABELS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'] as const;
-const month = new Intl.DateTimeFormat('en-US', { month: 'short' });
+const monthFormat = new Intl.DateTimeFormat('en-US', { month: 'short' });
 
 /** Local midnight of the Monday that starts the week `date` falls in. */
 export function startOfWeek(date: Date): Date {
@@ -35,8 +35,9 @@ export function addDays(date: Date, days: number): Date {
 }
 
 function formatRange(first: Date, last: Date): string {
-  const end = first.getMonth() === last.getMonth() ? `${last.getDate()}` : `${month.format(last)} ${last.getDate()}`;
-  return `${month.format(first)} ${first.getDate()} - ${end}`;
+  const end =
+    first.getMonth() === last.getMonth() ? `${last.getDate()}` : `${monthFormat.format(last)} ${last.getDate()}`;
+  return `${monthFormat.format(first)} ${first.getDate()} - ${end}`;
 }
 
 /**
@@ -55,7 +56,9 @@ export function deriveWeekSummary(sessions: readonly PersistedTrainingSession[],
   let totalDurationSeconds = 0;
 
   for (const session of sessions) {
-    if (session.startedAtMs < monday.getTime() || session.startedAtMs >= nextMonday.getTime()) continue;
+    if (session.startedAtMs < monday.getTime() || session.startedAtMs >= nextMonday.getTime()) {
+      continue;
+    }
     const dayIndex = dayStarts.findLastIndex((start) => start.getTime() <= session.startedAtMs);
     distances[dayIndex] = (distances[dayIndex] ?? 0) + session.totalDistanceMeters;
     rideCount += 1;

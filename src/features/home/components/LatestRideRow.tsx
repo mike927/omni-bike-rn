@@ -3,11 +3,11 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { RowChevron } from '../../../ui/components/RowChevron';
 import { Text } from '../../../ui/components/Text';
-import { formatCompactDuration, formatDistanceKmShort, formatHistoryDate } from '../../../ui/formatters';
-import { noir, noirLayout, noirSurface } from '../../../ui/theme';
+import { formatRideLine, formatShortDate } from '../../../ui/formatters';
+import { noir, noirLayout, noirSurface, noirTypography } from '../../../ui/theme';
 import type { PersistedTrainingSession } from '../../../types/sessionPersistence';
 
-export interface LatestRideRowProps {
+interface LatestRideRowProps {
   readonly workout: PersistedTrainingSession | null;
   readonly timestampMs: number | null;
   readonly onViewSummary: () => void;
@@ -24,12 +24,8 @@ export function LatestRideRow({ workout, timestampMs, onViewSummary }: LatestRid
     );
   }
 
-  const date = formatHistoryDate(timestampMs);
-  const line = [
-    formatDistanceKmShort(workout.totalDistanceMeters),
-    formatCompactDuration(workout.elapsedSeconds),
-    `${Math.round(workout.totalCaloriesKcal)} kcal`,
-  ].join(' · ');
+  const date = formatShortDate(timestampMs);
+  const line = formatRideLine(workout);
 
   return (
     <Pressable
@@ -38,7 +34,7 @@ export function LatestRideRow({ workout, timestampMs, onViewSummary }: LatestRid
       accessibilityHint={line}
       onPress={onViewSummary}
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
-      <View style={styles.iconBox}>
+      <View style={styles.iconTile}>
         <Ionicons name="flash-outline" size={17} color={noir.chartInk} />
       </View>
       <View style={styles.meta}>
@@ -63,7 +59,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: noirLayout.rowInset,
   },
   pressed: { backgroundColor: noir.cardPress },
-  iconBox: {
+  iconTile: {
     ...noirSurface.icon,
     width: 36,
     height: 36,
@@ -71,9 +67,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   meta: { flex: 1, minWidth: 0 },
-  date: { color: noir.ink, fontSize: 15, fontWeight: '700' },
+  date: noirTypography.rowTitle,
   line: { color: noir.ink3, fontSize: 12.5, marginTop: 2, fontVariant: ['tabular-nums'] },
   empty: { ...noirSurface.panel, paddingVertical: 16, paddingHorizontal: 16 },
-  emptyTitle: { color: noir.ink, fontSize: 15, fontWeight: '700' },
+  emptyTitle: noirTypography.rowTitle,
   emptyBody: { color: noir.ink2, fontSize: 13.5, lineHeight: 19, marginTop: 4 },
 });

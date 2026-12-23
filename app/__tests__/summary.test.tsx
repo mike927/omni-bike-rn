@@ -2,7 +2,7 @@ import {
   POST_FINISH_TRAINING_SUMMARY_SOURCE,
   SAVED_SESSION_TRAINING_SUMMARY_SOURCE,
   shouldShowSummaryHeaderBack,
-} from '../../src/features/training/navigation/trainingSummaryRoute';
+} from '../../src/features/training/trainingSummaryRoute';
 
 describe('SummaryRoute header back visibility', () => {
   it('hides the header back button right after finishing a workout', () => {

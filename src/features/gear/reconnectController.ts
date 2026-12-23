@@ -1,6 +1,8 @@
-import { isExpectedBleConnectTimeoutError } from '../../services/ble/isExpectedBleConnectTimeoutError';
-import { isExpectedBleDisconnectError } from '../../services/ble/isExpectedBleDisconnectError';
-import { isConnectInProgressError } from '../../services/ble/ConnectInProgressError';
+import {
+  isConnectInProgressError,
+  isExpectedBleConnectTimeoutError,
+  isExpectedBleDisconnectError,
+} from '../../services/ble/bleErrors';
 import {
   connectBikeDevice,
   connectHrDevice,
@@ -214,7 +216,7 @@ async function startBikeReconnect(deviceId: string): Promise<void> {
     bikeRuntime.attempting = false;
     bikeRuntime.attemptDeviceId = null;
     setBikeReconnectState('connected');
-  } catch (err: unknown) {
+  } catch (error: unknown) {
     if (!isCurrentSavedBike(deviceId)) {
       bikeRuntime.attempting = false;
       bikeRuntime.attemptDeviceId = null;
@@ -222,13 +224,13 @@ async function startBikeReconnect(deviceId: string): Promise<void> {
     }
     bikeRuntime.attempting = false;
     bikeRuntime.attemptDeviceId = null;
-    const nextState = toReconnectFailureState(err);
+    const nextState = toReconnectFailureState(error);
 
     if (nextState === 'failed') {
       bikeRuntime.attemptCount = 0;
       clearRetryTimeout(bikeRuntime);
       setBikeReconnectState('failed');
-      console.error('[reconnectController] Bike connect failed:', err);
+      console.error('[reconnectController] Bike connect failed:', error);
       return;
     }
 
@@ -273,7 +275,7 @@ async function startHrReconnect(deviceId: string): Promise<void> {
     hrRuntime.attempting = false;
     hrRuntime.attemptDeviceId = null;
     setHrReconnectState('connected');
-  } catch (err: unknown) {
+  } catch (error: unknown) {
     if (!isCurrentSavedHr(deviceId)) {
       hrRuntime.attempting = false;
       hrRuntime.attemptDeviceId = null;
@@ -281,13 +283,13 @@ async function startHrReconnect(deviceId: string): Promise<void> {
     }
     hrRuntime.attempting = false;
     hrRuntime.attemptDeviceId = null;
-    const nextState = toReconnectFailureState(err);
+    const nextState = toReconnectFailureState(error);
 
     if (nextState === 'failed') {
       hrRuntime.attemptCount = 0;
       clearRetryTimeout(hrRuntime);
       setHrReconnectState('failed');
-      console.error('[reconnectController] HR connect failed:', err);
+      console.error('[reconnectController] HR connect failed:', error);
       return;
     }
 
@@ -305,23 +307,23 @@ async function startHrReconnect(deviceId: string): Promise<void> {
 
 // ── Reconciliation steps ─────────────────────────────────
 
-/** Dial a saved device that has never been tried in this cycle. */
+function deviceToAutoConnect(snapshot: ReconnectSnapshot): string | null {
+  const isIdle = snapshot.reconnectState === 'idle' && !snapshot.adapterPresent;
+  return snapshot.hydrated && !snapshot.autoReconnectSuppressed && isIdle ? snapshot.savedDeviceId : null;
+}
+
 function autoConnectBike(snapshot: ReconnectSnapshot): void {
-  if (!snapshot.hydrated) return;
-  if (snapshot.savedDeviceId === null) return;
-  if (snapshot.autoReconnectSuppressed) return;
-  if (snapshot.reconnectState !== 'idle') return;
-  if (snapshot.adapterPresent) return;
-  void startBikeReconnect(snapshot.savedDeviceId);
+  const deviceId = deviceToAutoConnect(snapshot);
+  if (deviceId !== null) {
+    void startBikeReconnect(deviceId);
+  }
 }
 
 function autoConnectHr(snapshot: ReconnectSnapshot): void {
-  if (!snapshot.hydrated) return;
-  if (snapshot.savedDeviceId === null) return;
-  if (snapshot.autoReconnectSuppressed) return;
-  if (snapshot.reconnectState !== 'idle') return;
-  if (snapshot.adapterPresent) return;
-  void startHrReconnect(snapshot.savedDeviceId);
+  const deviceId = deviceToAutoConnect(snapshot);
+  if (deviceId !== null) {
+    void startHrReconnect(deviceId);
+  }
 }
 
 /**
@@ -332,7 +334,9 @@ function autoConnectHr(snapshot: ReconnectSnapshot): void {
  * is left alone: that probe will disown its own connection when it settles.
  */
 function adoptLiveBikeAdapter(snapshot: ReconnectSnapshot): void {
-  if (!snapshot.adapterPresent) return;
+  if (!snapshot.adapterPresent) {
+    return;
+  }
 
   const pendingAttemptDeviceId = bikeRuntime.attemptDeviceId;
   if (bikeRuntime.attempting && (!pendingAttemptDeviceId || !isCurrentSavedBike(pendingAttemptDeviceId))) {
@@ -349,7 +353,9 @@ function adoptLiveBikeAdapter(snapshot: ReconnectSnapshot): void {
 }
 
 function adoptLiveHrAdapter(snapshot: ReconnectSnapshot): void {
-  if (!snapshot.adapterPresent) return;
+  if (!snapshot.adapterPresent) {
+    return;
+  }
 
   const pendingAttemptDeviceId = hrRuntime.attemptDeviceId;
   if (hrRuntime.attempting && (!pendingAttemptDeviceId || !isCurrentSavedHr(pendingAttemptDeviceId))) {
@@ -367,19 +373,35 @@ function adoptLiveHrAdapter(snapshot: ReconnectSnapshot): void {
 
 /** A connection we believed in has gone (post-workout disconnect included). */
 function markBikeConnectionLost(snapshot: ReconnectSnapshot): void {
-  if (snapshot.savedDeviceId === null) return;
-  if (snapshot.reconnectState !== 'connected') return;
-  if (snapshot.adapterPresent) return;
-  if (bikeRuntime.attempting || snapshot.connectionInProgress) return;
+  if (snapshot.savedDeviceId === null) {
+    return;
+  }
+  if (snapshot.reconnectState !== 'connected') {
+    return;
+  }
+  if (snapshot.adapterPresent) {
+    return;
+  }
+  if (bikeRuntime.attempting || snapshot.connectionInProgress) {
+    return;
+  }
 
   setBikeReconnectState('disconnected');
 }
 
 function markHrConnectionLost(snapshot: ReconnectSnapshot): void {
-  if (snapshot.savedDeviceId === null) return;
-  if (snapshot.reconnectState !== 'connected') return;
-  if (snapshot.adapterPresent) return;
-  if (hrRuntime.attempting || snapshot.connectionInProgress) return;
+  if (snapshot.savedDeviceId === null) {
+    return;
+  }
+  if (snapshot.reconnectState !== 'connected') {
+    return;
+  }
+  if (snapshot.adapterPresent) {
+    return;
+  }
+  if (hrRuntime.attempting || snapshot.connectionInProgress) {
+    return;
+  }
 
   setHrReconnectState('disconnected');
 }

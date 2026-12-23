@@ -4,7 +4,7 @@ import { useTrainingSession } from '../useTrainingSession';
 import type { FinishSessionOutcome } from '../../sessionController';
 import { useTrainingSessionLifecycle } from '../useTrainingSessionLifecycle';
 import * as deviceConnectionModule from '../useDeviceConnection';
-import * as trainingSessionPersistenceModule from '../useTrainingSessionPersistence';
+import * as trainingSessionPersistenceModule from '../useTrainingSessionPersistenceLifecycle';
 import { useDeviceConnectionStore } from '../../../../store/deviceConnectionStore';
 import { useSavedGearStore } from '../../../../store/savedGearStore';
 import { useTrainingSessionStore } from '../../../../store/trainingSessionStore';
@@ -46,9 +46,8 @@ async function renderTrainingSession() {
 
 describe('useTrainingSession', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
     mockSetControlState.mockResolvedValue(undefined);
-    useDeviceConnectionStore.getState().clearAll();
+    useDeviceConnectionStore.setState(useDeviceConnectionStore.getInitialState(), true);
     useTrainingSessionStore.setState({
       phase: TrainingPhase.Idle,
       elapsedSeconds: 0,

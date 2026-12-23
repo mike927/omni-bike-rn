@@ -13,7 +13,7 @@ import type { WatchAvailability } from '../types/watch';
  * Designed for extension — adding a new sensor type (e.g. Apple Watch)
  * means adding a new adapter slot + setter, with no changes to existing code.
  */
-export interface DeviceConnectionStore {
+interface DeviceConnectionStore {
   // ── Adapters ───────────────────────────────────────────
   bikeAdapter: BikeAdapter | null;
   hrAdapter: HrAdapter | null;
@@ -58,7 +58,6 @@ export interface DeviceConnectionStore {
   clearBikeConnection: () => void;
   clearHrTransport: () => void;
   clearHrConnection: () => void;
-  clearAll: () => void;
 }
 
 export const useDeviceConnectionStore = create<DeviceConnectionStore>((set) => ({
@@ -126,23 +125,6 @@ export const useDeviceConnectionStore = create<DeviceConnectionStore>((set) => (
       hrAdapter: null,
       latestBluetoothHr: null,
       lastBluetoothHrSampleAtMs: null,
-      activeHrSource: null,
-    }),
-  // Test-only reset. Clears the in-progress flags — calling this mid-connect would defeat the connect re-entrancy guard.
-  clearAll: () =>
-    set({
-      bikeAdapter: null,
-      hrAdapter: null,
-      bikeConnectionInProgress: false,
-      hrConnectionInProgress: false,
-      latestBikeMetrics: null,
-      lastBikeSignalAtMs: null,
-      latestBluetoothHr: null,
-      lastBluetoothHrSampleAtMs: null,
-      latestAppleWatchHr: null,
-      latestAppleWatchActiveKcal: null,
-      lastAppleWatchSampleAtMs: null,
-      watchAvailability: 'unavailable',
       activeHrSource: null,
     }),
 }));
