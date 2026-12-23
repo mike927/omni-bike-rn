@@ -3,14 +3,21 @@ import * as SecureStore from 'expo-secure-store';
 import { renderHook, act } from '@testing-library/react-native';
 
 import { useStravaConnection } from '../useStravaConnection';
+import { authorizeWithStrava } from '../../../../services/strava/stravaAuthService';
 import { useProviderGearLinkStore } from '../../../../store/providerGearLinkStore';
 import { useStravaConnectionStore } from '../../../../store/stravaConnectionStore';
 import type { LinkedProviderGear } from '../../../../types/providerGear';
+
+jest.mock('../../../../services/strava/stravaAuthService', () => ({
+  ...jest.requireActual('../../../../services/strava/stravaAuthService'),
+  authorizeWithStrava: jest.fn(),
+}));
 
 // The real stores and storage over a mocked kv-store, so a failed read travels the
 // same path it does on a device.
 const mockGetItem = Storage.getItem as jest.Mock;
 const mockSetItem = Storage.setItem as jest.Mock;
+const mockAuthorize = authorizeWithStrava as jest.Mock;
 const mockDeleteSecureItem = SecureStore.deleteItemAsync as jest.Mock;
 
 const ATHLETE = { id: 1, firstName: 'Jane', lastName: 'Rider' };
@@ -55,30 +62,40 @@ describe('useStravaConnection', () => {
     expect(JSON.parse(storedLinks)).toEqual([LINK]);
   });
 
-  test('asks the rider to try again and keeps Disconnect when the stored links cannot be read', async () => {
+  test('disconnects when the stored links cannot be read', async () => {
     const { result } = await renderHook(() => useStravaConnection());
     mockGetItem.mockRejectedValueOnce(new Error('storage failure'));
-
-    const outcome = await act(() => result.current.disconnect());
-
-    expect(outcome).toEqual({
-      success: false,
-      errorMessage: 'Could not finish disconnecting Strava. Please try again.',
-    });
-    expect(result.current.isConnected).toBe(true);
-    expect(result.current.isLoading).toBe(false);
-    expect(JSON.parse(storedLinks)).toEqual([LINK]);
-  });
-
-  test('disconnects and removes the links when the rider tries again', async () => {
-    const { result } = await renderHook(() => useStravaConnection());
-    mockGetItem.mockRejectedValueOnce(new Error('storage failure'));
-    await act(() => result.current.disconnect());
 
     const outcome = await act(() => result.current.disconnect());
 
     expect(outcome).toEqual({ success: true });
     expect(result.current.isConnected).toBe(false);
+    expect(JSON.parse(storedLinks)).toEqual([LINK]);
+  });
+
+  test('connects without the previous account links when disconnecting left them behind', async () => {
+    useStravaConnectionStore.setState({ connected: false, athlete: null });
+    mockAuthorize.mockResolvedValue({ athlete: { id: 2, firstName: 'Alex', lastName: 'Rider' } });
+    const { result } = await renderHook(() => useStravaConnection());
+
+    const outcome = await act(() => result.current.connect());
+
+    expect(outcome).toEqual({ success: true });
+    expect(result.current.athleteName).toBe('Alex Rider');
     expect(JSON.parse(storedLinks)).toEqual([]);
+    expect(useProviderGearLinkStore.getState().links).toEqual([]);
+  });
+
+  test('stays disconnected and asks to try again when connecting cannot read the stored links', async () => {
+    useStravaConnectionStore.setState({ connected: false, athlete: null });
+    const { result } = await renderHook(() => useStravaConnection());
+    mockGetItem.mockRejectedValueOnce(new Error('storage failure'));
+
+    const outcome = await act(() => result.current.connect());
+
+    expect(outcome).toEqual({ success: false, errorMessage: 'Could not connect to Strava. Please try again.' });
+    expect(mockAuthorize).not.toHaveBeenCalled();
+    expect(result.current.isConnected).toBe(false);
+    expect(result.current.isLoading).toBe(false);
   });
 });

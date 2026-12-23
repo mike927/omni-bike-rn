@@ -20,8 +20,9 @@ function parseProviderGearLinks(raw: string | null): LinkedProviderGear[] {
   }
   try {
     return JSON.parse(raw) as LinkedProviderGear[];
-  } catch {
+  } catch (error: unknown) {
     // A corrupt record reads as an empty list everywhere, so there is nothing left to keep.
+    console.error('[providerGearLinkStorage] Stored provider gear links are unparsable:', error);
     return [];
   }
 }

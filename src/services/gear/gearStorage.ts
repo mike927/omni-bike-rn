@@ -24,8 +24,9 @@ function parseSavedGear(raw: string | null): SavedGear {
   }
   try {
     return { ...DEFAULT_GEAR, ...(JSON.parse(raw) as Partial<SavedGear>) };
-  } catch {
+  } catch (error: unknown) {
     // A corrupt record reads as defaults everywhere, so there is nothing left to keep.
+    console.error('[gearStorage] Stored gear is unparsable:', error);
     return { ...DEFAULT_GEAR };
   }
 }
@@ -33,7 +34,8 @@ function parseSavedGear(raw: string | null): SavedGear {
 // Unlike `loadSavedGear`, a failed read throws: defaults written back here would erase the other saved device.
 async function updateSavedGear(patch: Partial<SavedGear>): Promise<void> {
   const current = parseSavedGear(await Storage.getItem(STORAGE_KEY));
-  await Storage.setItem(STORAGE_KEY, JSON.stringify({ ...current, ...patch }));
+  const next: SavedGear = { ...current, ...patch };
+  await Storage.setItem(STORAGE_KEY, JSON.stringify(next));
 }
 
 export async function saveBikeDevice(device: SavedDevice): Promise<void> {

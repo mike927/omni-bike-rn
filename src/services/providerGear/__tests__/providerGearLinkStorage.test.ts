@@ -140,6 +140,7 @@ describe('providerGearLinkStorage', () => {
   });
 
   it('starts the next write from an empty list when the stored record is unparsable', async () => {
+    jest.spyOn(console, 'error').mockImplementationOnce(() => undefined);
     mockGetItem.mockResolvedValue('[not json');
 
     await saveProviderGearLink(BASE_LINK);

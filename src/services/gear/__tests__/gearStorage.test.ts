@@ -95,6 +95,7 @@ describe('a failed read during a write', () => {
 
 describe('an unparsable stored record', () => {
   it('starts the next write from defaults', async () => {
+    jest.spyOn(console, 'error').mockImplementationOnce(() => undefined);
     mockGetItem.mockResolvedValue('{not json');
     await saveHrDevice(hr);
     expect(mockSetItem).toHaveBeenCalledWith('omni:savedGear', JSON.stringify({ savedBike: null, savedHrSource: hr }));
