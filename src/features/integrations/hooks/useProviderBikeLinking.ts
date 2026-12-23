@@ -139,7 +139,6 @@ export function useProviderBikeLinking(
     }
 
     setIsSaving(true);
-    setErrorMessage(null);
 
     try {
       await persistLink({
@@ -167,7 +166,6 @@ export function useProviderBikeLinking(
     }
 
     setIsSaving(true);
-    setErrorMessage(null);
 
     try {
       await removeLink(providerId, localBike.id, 'bike');

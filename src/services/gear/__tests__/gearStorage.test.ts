@@ -70,8 +70,8 @@ describe('removeHrDevice', () => {
 
 describe('a failed read during a write', () => {
   it.each([
-    ['saving a bike', () => saveBikeDevice({ ...bike, id: 'new-bike-uuid' })],
-    ['saving an HR source', () => saveHrDevice({ ...hr, id: 'new-hr-uuid' })],
+    ['saving a bike', () => saveBikeDevice({ ...bike, id: '6E400001-B5A3-F393-E0A9-E50E24DCCA9E' })],
+    ['saving an HR source', () => saveHrDevice({ ...hr, id: '0F0E3C52-7D1B-4B7E-9B0E-2C1D5A6F8E11' })],
     ['removing the bike', () => removeBikeDevice()],
     ['removing the HR source', () => removeHrDevice()],
   ])('rejects and keeps the stored gear when %s', async (_action, write) => {

@@ -64,6 +64,19 @@ describe('useProviderBikeLinking', () => {
     expect(result.current.isSaving).toBe(false);
   });
 
+  test('keeps the load error when unlinking also fails', async () => {
+    mockGetExportProvider.mockReturnValue({ listAvailableGear: () => Promise.reject(new Error('Strava is down')) });
+    mockGetItem.mockResolvedValue(JSON.stringify([LINK]));
+    useProviderGearLinkStore.setState({ links: [LINK], hydrated: true });
+    const { result } = await renderHook(() => useProviderBikeLinking('strava', BIKE));
+    await waitFor(() => expect(result.current.errorMessage).toBe('Strava is down'));
+    mockGetItem.mockRejectedValueOnce(new Error('storage failure'));
+
+    await act(() => result.current.clearLink());
+
+    expect(result.current.errorMessage).toBe('Strava is down');
+  });
+
   test('keeps the link without a load error when unlinking cannot read the stored links', async () => {
     const { result } = await renderLinking([LINK]);
     mockGetItem.mockRejectedValueOnce(new Error('storage failure'));

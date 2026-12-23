@@ -298,7 +298,7 @@ describe('SettingsScreen', () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
     jest.spyOn(console, 'error').mockImplementation(() => undefined);
     Object.assign(mockSavedGear, {
-      savedBike: { id: 'uuid', name: 'Zipro Rave', type: 'bike' },
+      savedBike: { id: '6E400001-B5A3-F393-E0A9-E50E24DCCA9E', name: 'Zipro Rave', type: 'bike' },
       forgetBike: jest.fn().mockRejectedValue(new Error('storage failure')),
     });
     try {
@@ -314,7 +314,7 @@ describe('SettingsScreen', () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
     jest.spyOn(console, 'error').mockImplementation(() => undefined);
     Object.assign(mockSavedGear, {
-      savedHrSource: { id: 'hr-1', name: 'HRM-Dual:031993', type: 'hr' },
+      savedHrSource: { id: '0F0E3C52-7D1B-4B7E-9B0E-2C1D5A6F8E11', name: 'HRM-Dual:031993', type: 'hr' },
       forgetHr: jest.fn().mockRejectedValue(new Error('storage failure')),
     });
     Object.assign(mockWatchHr, { availableSources: ['bluetooth'] });

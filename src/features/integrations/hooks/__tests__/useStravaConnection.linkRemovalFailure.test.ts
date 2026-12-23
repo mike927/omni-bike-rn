@@ -44,7 +44,18 @@ afterEach(() => {
 });
 
 describe('useStravaConnection', () => {
-  test('stays connected and says so when the stored links cannot be read', async () => {
+  test('keeps the linked bike when the Strava tokens cannot be removed', async () => {
+    const { result } = await renderHook(() => useStravaConnection());
+    mockDeleteSecureItem.mockRejectedValueOnce(new Error('keychain failure'));
+
+    const outcome = await act(() => result.current.disconnect());
+
+    expect(outcome.success).toBe(false);
+    expect(result.current.isConnected).toBe(true);
+    expect(JSON.parse(storedLinks)).toEqual([LINK]);
+  });
+
+  test('asks the rider to try again and keeps Disconnect when the stored links cannot be read', async () => {
     const { result } = await renderHook(() => useStravaConnection());
     mockGetItem.mockRejectedValueOnce(new Error('storage failure'));
 
@@ -52,11 +63,10 @@ describe('useStravaConnection', () => {
 
     expect(outcome).toEqual({
       success: false,
-      errorMessage: 'Could not remove your linked bike, so Strava is still connected. Please try again.',
+      errorMessage: 'Could not finish disconnecting Strava. Please try again.',
     });
     expect(result.current.isConnected).toBe(true);
     expect(result.current.isLoading).toBe(false);
-    expect(mockDeleteSecureItem).not.toHaveBeenCalled();
     expect(JSON.parse(storedLinks)).toEqual([LINK]);
   });
 
