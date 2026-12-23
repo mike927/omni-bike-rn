@@ -2,8 +2,9 @@ import { act, renderHook } from '@testing-library/react-native';
 import { useFocusEffect } from 'expo-router';
 
 import { getProviderUploadsBySessionId } from '../../../../services/db/providerUploadRepository';
-import { deleteSession, getFinishedSessions } from '../../../../services/db/trainingSessionRepository';
+import { getFinishedSessions } from '../../../../services/db/trainingSessionRepository';
 import { APPLE_HEALTH_PROVIDER_ID, STRAVA_PROVIDER_ID } from '../../../../services/export/providerIds';
+import { deleteRide } from '../../../../services/training/deleteRide';
 import type { PersistedProviderUpload, PersistedTrainingSession } from '../../../../types/sessionPersistence';
 import { useWorkoutHistory } from '../useWorkoutHistory';
 
@@ -12,7 +13,6 @@ jest.mock('expo-router', () => ({
 }));
 
 jest.mock('../../../../services/db/trainingSessionRepository', () => ({
-  deleteSession: jest.fn(),
   getFinishedSessions: jest.fn(),
 }));
 
@@ -20,8 +20,12 @@ jest.mock('../../../../services/db/providerUploadRepository', () => ({
   getProviderUploadsBySessionId: jest.fn(),
 }));
 
+jest.mock('../../../../services/training/deleteRide', () => ({
+  deleteRide: jest.fn(),
+}));
+
 const mockUseFocusEffect = useFocusEffect as jest.MockedFunction<typeof useFocusEffect>;
-const mockDeleteSession = deleteSession as jest.MockedFunction<typeof deleteSession>;
+const mockDeleteRide = deleteRide as jest.MockedFunction<typeof deleteRide>;
 const mockGetFinishedSessions = getFinishedSessions as jest.MockedFunction<typeof getFinishedSessions>;
 const mockGetProviderUploadsBySessionId = getProviderUploadsBySessionId as jest.MockedFunction<
   typeof getProviderUploadsBySessionId
@@ -101,6 +105,7 @@ describe('useWorkoutHistory', () => {
   it('deletes a workout and refreshes the item list', async () => {
     const { trigger } = primeFocusCallback();
     mockGetFinishedSessions.mockReturnValueOnce([buildSession('session-1')]).mockReturnValueOnce([]);
+    mockDeleteRide.mockReturnValue('deleted');
 
     const { result } = await renderHook(() => useWorkoutHistory());
 
@@ -114,7 +119,7 @@ describe('useWorkoutHistory', () => {
       result.current.deleteWorkout('session-1');
     });
 
-    expect(mockDeleteSession).toHaveBeenCalledWith('session-1');
+    expect(mockDeleteRide).toHaveBeenCalledWith('session-1');
     expect(result.current.items).toEqual([]);
   });
 
@@ -138,11 +143,27 @@ describe('useWorkoutHistory', () => {
     errorSpy.mockRestore();
   });
 
-  it('deleteWorkout returns false when the delete fails', async () => {
+  it('reports a workout that is kept because one of its uploads runs', async () => {
+    const { trigger } = primeFocusCallback();
+    mockGetFinishedSessions.mockReturnValue([buildSession('session-1')]);
+    mockDeleteRide.mockReturnValue('uploading');
+
+    const { result } = await renderHook(() => useWorkoutHistory());
+
+    await act(() => {
+      trigger();
+    });
+
+    const outcome = await act(() => result.current.deleteWorkout('session-1'));
+
+    expect(outcome).toBe('uploading');
+  });
+
+  it('reports a delete that fails', async () => {
     const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
     const { trigger } = primeFocusCallback();
     mockGetFinishedSessions.mockReturnValue([buildSession('session-1')]);
-    mockDeleteSession.mockImplementation(() => {
+    mockDeleteRide.mockImplementation(() => {
       throw new Error('delete failed');
     });
 
@@ -152,12 +173,9 @@ describe('useWorkoutHistory', () => {
       trigger();
     });
 
-    let outcome = true;
-    await act(() => {
-      outcome = result.current.deleteWorkout('session-1');
-    });
+    const outcome = await act(() => result.current.deleteWorkout('session-1'));
 
-    expect(outcome).toBe(false);
+    expect(outcome).toBe('failed');
 
     errorSpy.mockRestore();
   });

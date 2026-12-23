@@ -51,7 +51,7 @@ function buildSession(id: string): PersistedTrainingSession {
 
 describe('HistoryScreen', () => {
   beforeEach(() => {
-    mockDeleteWorkout.mockReturnValue(true);
+    mockDeleteWorkout.mockReturnValue('deleted');
     mockUseWorkoutHistory.mockReturnValue({
       items: [],
       isLoading: false,
@@ -93,7 +93,7 @@ describe('HistoryScreen', () => {
 
   it('alerts the user when a delete fails', async () => {
     const session = buildSession('session-7');
-    mockDeleteWorkout.mockReturnValue(false);
+    mockDeleteWorkout.mockReturnValue('failed');
     const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation((_, __, buttons) => {
       buttons?.[1]?.onPress?.();
     });
@@ -113,6 +113,31 @@ describe('HistoryScreen', () => {
     expect(alertSpy).toHaveBeenCalledWith(
       'Couldn’t Delete Workout',
       'Something went wrong deleting this session. Please try again.',
+    );
+
+    alertSpy.mockRestore();
+  });
+
+  it('says that a workout is still being uploaded instead of deleting it', async () => {
+    const session = buildSession('session-7');
+    mockDeleteWorkout.mockReturnValue('uploading');
+    const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation((_, __, buttons) => {
+      buttons?.[1]?.onPress?.();
+    });
+    mockUseWorkoutHistory.mockReturnValue({
+      items: [{ session, uploadedProviderIds: [] }],
+      isLoading: false,
+      hasLoadError: false,
+      refresh: jest.fn(),
+      deleteWorkout: mockDeleteWorkout,
+    });
+
+    const { getByLabelText } = await render(<HistoryScreen />);
+    await fireEvent(getByLabelText(`Workout on ${formatShortDate(session.startedAtMs)}`), 'longPress');
+
+    expect(alertSpy).toHaveBeenLastCalledWith(
+      'Upload In Progress',
+      'This workout is still being uploaded. Delete it when the upload has finished.',
     );
 
     alertSpy.mockRestore();

@@ -40,7 +40,14 @@ export function HistoryScreen() {
         text: 'Delete',
         style: 'destructive',
         onPress: () => {
-          if (!deleteWorkout(sessionId)) {
+          const outcome = deleteWorkout(sessionId);
+          if (outcome === 'uploading') {
+            Alert.alert(
+              'Upload In Progress',
+              'This workout is still being uploaded. Delete it when the upload has finished.',
+            );
+          }
+          if (outcome === 'failed') {
             Alert.alert('Couldn’t Delete Workout', 'Something went wrong deleting this session. Please try again.');
           }
         },

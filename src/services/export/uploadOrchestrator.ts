@@ -11,12 +11,13 @@ import {
 } from '../db/providerUploadRepository';
 import { loadProviderGearLink } from '../providerGear/providerGearLinkStorage';
 import { useProviderGearLinkStore } from '../../store/providerGearLinkStore';
-import type { ExportProvider, GearReconcileOutcome } from './ExportProvider';
+import type { ExportProvider, ExportResult, GearReconcileOutcome } from './ExportProvider';
 import type { LinkedProviderGear } from '../../types/providerGear';
 import type {
   PersistedProviderUpload,
   PersistedTrainingSession,
   SessionUploadState,
+  UpdateProviderUploadStateInput,
 } from '../../types/sessionPersistence';
 
 interface UploadSessionResult {
@@ -59,8 +60,18 @@ const RESULT_NOT_STORED_MESSAGE =
  */
 const liveUploads = new Set<string>();
 
-function liveUploadKey(sessionId: string, providerId: string): string {
+// Failures the app was told about but could not store. An entry speaks only for the
+// `uploading` row that attempt left behind: a row that has moved on wins, and a new attempt drops it.
+const unstoredFailureByKey = new Map<string, UpdateProviderUploadStateInput>();
+
+function uploadKey(sessionId: string, providerId: string): string {
   return `${sessionId}::${providerId}`;
+}
+
+export function isRideUploading(sessionId: string): boolean {
+  const ridePrefix = uploadKey(sessionId, '');
+  const belongsToRide = (key: string) => key.startsWith(ridePrefix);
+  return [...liveUploads].some(belongsToRide);
 }
 
 function interruptionNotice(providerName: string): string {
@@ -234,6 +245,29 @@ async function settleAcceptedUpload(
  */
 type UploadFailureState = Extract<SessionUploadState, 'failed' | 'interrupted'>;
 
+async function exportClaimedRide({ provider, session }: UploadContext): Promise<ExportResult> {
+  try {
+    const samples = getSamplesBySessionId(session.id);
+    return await provider.exportSession(session, samples);
+  } catch (error: unknown) {
+    console.error(`[uploadOrchestrator] Upload to "${provider.id}" failed for session "${session.id}":`, error);
+    const errorMessage = error instanceof Error ? error.message : 'Unknown upload error';
+    return { success: false, errorMessage };
+  }
+}
+
+function settleFailedUpload(failure: UpdateProviderUploadStateInput): UploadSessionResult {
+  try {
+    updateProviderUploadState(failure);
+  } catch (error: unknown) {
+    console.error(`[uploadOrchestrator] Failed to store the failed upload for session "${failure.sessionId}":`, error);
+    const key = uploadKey(failure.sessionId, failure.providerId);
+    unstoredFailureByKey.set(key, failure);
+  }
+
+  return { providerId: failure.providerId, success: false, errorMessage: failure.errorMessage ?? undefined };
+}
+
 /**
  * Runs a claimed upload. The row is already `uploading`; registering the key here
  * is what lets a later call tell this live operation apart from an abandoned row,
@@ -245,40 +279,52 @@ async function runClaimedUpload(
   context: UploadContext,
   failureState: UploadFailureState,
 ): Promise<UploadSessionResult> {
-  const key = liveUploadKey(sessionId, providerId);
+  const key = uploadKey(sessionId, providerId);
   liveUploads.add(key);
+  unstoredFailureByKey.delete(key);
 
   try {
-    const samples = getSamplesBySessionId(sessionId);
-    const exportResult = await context.provider.exportSession(context.session, samples);
+    const exportResult = await exportClaimedRide(context);
 
     if (exportResult.success) {
       return await settleAcceptedUpload(sessionId, providerId, context, exportResult.externalId);
     }
 
-    updateProviderUploadState({
+    return settleFailedUpload({
       sessionId,
       providerId,
       uploadState: failureState,
       externalId: null,
       errorMessage: exportResult.errorMessage ?? null,
     });
-    return { providerId, success: false, errorMessage: exportResult.errorMessage };
-  } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : 'Unknown upload error';
-    console.error(`[uploadOrchestrator] Upload to "${providerId}" failed for session "${sessionId}":`, error);
-
-    updateProviderUploadState({
-      sessionId,
-      providerId,
-      uploadState: failureState,
-      externalId: null,
-      errorMessage: message,
-    });
-    return { providerId, success: false, errorMessage: message };
   } finally {
     liveUploads.delete(key);
   }
+}
+
+export function loadProviderUpload(sessionId: string, providerId: string): PersistedProviderUpload | null {
+  const upload = getProviderUpload(sessionId, providerId);
+  if (upload?.uploadState !== 'uploading') {
+    return upload;
+  }
+
+  const key = uploadKey(sessionId, providerId);
+  const unstoredFailure = unstoredFailureByKey.get(key);
+  return { ...upload, ...unstoredFailure };
+}
+
+// Settles an `uploading` row nothing in this process owns. Without a remembered failure the
+// outcome is not on record, and guessing it either way is a duplicate activity or a lost ride.
+function settleOwnerlessUpload(sessionId: string, providerId: string): PersistedProviderUpload | null {
+  const key = uploadKey(sessionId, providerId);
+  const unstoredFailure = unstoredFailureByKey.get(key);
+  if (!unstoredFailure) {
+    return markProviderUploadInterrupted({ sessionId, providerId });
+  }
+
+  updateProviderUploadState(unstoredFailure);
+  unstoredFailureByKey.delete(key);
+  return getProviderUpload(sessionId, providerId);
 }
 
 export async function uploadSessionToProvider(sessionId: string, providerId: string): Promise<UploadSessionResult> {
@@ -295,11 +341,8 @@ export async function uploadSessionToProvider(sessionId: string, providerId: str
     return alreadyUploadedResult(providerId, upload);
   }
 
-  if (upload.uploadState === 'uploading' && !liveUploads.has(liveUploadKey(sessionId, providerId))) {
-    // Nothing in this process owns the row, so the attempt died with an earlier
-    // launch. Whether the provider accepted the ride is genuinely unknown, and
-    // guessing either way is a duplicate activity or a lost ride.
-    upload = markProviderUploadInterrupted({ sessionId, providerId }) ?? upload;
+  if (upload.uploadState === 'uploading' && !liveUploads.has(uploadKey(sessionId, providerId))) {
+    upload = settleOwnerlessUpload(sessionId, providerId) ?? upload;
   }
 
   if (upload.uploadState === 'uploading') {

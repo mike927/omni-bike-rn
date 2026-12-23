@@ -254,6 +254,7 @@ History (`src/features/history/`, mockup `design-mockups/app/screen-06-history.h
   peek cues it (peek-only, no persistent handle, so it doesn't fight the forward chevron). Long-press
   still deletes too, and Delete stays exposed to assistive tech via an `accessibilityActions`
   "Delete workout" action (VoiceOver rotor) plus the always-mounted action button, so it isn't pointer-only.
+  A confirmed Delete of a ride whose upload still runs keeps the ride and shows `Upload In Progress`.
 - **Provider status icons** (`ProviderStatusIcons`) — every row shows *all* known providers using
   their real glyphs (Strava `FontAwesome5 strava`, Apple Health `Ionicons heart`) but recoloured to
   the app palette: **`noir.mintSoft` when synced, `noir.ink3` when not**. Brand colours (e.g. Strava
@@ -316,7 +317,9 @@ The ride-finished screen (`src/features/training/screens/TrainingSummaryScreen.t
 `design-mockups/app/screen-restyle-summary-A-recap.html`) follows the Training glass language,
 **Direction A "Recap"**. Pushed screen: `headerShown: false`, its own `SafeAreaView` over
 `noir.bg`, the glass `Summary` header, and a **pinned opaque bottom bar** (no hairline) hosting
-`Discard` (danger) + `Save`/`Done` (primary). It surfaces the per-second samples the DB already
+`Discard` (danger) + `Save`/`Done` (primary). `Discard` is disabled while this screen sends the ride;
+when an upload started before the screen was reopened still runs, a confirmed `Discard` keeps the ride
+and shows `Upload In Progress`. The screen surfaces the per-second samples the DB already
 stores rather than only the final instantaneous reading.
 
 - **Headline** (`MetricHeadline`, shared with the live chart) - no card: chart-ink
@@ -344,7 +347,8 @@ stores rather than only the final instantaneous reading.
   notice is hidden while this screen uploads to it, so it never contradicts `Uploading…`.
 - **Upload alerts**: every send, `Upload Again` included, reports its outcome the same way:
   `Upload Complete` (`Saved to Apple Health` for Apple Health) with any warning appended (the bike
-  was not set, or the app could not store the result), `Upload Failed` with the reason,
+  was not set, or the app could not store the result), `Upload Failed` with the reason (the
+  provider's own, also when the app could not store the failure),
   `Already Uploaded` when the ride was already settled as uploaded and nothing was sent, or
   `Upload In Progress` when an earlier send is still running. A storage error behind a button that
   sends nothing gets its own title with the reason: `Upload Not Updated` for `Already There`,
