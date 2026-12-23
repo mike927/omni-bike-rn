@@ -124,6 +124,10 @@ describe('useDeviceConnection', () => {
     });
   });
 
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
   it('exposes the latest Apple Watch sample timestamp from the store', async () => {
     await act(() => {
       useDeviceConnectionStore.getState().updateAppleWatchHr(148);
@@ -806,23 +810,24 @@ describe('useDeviceConnection', () => {
     expect(useSavedGearStore.getState().bikeAutoReconnectSuppressed).toBe(true);
   });
 
-  it('still tears down the HR role when the bike half throws partway through a full teardown', async () => {
-    // A throw here is realistic (a `Subscription.remove()` failing), and lands
-    // between the up-front observer release and the bike role's own cleanup.
-    const bikeRemoveError = new Error('bike metrics subscription remove failed');
-    const bikeSubscription = {
-      remove: jest.fn((): void => {
-        throw bikeRemoveError;
-      }),
+  test('both roles are released and can connect again when removing their subscriptions throws', async () => {
+    const throwOnRemove = () => {
+      throw new Error('subscription remove failed');
     };
-    const hrSubscription = { remove: jest.fn() };
-
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    const reconnectStatesDuringCancel: string[] = [];
     mockBikeConnect.mockResolvedValue(undefined);
-    mockBikeDisconnect.mockResolvedValue(undefined);
-    mockBikeSubscribe.mockReturnValue(bikeSubscription);
+    mockBikeDisconnect.mockImplementationOnce(async () => {
+      emitNativeDisconnect('bike-1');
+      reconnectStatesDuringCancel.push(useSavedGearStore.getState().bikeReconnectState);
+    });
+    mockBikeSubscribe.mockReturnValueOnce({ remove: throwOnRemove }).mockReturnValue({ remove: jest.fn() });
     mockHrConnect.mockResolvedValue(undefined);
-    mockHrDisconnect.mockResolvedValue(undefined);
-    mockHrSubscribe.mockReturnValue(hrSubscription);
+    mockHrDisconnect.mockImplementationOnce(async () => {
+      emitNativeDisconnect('hr-1');
+      reconnectStatesDuringCancel.push(useSavedGearStore.getState().hrReconnectState);
+    });
+    mockHrSubscribe.mockReturnValueOnce({ remove: throwOnRemove }).mockReturnValue({ remove: jest.fn() });
     useSavedGearStore.setState({
       savedBike: { id: 'bike-1', name: 'Zipro Rave', type: 'bike' },
       savedHrSource: { id: 'hr-1', name: 'Garmin HRM', type: 'hr' },
@@ -836,46 +841,32 @@ describe('useDeviceConnection', () => {
       await result.current.connectBike('bike-1');
       await result.current.connectHr('hr-1');
     });
+    latestObserverFor('bike-1').remove.mockImplementation(throwOnRemove);
+    latestObserverFor('hr-1').remove.mockImplementation(throwOnRemove);
 
-    let disconnectError: unknown;
     await act(async () => {
-      try {
-        await disconnectAllDeviceConnections({ updateReconnectState: true, suppressAutoReconnect: true });
-      } catch (error: unknown) {
-        disconnectError = error;
-      }
+      await disconnectAllDeviceConnections({ updateReconnectState: true, suppressAutoReconnect: true });
     });
 
-    try {
-      // The bike half's own throw still surfaces to the caller...
-      expect(disconnectError).toBe(bikeRemoveError);
-      expect(mockBikeDisconnect).not.toHaveBeenCalled();
-      // ...but it must not skip the HR half: the strap is fully torn down and
-      // its reconnect state updated, rather than left live with an
-      // already-disarmed observer and no way left to notice a real drop.
-      expect(mockHrDisconnect).toHaveBeenCalledTimes(1);
-      expect(hrSubscription.remove).toHaveBeenCalledTimes(1);
-      expect(useDeviceConnectionStore.getState().hrAdapter).toBeNull();
-      expect(useSavedGearStore.getState().hrReconnectState).toBe('disconnected');
-      expect(useSavedGearStore.getState().hrAutoReconnectSuppressed).toBe(true);
+    // Our own cancellation reaches the observers that could not be removed; it is
+    // not a drop, so it must not reopen the reconnect cycle.
+    expect(reconnectStatesDuringCancel).toEqual(['connected', 'connected']);
+    expect(useDeviceConnectionStore.getState().bikeAdapter).toBeNull();
+    expect(useDeviceConnectionStore.getState().hrAdapter).toBeNull();
+    expect(useSavedGearStore.getState()).toMatchObject({
+      bikeReconnectState: 'disconnected',
+      hrReconnectState: 'disconnected',
+      bikeAutoReconnectSuppressed: true,
+      hrAutoReconnectSuppressed: true,
+    });
 
-      // The bike role's own cleanup never ran (its throw pre-empted it), so its
-      // adapter is left behind. That residual is pre-existing and out of scope
-      // here; this test only guards against the bike half's failure taking the
-      // HR half down with it.
-      expect(useDeviceConnectionStore.getState().bikeAdapter).not.toBeNull();
-    } finally {
-      // The module-scope bike metrics subscription is left pointing at a
-      // `remove()` that still throws, since the failed call never reached the
-      // `bikeMetricsSub = null` reset. Left alone that would leak into whichever
-      // test runs next and calls connectBike/disconnectBike, regardless of
-      // whether the assertions above passed. Stop it throwing and drive a clean
-      // disconnect so nothing escapes this test.
-      bikeSubscription.remove.mockImplementation(() => {});
-      await act(async () => {
-        await result.current.disconnectBike();
-      });
-    }
+    await act(async () => {
+      await result.current.connectBike('bike-1');
+      await result.current.connectHr('hr-1');
+    });
+
+    expect(result.current.bikeConnected).toBe(true);
+    expect(result.current.hrConnected).toBe(true);
   });
 
   it('registers a fresh native disconnect observer for each reconnect', async () => {

@@ -116,10 +116,13 @@ export class ZiproRaveAdapter implements BikeAdapter {
   }
 
   private clearMetricSubscriptions(): void {
-    this.dataSub?.remove();
-    this.statusSub?.remove();
+    // Detached before removal: when a `remove()` throws, the disconnect that
+    // follows must reach the BLE link instead of failing on it again.
+    const { dataSub, statusSub } = this;
     this.dataSub = null;
     this.statusSub = null;
+    dataSub?.remove();
+    statusSub?.remove();
   }
 
   private async writeControlCommand(command: number[]): Promise<void> {

@@ -6,6 +6,7 @@ import {
   discardUnsavedSession,
   finishSessionAndDisconnect,
   resetSession,
+  resumeSession,
   retryFinishSave,
   startSession,
   syncSessionFromBikeStatus,
@@ -607,6 +608,39 @@ describe('training session persistence failure recovery (A02)', () => {
     useInterruptedSessionStore.getState().clear();
   });
 
+  test('the interrupted ride can be resumed again when its last sample could not be read', async () => {
+    mockGetLastSampleSequence.mockImplementationOnce(() => {
+      throw new Error('database is locked');
+    });
+    mockGetLastSampleSequence.mockReturnValue(11);
+    await mountPersistence();
+    useInterruptedSessionStore.getState().setInterruptedSession(interruptedRide);
+    const view = await renderHook(() => useInterruptedSession());
+
+    await act(() => {
+      expect(view.result.current.resumeInterruptedSession()).toBe(false);
+    });
+
+    expect(useTrainingSessionStore.getState().phase).toBe(TrainingPhase.Idle);
+    expect(useWatchStartStore.getState().restoring).toBe(false);
+    expect(getActiveSessionId()).toBeNull();
+    expect(useInterruptedSessionStore.getState().interruptedSession).toEqual(interruptedRide);
+
+    await act(() => {
+      expect(view.result.current.resumeInterruptedSession()).toBe(true);
+    });
+    await act(() => {
+      resumeSession();
+    });
+    await rideOneSecond();
+
+    expect(useInterruptedSessionStore.getState().interruptedSession).toBeNull();
+    expect(mockAppendSample).toHaveBeenCalledWith(
+      expect.objectContaining({ sessionId: interruptedRide.id, sequence: 12 }),
+    );
+    expect(mockDiscardDraftSession).not.toHaveBeenCalled();
+  });
+
   it('says so when an explicit discard could not remove the ride from storage', async () => {
     mockFinalizeSession.mockImplementation(() => {
       throw new Error('disk full');
@@ -734,6 +768,42 @@ describe('training session persistence failure recovery (A02)', () => {
       });
 
       expect(observed.restoringWhenIdle).toBe(false);
+    });
+
+    test('the next ride can start when a store subscriber throws during the disconnect', async () => {
+      const observed = await restoreInterruptedRide();
+      const disconnectStrap = jest.fn().mockResolvedValue(undefined);
+      useDeviceConnectionStore.getState().setHrAdapter({
+        connect: jest.fn().mockResolvedValue(undefined),
+        disconnect: disconnectStrap,
+        subscribeToHeartRate: jest.fn(),
+      });
+      const unsubscribe = useDeviceConnectionStore.subscribe((devices) => {
+        if (devices.bikeAdapter === null) {
+          throw new Error('store subscriber failed');
+        }
+      });
+
+      let outcome: FinishSessionOutcome | undefined;
+      try {
+        await act(async () => {
+          outcome = await finishSessionAndDisconnect();
+        });
+      } finally {
+        unsubscribe();
+      }
+
+      expect(outcome).toEqual({ status: 'completed', sessionId: interruptedRide.id });
+      expect(mockDisconnect).toHaveBeenCalled();
+      expect(disconnectStrap).toHaveBeenCalled();
+      expect(useDeviceConnectionStore.getState().bikeAdapter).toBeNull();
+      expect(useDeviceConnectionStore.getState().hrAdapter).toBeNull();
+      expect(observed.restoringWhenIdle).toBe(false);
+      seedConnectedBike();
+      await act(() => {
+        startSession();
+      });
+      expect(useTrainingSessionStore.getState().phase).toBe(TrainingPhase.Active);
     });
   });
 });
