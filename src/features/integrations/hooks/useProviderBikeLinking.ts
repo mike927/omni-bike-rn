@@ -61,7 +61,7 @@ export function useProviderBikeLinking(
     ? 'stale'
     : currentLink
       ? 'linked'
-      : !isLoading && availableGear.length === 0 && localBike
+      : !isLoading && !needsReconnect && availableGear.length === 0 && localBike
         ? 'no_provider_gear'
         : 'not_linked';
 

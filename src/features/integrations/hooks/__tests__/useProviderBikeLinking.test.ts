@@ -43,6 +43,7 @@ const NEW_LINK: LinkedProviderGear = {
   providerGearId: OTHER_PROVIDER_BIKE.id,
   providerGearName: OTHER_PROVIDER_BIKE.name,
 };
+const RECONNECT_ERROR = new Error('Reconnect Strava to refresh bike-linking permissions.');
 
 function storeWrittenLinks(links: LinkedProviderGear[]) {
   let stored = JSON.stringify(links);
@@ -109,6 +110,39 @@ describe('useProviderBikeLinking', () => {
     expect(result.current.currentLink).toEqual(LINK);
     expect(result.current.errorMessage).toBeNull();
     expect(result.current.isSaving).toBe(false);
+  });
+
+  test('keeps the link unmarked and asks for a reconnect when the provider refuses the bike list', async () => {
+    mockGetExportProvider.mockReturnValue({ listAvailableGear: () => Promise.reject(RECONNECT_ERROR) });
+    storeWrittenLinks([LINK]);
+    const { result } = await renderHook(() => useProviderBikeLinking('strava', BIKE));
+
+    await waitFor(() => expect(result.current.needsReconnect).toBe(true));
+
+    expect(result.current.currentLink).toEqual(LINK);
+    expect(result.current.status).toBe('linked');
+    expect(mockSetItem).not.toHaveBeenCalled();
+  });
+
+  test('does not claim that no bikes exist when the provider refuses the bike list', async () => {
+    mockGetExportProvider.mockReturnValue({ listAvailableGear: () => Promise.reject(RECONNECT_ERROR) });
+    storeWrittenLinks([]);
+    const { result } = await renderHook(() => useProviderBikeLinking('strava', BIKE));
+
+    await waitFor(() => expect(result.current.needsReconnect).toBe(true));
+
+    expect(result.current.isLoading).toBe(false);
+    expect(result.current.status).toBe('not_linked');
+  });
+
+  test('reports that no bikes exist when the provider lists none', async () => {
+    mockGetExportProvider.mockReturnValue({ listAvailableGear: () => Promise.resolve([]) });
+    storeWrittenLinks([]);
+    const { result } = await renderHook(() => useProviderBikeLinking('strava', BIKE));
+
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    expect(result.current.status).toBe('no_provider_gear');
   });
 
   test('preselects the linked bike when the provider still lists it', async () => {
