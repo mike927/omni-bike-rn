@@ -2,7 +2,19 @@ import { fireEvent, render } from '@testing-library/react-native';
 import { Alert } from 'react-native';
 
 import { ProviderGearLinkScreen } from '../ProviderGearLinkScreen';
+import type { LinkedProviderGear } from '../../../../types/providerGear';
 import type { UseProviderBikeLinkingResult } from '../../hooks/useProviderBikeLinking';
+
+const LINK: LinkedProviderGear = {
+  providerId: 'strava',
+  localGearId: '6E400001-B5A3-F393-E0A9-E50E24DCCA9E',
+  localGearType: 'bike',
+  providerGearId: 'b12345678',
+  providerGearName: 'Wahoo Kickr Bike',
+  providerGearType: 'bike',
+  stale: false,
+  lastSyncedAtMs: 1766480000000,
+};
 
 const mockReplace = jest.fn();
 const mockBack = jest.fn();
@@ -104,16 +116,7 @@ describe('ProviderGearLinkScreen', () => {
     });
     mockUseLinking.mockReturnValue(
       makeLinkingResult({
-        currentLink: {
-          providerId: 'strava',
-          localGearId: '6E400001-B5A3-F393-E0A9-E50E24DCCA9E',
-          localGearType: 'bike',
-          providerGearId: 'b12345678',
-          providerGearName: 'Wahoo Kickr Bike',
-          providerGearType: 'bike',
-          stale: false,
-          lastSyncedAtMs: 1766480000000,
-        },
+        currentLink: LINK,
         clearLink: jest.fn().mockResolvedValue(false),
       }),
     );
@@ -124,5 +127,21 @@ describe('ProviderGearLinkScreen', () => {
     expect(alert).toHaveBeenCalledWith('Unlink Failed', 'Could not remove the provider bike link. Please try again.');
     expect(mockReplace).not.toHaveBeenCalled();
     alert.mockRestore();
+  });
+
+  it('offers only Unlink when a linked bike needs a reconnect', async () => {
+    const clearLink = jest.fn().mockResolvedValue(true);
+    mockUseSavedGear.mockReturnValue({ savedBike: { id: LINK.localGearId, name: 'Wahoo KICKR Bike', type: 'bike' } });
+    mockUseLinking.mockReturnValue(
+      makeLinkingResult({ currentLink: LINK, status: 'linked', needsReconnect: true, clearLink }),
+    );
+
+    const { getByText, queryByText } = await render(<ProviderGearLinkScreen providerId="strava" />);
+    expect(getByText('Reconnect Required')).toBeTruthy();
+    expect(queryByText('Link Bike')).toBeNull();
+    await fireEvent.press(getByText('Unlink'));
+
+    expect(clearLink).toHaveBeenCalled();
+    expect(mockReplace).toHaveBeenCalledWith('/(tabs)/settings');
   });
 });

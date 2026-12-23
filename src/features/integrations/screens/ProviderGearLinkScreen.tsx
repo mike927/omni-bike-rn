@@ -108,6 +108,18 @@ export function ProviderGearLinkScreen({ providerId }: Readonly<ProviderGearLink
   const showLoading = isLoading && !needsReconnect && availableGear.length === 0;
   const showNoGear = !needsReconnect && status === 'no_provider_gear' && !isLoading && !errorMessage;
   const showError = Boolean(errorMessage) && !needsReconnect;
+  const unlinkAction = currentLink ? (
+    <View style={styles.actionBtn}>
+      <ActionButton
+        variant="danger"
+        fullWidth
+        label="Unlink"
+        onPress={() => {
+          void handleClear();
+        }}
+      />
+    </View>
+  ) : null;
 
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={styles.safeArea}>
@@ -143,7 +155,12 @@ export function ProviderGearLinkScreen({ providerId }: Readonly<ProviderGearLink
             <Text style={styles.bodyText}>
               Reconnect Strava once to grant bike-list access, then return here to finish linking.
             </Text>
-            <ActionButton variant="secondary" fullWidth label="Back to Settings" onPress={openSettings} />
+            <View style={styles.cardActionRow}>
+              {unlinkAction}
+              <View style={styles.cardActionBtn}>
+                <ActionButton variant="secondary" fullWidth label="Back to Settings" onPress={openSettings} />
+              </View>
+            </View>
           </NoticeCard>
         ) : null}
 
@@ -207,18 +224,7 @@ export function ProviderGearLinkScreen({ providerId }: Readonly<ProviderGearLink
       {needsReconnect ? null : (
         <View style={[styles.actionBar, { paddingBottom: insets.bottom + 14 }]}>
           <View style={styles.actionRow}>
-            {currentLink ? (
-              <View style={styles.actionBtn}>
-                <ActionButton
-                  variant="danger"
-                  fullWidth
-                  label="Unlink"
-                  onPress={() => {
-                    void handleClear();
-                  }}
-                />
-              </View>
-            ) : null}
+            {unlinkAction}
             <View style={styles.actionBtn}>
               <ActionButton
                 variant="primary"
