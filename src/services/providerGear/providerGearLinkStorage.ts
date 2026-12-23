@@ -83,8 +83,8 @@ export async function removeProviderGearLink(
   );
 }
 
-// `providerGearId` is the bike the provider rejected: the rider may have linked another one since the request was sent,
-// and the newer link must stay valid.
+// `providerGearId` is the bike the provider rejected or no longer lists: the rider may have linked another one since the
+// request was sent, and the newer link must stay valid.
 export async function markProviderGearLinkStale(
   providerId: string,
   localGearId: string,
