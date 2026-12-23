@@ -99,3 +99,12 @@ export async function loadProviderGearLink(
   // rather than retrying an invalid providerGearId on every future upload.
   return link && !link.stale ? link : null;
 }
+
+export function findProviderGearLink(
+  links: LinkedProviderGear[],
+  providerId: string,
+  localGearId: string,
+  localGearType: GearType,
+): LinkedProviderGear | null {
+  return links.find((link) => isSameLink(link, providerId, localGearId, localGearType)) ?? null;
+}

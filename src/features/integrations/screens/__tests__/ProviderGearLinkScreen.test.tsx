@@ -44,7 +44,6 @@ function makeLinkingResult(overrides: Partial<UseProviderBikeLinkingResult> = {}
     selectGear: jest.fn(),
     confirmSelection: jest.fn(),
     clearLink: jest.fn(),
-    refresh: jest.fn(),
     openProviderGearManagement: jest.fn(),
     ...overrides,
   };
