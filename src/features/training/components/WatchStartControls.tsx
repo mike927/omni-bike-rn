@@ -55,7 +55,6 @@ export function WatchReconnectNotice() {
         label={checking ? 'Cancel check' : 'Reconnect Apple Watch'}
         onPress={checking ? cancelWatchStart : reconnectWatchDuringRide}
         variant="ghost"
-        scheme="noir"
         fullWidth
       />
     </View>
@@ -80,12 +79,11 @@ export function WatchStartControls({ bikeConnected, onStart, resuming, onFinish 
         onPress={onStart}
         icon="play-outline"
         variant="primary"
-        scheme="noir"
         disabled={!bikeConnected}
         busy={checking}
         fullWidth
       />
-      {onFinish ? <ActionButton label="Finish" onPress={onFinish} variant="danger" scheme="noir" fullWidth /> : null}
+      {onFinish ? <ActionButton label="Finish" onPress={onFinish} variant="danger" fullWidth /> : null}
     </View>
   );
 }

@@ -79,7 +79,7 @@ export function NearbyDeviceRow({
           // Wrap the pill so the row's center alignment applies — StatusPill itself
           // sets alignSelf:'flex-start', which would otherwise top-align it.
           <View style={styles.pillSlot}>
-            <StatusPill status="connecting" scheme="noir" />
+            <StatusPill status="connecting" />
           </View>
         ) : (
           <Text style={styles.action}>{isError ? 'Retry' : 'Select'}</Text>

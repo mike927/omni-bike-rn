@@ -37,11 +37,7 @@ function Row({
           {device.name}
         </Text>
       </View>
-      <StatusPill
-        status={device.status}
-        scheme="noir"
-        accessibilityLabel={`${device.name}: ${deviceStatusLabel(device.status)}`}
-      />
+      <StatusPill status={device.status} accessibilityLabel={`${device.name}: ${deviceStatusLabel(device.status)}`} />
     </View>
   );
 }

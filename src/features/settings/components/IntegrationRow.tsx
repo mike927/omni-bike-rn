@@ -13,7 +13,6 @@ export interface IntegrationRowProps {
   readonly action: React.ReactNode;
   readonly brandDotColor?: string;
   readonly children?: React.ReactNode;
-  readonly testID?: string;
 }
 
 export function IntegrationRow({
@@ -26,11 +25,10 @@ export function IntegrationRow({
   action,
   brandDotColor,
   children,
-  testID,
 }: IntegrationRowProps) {
   const row = (
     <View style={styles.row}>
-      <View style={styles.iconBox}>{icon}</View>
+      <View style={styles.iconTile}>{icon}</View>
       <View style={styles.meta}>
         <View style={styles.nameRow}>
           <Text style={[styles.name, unavailable && styles.unavailableName]}>{name}</Text>
@@ -43,7 +41,7 @@ export function IntegrationRow({
   );
 
   return (
-    <View style={styles.card} testID={testID}>
+    <View style={styles.card}>
       {Boolean(children) ? (
         <>
           {row}
@@ -75,13 +73,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 13,
   },
-  iconBox: {
-    ...noirSurface.icon,
-    width: 42,
-    height: 42,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  iconTile: noirSurface.iconTile,
   meta: { flex: 1, minWidth: 0 },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   name: { color: noir.ink, flexShrink: 1, fontSize: 15, fontWeight: '700' },

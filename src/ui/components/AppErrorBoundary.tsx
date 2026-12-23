@@ -21,7 +21,7 @@ export function AppErrorBoundary({ error, retry }: Readonly<ErrorBoundaryProps>)
         <View style={styles.body}>
           <Text style={styles.message}>You can try again. If this keeps happening, restart the app.</Text>
           {__DEV__ ? <Text style={styles.devDetail}>{error.message}</Text> : null}
-          <ActionButton label="Try again" onPress={retry} scheme="noir" />
+          <ActionButton label="Try again" onPress={retry} />
         </View>
       </AppScreen>
     </>

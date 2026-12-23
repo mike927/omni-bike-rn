@@ -4,12 +4,19 @@ import { Animated, PanResponder, Pressable, StyleSheet, View } from 'react-nativ
 import { Text } from './Text';
 
 import { noir, noirGlass, noirLayout, noirSurface } from '../theme';
-import type { SwipeAction } from './SwipeAction';
 import { clampSwipeTranslate, resolveSwipeRelease } from './swipeableRowGesture';
 
-export type { SwipeAction } from './SwipeAction';
+/** One action revealed behind a {@link SwipeableRow}. */
+export interface SwipeAction {
+  readonly key: string;
+  readonly label: string;
+  readonly icon: keyof typeof Ionicons.glyphMap;
+  /** `danger` = destructive (red). Defaults to neutral. */
+  readonly tone?: 'neutral' | 'danger';
+  readonly onPress: () => void;
+}
 
-export interface SwipeableRowProps {
+interface SwipeableRowProps {
   readonly children: React.ReactNode;
   /**
    * Management actions revealed by a left-swipe. Rendered left→right in array
@@ -17,31 +24,19 @@ export interface SwipeableRowProps {
    * resting peek — put the calmest action last for a calm (non-alarming) peek.
    */
   readonly actions: readonly SwipeAction[];
-  /** Width of each action button, px. */
-  readonly actionWidth?: number;
   /** Resting peek of the trailing action, px. */
   readonly peek?: number;
   /** Show the persistent `‹‹` pull handle. Defaults true. */
   readonly showHandle?: boolean;
-  /** Card corner radius, px. Match the wrapped row's radius. */
-  readonly borderRadius?: number;
   readonly testID?: string;
 }
 
-const DEFAULT_ACTION_WIDTH = 78;
+const ACTION_WIDTH = 78;
 const DEFAULT_PEEK = 8;
 const ACTION_INSET = 4;
 
-export function SwipeableRow({
-  children,
-  actions,
-  actionWidth = DEFAULT_ACTION_WIDTH,
-  peek = DEFAULT_PEEK,
-  showHandle = true,
-  borderRadius = noirLayout.cardRadius,
-  testID,
-}: SwipeableRowProps) {
-  const openWidth = actions.length * (actionWidth + 2 * ACTION_INSET);
+export function SwipeableRow({ children, actions, peek = DEFAULT_PEEK, showHandle = true, testID }: SwipeableRowProps) {
+  const openWidth = actions.length * (ACTION_WIDTH + 2 * ACTION_INSET);
   // The resting peek is made by ending the card short of the right edge, not by
   // sliding it left: the container clips, so a slide would cut the card's left
   // side and its content inset, and the row would look inset unevenly.
@@ -108,7 +103,7 @@ export function SwipeableRow({
   ).current;
 
   return (
-    <View style={[styles.container, { borderRadius }]} testID={testID}>
+    <View style={styles.container} testID={testID}>
       <View style={[styles.actionsLayer, { width: openWidth }]} pointerEvents="box-none">
         {actions.map((action) => (
           <Pressable
@@ -119,11 +114,7 @@ export function SwipeableRow({
             }}
             accessibilityRole="button"
             accessibilityLabel={action.label}
-            style={[
-              styles.action,
-              { width: actionWidth },
-              action.tone === 'danger' ? styles.actionDanger : styles.actionNeutral,
-            ]}>
+            style={[styles.action, action.tone === 'danger' ? styles.actionDanger : styles.actionNeutral]}>
             <Ionicons name={action.icon} size={20} color={action.tone === 'danger' ? noir.dangerSoft : noir.ink} />
             <Text style={styles.actionLabel}>{action.label}</Text>
           </Pressable>
@@ -131,7 +122,7 @@ export function SwipeableRow({
       </View>
       <Animated.View
         testID={testID ? `${testID}-foreground` : undefined}
-        style={[styles.foreground, { borderRadius, marginRight: peekInset, transform: [{ translateX: tx }] }]}
+        style={[styles.foreground, { marginRight: peekInset, transform: [{ translateX: tx }] }]}
         {...pan.panHandlers}>
         <View style={styles.foregroundInner}>
           <View style={styles.childWrap}>{children}</View>
@@ -149,6 +140,7 @@ export function SwipeableRow({
 
 const styles = StyleSheet.create({
   container: {
+    borderRadius: noirLayout.cardRadius,
     overflow: 'hidden',
   },
   actionsLayer: {
@@ -160,6 +152,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   action: {
+    width: ACTION_WIDTH,
     alignItems: 'center',
     justifyContent: 'center',
     minHeight: noirLayout.controlSize,

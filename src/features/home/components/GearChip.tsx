@@ -34,7 +34,7 @@ export function GearChip({ icon, kind, name, status, muted = false, testID }: Ge
         </Text>
       </View>
       {/* Its own row: a half-width chip is too narrow for the longest status beside the name. */}
-      <StatusPill status={status} scheme="noir" />
+      <StatusPill status={status} />
     </View>
   );
 }

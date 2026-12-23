@@ -329,7 +329,7 @@ export function TrainingSummaryScreen({ sessionId, source, returnTo }: Readonly<
             <Text style={styles.bodyText}>
               The requested workout could not be found. It may have been discarded or the session was not saved.
             </Text>
-            <ActionButton label="Back Home" scheme="noir" fullWidth onPress={() => router.replace(HOME_ROUTE)} />
+            <ActionButton label="Back Home" fullWidth onPress={() => router.replace(HOME_ROUTE)} />
           </View>
         </View>
       </SafeAreaView>
@@ -412,16 +412,10 @@ export function TrainingSummaryScreen({ sessionId, source, returnTo }: Readonly<
       <View style={[styles.actionBar, { paddingBottom: insets.bottom + 14 }]}>
         <View style={styles.actionRow}>
           <View style={styles.actionBtn}>
-            <ActionButton scheme="noir" variant="danger" fullWidth label="Discard" onPress={handleDiscard} />
+            <ActionButton variant="danger" fullWidth label="Discard" onPress={handleDiscard} />
           </View>
           <View style={styles.actionBtn}>
-            <ActionButton
-              scheme="noir"
-              variant="primary"
-              fullWidth
-              label={primaryActionLabel}
-              onPress={handlePrimaryAction}
-            />
+            <ActionButton variant="primary" fullWidth label={primaryActionLabel} onPress={handlePrimaryAction} />
           </View>
         </View>
       </View>

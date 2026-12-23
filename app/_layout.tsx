@@ -75,7 +75,7 @@ export default function RootLayout() {
             <Text style={styles.errorBody}>
               Retry to initialize local storage again. If this keeps failing, restart the app and try once more.
             </Text>
-            <ActionButton label="Retry" onPress={init.retry} scheme="noir" />
+            <ActionButton label="Retry" onPress={init.retry} />
           </View>
         </AppScreen>
       </>

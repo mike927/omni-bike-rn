@@ -189,7 +189,6 @@ export function GearSetupScreen({ target }: Readonly<GearSetupScreenProps>) {
         <View style={styles.listHead}>
           <Text style={styles.sectionLabel}>Nearby Devices</Text>
           <ActionButton
-            scheme="noir"
             variant="secondary"
             size="sm"
             label={isScanning ? 'Stop' : 'Rescan'}

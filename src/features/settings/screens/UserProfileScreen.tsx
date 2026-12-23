@@ -121,7 +121,6 @@ export function UserProfileScreen() {
               {appleHealthSupported ? (
                 <ActionButton
                   label="Sync from Apple Health"
-                  scheme="noir"
                   variant="secondary"
                   disabled={!canSyncAppleHealth || syncingSource === 'strava'}
                   busy={syncingSource === 'apple-health'}
@@ -130,7 +129,6 @@ export function UserProfileScreen() {
               ) : null}
               <ActionButton
                 label="Sync from Strava"
-                scheme="noir"
                 variant={stravaEnabled ? 'secondary' : 'ghost'}
                 disabled={!canSyncStrava || syncingSource === 'apple-health'}
                 busy={syncingSource === 'strava'}
@@ -219,7 +217,6 @@ export function UserProfileScreen() {
             {isProfileEmpty(profile) ? null : (
               <ActionButton
                 label="Clear All Fields"
-                scheme="noir"
                 variant="danger"
                 onPress={async () => {
                   await setManual('sex', null);

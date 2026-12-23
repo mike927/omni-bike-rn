@@ -26,10 +26,10 @@ export function InterruptedSessionCard({ session, onResume, onDiscard }: Readonl
       </Text>
       <View style={styles.actions}>
         <View style={styles.action}>
-          <ActionButton scheme="noir" size="sm" label="Resume" fullWidth onPress={onResume} />
+          <ActionButton size="sm" label="Resume" fullWidth onPress={onResume} />
         </View>
         <View style={styles.action}>
-          <ActionButton scheme="noir" size="sm" variant="danger" label="Discard" fullWidth onPress={onDiscard} />
+          <ActionButton size="sm" variant="danger" label="Discard" fullWidth onPress={onDiscard} />
         </View>
       </View>
     </View>

@@ -13,7 +13,7 @@ export function ProfileCard({ summary, onEdit }: ProfileCardProps) {
   return (
     <View style={styles.card}>
       <View style={styles.row}>
-        <View style={styles.iconBox}>
+        <View style={styles.iconTile}>
           <Ionicons name="person" size={22} color={noir.indigoSoft} />
         </View>
         <View style={styles.meta}>
@@ -24,7 +24,7 @@ export function ProfileCard({ summary, onEdit }: ProfileCardProps) {
         {/* Wrap so the row's center alignment applies — the sm ActionButton sets
             alignSelf:'flex-start', which would otherwise top-align it. */}
         <View>
-          <ActionButton label="Edit" onPress={onEdit} variant="secondary" scheme="noir" size="sm" />
+          <ActionButton label="Edit" onPress={onEdit} variant="secondary" size="sm" />
         </View>
       </View>
     </View>
@@ -42,13 +42,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 13,
   },
-  iconBox: {
-    ...noirSurface.icon,
-    width: 42,
-    height: 42,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  iconTile: noirSurface.iconTile,
   meta: { flex: 1, minWidth: 0 },
   title: { color: noir.ink, fontSize: 15, fontWeight: '700' },
   summary: { color: noir.ink3, fontSize: 12.5, marginTop: 2 },

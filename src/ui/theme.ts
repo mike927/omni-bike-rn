@@ -1,42 +1,9 @@
 import type { TextStyle, ViewStyle } from 'react-native';
 
-const MINT_TEAL = '#10b5a4';
-
-export const palette = {
-  background: '#f4f7fb',
-  surface: '#ffffff',
-  surfaceMuted: '#eef4ff',
-  border: '#d9e2ec',
-  text: '#0a0a0a',
-  textMuted: '#52606d',
-  textSoft: '#3a4550',
-  primary: '#2e3dff',
-  primarySubtle: '#dbeafe',
-  secondary: MINT_TEAL,
-  tertiary: '#8b5cf6',
-  success: MINT_TEAL,
-  warning: '#f5a524',
-  danger: '#ef4b5c',
-  dangerBg: '#ffe5e8',
-  dangerBorder: '#f7b5bd',
-  successInk: '#0a7d72', // darkened success — status-pill text on success tint
-  warningInk: '#a96a06', // darkened warning — status-pill text on warning tint
-  dangerInk: '#c4283a', // darkened danger — status-pill text on danger tint
-  accent: MINT_TEAL,
-  tabInactive: '#7b8794',
-} as const;
-
-export const gradient = {
-  aurora: ['#2e3dff', '#8b5cf6', '#10b5a4'] as const,
-  cool: ['#10b5a4', '#2e3dff'] as const,
-} as const;
-
 // Calm Noir phone app surfaces.
 export const noir = {
   bg: '#0b0e13',
   card: '#161b24',
-  cardAlt: '#1b212c',
-  card3: '#1f2735',
   ink: '#eef1f6',
   ink2: '#9aa3b2',
   // ink3 is the dimmest *text* tier — lightened from #6b7384 so body/caption text
@@ -55,12 +22,11 @@ export const noir = {
   amberSoft: '#f7c46b',
   danger: '#ef4b5c',
   dangerSoft: '#ff8a93',
-  // Muted icon-chip fill for device/gear rows (slightly lighter than card).
-  iconBox: '#1d222b',
+  // Icon tile of a gear source the rider has not selected.
+  iconSurfaceMuted: '#1d222b',
   iconSurface: '#252d45',
   // Pressed-state fill for noir cards and CTAs.
   cardPress: '#232c3d',
-  chartSurface: '#151c2d',
   chartBorder: '#3b466b',
   chartGrid: '#38425b',
   chartInk: '#bcc7ff',
@@ -100,6 +66,8 @@ const noirPanel = {
   borderRadius: noirLayout.cardRadius,
 } as const;
 
+const noirIcon = { backgroundColor: noir.iconSurface, borderRadius: noirLayout.iconRadius } as const;
+
 export const noirSurface = {
   panel: noirPanel,
   hero: { ...noirPanel, backgroundColor: '#171e33', borderColor: '#334168', borderRadius: noirLayout.heroRadius },
@@ -107,7 +75,9 @@ export const noirSurface = {
   selected: { backgroundColor: '#1b2342', borderColor: '#465886' },
   warning: { ...noirPanel, backgroundColor: '#251f16', borderColor: '#564624' },
   danger: { ...noirPanel, backgroundColor: '#2b1d26', borderColor: '#593440' },
-  icon: { backgroundColor: noir.iconSurface, borderRadius: noirLayout.iconRadius },
+  icon: noirIcon,
+  // The leading icon of a list row.
+  iconTile: { ...noirIcon, width: 42, height: 42, alignItems: 'center', justifyContent: 'center' },
 } as const satisfies Record<string, ViewStyle>;
 
 export const noirTypography = {
@@ -131,18 +101,10 @@ export const noirTypography = {
 export const noirGlass = {
   neutral: { tint: '#26304c70', fallback: '#1b2234', border: '#aeb9d04a' },
   primary: { tint: '#424ac0a0', fallback: '#3b438f', border: '#a7b3ff85' },
-  danger: { tint: '#50283780', fallback: '#362633', border: '#c98e9a6b' },
+  danger: { tint: '#50283780', fallback: '#362633', border: '#c98e9a6b', ink: '#ffc9cb' },
   selection: { fill: '#a5adfa2e', border: '#c7ccff42', ink: '#d8deff' },
 } as const;
 
-export const noirGradient = {
-  // illustration circle: indigo top-left → deep navy
-  hero: ['#2e3dff', '#1a1f8f', '#0e1230'] as const,
-  // soft mint glow layered bottom-right
-  heroGlow: ['rgba(16,181,164,0.55)', 'rgba(16,181,164,0)'] as const,
-} as const;
-
-// Calm Noir StatusPill tones — dark-surface equivalents of TONE_COLORS.
 export const noirPillTones = {
   good: { bg: 'rgba(16, 181, 164, 0.12)', fg: '#4fd8c8', dot: '#10b5a4' },
   working: { bg: 'rgba(245, 165, 36, 0.12)', fg: '#f7c065', dot: '#f5a524' },

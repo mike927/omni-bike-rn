@@ -35,7 +35,7 @@ export function OnboardingRow({ row, onPress, disabled = false }: OnboardingRowP
       accessibilityLabel={label}
       accessibilityHint={row.kind}
       accessibilityState={{ disabled }}>
-      <View style={styles.iconBox}>
+      <View style={styles.iconTile}>
         <RowIcon icon={row.icon} />
       </View>
       <View style={styles.meta}>
@@ -44,7 +44,7 @@ export function OnboardingRow({ row, onPress, disabled = false }: OnboardingRowP
       </View>
       <View style={styles.pillSlot}>
         {row.pill.kind === 'device' ? (
-          <StatusPill status={row.pill.status} scheme="noir" accessibilityLabel={label} />
+          <StatusPill status={row.pill.status} accessibilityLabel={label} />
         ) : (
           <TonePill tone={row.pill.tone} label={row.pill.label} accessibilityLabel={label} />
         )}
@@ -63,13 +63,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   pressed: { opacity: 0.85 },
-  iconBox: {
-    ...noirSurface.icon,
-    width: 42,
-    height: 42,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  iconTile: noirSurface.iconTile,
   meta: { flex: 1, minWidth: 0 },
   name: { color: noir.ink, fontSize: 15, fontWeight: '700', letterSpacing: -0.1 },
   kind: { color: noir.ink3, fontSize: 12.5, marginTop: 2 },

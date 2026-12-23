@@ -148,7 +148,6 @@ export function HomeScreen() {
         <View style={styles.sectionLabel}>
           <Text style={styles.sectionTitle}>Your gear</Text>
           <ActionButton
-            scheme="noir"
             variant="ghost"
             size="sm"
             label="Manage"
@@ -179,7 +178,6 @@ export function HomeScreen() {
           <Text style={styles.sectionTitle}>Latest ride</Text>
           {latestWorkout ? (
             <ActionButton
-              scheme="noir"
               variant="ghost"
               size="sm"
               label="History"
@@ -208,7 +206,6 @@ export function HomeScreen() {
           </View>
         ) : null}
         <ActionButton
-          scheme="noir"
           variant={hero.variant === 'setup' ? 'secondary' : 'primary'}
           label={hero.title}
           icon={hero.variant === 'setup' ? 'add' : 'play'}

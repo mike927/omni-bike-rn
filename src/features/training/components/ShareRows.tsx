@@ -36,7 +36,6 @@ export function ShareRows({ rows }: { readonly rows: readonly ShareRowItem[] }) 
           </View>
           {row.view.action ? (
             <ActionButton
-              scheme="noir"
               variant="ghost"
               size="sm"
               label={row.view.action.label}

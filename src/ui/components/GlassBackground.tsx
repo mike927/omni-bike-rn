@@ -7,12 +7,10 @@ type GlassTone = 'neutral' | 'primary' | 'danger';
 
 interface GlassBackgroundProps {
   readonly tone?: GlassTone;
-  readonly radius?: number;
 }
 
-export function GlassBackground({ tone = 'neutral', radius = noirLayout.pillRadius }: GlassBackgroundProps) {
+export function GlassBackground({ tone = 'neutral' }: GlassBackgroundProps) {
   const appearance = noirGlass[tone];
-  const corner = { borderRadius: radius };
   const hasNativeGlass = Platform.OS === 'ios' && isGlassEffectAPIAvailable() && isLiquidGlassAvailable();
 
   return (
@@ -22,15 +20,16 @@ export function GlassBackground({ tone = 'neutral', radius = noirLayout.pillRadi
       importantForAccessibility="no-hide-descendants"
       style={StyleSheet.absoluteFill}>
       {hasNativeGlass ? (
-        <GlassView colorScheme="dark" tintColor={appearance.tint} style={[StyleSheet.absoluteFill, corner]} />
+        <GlassView colorScheme="dark" tintColor={appearance.tint} style={[StyleSheet.absoluteFill, styles.pill]} />
       ) : (
-        <View style={[StyleSheet.absoluteFill, corner, { backgroundColor: appearance.fallback }]} />
+        <View style={[StyleSheet.absoluteFill, styles.pill, { backgroundColor: appearance.fallback }]} />
       )}
-      <View style={[styles.edge, corner, { borderColor: appearance.border }]} />
+      <View style={[styles.edge, styles.pill, { borderColor: appearance.border }]} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  pill: { borderRadius: noirLayout.pillRadius },
   edge: { ...StyleSheet.absoluteFill, borderWidth: StyleSheet.hairlineWidth },
 });

@@ -86,7 +86,6 @@ export function ProviderGearLinkScreen({ providerId }: Readonly<ProviderGearLink
               Set up your bike in My Gear first, then come back here to link it to the provider bike used for uploads.
             </Text>
             <ActionButton
-              scheme="noir"
               variant="secondary"
               fullWidth
               label="Back to Settings"
@@ -140,7 +139,6 @@ export function ProviderGearLinkScreen({ providerId }: Readonly<ProviderGearLink
               Reconnect Strava once to grant bike-list access, then return here to finish linking.
             </Text>
             <ActionButton
-              scheme="noir"
               variant="secondary"
               fullWidth
               label="Back to Settings"
@@ -166,7 +164,6 @@ export function ProviderGearLinkScreen({ providerId }: Readonly<ProviderGearLink
             <View style={styles.cardActionRow}>
               <View style={styles.cardActionBtn}>
                 <ActionButton
-                  scheme="noir"
                   variant="secondary"
                   fullWidth
                   label="Open Strava Gear"
@@ -175,7 +172,6 @@ export function ProviderGearLinkScreen({ providerId }: Readonly<ProviderGearLink
               </View>
               <View style={styles.cardActionBtn}>
                 <ActionButton
-                  scheme="noir"
                   variant="ghost"
                   fullWidth
                   label="Skip for Now"
@@ -202,7 +198,6 @@ export function ProviderGearLinkScreen({ providerId }: Readonly<ProviderGearLink
             <Text style={styles.cardTitle}>Unable to Load Provider Bikes</Text>
             <Text style={styles.bodyText}>{errorMessage}</Text>
             <ActionButton
-              scheme="noir"
               variant="secondary"
               fullWidth
               label="Back to Settings"
@@ -213,7 +208,6 @@ export function ProviderGearLinkScreen({ providerId }: Readonly<ProviderGearLink
 
         {needsReconnect ? null : (
           <ActionButton
-            scheme="noir"
             variant="ghost"
             icon="open-outline"
             fullWidth
@@ -229,7 +223,6 @@ export function ProviderGearLinkScreen({ providerId }: Readonly<ProviderGearLink
             {currentLink ? (
               <View style={styles.actionBtn}>
                 <ActionButton
-                  scheme="noir"
                   variant="danger"
                   fullWidth
                   label="Unlink"
@@ -241,7 +234,6 @@ export function ProviderGearLinkScreen({ providerId }: Readonly<ProviderGearLink
             ) : null}
             <View style={styles.actionBtn}>
               <ActionButton
-                scheme="noir"
                 variant="primary"
                 fullWidth
                 label={isLoading || isSaving ? 'Working...' : 'Link Bike'}
@@ -254,7 +246,6 @@ export function ProviderGearLinkScreen({ providerId }: Readonly<ProviderGearLink
           </View>
           <View style={styles.skip}>
             <ActionButton
-              scheme="noir"
               variant="ghost"
               size="sm"
               fullWidth

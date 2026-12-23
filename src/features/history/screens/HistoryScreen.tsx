@@ -75,14 +75,7 @@ export function HistoryScreen() {
           <View style={styles.stateCard}>
             <Text style={styles.stateTitle}>Could Not Load Workouts</Text>
             <Text style={styles.stateBody}>Something went wrong reading your saved sessions.</Text>
-            <ActionButton
-              scheme="noir"
-              variant="secondary"
-              fullWidth
-              label="Retry"
-              icon="refresh-outline"
-              onPress={refresh}
-            />
+            <ActionButton variant="secondary" fullWidth label="Retry" icon="refresh-outline" onPress={refresh} />
           </View>
         </ScrollView>
       ) : items.length === 0 ? (
@@ -94,7 +87,6 @@ export function HistoryScreen() {
             <Text style={styles.stateTitle}>No Workouts Yet</Text>
             <Text style={styles.stateBody}>Your completed cycling sessions will appear here.</Text>
             <ActionButton
-              scheme="noir"
               variant="primary"
               fullWidth
               label="Start Training"

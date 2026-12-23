@@ -37,20 +37,12 @@ export function RideStorageNotice({ notice, busy, onRetrySave, onDiscard }: Ride
               label={busy ? 'Saving...' : 'Retry Save'}
               onPress={onRetrySave}
               variant="primary"
-              scheme="noir"
               disabled={busy}
               fullWidth
             />
           </View>
           <View style={styles.half}>
-            <ActionButton
-              label="Discard Ride"
-              onPress={onDiscard}
-              variant="danger"
-              scheme="noir"
-              disabled={busy}
-              fullWidth
-            />
+            <ActionButton label="Discard Ride" onPress={onDiscard} variant="danger" disabled={busy} fullWidth />
           </View>
         </View>
       ) : null}

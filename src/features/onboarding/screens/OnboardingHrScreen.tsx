@@ -13,7 +13,7 @@ import { noir, noirLayout, noirTypography } from '../../../ui/theme';
 import { useAutoReconnect } from '../../gear/hooks/useAutoReconnect';
 import { useSavedGear } from '../../gear/hooks/useSavedGear';
 import { useWatchHrControls } from '../../gear/hooks/useWatchHrControls';
-import { GearCard } from '../../settings/components/GearCard';
+import { GearCard } from '../../../ui/components/GearCard';
 import { useDeviceConnection } from '../../training/hooks/useDeviceConnection';
 
 export function OnboardingHrScreen() {
@@ -62,7 +62,7 @@ export function OnboardingHrScreen() {
             status={watchStatus}
             selected={effectivePrimary === 'watch'}
             onSelectPress={() => void setPrimary('watch')}
-            headerTestId="hr-tile-watch"
+            testID="hr-tile-watch"
           />
           {watchStatus === 'unavailable' ? <Text style={styles.hint}>{WATCH_HR_UNAVAILABLE_HINT}</Text> : null}
           {savedHrSource ? (
@@ -73,11 +73,10 @@ export function OnboardingHrScreen() {
               status={strapStatus}
               selected={effectivePrimary === 'bluetooth'}
               onSelectPress={() => void setPrimary('bluetooth')}
-              headerTestId="hr-tile-bluetooth"
+              testID="hr-tile-bluetooth"
             />
           ) : (
             <ActionButton
-              scheme="noir"
               variant="secondary"
               label="Add Bluetooth HR"
               onPress={() => router.push('/onboarding-gear-setup?target=hr')}
@@ -86,7 +85,7 @@ export function OnboardingHrScreen() {
         </View>
       </ScrollView>
       <View style={styles.footer}>
-        <ActionButton scheme="noir" label="Done" fullWidth onPress={router.back} />
+        <ActionButton label="Done" fullWidth onPress={router.back} />
       </View>
     </SafeAreaView>
   );

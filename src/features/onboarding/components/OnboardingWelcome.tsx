@@ -41,7 +41,7 @@ export function OnboardingWelcome({ onStart }: OnboardingWelcomeProps) {
         </View>
       </ScrollView>
       <View style={styles.footer}>
-        <ActionButton scheme="noir" label="Get started" fullWidth onPress={onStart} />
+        <ActionButton label="Get started" fullWidth onPress={onStart} />
         <Text style={styles.note}>About a minute. Everything can be changed later in Settings.</Text>
       </View>
     </SafeAreaView>

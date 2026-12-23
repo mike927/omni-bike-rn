@@ -1,7 +1,7 @@
 import { fireEvent, render } from '@testing-library/react-native';
 
 import { AddGearTile } from '../AddGearTile';
-import { noir } from '../../theme';
+import { noir } from '../../../../ui/theme';
 
 const flatten = (s: unknown) => (Array.isArray(s) ? Object.assign({}, ...s.flat(Infinity).filter(Boolean)) : s);
 
@@ -19,7 +19,7 @@ describe('AddGearTile', () => {
   });
 
   it('renders noir label color', async () => {
-    const { getByText } = await render(<AddGearTile label="Set Up Smart Bike" onPress={() => {}} scheme="noir" />);
+    const { getByText } = await render(<AddGearTile label="Set Up Smart Bike" onPress={() => {}} />);
     expect(flatten(getByText('Set Up Smart Bike').props.style)).toMatchObject({ color: noir.indigoText });
   });
 });

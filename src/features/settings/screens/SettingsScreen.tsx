@@ -13,7 +13,7 @@ import { useStravaConnection } from '../../integrations/hooks/useStravaConnectio
 import { useWatchHrControls } from '../../gear/hooks/useWatchHrControls';
 import { useUserProfileStore } from '../../../store/userProfileStore';
 import { ActionButton } from '../../../ui/components/ActionButton';
-import { AddGearTile } from '../../../ui/components/AddGearTile';
+import { AddGearTile } from '../components/AddGearTile';
 import { featureFlags } from '../../../config/featureFlags';
 import { useMainTabBottomPadding } from '../../../ui/navigation/tabBarLayout';
 import { noir, noirLayout } from '../../../ui/theme';
@@ -24,7 +24,7 @@ import { hrSourceName, hrSourceIdleReadiness } from '../../../services/hr/hrStat
 import { useWatchRideLink } from '../../../services/watch/watchRideStart';
 import { SettingsHeader } from '../components/SettingsHeader';
 import { SectionLabel, Eyebrow } from '../components/SectionLabel';
-import { GearCard } from '../components/GearCard';
+import { GearCard } from '../../../ui/components/GearCard';
 import { SwipeableGearRow } from '../components/SwipeableGearRow';
 import { ProfileCard } from '../components/ProfileCard';
 import { IntegrationRow } from '../components/IntegrationRow';
@@ -140,7 +140,7 @@ export function SettingsScreen() {
             status={status}
             selected={selected}
             onSelectPress={() => void setPrimary(source)}
-            bodyTestId={`hr-tile-${source}`}
+            testID={`hr-tile-${source}`}
             connect={
               savedHrSource !== null && !hrConnected
                 ? {
@@ -167,7 +167,7 @@ export function SettingsScreen() {
           status={status}
           selected={selected}
           onSelectPress={() => void setPrimary(source)}
-          headerTestId={`hr-tile-${source}`}
+          testID={`hr-tile-${source}`}
         />
       );
     });
@@ -191,7 +191,7 @@ export function SettingsScreen() {
               connected: bikeConnected,
               reconnect: bikeReconnectState,
             })}
-            bodyTestId="bike-tile-header"
+            testID="bike-tile-header"
             connect={
               bikeConnected
                 ? null
@@ -208,7 +208,6 @@ export function SettingsScreen() {
           />
         ) : (
           <AddGearTile
-            scheme="noir"
             label="Set Up Smart Bike"
             onPress={() => router.push('/gear-setup?target=bike')}
             testID="bike-setup-cta"
@@ -222,7 +221,6 @@ export function SettingsScreen() {
             label="Add Bluetooth HR"
             onPress={() => router.push('/gear-setup?target=hr')}
             variant="secondary"
-            scheme="noir"
             fullWidth
           />
         ) : null}
@@ -271,7 +269,6 @@ function IntegrationsSection({
     <ActionButton
       label="Disconnect"
       variant="danger"
-      scheme="noir"
       size="sm"
       disabled={appleHealthLoading}
       onPress={onAppleHealthDisconnect}
@@ -282,7 +279,6 @@ function IntegrationsSection({
       label={appleHealthLoading ? 'Connecting...' : 'Connect'}
       accessibilityLabel={appleHealthLoading ? 'Connecting to Apple Health' : 'Connect Apple Health'}
       variant="secondary"
-      scheme="noir"
       size="sm"
       disabled={appleHealthLoading}
       onPress={onAppleHealthConnect}
@@ -295,7 +291,6 @@ function IntegrationsSection({
       label="Fix"
       accessibilityLabel="Fix Apple Health access"
       variant="secondary"
-      scheme="noir"
       size="sm"
       disabled={appleHealthLoading}
       onPress={onAppleHealthConnect}
@@ -396,7 +391,6 @@ function StravaIntegration({ savedBike }: { readonly savedBike: SavedDevice | nu
       label="Disconnect"
       accessibilityLabel="Disconnect Strava"
       variant="danger"
-      scheme="noir"
       size="sm"
       disabled={stravaLoading}
       onPress={handleStravaDisconnect}
@@ -406,7 +400,6 @@ function StravaIntegration({ savedBike }: { readonly savedBike: SavedDevice | nu
       label={stravaLoading ? 'Connecting...' : 'Connect'}
       accessibilityLabel={stravaLoading ? 'Connecting to Strava' : 'Connect Strava'}
       variant={stravaEnabled ? 'secondary' : 'ghost'}
-      scheme="noir"
       size="sm"
       disabled={!stravaEnabled || stravaLoading}
       onPress={handleStravaConnect}

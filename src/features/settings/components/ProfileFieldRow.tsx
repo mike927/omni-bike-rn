@@ -29,7 +29,6 @@ export function ProfileFieldRow({ label, source, children, canClear, onClear }: 
       {children}
       {canClear ? (
         <ActionButton
-          scheme="noir"
           variant="danger"
           size="sm"
           label="Clear"

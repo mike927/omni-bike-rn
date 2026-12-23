@@ -17,17 +17,10 @@ export function DisconnectedCallout({ body, onSetup, onHome }: DisconnectedCallo
       <Text style={styles.body}>{body}</Text>
       <View style={styles.actions}>
         <View style={styles.half}>
-          <ActionButton
-            label="Set Up Smart Bike"
-            onPress={onSetup}
-            variant="secondary"
-            scheme="noir"
-            size="sm"
-            fullWidth
-          />
+          <ActionButton label="Set Up Smart Bike" onPress={onSetup} variant="secondary" size="sm" fullWidth />
         </View>
         <View style={styles.half}>
-          <ActionButton label="Back Home" onPress={onHome} variant="ghost" scheme="noir" size="sm" fullWidth />
+          <ActionButton label="Back Home" onPress={onHome} variant="ghost" size="sm" fullWidth />
         </View>
       </View>
     </View>
