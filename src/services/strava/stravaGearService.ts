@@ -6,6 +6,7 @@ import { STRAVA_API_URL, STRAVA_CLEAR_GEAR_ID, STRAVA_RECONNECT_ERROR_MARKER } f
 import type { StravaDetailedAthleteResponse } from './strava.types';
 
 const ATTACH_GEAR_RETRY_DELAYS_MS = [1500, 3000];
+const MISSING_GEAR_ACCESS_MESSAGE = `${STRAVA_RECONNECT_ERROR_MARKER} to refresh bike-linking permissions.`;
 
 function logStravaGearRequest(message: string, payload: Record<string, unknown>): void {
   if (!__DEV__) {
@@ -33,7 +34,7 @@ async function fetchAuthenticatedAthlete(accessToken: string): Promise<StravaDet
     const text = await response.text();
 
     if (response.status === 401 || response.status === 403) {
-      throw new Error('Reconnect Strava to refresh bike-linking permissions.');
+      throw new Error(MISSING_GEAR_ACCESS_MESSAGE);
     }
 
     throw new Error(`[stravaGearService] Failed to load athlete gear (${response.status}): ${text}`);
@@ -67,7 +68,12 @@ export async function listStravaGear(gearType: GearType): Promise<ProviderGearSu
   });
   const athlete = await fetchAuthenticatedAthlete(accessToken);
   const field = mapGearTypeToStravaField(gearType);
-  const items = athlete[field] ?? [];
+  const items = athlete[field];
+
+  // Without the `profile:read_all` scope Strava still answers 200, with a summary athlete that has no gear lists.
+  if (!items) {
+    throw new Error(MISSING_GEAR_ACCESS_MESSAGE);
+  }
 
   return items.map((stravaGear) => ({
     providerId: STRAVA_PROVIDER_ID,

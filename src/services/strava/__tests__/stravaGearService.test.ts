@@ -58,6 +58,24 @@ describe('listStravaGear', () => {
 
     await expect(listStravaGear('bike')).rejects.toThrow('Reconnect Strava');
   });
+
+  it('asks for a reconnect when the athlete profile comes without the bikes field', async () => {
+    (global.fetch as jest.Mock).mockResolvedValue({
+      ok: true,
+      json: async () => ({ id: 1, username: 'tester', resource_state: 2, firstname: 'Test', lastname: 'User' }),
+    });
+
+    await expect(listStravaGear('bike')).rejects.toThrow('Reconnect Strava');
+  });
+
+  it('returns no bikes when the athlete profile lists none', async () => {
+    (global.fetch as jest.Mock).mockResolvedValue({
+      ok: true,
+      json: async () => ({ id: 1, username: 'tester', resource_state: 3, firstname: 'Test', bikes: [] }),
+    });
+
+    await expect(listStravaGear('bike')).resolves.toEqual([]);
+  });
 });
 
 describe('attachStravaGearToActivity', () => {
