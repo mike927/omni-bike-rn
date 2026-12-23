@@ -12,7 +12,9 @@ const DEFAULT_GEAR: SavedGear = {
 export async function loadSavedGear(): Promise<SavedGear> {
   try {
     const raw = await Storage.getItem(STORAGE_KEY);
-    if (!raw) return { ...DEFAULT_GEAR };
+    if (!raw) {
+      return { ...DEFAULT_GEAR };
+    }
     return JSON.parse(raw) as SavedGear;
   } catch (err: unknown) {
     console.error('[gearStorage] Failed to load saved gear:', err);

@@ -84,7 +84,9 @@ export function useWatchHr(): void {
   useEffect(() => {
     const sub = AppState.addEventListener('change', (state) => {
       logWc(`iPhone appState -> ${state}`);
-      if (state === 'active') refreshIdleWatchAccess();
+      if (state === 'active') {
+        refreshIdleWatchAccess();
+      }
     });
     return () => sub.remove();
   }, []);
@@ -103,8 +105,12 @@ export function useWatchHr(): void {
   }, [phase, effectivePrimary, setActiveHrSource]);
 
   const startStream = useCallback(async () => {
-    if (!watchAvailable) return;
-    if (adapterRef.current || startingRef.current) return;
+    if (!watchAvailable) {
+      return;
+    }
+    if (adapterRef.current || startingRef.current) {
+      return;
+    }
 
     const streamGeneration = streamGenerationRef.current + 1;
     streamGenerationRef.current = streamGeneration;
@@ -120,7 +126,9 @@ export function useWatchHr(): void {
         streamGeneration !== streamGenerationRef.current ||
         phaseRef.current !== TrainingPhase.Active ||
         effectivePrimaryRef.current !== 'watch';
-      if (startWasSuperseded) return;
+      if (startWasSuperseded) {
+        return;
+      }
       console.error('[useWatchHr] Failed to connect Watch HR:', err);
       return;
     }
@@ -155,7 +163,9 @@ export function useWatchHr(): void {
     const hadStream =
       adapterRef.current !== null || subRef.current !== null || kcalSubRef.current !== null || startingRef.current;
     streamGenerationRef.current += 1;
-    if (!hadStream) return;
+    if (!hadStream) {
+      return;
+    }
     logWc('stopStream: tearing down Watch HR stream');
 
     subRef.current?.remove();
@@ -231,7 +241,9 @@ export function useWatchHr(): void {
   // from a fresh start (Idle→Active) and the right pause/resume command is emitted.
   const prevPhaseRef = useRef(phase);
   useEffect(() => {
-    if (!watchAvailable) return;
+    if (!watchAvailable) {
+      return;
+    }
     const prevPhase = prevPhaseRef.current;
     prevPhaseRef.current = phase;
 
@@ -271,20 +283,34 @@ export function useWatchHr(): void {
   // the start path re-establish the stream. Only runs while a watch-primary ride is
   // Active — pause silence is legitimate, and the cleared interval ignores it.
   useEffect(() => {
-    if (!watchAvailable) return;
-    if (phase !== TrainingPhase.Active || effectivePrimary !== 'watch') return;
+    if (!watchAvailable) {
+      return;
+    }
+    if (phase !== TrainingPhase.Active || effectivePrimary !== 'watch') {
+      return;
+    }
 
     const interval = setInterval(() => {
       // Nothing to recover unless a stream is established and idle. While null, the
       // reachability retry owns reconnection; while starting, let it resolve.
-      if (!adapterRef.current || startingRef.current) return;
-      if (AppState.currentState !== 'active') return;
+      if (!adapterRef.current || startingRef.current) {
+        return;
+      }
+      if (AppState.currentState !== 'active') {
+        return;
+      }
       const lastSampleAt = useDeviceConnectionStore.getState().lastAppleWatchSampleAtMs;
       // No sample yet this stream is the "Connecting…" case, not a drop.
-      if (lastSampleAt === null) return;
+      if (lastSampleAt === null) {
+        return;
+      }
       const now = Date.now();
-      if (now - lastSampleAt <= HR_NO_SIGNAL_TIMEOUT_MS) return;
-      if (now - lastDropReconnectAtRef.current <= HR_NO_SIGNAL_TIMEOUT_MS) return;
+      if (now - lastSampleAt <= HR_NO_SIGNAL_TIMEOUT_MS) {
+        return;
+      }
+      if (now - lastDropReconnectAtRef.current <= HR_NO_SIGNAL_TIMEOUT_MS) {
+        return;
+      }
       lastDropReconnectAtRef.current = now;
 
       logWc('HR silent past freshness window mid-ride — treating Watch as dropped, reconnecting');
@@ -309,7 +335,9 @@ export function useWatchHr(): void {
   }, [clearWatchSyncTimer]);
 
   useEffect(() => {
-    if (!watchAvailable) return;
+    if (!watchAvailable) {
+      return;
+    }
 
     // Companion presence drives availability: available = isPaired && isWatchAppInstalled.
     const companionStateSub = WatchConnectivity.addListener(
@@ -353,8 +381,12 @@ export function useWatchHr(): void {
         );
         if (reachable) {
           refreshIdleWatchAccess();
-          if (hasWatchRideProtocol()) void reconcileWatchContact();
-        } else updateWatchRideAccess(null);
+          if (hasWatchRideProtocol()) {
+            void reconcileWatchContact();
+          }
+        } else {
+          updateWatchRideAccess(null);
+        }
         // Mid-ride stream-retry when the Watch becomes reachable again. Gated on the
         // app being foreground: `startWatchApp` cannot launch the Watch app from the
         // background, so a re-wake probe there only throws and burns cycles.
@@ -382,14 +414,18 @@ export function useWatchHr(): void {
         if (sentAtMs < latestStartRequestAtRef.current) {
           logWc('session event ignored (stale — predates current start request)');
         }
-        if (attemptId && (state === 'ended' || state === 'failed')) reportWatchRideLoss(attemptId, reason);
+        if (attemptId && (state === 'ended' || state === 'failed')) {
+          reportWatchRideLoss(attemptId, reason);
+        }
       },
     );
 
     // Watch app state: logging only. Does NOT set availability.
     const watchAppStateSub = WatchConnectivity.addListener('onWatchAppState', ({ state }: { state: string }) => {
       logWc(`event watchAppState=${state}`);
-      if (state === 'active') refreshIdleWatchAccess();
+      if (state === 'active') {
+        refreshIdleWatchAccess();
+      }
     });
 
     const accessSub = hasWatchRideProtocol()
@@ -412,5 +448,7 @@ export function useWatchHr(): void {
 }
 
 function refreshIdleWatchAccess(): void {
-  if (useWatchStartState.getState().start.kind !== 'checking') void refreshWatchRideAccess();
+  if (useWatchStartState.getState().start.kind !== 'checking') {
+    void refreshWatchRideAccess();
+  }
 }

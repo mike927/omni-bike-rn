@@ -112,7 +112,9 @@ async function awaitRedirectCode(authUrl: string, expectedState: string): Promis
     let settled = false;
 
     const subscription = Linking.addEventListener('url', ({ url }) => {
-      if (settled || !isStravaRedirect(url)) return;
+      if (settled || !isStravaRedirect(url)) {
+        return;
+      }
       settled = true;
       subscription.remove();
       void WebBrowser.dismissBrowser();
@@ -136,13 +138,17 @@ async function awaitRedirectCode(authUrl: string, expectedState: string): Promis
 
     WebBrowser.openBrowserAsync(authUrl)
       .then(() => {
-        if (settled) return;
+        if (settled) {
+          return;
+        }
         settled = true;
         subscription.remove();
         reject(new Error('[stravaAuthService] Strava authorization was cancelled or failed.'));
       })
       .catch((err: unknown) => {
-        if (settled) return;
+        if (settled) {
+          return;
+        }
         settled = true;
         subscription.remove();
         reject(err instanceof Error ? err : new Error(String(err)));

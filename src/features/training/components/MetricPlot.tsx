@@ -63,7 +63,9 @@ export function MetricPlot({
   function closeSegment() {
     const first = segment[0];
     const last = segment.at(-1);
-    if (!first || !last) return;
+    if (!first || !last) {
+      return;
+    }
 
     if (first === last) {
       markers.push(first);
@@ -85,7 +87,9 @@ export function MetricPlot({
     segment.push({ x: plotRight - (samples.length - 1 - index) * plotStep, y: toY(value) });
   }
   const latest = segment.at(-1);
-  if (markLatest && latest && segment.length > 1) markers.push(latest);
+  if (markLatest && latest && segment.length > 1) {
+    markers.push(latest);
+  }
   closeSegment();
   const line = paths.map((path) => path.line).join(' ');
   const area = paths.map((path) => path.area).join(' ');

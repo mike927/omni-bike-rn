@@ -26,7 +26,9 @@ export class MetronomeEngine {
 
   /** Start the 1 Hz loop. Double-start is a no-op. */
   start(): void {
-    if (this.intervalId !== null) return;
+    if (this.intervalId !== null) {
+      return;
+    }
 
     this.intervalId = setInterval(() => {
       this.tick();

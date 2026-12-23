@@ -19,7 +19,9 @@ export const useStravaConnectionStore = create<StravaConnectionStore>((set, get)
   hydrated: false,
 
   hydrate: async () => {
-    if (get().hydrated) return;
+    if (get().hydrated) {
+      return;
+    }
     try {
       const tokens = await loadTokens();
       set({ connected: tokens !== null, athlete: tokens?.athlete ?? null, hydrated: true });

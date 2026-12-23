@@ -56,9 +56,15 @@ export interface BleDeviceStatusInput {
  * reconnect value.
  */
 export function bleDeviceStatus({ hasSavedDevice, connected, reconnect }: BleDeviceStatusInput): DeviceStatus {
-  if (!hasSavedDevice) return 'notSetUp';
-  if (connected) return 'ready';
-  if (reconnect === 'connecting') return 'connecting';
+  if (!hasSavedDevice) {
+    return 'notSetUp';
+  }
+  if (connected) {
+    return 'ready';
+  }
+  if (reconnect === 'connecting') {
+    return 'connecting';
+  }
   return 'unavailable';
 }
 

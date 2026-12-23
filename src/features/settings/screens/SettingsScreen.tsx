@@ -41,11 +41,21 @@ const HR_ICON = { bluetooth: 'heart', watch: 'watch' } as const;
 
 function summarizeProfile(profile: UserProfile): string {
   const parts: string[] = [];
-  if (profile.sex !== null) parts.push(profile.sex === 'male' ? 'Male' : 'Female');
-  if (profile.dateOfBirth !== null) parts.push(`DOB ${profile.dateOfBirth}`);
-  if (profile.weightKg !== null) parts.push(`${Math.round(profile.weightKg)} kg`);
-  if (profile.heightCm !== null) parts.push(`${Math.round(profile.heightCm)} cm`);
-  if (parts.length === 0) return 'Not set';
+  if (profile.sex !== null) {
+    parts.push(profile.sex === 'male' ? 'Male' : 'Female');
+  }
+  if (profile.dateOfBirth !== null) {
+    parts.push(`DOB ${profile.dateOfBirth}`);
+  }
+  if (profile.weightKg !== null) {
+    parts.push(`${Math.round(profile.weightKg)} kg`);
+  }
+  if (profile.heightCm !== null) {
+    parts.push(`${Math.round(profile.heightCm)} cm`);
+  }
+  if (parts.length === 0) {
+    return 'Not set';
+  }
   return parts.join(' · ');
 }
 
@@ -338,7 +348,9 @@ function StravaIntegration({ savedBike }: { readonly savedBike: SavedDevice | nu
   const stravaEnabled = featureFlags.stravaIntegration;
 
   const handleStravaConnect = async () => {
-    if (!stravaEnabled) return;
+    if (!stravaEnabled) {
+      return;
+    }
 
     const result = await connect();
     if (!result.success) {

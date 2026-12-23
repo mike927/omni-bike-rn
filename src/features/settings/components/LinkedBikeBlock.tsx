@@ -21,7 +21,9 @@ function resolveTitleText(
   if (currentLink) {
     return currentLink.stale ? `Relink ${savedBikeName}` : `Linked to ${currentLink.providerGearName}`;
   }
-  if (status === 'no_provider_gear') return 'No Strava bikes found';
+  if (status === 'no_provider_gear') {
+    return 'No Strava bikes found';
+  }
   return 'Not linked';
 }
 
@@ -30,11 +32,18 @@ function resolveBodyText(
   status: string,
   needsReconnect: boolean,
 ): string {
-  if (needsReconnect) return 'Reconnect Strava once to grant bike-linking access.';
-  if (status === 'no_provider_gear')
+  if (needsReconnect) {
+    return 'Reconnect Strava once to grant bike-linking access.';
+  }
+  if (status === 'no_provider_gear') {
     return 'Uploads can continue without gear. Create a bike in Strava if you want it attached automatically.';
-  if (currentLink?.stale) return 'The previously linked Strava bike is no longer available.';
-  if (currentLink) return 'Future Strava uploads will attach this bike automatically.';
+  }
+  if (currentLink?.stale) {
+    return 'The previously linked Strava bike is no longer available.';
+  }
+  if (currentLink) {
+    return 'Future Strava uploads will attach this bike automatically.';
+  }
   return 'Pick which Strava bike should be attached to future uploads from this Omni Bike.';
 }
 

@@ -74,9 +74,15 @@ const RECONNECT_TO_RESUME =
   'Reconnect your saved Smart Bike or choose one in setup before you resume this interrupted workout.';
 
 function controlsFor(phase: TrainingPhase, bikeConnected: boolean): TrainingControls {
-  if (phase === TrainingPhase.Active) return { kind: 'active' };
-  if (phase === TrainingPhase.Paused) return { kind: 'paused', resumeDisabled: !bikeConnected };
-  if (phase === TrainingPhase.Finished) return { kind: 'finishing' };
+  if (phase === TrainingPhase.Active) {
+    return { kind: 'active' };
+  }
+  if (phase === TrainingPhase.Paused) {
+    return { kind: 'paused', resumeDisabled: !bikeConnected };
+  }
+  if (phase === TrainingPhase.Finished) {
+    return { kind: 'finishing' };
+  }
   return { kind: 'idle', startDisabled: !bikeConnected };
 }
 
@@ -95,8 +101,12 @@ function liveMetrics(input: TrainingViewInput): Record<FeaturedMetric, Secondary
 
 function emptyLabelFor(input: TrainingViewInput): string {
   if (input.featuredMetric === 'heartRate') {
-    if (input.withoutHeartRate) return 'Riding without heart rate';
-    if (!input.hasHrSource) return 'Heart rate not set up';
+    if (input.withoutHeartRate) {
+      return 'Riding without heart rate';
+    }
+    if (!input.hasHrSource) {
+      return 'Heart rate not set up';
+    }
     return 'No heart rate signal';
   }
   return input.featuredMetric === 'power' ? 'No power reading' : 'No reading from the bike';

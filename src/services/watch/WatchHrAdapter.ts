@@ -22,7 +22,9 @@ export class WatchHrAdapter implements HrAdapter {
 
   subscribeToHeartRate(callback: (hr: number) => void): HrSubscription {
     const subscription = WatchConnectivity.addListener('onWatchHr', ({ hr, attemptId }) => {
-      if (attemptId && attemptId === useWatchRideLink.getState().link?.attemptId) callback(hr);
+      if (attemptId && attemptId === useWatchRideLink.getState().link?.attemptId) {
+        callback(hr);
+      }
     });
     return subscription;
   }
@@ -34,7 +36,9 @@ export class WatchHrAdapter implements HrAdapter {
    */
   subscribeToActiveKcal(callback: (kcal: number) => void): HrSubscription {
     const subscription = WatchConnectivity.addListener('onWatchActiveKcal', ({ activeKcal, attemptId }) => {
-      if (attemptId && attemptId === useWatchRideLink.getState().link?.attemptId) callback(activeKcal);
+      if (attemptId && attemptId === useWatchRideLink.getState().link?.attemptId) {
+        callback(activeKcal);
+      }
     });
     return subscription;
   }

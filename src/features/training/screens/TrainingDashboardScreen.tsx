@@ -146,7 +146,9 @@ export function TrainingDashboardScreen() {
   });
 
   const handleFinish = async () => {
-    if (isFinishing) return;
+    if (isFinishing) {
+      return;
+    }
     setIsFinishing(true);
 
     try {
@@ -167,7 +169,9 @@ export function TrainingDashboardScreen() {
   };
 
   const handleRetrySave = async () => {
-    if (isFinishing) return;
+    if (isFinishing) {
+      return;
+    }
     setIsFinishing(true);
 
     try {
@@ -186,7 +190,9 @@ export function TrainingDashboardScreen() {
   };
 
   const handleDiscardUnsaved = async () => {
-    if (isFinishing) return;
+    if (isFinishing) {
+      return;
+    }
     setIsFinishing(true);
 
     try {
@@ -313,7 +319,9 @@ export function TrainingDashboardScreen() {
 }
 
 function rideStateOf(kind: string): RideState {
-  if (kind === 'active' || kind === 'paused') return kind;
+  if (kind === 'active' || kind === 'paused') {
+    return kind;
+  }
   return 'ending';
 }
 

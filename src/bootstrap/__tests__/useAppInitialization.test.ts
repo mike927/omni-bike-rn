@@ -153,7 +153,9 @@ describe('useAppInitialization', () => {
     const { result } = await renderHook(() => useAppInitialization());
     await waitFor(() => expect(result.current.phase).toBe('error'));
     const errorState = result.current;
-    if (errorState.phase !== 'error') throw new Error('expected error phase');
+    if (errorState.phase !== 'error') {
+      throw new Error('expected error phase');
+    }
     const retry = errorState.retry;
 
     await act(() => retry());
@@ -222,7 +224,9 @@ describe('useAppInitialization', () => {
     await waitFor(() => expect(result.current.phase).toBe('error'));
 
     const errorState = result.current;
-    if (errorState.phase !== 'error') throw new Error('expected error phase');
+    if (errorState.phase !== 'error') {
+      throw new Error('expected error phase');
+    }
     await act(() => errorState.retry());
     await waitFor(() => expect(result.current.phase).toBe('ready'));
 
@@ -237,7 +241,9 @@ describe('useAppInitialization', () => {
     const { result } = await renderHook(() => useAppInitialization());
     await waitFor(() => expect(result.current.phase).toBe('error'));
     const errorState = result.current;
-    if (errorState.phase !== 'error') throw new Error('expected error phase');
+    if (errorState.phase !== 'error') {
+      throw new Error('expected error phase');
+    }
     await act(() => errorState.retry());
     await waitFor(() => expect(result.current.phase).toBe('ready'));
     expect(mockInit).toHaveBeenCalledTimes(2);

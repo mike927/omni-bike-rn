@@ -11,7 +11,9 @@ export function useReduceMotion(): boolean {
       setReduceMotion(enabled);
     });
     void AccessibilityInfo.isReduceMotionEnabled().then((enabled) => {
-      if (needsInitialValue) setReduceMotion(enabled);
+      if (needsInitialValue) {
+        setReduceMotion(enabled);
+      }
     });
 
     return () => {

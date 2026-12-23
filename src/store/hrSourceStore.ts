@@ -16,7 +16,9 @@ export const useHrSourceStore = create<HrSourceStore>((set, get) => ({
   hydrated: false,
 
   hydrate: async () => {
-    if (get().hydrated) return;
+    if (get().hydrated) {
+      return;
+    }
     const primary = await loadPrimaryHrSource();
     set({ primary, hydrated: true });
   },

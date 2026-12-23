@@ -495,7 +495,9 @@ describe('SettingsScreen', () => {
       });
       const { getAllByText } = await render(<SettingsScreen />);
       const [hrOption] = getAllByText('Polar H10');
-      if (!hrOption) throw new Error('expected Bluetooth HR option');
+      if (!hrOption) {
+        throw new Error('expected Bluetooth HR option');
+      }
       await fireEvent.press(hrOption);
       expect(mockWatchHr.setPrimary).toHaveBeenCalledWith('bluetooth');
     });

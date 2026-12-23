@@ -29,7 +29,9 @@ export const useProviderGearLinkStore = create<ProviderGearLinkStore>((set, get)
   hydrated: false,
 
   hydrate: async () => {
-    if (get().hydrated) return;
+    if (get().hydrated) {
+      return;
+    }
     set({ links: await loadProviderGearLinks(), hydrated: true });
   },
 

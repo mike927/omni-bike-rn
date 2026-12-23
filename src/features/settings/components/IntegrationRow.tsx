@@ -58,7 +58,9 @@ export function IntegrationRow({
 }
 
 function statusColor(connected: boolean, needsAction: boolean): string {
-  if (needsAction) return noirPillTones.action.fg;
+  if (needsAction) {
+    return noirPillTones.action.fg;
+  }
   return connected ? noir.mintSoft : noir.ink3;
 }
 

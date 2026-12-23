@@ -70,4 +70,6 @@ function main() {
   process.stdout.write('Worktree ready. Reload the agent session so it finds the installed skills.\n');
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) main();
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  main();
+}

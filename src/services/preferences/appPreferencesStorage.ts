@@ -35,7 +35,9 @@ export async function loadAppPreferences(): Promise<AppPreferences> {
 }
 
 function parsePreferences(raw: string | null): AppPreferences {
-  if (!raw) return { ...DEFAULT_PREFERENCES };
+  if (!raw) {
+    return { ...DEFAULT_PREFERENCES };
+  }
   try {
     return { ...DEFAULT_PREFERENCES, ...(JSON.parse(raw) as Partial<AppPreferences>) };
   } catch {

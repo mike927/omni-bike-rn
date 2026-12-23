@@ -5,7 +5,9 @@ const execution = spawnSync('npm', ['audit', '--json'], {
   encoding: 'utf8',
   maxBuffer: 16 * 1024 * 1024,
 });
-if (execution.error) throw execution.error;
+if (execution.error) {
+  throw execution.error;
+}
 const report = JSON.parse(execution.stdout);
 if (report.error || !report.metadata?.vulnerabilities || ![0, 1].includes(execution.status)) {
   throw new Error(`Audit unavailable: ${report.error?.summary ?? execution.stderr}`);
@@ -39,4 +41,6 @@ const newSevere = summary.advisories.filter(
   (advisory) =>
     ['high', 'critical'].includes(advisory.severity) && !previousIds.has(`${advisory.id}:${advisory.severity}`),
 );
-if (newSevere.length) process.exitCode = 1;
+if (newSevere.length) {
+  process.exitCode = 1;
+}

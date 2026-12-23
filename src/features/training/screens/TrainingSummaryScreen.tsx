@@ -58,7 +58,9 @@ function uploadNotice(upload: PersistedProviderUpload | null, providerLabel: str
     const retryFailure = upload.errorMessage ? ` The retry failed: ${upload.errorMessage}.` : '';
     return `${providerLabel} upload was interrupted.${retryFailure} Check ${providerLabel} before uploading this ride again.`;
   }
-  if (upload?.uploadState !== 'failed') return null;
+  if (upload?.uploadState !== 'failed') {
+    return null;
+  }
   return upload.errorMessage
     ? `${providerLabel} upload failed: ${upload.errorMessage}`
     : `${providerLabel} upload failed.`;

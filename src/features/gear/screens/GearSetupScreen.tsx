@@ -145,9 +145,15 @@ export function GearSetupScreen({ target }: Readonly<GearSetupScreenProps>) {
   const isBusy = CONNECTING_STEPS.has(step);
 
   const deviceState = (id: string): NearbyDeviceRowState => {
-    if (selectedDevice?.id !== id) return 'idle';
-    if (step === 'error') return 'error';
-    if (CONNECTING_STEPS.has(step)) return 'connecting';
+    if (selectedDevice?.id !== id) {
+      return 'idle';
+    }
+    if (step === 'error') {
+      return 'error';
+    }
+    if (CONNECTING_STEPS.has(step)) {
+      return 'connecting';
+    }
     return 'idle';
   };
 

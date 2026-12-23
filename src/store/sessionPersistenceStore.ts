@@ -59,27 +59,37 @@ export const useSessionPersistenceStore = create<SessionPersistenceStore>((set, 
   // Every report below is ignored unless it belongs to the ride being tracked,
   // so a late write from an abandoned ride cannot flag the current one.
   markRecording: (sessionId) => {
-    if (get().sessionId !== sessionId) return;
+    if (get().sessionId !== sessionId) {
+      return;
+    }
     set({ status: 'recording', lastErrorMessage: null });
   },
 
   markAtRisk: (sessionId, message) => {
-    if (get().sessionId !== sessionId) return;
+    if (get().sessionId !== sessionId) {
+      return;
+    }
     set({ status: 'atRisk', lastErrorMessage: message });
   },
 
   markSaved: (sessionId) => {
-    if (get().sessionId !== sessionId) return;
+    if (get().sessionId !== sessionId) {
+      return;
+    }
     set({ status: 'saved', lastErrorMessage: null });
   },
 
   markSampleDropped: (sessionId, message) => {
-    if (get().sessionId !== sessionId) return;
+    if (get().sessionId !== sessionId) {
+      return;
+    }
     set({ droppedSampleCount: get().droppedSampleCount + 1, lastErrorMessage: message });
   },
 
   markUnsaved: (sessionId, message) => {
-    if (get().sessionId !== sessionId) return;
+    if (get().sessionId !== sessionId) {
+      return;
+    }
     set({ status: 'unsaved', lastErrorMessage: message });
   },
 

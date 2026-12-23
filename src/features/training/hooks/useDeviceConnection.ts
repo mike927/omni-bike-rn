@@ -299,7 +299,9 @@ export async function connectBikeDevice(deviceId: string, options?: BleConnectio
 
     bikeMetricsSub = adapter.subscribeToMetrics((metrics: BikeMetrics) => {
       const devices = useDeviceConnectionStore.getState();
-      if (devices.bikeAdapter === adapter) devices.updateBikeMetrics(metrics);
+      if (devices.bikeAdapter === adapter) {
+        devices.updateBikeMetrics(metrics);
+      }
     });
   } catch (err: unknown) {
     if (!isExpectedBleDisconnectError(err) && !isExpectedBleConnectTimeoutError(err)) {

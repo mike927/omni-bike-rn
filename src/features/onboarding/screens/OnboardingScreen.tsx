@@ -25,7 +25,9 @@ export function OnboardingScreen() {
   // Focus-scoped: a setup modal pushed over the checklist must get hardware back itself.
   useFocusEffect(
     useCallback(() => {
-      if (step !== 'checklist') return;
+      if (step !== 'checklist') {
+        return;
+      }
       const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
         setStep('welcome');
         return true;
@@ -46,7 +48,9 @@ export function OnboardingScreen() {
         router.push('/onboarding-profile');
         return;
       case 'health': {
-        if (appleHealthLoading) return;
+        if (appleHealthLoading) {
+          return;
+        }
         const result = await connectAppleHealth();
         if (!result.success) {
           Alert.alert('Connection Failed', result.errorMessage ?? 'Could not connect to Apple Health.');

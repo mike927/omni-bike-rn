@@ -48,7 +48,9 @@ interface LinkingMockState {
 const linkingMock: LinkingMockState = { handler: null, removeCount: 0 };
 
 function fireRedirect(url: string): void {
-  if (!linkingMock.handler) throw new Error('Linking listener was not registered');
+  if (!linkingMock.handler) {
+    throw new Error('Linking listener was not registered');
+  }
   linkingMock.handler({ url });
 }
 

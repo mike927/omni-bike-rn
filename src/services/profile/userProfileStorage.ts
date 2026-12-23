@@ -14,7 +14,9 @@ export async function loadUserProfile(): Promise<UserProfile> {
 }
 
 function parseUserProfile(raw: string | null): UserProfile {
-  if (!raw) return { ...EMPTY_USER_PROFILE, sources: {} };
+  if (!raw) {
+    return { ...EMPTY_USER_PROFILE, sources: {} };
+  }
   try {
     const parsed = JSON.parse(raw) as Partial<UserProfile>;
     return {

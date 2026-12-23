@@ -155,4 +155,6 @@ async function main() {
   process.exit(anyFailed || branchMoved ? 1 : 0);
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main();
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  await main();
+}

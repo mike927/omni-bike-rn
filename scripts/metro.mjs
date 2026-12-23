@@ -109,4 +109,6 @@ async function main() {
   sendBroadcast(metros.ownPort, broadcast);
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main();
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  await main();
+}

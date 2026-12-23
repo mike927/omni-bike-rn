@@ -47,10 +47,11 @@ if (relativeOutput !== '..' && !relativeOutput.startsWith(`..${path.sep}`) && !p
         stdio: 'ignore',
       }).status !== 0,
   );
-  if (unignoredPath)
+  if (unignoredPath) {
     throw new Error(
       'Diagnostic output inside the repository must be Git-ignored. Use logs/watch-diagnostics or an external directory.',
     );
+  }
 }
 mkdirSync(outputDirectory, { recursive: true });
 const devices = {
@@ -74,7 +75,9 @@ function inspectDevice(target, device) {
     inspection.identifier = details.deviceIdentifier;
     inspection.transport = 'reachable';
   });
-  if (inspection.transport === 'unavailable') return inspection;
+  if (inspection.transport === 'unavailable') {
+    return inspection;
+  }
   collect('lockState', () => {
     inspection.lockState = readDeviceInfo(device, 'lockState');
   });
@@ -110,8 +113,12 @@ function inspectDevice(target, device) {
       capturedAt: new Date().toISOString(),
     };
   });
-  if (target === 'phone' && inspection.transport === 'reachable') inspection.health = captureHealthLog(device);
-  if (inspection.errors.length) inspection.transport = 'partial';
+  if (target === 'phone' && inspection.transport === 'reachable') {
+    inspection.health = captureHealthLog(device);
+  }
+  if (inspection.errors.length) {
+    inspection.transport = 'partial';
+  }
   return inspection;
 }
 
@@ -162,7 +169,9 @@ function inspectBuiltPair() {
   };
   const bundles = {};
   for (const [target, location] of Object.entries(locations)) {
-    if (!location || !existsSync(location)) continue;
+    if (!location || !existsSync(location)) {
+      continue;
+    }
     const metadata = { path: location };
     bundles[target] = metadata;
     try {
@@ -172,7 +181,9 @@ function inspectBuiltPair() {
           stdio: ['ignore', 'pipe', 'pipe'],
         }).trim();
       metadata.bundleId = readKey('CFBundleIdentifier');
-      if (target !== 'phone') metadata.companionBundleId = readKey('WKCompanionAppBundleIdentifier');
+      if (target !== 'phone') {
+        metadata.companionBundleId = readKey('WKCompanionAppBundleIdentifier');
+      }
       const signing = spawnSync('/usr/bin/codesign', ['-dvvv', location], { encoding: 'utf8' });
       metadata.team = signing.stderr?.match(/^TeamIdentifier=(.+)$/m)?.[1] ?? null;
       metadata.codeHash = signing.stderr?.match(/^CDHash=(.+)$/m)?.[1] ?? null;
@@ -201,7 +212,9 @@ if (receipt) {
   receipt.launches ??= {};
   const targets = receipt.mode === 'both' ? ['phone', 'watch'] : [receipt.mode];
   for (const target of targets) {
-    if (inspections[target].evidence) receipt.launchEvidence[target] = inspections[target].evidence;
+    if (inspections[target].evidence) {
+      receipt.launchEvidence[target] = inspections[target].evidence;
+    }
     const inspection = validateEvidence(projectRoot, receipt).evidence[target];
     receipt.launches[target] = inspection?.valid ? 'verified' : 'not-tested';
   }
@@ -232,4 +245,6 @@ process.stdout.write(
 );
 process.stdout.write(`Report: ${path.join(outputDirectory, 'summary.json')}\n`);
 process.exitCode = verdict === 'inconclusive' ? 2 : verdict === 'companion-unavailable' ? 1 : 0;
-if (summary.release && !summary.release.releaseVerified) process.exitCode = 1;
+if (summary.release && !summary.release.releaseVerified) {
+  process.exitCode = 1;
+}

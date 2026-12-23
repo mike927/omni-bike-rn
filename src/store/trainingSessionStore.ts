@@ -114,7 +114,9 @@ export const useTrainingSessionStore = create<TrainingSessionStore>((set, get) =
   // ── Transitions ────────────────────────────────────────
   start: () => {
     const phase = transitionTo(get().phase, TrainingPhase.Active);
-    if (phase !== get().phase) set({ phase, withoutHeartRate: false });
+    if (phase !== get().phase) {
+      set({ phase, withoutHeartRate: false });
+    }
   },
   disableHeartRate: () => set({ withoutHeartRate: true }),
   pause: () => set({ phase: transitionTo(get().phase, TrainingPhase.Paused) }),
@@ -168,7 +170,9 @@ export const useTrainingSessionStore = create<TrainingSessionStore>((set, get) =
   // ── Tick (called by MetronomeEngine every 1 s) ─────────
   tick: (input) => {
     const session = get();
-    if (session.phase !== TrainingPhase.Active) return;
+    if (session.phase !== TrainingPhase.Active) {
+      return;
+    }
 
     set({
       ...advanceSession(session, input),

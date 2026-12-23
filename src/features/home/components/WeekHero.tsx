@@ -14,7 +14,9 @@ function formatKm(meters: number): string {
 }
 
 function ridesLine({ rideCount, totalDurationSeconds }: WeekSummary): string {
-  if (rideCount === 0) return 'Your rides add up here.';
+  if (rideCount === 0) {
+    return 'Your rides add up here.';
+  }
   return `${rideCount} ${rideCount === 1 ? 'ride' : 'rides'} · ${formatCompactDuration(totalDurationSeconds)}`;
 }
 

@@ -109,7 +109,9 @@ function wireRepository(): void {
   (getOrCreateProviderUpload as jest.Mock).mockImplementation((input: CreateProviderUploadInput) => {
     const key = rowKey(input.sessionId, input.providerId);
     const existing = table.get(key);
-    if (existing) return { ...existing };
+    if (existing) {
+      return { ...existing };
+    }
     const created: PersistedProviderUpload = {
       id: 'upload-created',
       sessionId: input.sessionId,
@@ -148,7 +150,9 @@ function wireRepository(): void {
   (updateProviderUploadState as jest.Mock).mockImplementation((input: UpdateProviderUploadStateInput) => {
     const key = rowKey(input.sessionId, input.providerId);
     const row = table.get(key);
-    if (!row) return;
+    if (!row) {
+      return;
+    }
     table.set(key, {
       ...row,
       uploadState: input.uploadState,

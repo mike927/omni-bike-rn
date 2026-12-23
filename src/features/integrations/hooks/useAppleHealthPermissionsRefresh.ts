@@ -23,7 +23,9 @@ export function useAppleHealthPermissionsRefresh(): void {
   const refreshedRef = useRef(false);
 
   useEffect(() => {
-    if (!hydrated || !connected || refreshedRef.current) return;
+    if (!hydrated || !connected || refreshedRef.current) {
+      return;
+    }
     refreshedRef.current = true;
     refreshStatuses();
     void initWithWritePermissions()
@@ -36,9 +38,13 @@ export function useAppleHealthPermissionsRefresh(): void {
   }, [hydrated, connected, refreshStatuses]);
 
   useEffect(() => {
-    if (!hydrated || !connected) return;
+    if (!hydrated || !connected) {
+      return;
+    }
     const subscription = AppState.addEventListener('change', (state) => {
-      if (state === 'active') refreshStatuses();
+      if (state === 'active') {
+        refreshStatuses();
+      }
     });
     return () => subscription.remove();
   }, [hydrated, connected, refreshStatuses]);

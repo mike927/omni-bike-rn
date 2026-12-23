@@ -29,7 +29,9 @@ export function useWeekSummary(): WeekSummary {
     useCallback(() => {
       setSummary(readWeek());
       const subscription = AppState.addEventListener('change', (state) => {
-        if (state === 'active') setSummary(readWeek());
+        if (state === 'active') {
+          setSummary(readWeek());
+        }
       });
       return () => subscription.remove();
     }, []),

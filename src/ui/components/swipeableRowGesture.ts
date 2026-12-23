@@ -29,8 +29,12 @@ const FLING = 0.5;
  * A fast fling wins regardless of position; otherwise it's a position threshold at halfway.
  */
 export function resolveSwipeOpen({ translateX, velocityX, openWidth }: SwipeSnapInput): boolean {
-  if (velocityX <= -FLING) return true;
-  if (velocityX >= FLING) return false;
+  if (velocityX <= -FLING) {
+    return true;
+  }
+  if (velocityX >= FLING) {
+    return false;
+  }
   return -translateX > openWidth / 2;
 }
 

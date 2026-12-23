@@ -47,7 +47,9 @@ async function ensureLoaded(
   get: StoreApi<UserProfileStore>['getState'],
   set: StoreApi<UserProfileStore>['setState'],
 ): Promise<void> {
-  if (get().loaded) return;
+  if (get().loaded) {
+    return;
+  }
   loadInFlight ??= loadUserProfile()
     .then((profile) => set({ profile, loaded: true }))
     .finally(() => {
@@ -62,7 +64,9 @@ export const useUserProfileStore = create<UserProfileStore>((set, get) => ({
   loaded: false,
 
   hydrate: async () => {
-    if (get().hydrated) return;
+    if (get().hydrated) {
+      return;
+    }
     try {
       await ensureLoaded(get, set);
     } catch (err: unknown) {
@@ -88,7 +92,9 @@ export const useUserProfileStore = create<UserProfileStore>((set, get) => ({
     // Explicit user-tapped sync. Overwrites whatever is in each returned
     // field, including a previously 'manual' value, because the user is
     // actively requesting the provider's value to win.
-    if ((Object.keys(partial) as UserProfileField[]).every((key) => partial[key] === undefined)) return;
+    if ((Object.keys(partial) as UserProfileField[]).every((key) => partial[key] === undefined)) {
+      return;
+    }
     try {
       await ensureLoaded(get, set);
     } catch (err: unknown) {
@@ -99,7 +105,9 @@ export const useUserProfileStore = create<UserProfileStore>((set, get) => ({
     let next = get().profile;
     for (const key of Object.keys(partial) as UserProfileField[]) {
       const value = partial[key];
-      if (value === undefined) continue;
+      if (value === undefined) {
+        continue;
+      }
       next = applyFieldUpdate(next, key, value, source);
     }
     set({ profile: next });

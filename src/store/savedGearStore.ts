@@ -41,7 +41,9 @@ export const useSavedGearStore = create<SavedGearStore>((set, get) => ({
   hrAutoReconnectSuppressed: false,
 
   hydrate: async () => {
-    if (get().hydrated) return;
+    if (get().hydrated) {
+      return;
+    }
     const gear = await loadSavedGear();
     set({ savedBike: gear.savedBike, savedHrSource: gear.savedHrSource, hydrated: true });
   },

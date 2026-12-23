@@ -19,10 +19,14 @@ export function runDeviceCommand(args) {
         timeout: 20_000,
       });
     } catch (error) {
-      if (attempt === 2 || !isTransientDeviceTransportError(error)) throw error;
+      if (attempt === 2 || !isTransientDeviceTransportError(error)) {
+        throw error;
+      }
       process.stderr.write(`Transient device transport failure; retrying ${args[2]} (2/2).\n`);
       const delay = Number(process.env.OMNI_IOS_DEVICE_RETRY_DELAY_MS ?? 3000);
-      if (delay > 0) execFileSync('/bin/sleep', [String(delay / 1000)]);
+      if (delay > 0) {
+        execFileSync('/bin/sleep', [String(delay / 1000)]);
+      }
     }
   }
 }

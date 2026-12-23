@@ -134,7 +134,9 @@ export function subscribeToAuthorizationRequests(listener: () => void): () => vo
 }
 
 function notifyAuthorizationRequestSettled(): void {
-  for (const listener of authorizationRequestListeners) listener();
+  for (const listener of authorizationRequestListeners) {
+    listener();
+  }
 }
 
 // Startup and profile sync share a request, even after the sheet closes.
@@ -143,8 +145,12 @@ let authorizationRequest: Promise<void> | 'requested' | null = null;
 
 export async function initWithWritePermissions({ refresh = false } = {}): Promise<void> {
   assertAppleHealthAvailable();
-  if (authorizationRequest !== null && authorizationRequest !== 'requested') return authorizationRequest;
-  if (authorizationRequest === 'requested' && !refresh) return;
+  if (authorizationRequest !== null && authorizationRequest !== 'requested') {
+    return authorizationRequest;
+  }
+  if (authorizationRequest === 'requested' && !refresh) {
+    return;
+  }
   authorizationRequest = requestHealthKitAuthorization()
     .then(() => {
       authorizationRequest = 'requested';
@@ -162,7 +168,9 @@ export async function initWithWritePermissions({ refresh = false } = {}): Promis
  * Health is unavailable or the read fails. Never presents a sheet.
  */
 export function readWriteAuthorizationStatuses(): WriteStatuses | null {
-  if (!isAppleHealthWorkoutAvailable) return null;
+  if (!isAppleHealthWorkoutAvailable) {
+    return null;
+  }
   return readWriteStatuses('status-snapshot');
 }
 
@@ -241,11 +249,17 @@ interface ResolveBasalArgs {
  * which matches pre-fallback behaviour.
  */
 function resolveBasalKcal({ queriedBasalKcal, durationSeconds }: ResolveBasalArgs): number {
-  if (queriedBasalKcal > 0) return queriedBasalKcal;
-  if (durationSeconds <= 0) return 0;
+  if (queriedBasalKcal > 0) {
+    return queriedBasalKcal;
+  }
+  if (durationSeconds <= 0) {
+    return 0;
+  }
   const profile = useUserProfileStore.getState().profile;
   const mifflinInputs = toMifflinInputs(profile);
-  if (mifflinInputs === null) return 0;
+  if (mifflinInputs === null) {
+    return 0;
+  }
   const estimate = basalKcalForWindow(mifflinInputs, durationSeconds);
   appendAppleHealthDiagnostic('basalEnergy-mifflin-fallback', { estimate, durationSeconds });
   return estimate;
@@ -269,13 +283,17 @@ async function ensureWorkoutWriteAccess(workout: SaveCyclingWorkoutOptions, star
     .filter(([, needed]) => needed)
     .map(([identifier]) => identifier);
   const initial = readWriteStatuses('before-export');
-  if (!initial) return;
+  if (!initial) {
+    return;
+  }
   const needsRequest = required.some((identifier) => initial[identifier] === HEALTHKIT_NOT_DETERMINED);
   if (needsRequest) {
     await initWithWritePermissions({ refresh: true });
   }
   const statuses = needsRequest ? readWriteStatuses('after-export-request') : initial;
-  if (!statuses) return;
+  if (!statuses) {
+    return;
+  }
 
   const labelsFor = (status: number) =>
     required.filter((identifier) => statuses[identifier] === status).map((identifier) => WRITE_TYPE_LABELS[identifier]);
@@ -288,7 +306,9 @@ async function ensureWorkoutWriteAccess(workout: SaveCyclingWorkoutOptions, star
   if (pending.length > 0) {
     messages.push(`Permission still pending for ${pending.join(', ')}. Retry the export to request access.`);
   }
-  if (messages.length > 0) throw new Error(messages.join(' '));
+  if (messages.length > 0) {
+    throw new Error(messages.join(' '));
+  }
 }
 
 export async function saveWorkout(
@@ -411,9 +431,17 @@ export async function loadProfileFromAppleHealth(): Promise<AppleHealthProfilePa
     getLatestHeightCm(),
   ]);
   const partial: AppleHealthProfilePartial = {};
-  if (sex !== null) partial.sex = sex;
-  if (dateOfBirth !== null) partial.dateOfBirth = dateOfBirth;
-  if (weightKg !== null) partial.weightKg = weightKg;
-  if (heightCm !== null) partial.heightCm = heightCm;
+  if (sex !== null) {
+    partial.sex = sex;
+  }
+  if (dateOfBirth !== null) {
+    partial.dateOfBirth = dateOfBirth;
+  }
+  if (weightKg !== null) {
+    partial.weightKg = weightKg;
+  }
+  if (heightCm !== null) {
+    partial.heightCm = heightCm;
+  }
   return partial;
 }

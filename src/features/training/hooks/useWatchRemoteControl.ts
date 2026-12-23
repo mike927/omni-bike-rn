@@ -40,11 +40,15 @@ export function useWatchRemoteControl(handlers: WatchRemoteControlHandlers): voi
   }, [handlers]);
 
   useEffect(() => {
-    if (!isWatchConnectivityAvailable) return;
+    if (!isWatchConnectivityAvailable) {
+      return;
+    }
     const sub = WatchConnectivity.addListener(
       'onWatchControlRequest',
       ({ action, sentAtMs, attemptId }: WatchControlRequestPayload) => {
-        if (attemptId && useWatchRideLink.getState().link?.attemptId !== attemptId) return;
+        if (attemptId && useWatchRideLink.getState().link?.attemptId !== attemptId) {
+          return;
+        }
         logWc(`event watchControl action=${action}`);
         if (
           typeof sentAtMs === 'number' &&

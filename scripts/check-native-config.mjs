@@ -28,10 +28,13 @@ export function compareNativeConfig(generated, tracked) {
     const want = JSON.parse(JSON.stringify(generated[file] ?? {}));
     const have = JSON.parse(JSON.stringify(tracked[file] ?? {}));
     for (const key of new Set([...Object.keys(want), ...Object.keys(have)])) {
-      if (!(key in have)) problems.push(`${TRACKED[file]}: missing ${key}`);
-      else if (!(key in want)) problems.push(`${TRACKED[file]}: ${key} is not produced by app.config.ts`);
-      else if (!isDeepStrictEqual(want[key], have[key]))
+      if (!(key in have)) {
+        problems.push(`${TRACKED[file]}: missing ${key}`);
+      } else if (!(key in want)) {
+        problems.push(`${TRACKED[file]}: ${key} is not produced by app.config.ts`);
+      } else if (!isDeepStrictEqual(want[key], have[key])) {
         problems.push(`${TRACKED[file]}: ${key} differs from app.config.ts`);
+      }
     }
   }
   // A font listed in UIAppFonts must also be copied into the app bundle.
@@ -75,10 +78,14 @@ function main() {
     console.error(
       'The tracked iOS project is behind app.config.ts. Copy the config plugins’ output in by hand (never run expo prebuild):',
     );
-    for (const problem of problems) console.error(`  - ${problem}`);
+    for (const problem of problems) {
+      console.error(`  - ${problem}`);
+    }
     process.exit(1);
   }
   console.warn('Tracked iOS project matches app.config.ts.');
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) main();
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  main();
+}

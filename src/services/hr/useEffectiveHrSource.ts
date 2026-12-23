@@ -49,7 +49,9 @@ export function useEffectiveHrSource(): HrSource | null {
   const primaryHrSource = useHrSourceStore((s) => s.primary);
   const savedHrSource = useSavedGearStore((s) => s.savedHrSource);
   const withoutHeartRate = useTrainingSessionStore((s) => s.withoutHeartRate);
-  if (withoutHeartRate) return null;
+  if (withoutHeartRate) {
+    return null;
+  }
   return resolveEffectiveHrSource({
     activeHrSource,
     primaryHrSource,
@@ -63,7 +65,9 @@ export function useEffectiveHrSource(): HrSource | null {
  * MetronomeEngine 1 Hz loop). Reads the same stores via `getState`.
  */
 export function getEffectiveHrSource(): HrSource | null {
-  if (useTrainingSessionStore.getState().withoutHeartRate) return null;
+  if (useTrainingSessionStore.getState().withoutHeartRate) {
+    return null;
+  }
   const { activeHrSource } = useDeviceConnectionStore.getState();
   const { primary } = useHrSourceStore.getState();
   const { savedHrSource } = useSavedGearStore.getState();

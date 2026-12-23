@@ -85,8 +85,11 @@ export function HomeScreen() {
 
   // Why Start cannot be tapped yet, or where the Watch-started ride goes next.
   let actionNote: string | null = null;
-  if (hero.disabled) actionNote = hero.subline;
-  else if (watchStart.kind === 'trainer') actionNote = 'Open Training to start the ride.';
+  if (hero.disabled) {
+    actionNote = hero.subline;
+  } else if (watchStart.kind === 'trainer') {
+    actionNote = 'Open Training to start the ride.';
+  }
 
   const handleHeroPress = () => {
     if (hero.route) {
@@ -95,7 +98,9 @@ export function HomeScreen() {
   };
 
   const viewLatestWorkoutSummary = () => {
-    if (!latestWorkout) return;
+    if (!latestWorkout) {
+      return;
+    }
     router.push(buildTrainingSummaryRoute(latestWorkout.id, SAVED_SESSION_TRAINING_SUMMARY_SOURCE, '/'));
   };
 
@@ -106,7 +111,9 @@ export function HomeScreen() {
   };
 
   const handleDiscardInterruptedSession = () => {
-    if (!interruptedSession) return;
+    if (!interruptedSession) {
+      return;
+    }
     Alert.alert(
       'Discard Interrupted Session',
       'This interrupted workout and its saved samples will be permanently deleted.',

@@ -19,7 +19,9 @@ export function useKeepAwakeDuringTraining(): void {
 
   useEffect(() => {
     const isInSession = phase === TrainingPhase.Active || phase === TrainingPhase.Paused;
-    if (!isInSession) return;
+    if (!isInSession) {
+      return;
+    }
 
     void activateKeepAwakeAsync(KEEP_AWAKE_TAG);
     return () => {

@@ -25,7 +25,9 @@ export const useAppPreferencesStore = create<AppPreferencesStore>((set, get) => 
   hydrated: false,
 
   hydrate: async () => {
-    if (get().hydrated) return;
+    if (get().hydrated) {
+      return;
+    }
     const prefs = await loadAppPreferences();
     set({
       onboardingCompleted: prefs.onboardingCompleted,

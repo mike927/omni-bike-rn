@@ -62,7 +62,9 @@ function runReleaseScript(
   const fixtureRoot = path.join(testRoot, 'project');
   const fakeBin = path.join(testRoot, 'bin');
   const derivedDataPath = path.join(testRoot, 'derived-data');
-  if (options.buildLockHeld) mkdirSync(path.join(derivedDataPath, '.omni-release-build.lock'), { recursive: true });
+  if (options.buildLockHeld) {
+    mkdirSync(path.join(derivedDataPath, '.omni-release-build.lock'), { recursive: true });
+  }
   const invocationLog = path.join(testRoot, 'invocations.jsonl');
   const xcodebuildAttemptLog = path.join(testRoot, 'xcodebuild-attempts.txt');
   const receiptDirectory = path.join(fixtureRoot, 'logs', 'releases');
@@ -197,8 +199,12 @@ if (command === 'xcrun' &&
 
   try {
     const scriptArgs = [path.join(fixtureRoot, 'scripts/ios-release.mjs'), mode];
-    if (options.checkOnly) scriptArgs.push('--check');
-    if (options.buildOnly) scriptArgs.push('--build-only');
+    if (options.checkOnly) {
+      scriptArgs.push('--check');
+    }
+    if (options.buildOnly) {
+      scriptArgs.push('--build-only');
+    }
     const run = (args: string[]) =>
       spawnSync(process.execPath, args, {
         cwd: fixtureRoot,
@@ -241,7 +247,9 @@ if (command === 'xcrun' &&
 
     const rememberReceipt = () => {
       const name = readdirSync(receiptDirectory).find((file) => file.endsWith('.json'));
-      if (!name) throw new Error('No build receipt');
+      if (!name) {
+        throw new Error('No build receipt');
+      }
       beforeReceipts.add(name);
       return path.join(receiptDirectory, name);
     };
@@ -284,7 +292,9 @@ if (command === 'xcrun' &&
       ? readdirSync(receiptDirectory).find((name) => name.endsWith('.json') && !beforeReceipts.has(name))
       : undefined;
     const receipt = receiptName ? JSON.parse(readFileSync(path.join(receiptDirectory, receiptName), 'utf8')) : null;
-    if (receiptName) rmSync(path.join(receiptDirectory, receiptName));
+    if (receiptName) {
+      rmSync(path.join(receiptDirectory, receiptName));
+    }
     return {
       derivedDataPath,
       invocations,

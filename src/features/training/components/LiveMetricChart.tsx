@@ -36,7 +36,9 @@ export const METRIC_ICONS: Record<FeaturedMetric, ComponentProps<typeof Ionicons
 
 export function chartScale(metric: FeaturedMetric, values: readonly number[]): ChartScale {
   if (metric === 'heartRate') {
-    if (values.length === 0) return HR_DEFAULT;
+    if (values.length === 0) {
+      return HR_DEFAULT;
+    }
     const min = Math.floor((Math.min(...values) - HR_PAD) / HR_STEP) * HR_STEP;
     const max = Math.ceil((Math.max(...values) + HR_PAD) / HR_STEP) * HR_STEP;
     return { min, max: Math.max(max, min + HR_MIN_SPAN) };

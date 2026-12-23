@@ -78,13 +78,17 @@ it('starts a new Watch workout with fresh heart rate after finishing and reconne
     return { remove: () => handlers.delete(handler) };
   });
   const emit = (event: string, payload: unknown) => {
-    for (const listener of [...(listeners.get(event) ?? [])]) listener(payload);
+    for (const listener of [...(listeners.get(event) ?? [])]) {
+      listener(payload);
+    }
   };
   const request = jest.mocked(WatchConnectivity.requestRide);
   const startedAttempts: string[] = [];
   let reachable = true;
   request.mockImplementation(async (operation, attemptId, rideId) => {
-    if (!reachable) return { status: 'unreachable' };
+    if (!reachable) {
+      return { status: 'unreachable' };
+    }
     switch (operation) {
       case 'check':
         return { status: 'ready' };

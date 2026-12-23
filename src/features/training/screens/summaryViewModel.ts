@@ -44,12 +44,16 @@ export interface SummaryViewInput {
 const POWER_TREND_BUCKETS = 60;
 
 function meanOf(values: readonly number[]): number | null {
-  if (values.length === 0) return null;
+  if (values.length === 0) {
+    return null;
+  }
   return values.reduce((acc, v) => acc + v, 0) / values.length;
 }
 
 function maxOf(values: readonly number[]): number | null {
-  if (values.length === 0) return null;
+  if (values.length === 0) {
+    return null;
+  }
   return values.reduce((acc, v) => (v > acc ? v : acc), -Infinity);
 }
 
@@ -77,7 +81,9 @@ export function downsamplePower(
   durationSeconds: number,
   buckets = POWER_TREND_BUCKETS,
 ): (number | null)[] {
-  if (readings.length === 0) return [];
+  if (readings.length === 0) {
+    return [];
+  }
   const lastSecond = readings.reduce((acc, reading) => Math.max(acc, reading.elapsedSeconds), 0);
   const span = Math.max(durationSeconds, lastSecond + 1, 1);
   const count = Math.min(buckets, span);

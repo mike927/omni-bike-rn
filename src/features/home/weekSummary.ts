@@ -55,7 +55,9 @@ export function deriveWeekSummary(sessions: readonly PersistedTrainingSession[],
   let totalDurationSeconds = 0;
 
   for (const session of sessions) {
-    if (session.startedAtMs < monday.getTime() || session.startedAtMs >= nextMonday.getTime()) continue;
+    if (session.startedAtMs < monday.getTime() || session.startedAtMs >= nextMonday.getTime()) {
+      continue;
+    }
     const dayIndex = dayStarts.findLastIndex((start) => start.getTime() <= session.startedAtMs);
     distances[dayIndex] = (distances[dayIndex] ?? 0) + session.totalDistanceMeters;
     rideCount += 1;

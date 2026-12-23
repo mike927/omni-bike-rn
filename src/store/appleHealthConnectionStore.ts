@@ -16,7 +16,9 @@ export const useAppleHealthConnectionStore = create<AppleHealthConnectionStore>(
   hydrated: false,
 
   hydrate: async () => {
-    if (get().hydrated) return;
+    if (get().hydrated) {
+      return;
+    }
     const connected = await loadAppleHealthConnected();
     set({ connected, hydrated: true });
   },

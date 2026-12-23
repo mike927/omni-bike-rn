@@ -76,15 +76,20 @@ export function hrSourceIdleReadiness({
   switch (source) {
     case 'watch':
       if (watchHealthAccess !== undefined) {
-        if (watchHealthAccess === 'unavailable' || watchAvailability !== 'connected') return 'unavailable';
-        if (watchHealthAccess === 'ready') return 'watchAvailable';
+        if (watchHealthAccess === 'unavailable' || watchAvailability !== 'connected') {
+          return 'unavailable';
+        }
+        if (watchHealthAccess === 'ready') {
+          return 'watchAvailable';
+        }
         if (
           watchHealthAccess === 'permissions' ||
           watchHealthAccess === 'workout-denied' ||
           watchHealthAccess === 'setting-up' ||
           watchHealthAccess === 'setup-pending'
-        )
+        ) {
           return 'watchSetup';
+        }
         return 'openWatch';
       }
       return watchAvailability === 'connected' ? 'ready' : 'unavailable';
@@ -119,7 +124,9 @@ export function resolveHrSourceSummary({
   phase,
   elapsedSeconds,
 }: HrSourceSummaryInput): HrSourceSummary {
-  if (withoutHeartRate && phase !== TrainingPhase.Idle) return { name: 'Heart rate', status: 'off' };
+  if (withoutHeartRate && phase !== TrainingPhase.Idle) {
+    return { name: 'Heart rate', status: 'off' };
+  }
   // ── In-workout: locked source wins unconditionally ──────────────────────
   if (activeHrSource !== null) {
     let status: DeviceStatus;

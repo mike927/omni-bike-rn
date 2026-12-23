@@ -13,7 +13,9 @@ export function useBleScanner(serviceUUIDs: string[] | null = null, clientFilter
   const scanForDevices = useCallback(async () => {
     try {
       const state = await bleManager.state();
-      if (unmountedRef.current) return;
+      if (unmountedRef.current) {
+        return;
+      }
       if (state !== 'PoweredOn') {
         setError(`Bluetooth is not powered on (Current state: ${state})`);
         return;
@@ -31,7 +33,9 @@ export function useBleScanner(serviceUUIDs: string[] | null = null, clientFilter
           return;
         }
 
-        if (!device) return;
+        if (!device) {
+          return;
+        }
 
         // Deliberately NOT gating on `device.name`. Broadcast-capable Garmin /
         // Polar watches are exactly the class of peripherals that can satisfy
@@ -66,7 +70,9 @@ export function useBleScanner(serviceUUIDs: string[] | null = null, clientFilter
         });
       });
     } catch (err: unknown) {
-      if (unmountedRef.current) return;
+      if (unmountedRef.current) {
+        return;
+      }
       setError(err instanceof Error ? err.message : String(err));
       setIsScanning(false);
     }

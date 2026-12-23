@@ -28,7 +28,9 @@ export type WriteTypeIdentifier = keyof typeof WRITE_TYPE_LABELS;
  */
 export function coreWriteTypes({ heartRate }: { readonly heartRate: boolean }): WriteTypeIdentifier[] {
   const types: WriteTypeIdentifier[] = ['HKWorkoutTypeIdentifier', 'HKQuantityTypeIdentifierActiveEnergyBurned'];
-  if (heartRate) types.push('HKQuantityTypeIdentifierHeartRate');
+  if (heartRate) {
+    types.push('HKQuantityTypeIdentifierHeartRate');
+  }
   return types;
 }
 
@@ -46,13 +48,19 @@ export function deriveWriteAccess(
   statuses: WriteStatuses | null,
   required: readonly WriteTypeIdentifier[],
 ): WriteAccess {
-  if (!statuses) return { kind: 'unknown' };
+  if (!statuses) {
+    return { kind: 'unknown' };
+  }
   const labelsWith = (status: number) =>
     required.filter((identifier) => statuses[identifier] === status).map((identifier) => WRITE_TYPE_LABELS[identifier]);
   const denied = labelsWith(HEALTHKIT_SHARING_DENIED);
-  if (denied.length > 0) return { kind: 'denied', labels: denied };
+  if (denied.length > 0) {
+    return { kind: 'denied', labels: denied };
+  }
   const pending = labelsWith(HEALTHKIT_NOT_DETERMINED);
-  if (pending.length > 0) return { kind: 'needsRequest', labels: pending };
+  if (pending.length > 0) {
+    return { kind: 'needsRequest', labels: pending };
+  }
   return { kind: 'granted' };
 }
 
@@ -86,7 +94,9 @@ export interface AppleHealthIntegration {
  * unreadable status keeps it "connected" rather than raising a false alarm.
  */
 export function deriveAppleHealthIntegration(connected: boolean, access: WriteAccess): AppleHealthIntegration {
-  if (!connected) return { status: 'notConnected', hint: null };
+  if (!connected) {
+    return { status: 'notConnected', hint: null };
+  }
   switch (access.kind) {
     case 'granted':
     case 'unknown':

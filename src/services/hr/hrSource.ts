@@ -21,8 +21,12 @@ const PRIORITY: readonly HrSource[] = ['watch', 'bluetooth'];
  */
 export function availableHrSources({ watchSupported, savedHrStrapName }: HrSourceAvailabilityInput): HrSource[] {
   const out: HrSource[] = [];
-  if (watchSupported) out.push('watch');
-  if (savedHrStrapName !== null) out.push('bluetooth');
+  if (watchSupported) {
+    out.push('watch');
+  }
+  if (savedHrStrapName !== null) {
+    out.push('bluetooth');
+  }
   return out;
 }
 
@@ -40,7 +44,9 @@ export function resolveDefaultPrimary(available: HrSource[]): HrSource | null {
  * (backgrounded), so an explicit watch choice is never discarded here.
  */
 function isPrimaryStillValid(primary: HrSource, savedHrStrapName: string | null): boolean {
-  if (primary === 'bluetooth') return savedHrStrapName !== null;
+  if (primary === 'bluetooth') {
+    return savedHrStrapName !== null;
+  }
   return true;
 }
 
@@ -118,7 +124,9 @@ export interface HrReading {
 }
 
 function fresh(value: number | null, atMs: number | null, nowMs: number): number | null {
-  if (value === null || atMs === null) return null;
+  if (value === null || atMs === null) {
+    return null;
+  }
   return nowMs - atMs <= HR_NO_SIGNAL_TIMEOUT_MS ? value : null;
 }
 

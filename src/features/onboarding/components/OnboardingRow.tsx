@@ -16,7 +16,9 @@ interface OnboardingRowProps {
 }
 
 function RowIcon({ icon }: { readonly icon: OnboardingRowView['icon'] }) {
-  if (icon === 'bike') return <BikeGlyph color={noir.indigoSoft} size={22} />;
+  if (icon === 'bike') {
+    return <BikeGlyph color={noir.indigoSoft} size={22} />;
+  }
   return <Ionicons name={icon} size={22} color={noir.indigoSoft} />;
 }
 

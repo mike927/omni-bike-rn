@@ -189,10 +189,14 @@ export function useGearSetup(target: GearType): UseGearSetupReturn {
 
   // Watch for first live signal after connection
   useEffect(() => {
-    if (step !== 'awaiting_signal') return;
+    if (step !== 'awaiting_signal') {
+      return;
+    }
 
     function checkForSignal(state: ReturnType<typeof useDeviceConnectionStore.getState>) {
-      if (!connectedDuringSetupRef.current || signalConfirmedRef.current) return;
+      if (!connectedDuringSetupRef.current || signalConfirmedRef.current) {
+        return;
+      }
 
       if (target === 'bike' && state.bikeAdapter === null) {
         clearSignalTimeout();
@@ -227,7 +231,9 @@ export function useGearSetup(target: GearType): UseGearSetupReturn {
   }, [clearSignalTimeout, disconnectSelectedTarget]);
 
   const save = useCallback(async () => {
-    if (!selectedDevice || !signalConfirmed) return;
+    if (!selectedDevice || !signalConfirmed) {
+      return;
+    }
 
     const deviceName = selectedDevice.name ?? selectedDevice.id;
     const device = { id: selectedDevice.id, name: deviceName, type: target };

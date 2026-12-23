@@ -53,7 +53,9 @@ function useAnnouncePauseChange(rideState: RideState) {
   useEffect(() => {
     const from = previous.current;
     previous.current = rideState;
-    if (from === rideState || from === 'ending' || rideState === 'ending') return;
+    if (from === rideState || from === 'ending' || rideState === 'ending') {
+      return;
+    }
     if (Platform.OS === 'ios') {
       AccessibilityInfo.announceForAccessibility(rideState === 'paused' ? 'Ride paused' : 'Ride resumed');
     }

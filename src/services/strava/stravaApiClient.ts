@@ -115,7 +115,9 @@ export async function pollUploadStatus(accessToken: string, uploadId: number): P
 function extractDuplicateActivityId(errorMessage: string): number | null {
   const match = /activity\s+(?:id[:\s]+)?(\d+)/i.exec(errorMessage);
 
-  if (!match?.[1]) return null;
+  if (!match?.[1]) {
+    return null;
+  }
 
   const id = Number(match[1]);
 

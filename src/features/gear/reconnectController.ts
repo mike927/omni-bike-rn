@@ -307,20 +307,40 @@ async function startHrReconnect(deviceId: string): Promise<void> {
 
 /** Dial a saved device that has never been tried in this cycle. */
 function autoConnectBike(snapshot: ReconnectSnapshot): void {
-  if (!snapshot.hydrated) return;
-  if (snapshot.savedDeviceId === null) return;
-  if (snapshot.autoReconnectSuppressed) return;
-  if (snapshot.reconnectState !== 'idle') return;
-  if (snapshot.adapterPresent) return;
+  if (!snapshot.hydrated) {
+    return;
+  }
+  if (snapshot.savedDeviceId === null) {
+    return;
+  }
+  if (snapshot.autoReconnectSuppressed) {
+    return;
+  }
+  if (snapshot.reconnectState !== 'idle') {
+    return;
+  }
+  if (snapshot.adapterPresent) {
+    return;
+  }
   void startBikeReconnect(snapshot.savedDeviceId);
 }
 
 function autoConnectHr(snapshot: ReconnectSnapshot): void {
-  if (!snapshot.hydrated) return;
-  if (snapshot.savedDeviceId === null) return;
-  if (snapshot.autoReconnectSuppressed) return;
-  if (snapshot.reconnectState !== 'idle') return;
-  if (snapshot.adapterPresent) return;
+  if (!snapshot.hydrated) {
+    return;
+  }
+  if (snapshot.savedDeviceId === null) {
+    return;
+  }
+  if (snapshot.autoReconnectSuppressed) {
+    return;
+  }
+  if (snapshot.reconnectState !== 'idle') {
+    return;
+  }
+  if (snapshot.adapterPresent) {
+    return;
+  }
   void startHrReconnect(snapshot.savedDeviceId);
 }
 
@@ -332,7 +352,9 @@ function autoConnectHr(snapshot: ReconnectSnapshot): void {
  * is left alone: that probe will disown its own connection when it settles.
  */
 function adoptLiveBikeAdapter(snapshot: ReconnectSnapshot): void {
-  if (!snapshot.adapterPresent) return;
+  if (!snapshot.adapterPresent) {
+    return;
+  }
 
   const pendingAttemptDeviceId = bikeRuntime.attemptDeviceId;
   if (bikeRuntime.attempting && (!pendingAttemptDeviceId || !isCurrentSavedBike(pendingAttemptDeviceId))) {
@@ -349,7 +371,9 @@ function adoptLiveBikeAdapter(snapshot: ReconnectSnapshot): void {
 }
 
 function adoptLiveHrAdapter(snapshot: ReconnectSnapshot): void {
-  if (!snapshot.adapterPresent) return;
+  if (!snapshot.adapterPresent) {
+    return;
+  }
 
   const pendingAttemptDeviceId = hrRuntime.attemptDeviceId;
   if (hrRuntime.attempting && (!pendingAttemptDeviceId || !isCurrentSavedHr(pendingAttemptDeviceId))) {
@@ -367,19 +391,35 @@ function adoptLiveHrAdapter(snapshot: ReconnectSnapshot): void {
 
 /** A connection we believed in has gone (post-workout disconnect included). */
 function markBikeConnectionLost(snapshot: ReconnectSnapshot): void {
-  if (snapshot.savedDeviceId === null) return;
-  if (snapshot.reconnectState !== 'connected') return;
-  if (snapshot.adapterPresent) return;
-  if (bikeRuntime.attempting || snapshot.connectionInProgress) return;
+  if (snapshot.savedDeviceId === null) {
+    return;
+  }
+  if (snapshot.reconnectState !== 'connected') {
+    return;
+  }
+  if (snapshot.adapterPresent) {
+    return;
+  }
+  if (bikeRuntime.attempting || snapshot.connectionInProgress) {
+    return;
+  }
 
   setBikeReconnectState('disconnected');
 }
 
 function markHrConnectionLost(snapshot: ReconnectSnapshot): void {
-  if (snapshot.savedDeviceId === null) return;
-  if (snapshot.reconnectState !== 'connected') return;
-  if (snapshot.adapterPresent) return;
-  if (hrRuntime.attempting || snapshot.connectionInProgress) return;
+  if (snapshot.savedDeviceId === null) {
+    return;
+  }
+  if (snapshot.reconnectState !== 'connected') {
+    return;
+  }
+  if (snapshot.adapterPresent) {
+    return;
+  }
+  if (hrRuntime.attempting || snapshot.connectionInProgress) {
+    return;
+  }
 
   setHrReconnectState('disconnected');
 }
