@@ -380,7 +380,7 @@ describe('uploadOrchestrator', () => {
       success: true,
       externalId: 'ext-123',
       warningMessage:
-        'Workout uploaded, but the saved bike link could not be read, so the bike was not set on the activity. Check the bike there.',
+        'Workout uploaded, but the bike link could not be read, so the app did not set the bike. Check the bike on the activity.',
     });
     expect(reconcileGear).not.toHaveBeenCalled();
     expect(mockMarkProviderGearLinkStale).not.toHaveBeenCalled();

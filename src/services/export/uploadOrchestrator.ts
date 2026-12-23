@@ -41,7 +41,7 @@ interface UploadSessionResult {
 const UPLOAD_IN_PROGRESS_MESSAGE = 'Upload already in progress.';
 const UPLOAD_NOT_STARTED_MESSAGE = 'Upload could not be started.';
 const GEAR_LINK_UNREADABLE_MESSAGE =
-  'Workout uploaded, but the saved bike link could not be read, so the bike was not set on the activity. Check the bike there.';
+  'Workout uploaded, but the bike link could not be read, so the app did not set the bike. Check the bike on the activity.';
 
 /**
  * Keys of the uploads this process is currently running. A persisted `uploading`

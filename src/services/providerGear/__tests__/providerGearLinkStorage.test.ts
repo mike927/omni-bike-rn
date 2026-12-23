@@ -28,6 +28,10 @@ beforeEach(() => {
   mockSetItem.mockResolvedValue(undefined);
 });
 
+afterEach(() => {
+  jest.restoreAllMocks();
+});
+
 describe('providerGearLinkStorage', () => {
   it('returns an empty list when nothing is stored', async () => {
     mockGetItem.mockResolvedValue(null);
@@ -80,8 +84,13 @@ describe('providerGearLinkStorage', () => {
     await expect(loadProviderGearLink('strava', 'bike-1', 'bike')).resolves.toEqual(BASE_LINK);
   });
 
-  it('returns no link when the stored one is stale', async () => {
-    mockGetItem.mockResolvedValue(JSON.stringify([{ ...BASE_LINK, stale: true }]));
+  it.each([
+    ['nothing is stored', null],
+    ['the stored link is stale', JSON.stringify([{ ...BASE_LINK, stale: true }])],
+    ['the stored record is unparsable', '[not json'],
+  ])('returns no link when %s', async (_condition, stored) => {
+    jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    mockGetItem.mockResolvedValue(stored);
 
     await expect(loadProviderGearLink('strava', 'bike-1', 'bike')).resolves.toBeNull();
   });

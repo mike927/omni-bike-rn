@@ -40,7 +40,7 @@ jest.mock('../../db/providerUploadRepository', () => ({
 
 jest.mock('../../providerGear/providerGearLinkStorage', () => ({
   loadProviderGearLink: jest.fn().mockResolvedValue(null),
-  markProviderGearLinkStale: jest.fn().mockResolvedValue(undefined),
+  markProviderGearLinkStale: jest.fn().mockResolvedValue([]),
 }));
 
 const SESSION_ID = 'session-1';

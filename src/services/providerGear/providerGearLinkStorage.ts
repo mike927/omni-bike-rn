@@ -7,11 +7,16 @@ const STORAGE_KEY = 'omni:providerGearLinks';
 
 export async function loadProviderGearLinks(): Promise<LinkedProviderGear[]> {
   try {
-    return parseProviderGearLinks(await Storage.getItem(STORAGE_KEY));
+    return await readProviderGearLinks();
   } catch (error: unknown) {
     console.error('[providerGearLinkStorage] Failed to load provider gear links:', error);
     return [];
   }
+}
+
+async function readProviderGearLinks(): Promise<LinkedProviderGear[]> {
+  const raw = await Storage.getItem(STORAGE_KEY);
+  return parseProviderGearLinks(raw);
 }
 
 function parseProviderGearLinks(raw: string | null): LinkedProviderGear[] {
@@ -32,7 +37,7 @@ function parseProviderGearLinks(raw: string | null): LinkedProviderGear[] {
 async function updateProviderGearLinks(
   update: (links: LinkedProviderGear[]) => LinkedProviderGear[],
 ): Promise<LinkedProviderGear[]> {
-  const current = parseProviderGearLinks(await Storage.getItem(STORAGE_KEY));
+  const current = await readProviderGearLinks();
   const next = update(current);
   await Storage.setItem(STORAGE_KEY, JSON.stringify(next));
   return next;
@@ -88,7 +93,7 @@ export async function loadProviderGearLink(
   localGearId: string,
   localGearType: GearType,
 ): Promise<LinkedProviderGear | null> {
-  const current = parseProviderGearLinks(await Storage.getItem(STORAGE_KEY));
+  const current = await readProviderGearLinks();
   const link = current.find((storedLink) => isSameLink(storedLink, providerId, localGearId, localGearType));
   // Stale links are excluded so the upload orchestrator falls back to the "no linked gear" path
   // rather than retrying an invalid providerGearId on every future upload.

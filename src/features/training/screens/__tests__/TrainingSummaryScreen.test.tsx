@@ -281,6 +281,35 @@ describe('TrainingSummaryScreen', () => {
     alertSpy.mockRestore();
   });
 
+  it('shows the upload warning when the first upload succeeds without its bike', async () => {
+    mockUploadSessionToProvider.mockResolvedValue({
+      providerId: 'strava',
+      success: true,
+      externalId: 'strava-activity-1',
+      warningMessage: 'Workout uploaded, but the app did not set the bike.',
+    });
+    const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(jest.fn());
+
+    const { getByLabelText } = await render(
+      <TrainingSummaryScreen
+        sessionId="session-1"
+        source={SAVED_SESSION_TRAINING_SUMMARY_SOURCE}
+        returnTo="/history"
+      />,
+    );
+
+    await fireEvent.press(getByLabelText('Upload to Strava'));
+
+    await waitFor(() => {
+      expect(alertSpy).toHaveBeenCalledWith(
+        'Upload Complete',
+        'This workout was uploaded to Strava. Workout uploaded, but the app did not set the bike.',
+      );
+    });
+
+    alertSpy.mockRestore();
+  });
+
   it('shows a not-connected alert when upload is tapped without Strava connected', async () => {
     mockStravaGetState.mockReturnValue({ connected: false });
     const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(jest.fn());
@@ -607,7 +636,7 @@ describe('TrainingSummaryScreen', () => {
       providerId: 'strava',
       success: true,
       externalId: 'strava-activity-1',
-      warningMessage: 'Workout uploaded, but the bike was not set on the activity.',
+      warningMessage: 'Workout uploaded, but the app did not set the bike.',
     });
     const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation((title, _, buttons) => {
       if (title === 'Upload Interrupted') {
@@ -628,7 +657,7 @@ describe('TrainingSummaryScreen', () => {
     await waitFor(() => {
       expect(alertSpy).toHaveBeenCalledWith(
         'Upload Complete',
-        'This workout was uploaded to Strava. Workout uploaded, but the bike was not set on the activity.',
+        'This workout was uploaded to Strava. Workout uploaded, but the app did not set the bike.',
       );
     });
 
