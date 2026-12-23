@@ -43,8 +43,6 @@ export const noirTint = {
   dangerBorder: 'rgba(239, 75, 92, 0.4)',
 } as const;
 
-export const providerBrand = { strava: '#fc4c02' } as const;
-
 /**
  * The app's typeface. Embedded at build time by the `expo-font` plugin in
  * `app.config.ts` as one family with a face per weight (400-800), so a style

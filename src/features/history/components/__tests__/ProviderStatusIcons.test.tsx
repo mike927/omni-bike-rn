@@ -1,13 +1,12 @@
 import { render } from '@testing-library/react-native';
 
 import { APPLE_HEALTH_PROVIDER_ID, STRAVA_PROVIDER_ID } from '../../../../services/export/providerIds';
-import { noir, providerBrand } from '../../../../ui/theme';
+import { noir } from '../../../../ui/theme';
 import { ProviderStatusIcons, providerIconColor } from '../ProviderStatusIcons';
 
 describe('providerIconColor', () => {
-  it('uses the Calm Noir mint for a synced provider, never a brand colour', () => {
+  it('uses the Calm Noir mint for a synced provider', () => {
     expect(providerIconColor(true)).toBe(noir.mintSoft);
-    expect(providerIconColor(true)).not.toBe(providerBrand.strava);
   });
 
   it('uses the muted ink tone for an un-synced provider', () => {
