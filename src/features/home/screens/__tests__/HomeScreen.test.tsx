@@ -1,4 +1,5 @@
 import { fireEvent, render, within } from '@testing-library/react-native';
+import { Alert } from 'react-native';
 
 import {
   buildTrainingSummaryRoute,
@@ -111,6 +112,22 @@ jest.mock('../../hooks/useWeekSummary', () => ({
 jest.mock('../../../gear/hooks/useWatchHrControls', () => ({
   useWatchHrControls: () => mockWatchHrControls,
 }));
+
+const interruptedRide = {
+  id: 'session-interrupted',
+  status: 'paused',
+  startedAtMs: 100,
+  endedAtMs: null,
+  elapsedSeconds: 600,
+  totalDistanceMeters: 5400,
+  totalCaloriesKcal: 88.4,
+  currentMetrics: { speed: 0, cadence: 0, power: 0, heartRate: null, resistance: null, distance: null },
+  savedBikeSnapshot: null,
+  savedHrSnapshot: null,
+  uploadState: null,
+  createdAtMs: 100,
+  updatedAtMs: 700,
+};
 
 describe('HomeScreen', () => {
   beforeEach(() => {
@@ -289,23 +306,9 @@ describe('HomeScreen', () => {
   });
 
   it('renders and resumes an interrupted session from Home', async () => {
-    const resumeInterruptedSession = jest.fn(() => true);
+    const resumeInterruptedSession = jest.fn(() => 'restored');
     mockInterruptedSessionHook.mockReturnValue({
-      interruptedSession: {
-        id: 'session-interrupted',
-        status: 'paused',
-        startedAtMs: 100,
-        endedAtMs: null,
-        elapsedSeconds: 600,
-        totalDistanceMeters: 5400,
-        totalCaloriesKcal: 88.4,
-        currentMetrics: { speed: 0, cadence: 0, power: 0, heartRate: null, resistance: null, distance: null },
-        savedBikeSnapshot: null,
-        savedHrSnapshot: null,
-        uploadState: null,
-        createdAtMs: 100,
-        updatedAtMs: 700,
-      },
+      interruptedSession: interruptedRide,
       resumeInterruptedSession,
       discardInterruptedSession: jest.fn(),
     });
@@ -317,6 +320,53 @@ describe('HomeScreen', () => {
     await fireEvent.press(getByText('Resume'));
     expect(resumeInterruptedSession).toHaveBeenCalledTimes(1);
     expect(mockPush).toHaveBeenCalledWith('/training');
+  });
+
+  test.each([
+    ['another ride is open', 'refused', 'Finish or discard your current ride first.'],
+    ['the ride could not be read', 'failed', 'Something went wrong loading this ride. Please try again.'],
+  ])('Resume says why the interrupted ride did not open when %s', async (_reason, outcome, message) => {
+    const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation();
+    mockPush.mockClear();
+    mockInterruptedSessionHook.mockReturnValue({
+      interruptedSession: interruptedRide,
+      resumeInterruptedSession: () => outcome,
+      discardInterruptedSession: jest.fn(),
+    });
+
+    const { getByText } = await render(<HomeScreen />);
+    await fireEvent.press(getByText('Resume'));
+
+    expect(alertSpy).toHaveBeenCalledWith('Couldn’t Resume Ride', message);
+    expect(mockPush).not.toHaveBeenCalled();
+
+    alertSpy.mockRestore();
+  });
+
+  test.each([
+    ['was not deleted', false, 'Couldn’t Discard Ride', 'Something went wrong deleting this ride. Please try again.'],
+    [
+      'was deleted',
+      true,
+      'Discard Interrupted Session',
+      'This interrupted workout and its saved samples will be permanently deleted.',
+    ],
+  ])('Discard ends with the right alert when the interrupted ride %s', async (_result, isDiscarded, title, message) => {
+    const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation((_title, _message, buttons) => {
+      buttons?.[1]?.onPress?.();
+    });
+    mockInterruptedSessionHook.mockReturnValue({
+      interruptedSession: interruptedRide,
+      resumeInterruptedSession: jest.fn(),
+      discardInterruptedSession: () => isDiscarded,
+    });
+
+    const { getByText } = await render(<HomeScreen />);
+    await fireEvent.press(getByText('Discard'));
+
+    expect(alertSpy.mock.lastCall?.slice(0, 2)).toEqual([title, message]);
+
+    alertSpy.mockRestore();
   });
 
   it('does not show the interrupted session card when no session is interrupted', async () => {

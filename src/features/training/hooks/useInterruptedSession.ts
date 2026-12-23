@@ -3,29 +3,28 @@ import { useCallback } from 'react';
 import { discardDraftSession } from '../../../services/db/trainingSessionRepository';
 import { useInterruptedSessionStore } from '../../../store/interruptedSessionStore';
 import type { PersistedTrainingSession } from '../../../types/sessionPersistence';
-import { restoreSession } from '../sessionController';
+import { restoreSession, type RestoreSessionOutcome } from '../sessionController';
 
 interface UseInterruptedSessionReturn {
   interruptedSession: PersistedTrainingSession | null;
-  resumeInterruptedSession: () => boolean;
+  resumeInterruptedSession: () => RestoreSessionOutcome;
   discardInterruptedSession: () => boolean;
 }
 
 export function useInterruptedSession(): UseInterruptedSessionReturn {
   const interruptedSession = useInterruptedSessionStore((state) => state.interruptedSession);
 
-  const resumeInterruptedSession = useCallback(() => {
+  const resumeInterruptedSession = useCallback((): RestoreSessionOutcome => {
     if (!interruptedSession) {
-      return false;
+      return 'refused';
     }
 
-    if (!restoreSession(interruptedSession)) {
-      return false;
+    const outcome = restoreSession(interruptedSession);
+    if (outcome === 'restored') {
+      useInterruptedSessionStore.getState().clear();
     }
 
-    useInterruptedSessionStore.getState().clear();
-
-    return true;
+    return outcome;
   }, [interruptedSession]);
 
   const discardInterruptedSession = useCallback(() => {
@@ -33,7 +32,12 @@ export function useInterruptedSession(): UseInterruptedSessionReturn {
       return false;
     }
 
-    discardDraftSession(interruptedSession.id);
+    try {
+      discardDraftSession(interruptedSession.id);
+    } catch (error: unknown) {
+      console.error('[useInterruptedSession] Failed to discard the interrupted ride:', error);
+      return false;
+    }
     useInterruptedSessionStore.getState().clear();
 
     return true;
