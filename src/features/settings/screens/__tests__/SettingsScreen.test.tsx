@@ -238,6 +238,25 @@ describe('SettingsScreen', () => {
     expect(mockPush).toHaveBeenCalledWith('/provider-gear-link?provider=strava');
   });
 
+  it('tells the rider when Strava Gear could not be opened', async () => {
+    mockFeatureFlags.stravaIntegration = true;
+    mockStravaConnection.isConnected = true;
+    mockSavedGear.savedBike = { id: '6E400001-B5A3-F393-E0A9-E50E24DCCA9E', name: 'Zipro Rave', type: 'bike' };
+    Object.assign(mockProviderBikeLinking, {
+      status: 'no_provider_gear',
+      openProviderGearManagement: jest.fn().mockResolvedValue(false),
+    });
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    try {
+      const { getByRole } = await render(<SettingsScreen />);
+      await fireEvent.press(getByRole('button', { name: 'Open Strava Gear' }));
+
+      expect(alert).toHaveBeenCalledWith('Open Failed', 'Could not open Strava Gear. Please try again.');
+    } finally {
+      alert.mockRestore();
+    }
+  });
+
   it('shows setup CTAs for unsaved gear', async () => {
     const { getByText } = await render(<SettingsScreen />);
     expect(getByText('Set Up Smart Bike')).toBeTruthy();

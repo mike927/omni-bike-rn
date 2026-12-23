@@ -84,6 +84,27 @@ describe('ProviderGearLinkScreen', () => {
     expect(getByText('Link Bike')).toBeTruthy();
   });
 
+  it('shows the load error above the bikes when a refresh failed', async () => {
+    mockUseSavedGear.mockReturnValue({
+      savedBike: { id: '6E400001-B5A3-F393-E0A9-E50E24DCCA9E', name: 'Zipro Rave', type: 'bike' },
+    });
+    const gear = {
+      providerId: 'strava',
+      gearType: 'bike' as const,
+      id: 'b12345678',
+      name: 'Canyon Aeroad',
+      isPrimary: true,
+    };
+    mockUseLinking.mockReturnValue(
+      makeLinkingResult({ availableGear: [gear], errorMessage: 'Could not load your latest bikes.' }),
+    );
+
+    const { getAllByText } = await render(<ProviderGearLinkScreen providerId="strava" />);
+    const cards = getAllByText(/^(Unable to Load Provider Bikes|Canyon Aeroad)$/);
+
+    expect(cards.map((card) => card.props.children)).toEqual(['Unable to Load Provider Bikes', 'Canyon Aeroad']);
+  });
+
   it('shows the bike-required state when no bike is saved', async () => {
     mockUseSavedGear.mockReturnValue({ savedBike: null });
     mockUseLinking.mockReturnValue(makeLinkingResult());
@@ -145,4 +166,28 @@ describe('ProviderGearLinkScreen', () => {
     expect(clearLink).toHaveBeenCalled();
     expect(mockReplace).toHaveBeenCalledWith('/(tabs)/settings');
   });
+
+  it.each(['Open Strava Gear', "Don't see your bike? Open Strava Gear"])(
+    'tells the rider that Strava did not open and keeps the no-bikes card when "%s" fails',
+    async (label) => {
+      const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+      mockUseSavedGear.mockReturnValue({
+        savedBike: { id: '6E400001-B5A3-F393-E0A9-E50E24DCCA9E', name: 'Wahoo KICKR Bike', type: 'bike' },
+      });
+      mockUseLinking.mockReturnValue(
+        makeLinkingResult({
+          status: 'no_provider_gear',
+          openProviderGearManagement: jest.fn().mockResolvedValue(false),
+        }),
+      );
+
+      const { getByText, queryByText } = await render(<ProviderGearLinkScreen providerId="strava" />);
+      await fireEvent.press(getByText(label));
+
+      expect(alert).toHaveBeenCalledWith('Open Failed', 'Could not open Strava Gear. Please try again.');
+      expect(getByText('No Provider Bikes Found')).toBeTruthy();
+      expect(queryByText('Unable to Load Provider Bikes')).toBeNull();
+      alert.mockRestore();
+    },
+  );
 });
