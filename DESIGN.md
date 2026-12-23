@@ -348,7 +348,7 @@ stores rather than only the final instantaneous reading.
   `Already Uploaded` when the ride was already settled as uploaded and nothing was sent, or
   `Upload In Progress` when an earlier send is still running. A storage error behind a button that
   sends nothing gets its own title with the reason: `Upload Not Updated` for `Already There`,
-  `Upload Not Checked` for `Check` on a stored `uploading` row.
+  `Upload Not Checked` for `Check`.
 - **Interrupted upload**: an attempt the app lost track of (process killed mid-upload, or a ride the
   provider accepted but the app could not store as uploaded) reads
   `Check <Provider>` over the caption `<Provider> upload was interrupted. Check <Provider> before

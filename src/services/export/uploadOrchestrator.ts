@@ -48,7 +48,7 @@ const UPLOAD_NOT_STARTED_MESSAGE = 'Upload could not be started.';
 const GEAR_LINK_UNREADABLE_MESSAGE =
   'Workout uploaded, but the bike link could not be read, so the app did not set the bike. Check the bike on the activity.';
 const RESULT_NOT_STORED_MESSAGE =
-  'The app could not store this result, so it will ask about this ride again. Do not upload it a second time.';
+  'The app could not store this result, so it will ask about this ride again. The ride itself does not need to be sent again.';
 
 /**
  * Keys of the uploads this process is currently running. A persisted `uploading`

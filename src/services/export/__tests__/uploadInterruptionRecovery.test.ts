@@ -372,7 +372,7 @@ describe('interrupted upload recovery', () => {
   });
 
   const NOT_STORED_WARNING =
-    'The app could not store this result, so it will ask about this ride again. Do not upload it a second time.';
+    'The app could not store this result, so it will ask about this ride again. The ride itself does not need to be sent again.';
 
   function failUploadedWrite(): void {
     const storeState = (updateProviderUploadState as jest.Mock).getMockImplementation();

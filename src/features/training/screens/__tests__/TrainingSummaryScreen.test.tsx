@@ -621,6 +621,45 @@ describe('TrainingSummaryScreen', () => {
     alertSpy.mockRestore();
   });
 
+  it.each([
+    { button: 'Check Strava', uploadState: 'uploading' as const, title: 'Upload Not Checked' },
+    { button: 'Check Strava', uploadState: 'interrupted' as const, title: 'Upload Not Checked' },
+    { button: 'Retry Strava', uploadState: 'failed' as const, title: 'Upload Failed' },
+  ])(
+    'shows $title when storage fails behind $button on a stored $uploadState row',
+    async ({ button, uploadState, title }) => {
+      mockGetProviderUpload.mockImplementation((_sessionId: string, providerId: string) =>
+        providerId === 'strava'
+          ? {
+              id: 'upload-1',
+              sessionId: 'session-1',
+              providerId: 'strava',
+              uploadState,
+              externalId: null,
+              errorMessage: null,
+              createdAtMs: 100,
+              updatedAtMs: 200,
+            }
+          : null,
+      );
+      mockUploadSessionToProvider.mockRejectedValue(new Error('database is locked'));
+      const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(jest.fn());
+      const { getByLabelText } = await render(
+        <TrainingSummaryScreen
+          sessionId="session-1"
+          source={SAVED_SESSION_TRAINING_SUMMARY_SOURCE}
+          returnTo="/history"
+        />,
+      );
+
+      await fireEvent.press(getByLabelText(button));
+
+      expect(alertSpy).toHaveBeenLastCalledWith(title, 'database is locked');
+
+      alertSpy.mockRestore();
+    },
+  );
+
   const INTERRUPTED_STRAVA_UPLOAD = {
     id: 'upload-1',
     sessionId: 'session-1',

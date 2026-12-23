@@ -70,6 +70,8 @@ export function getOrCreateProviderUpload(input: CreateProviderUploadInput): Per
  * transition is one atomic step and a caller that loses the race gets `null`
  * instead of trampling the winner. `clearOutcome` wipes the recorded remote id
  * and error text; transitions that only reclassify an existing attempt keep them.
+ * The write and the read of the moved row share a transaction, so an error always
+ * means the row did not move.
  */
 function transitionProviderUpload(
   input: CreateProviderUploadInput,
@@ -81,44 +83,48 @@ function transitionProviderUpload(
   const now = Date.now();
   const statePlaceholders = allowedStates.map(() => '?').join(', ');
 
-  const update = clearOutcome
-    ? database.runSync(
-        `UPDATE session_provider_uploads
+  let row: PersistedProviderUpload | null = null;
+
+  database.withTransactionSync(() => {
+    const update = clearOutcome
+      ? database.runSync(
+          `UPDATE session_provider_uploads
      SET upload_state = ?,
          external_id = ?,
          error_message = ?,
          updated_at_ms = ?
      WHERE session_id = ? AND provider_id = ? AND upload_state IN (${statePlaceholders})`,
-        nextState,
-        null,
-        null,
-        now,
-        input.sessionId,
-        input.providerId,
-        ...allowedStates,
-      )
-    : database.runSync(
-        `UPDATE session_provider_uploads
+          nextState,
+          null,
+          null,
+          now,
+          input.sessionId,
+          input.providerId,
+          ...allowedStates,
+        )
+      : database.runSync(
+          `UPDATE session_provider_uploads
      SET upload_state = ?,
          updated_at_ms = ?
      WHERE session_id = ? AND provider_id = ? AND upload_state IN (${statePlaceholders})`,
-        nextState,
-        now,
-        input.sessionId,
-        input.providerId,
-        ...allowedStates,
+          nextState,
+          now,
+          input.sessionId,
+          input.providerId,
+          ...allowedStates,
+        );
+
+    if (update.changes === 0) {
+      return;
+    }
+
+    row = getProviderUploadRow(database, input.sessionId, input.providerId);
+    if (!row) {
+      throw new Error(
+        `[providerUploadRepository] Failed to load provider upload after moving it to "${nextState}" for session "${input.sessionId}" and provider "${input.providerId}".`,
       );
-
-  if (update.changes === 0) {
-    return null;
-  }
-
-  const row = getProviderUploadRow(database, input.sessionId, input.providerId);
-  if (!row) {
-    throw new Error(
-      `[providerUploadRepository] Failed to load provider upload after moving it to "${nextState}" for session "${input.sessionId}" and provider "${input.providerId}".`,
-    );
-  }
+    }
+  });
 
   return row;
 }

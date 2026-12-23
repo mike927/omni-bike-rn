@@ -51,6 +51,9 @@ export interface ProviderUploadControls {
   readonly send: () => void | Promise<void>;
 }
 
+/** `Check` only looks an upload up, so an error behind it is not a failed upload. */
+type FailureTitle = 'Upload Failed' | 'Upload Not Checked';
+
 function appendWarning(message: string, warningMessage: string | undefined): string {
   return warningMessage ? `${message} ${warningMessage}` : message;
 }
@@ -107,11 +110,11 @@ export function useProviderUpload(sessionId: string, destination: UploadDestinat
     Alert.alert('Upload Interrupted', `${notice} Open ${providerName} to check before uploading again.`, [
       { text: 'Not Now', style: 'cancel' },
       { text: 'Already There', onPress: acknowledge },
-      { text: 'Upload Again', onPress: () => void runUpload(resendInterruptedUpload) },
+      { text: 'Upload Again', onPress: () => void runUpload(resendInterruptedUpload, 'Upload Failed') },
     ]);
   };
 
-  const runUpload = async (startUpload: typeof uploadSessionToProvider) => {
+  const runUpload = async (startUpload: typeof uploadSessionToProvider, failureTitle: FailureTitle) => {
     const failureMessage = `This workout could not be ${doneVerb} ${providerName}.`;
     setIsUploading(true);
 
@@ -129,7 +132,7 @@ export function useProviderUpload(sessionId: string, destination: UploadDestinat
       }
 
       if (!outcome.success) {
-        Alert.alert('Upload Failed', outcome.errorMessage ?? failureMessage);
+        Alert.alert(failureTitle, outcome.errorMessage ?? failureMessage);
         return;
       }
 
@@ -146,14 +149,14 @@ export function useProviderUpload(sessionId: string, destination: UploadDestinat
       Alert.alert(doneTitle, doneMessage);
     } catch (error: unknown) {
       console.error(`[useProviderUpload] Failed to send the ride to ${providerName}:`, error);
-      Alert.alert('Upload Failed', failureReason(error, failureMessage));
+      Alert.alert(failureTitle, failureReason(error, failureMessage));
     } finally {
       setIsUploading(false);
       readUploadBack();
     }
   };
 
-  const sendRide = async () => {
+  const runWhenConnected = async (failureTitle: FailureTitle) => {
     if (!isConnected()) {
       Alert.alert(`${providerName} Not Connected`, connectPrompt, [
         { text: 'Cancel', style: 'cancel' },
@@ -162,8 +165,13 @@ export function useProviderUpload(sessionId: string, destination: UploadDestinat
       return;
     }
 
-    await runUpload(uploadSessionToProvider);
+    await runUpload(uploadSessionToProvider, failureTitle);
   };
+
+  const sendRide = () => runWhenConnected('Upload Failed');
+
+  // `Check` on an `interrupted` row: the orchestrator never sends one, it hands the decision back.
+  const checkInterruptedUpload = () => runWhenConnected('Upload Not Checked');
 
   // `Check` on a row stored as `uploading`: read the row again first. If the attempt has since
   // settled (uploaded, failed, interrupted), only show that, so a failed attempt is never
@@ -180,7 +188,21 @@ export function useProviderUpload(sessionId: string, destination: UploadDestinat
     }
 
     if (stored?.uploadState === 'uploading') {
-      void sendRide();
+      void runWhenConnected('Upload Not Checked');
+    }
+  };
+
+  const resolveSend = () => {
+    switch (upload?.uploadState) {
+      case 'uploading':
+        return checkStoredUpload;
+      case 'interrupted':
+        return checkInterruptedUpload;
+      case 'ready':
+      case 'failed':
+      case 'uploaded':
+      case undefined:
+        return sendRide;
     }
   };
 
@@ -188,6 +210,6 @@ export function useProviderUpload(sessionId: string, destination: UploadDestinat
     upload,
     isUploading,
     refresh,
-    send: upload?.uploadState === 'uploading' ? checkStoredUpload : sendRide,
+    send: resolveSend(),
   };
 }
