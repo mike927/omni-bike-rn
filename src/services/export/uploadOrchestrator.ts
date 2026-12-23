@@ -137,13 +137,13 @@ function resolveUploadContext(sessionId: string, providerId: string): UploadCont
 
   const session = getSessionById(sessionId);
   if (!session) {
-    return { ok: false, failure: { providerId, success: false, errorMessage: `Session "${sessionId}" not found.` } };
+    return { ok: false, failure: { providerId, success: false, errorMessage: `Ride "${sessionId}" not found.` } };
   }
 
   if (session.status !== 'finished') {
     return {
       ok: false,
-      failure: { providerId, success: false, errorMessage: `Session "${sessionId}" is not finished.` },
+      failure: { providerId, success: false, errorMessage: `Ride "${sessionId}" is not finished.` },
     };
   }
 
