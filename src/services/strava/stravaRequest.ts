@@ -5,6 +5,7 @@ export async function requestStrava(url: string, init: RequestInit): Promise<Res
   try {
     return await fetch(url, init);
   } catch (error: unknown) {
-    throw new StravaUnreachableError(`[stravaRequest] No answer from Strava: ${String(error)}`);
+    console.error('[stravaRequest] No answer from Strava:', error);
+    throw new StravaUnreachableError();
   }
 }

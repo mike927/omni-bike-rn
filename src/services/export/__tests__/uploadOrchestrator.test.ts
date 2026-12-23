@@ -399,7 +399,7 @@ describe('uploadOrchestrator', () => {
     const reconcileGear = jest.fn().mockResolvedValue({
       status: 'warning',
       linkInvalid: false,
-      message: 'Strava could not attach the linked bike. Reconnect Strava once, then try again.',
+      message: 'Strava could not attach the linked bike. Disconnect Strava in Settings, then connect it again.',
     });
     arrangeUpload(createMockProvider({ reconcileGear }));
     mockLoadProviderGearLink.mockResolvedValue(LINKED_GEAR);
@@ -410,7 +410,7 @@ describe('uploadOrchestrator', () => {
       providerId: 'strava',
       success: true,
       externalId: 'ext-123',
-      warningMessage: 'Strava could not attach the linked bike. Reconnect Strava once, then try again.',
+      warningMessage: 'Strava could not attach the linked bike. Disconnect Strava in Settings, then connect it again.',
     });
     expect(mockMarkProviderGearLinkStale).not.toHaveBeenCalled();
   });

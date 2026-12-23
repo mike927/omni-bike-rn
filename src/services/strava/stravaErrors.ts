@@ -1,6 +1,5 @@
 const RECONNECT_MESSAGE = 'The connection to Strava has expired. Disconnect Strava in Settings, then connect it again.';
 const REFUSED_MESSAGE = 'Strava does not let this app upload right now.';
-const UNREACHABLE_MESSAGE = 'Strava did not answer. Check your internet connection and try again.';
 const RATE_LIMITED_MESSAGE = 'Strava is limiting uploads right now. Try again later.';
 
 // Once Strava has the file, no text may say that the ride is or is not there: the app does not know.
@@ -23,9 +22,10 @@ export class StravaConnectionLostError extends Error {
   }
 }
 
+// Profile sync shows this message as it is.
 export class StravaUnreachableError extends Error {
-  constructor(message: string) {
-    super(message);
+  constructor() {
+    super('Strava did not answer. Check your internet connection and try again.');
     this.name = 'StravaUnreachableError';
   }
 }
@@ -36,7 +36,7 @@ export function describeStravaUploadFailure(error: unknown): string | undefined 
   }
 
   if (error instanceof StravaUnreachableError) {
-    return UNREACHABLE_MESSAGE;
+    return error.message;
   }
 
   if (!(error instanceof StravaResponseError)) {

@@ -325,7 +325,7 @@ describe('getValidAccessToken', () => {
       new Error('fetch failed: The Internet connection appears to be offline.'),
     );
 
-    await expect(getValidAccessToken()).rejects.toThrow(StravaUnreachableError);
+    await expect(getValidAccessToken()).rejects.toThrow(new StravaUnreachableError());
   });
 
   it('returns stored token when not expired', async () => {

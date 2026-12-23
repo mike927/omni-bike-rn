@@ -235,7 +235,7 @@ describe('reconcileGear', () => {
     expect(r).toEqual({
       status: 'warning',
       linkInvalid: false,
-      message: 'Strava could not attach the linked bike. Reconnect Strava once, then try again.',
+      message: 'Strava could not attach the linked bike. Disconnect Strava in Settings, then connect it again.',
     });
   });
 
@@ -252,7 +252,7 @@ describe('reconcileGear', () => {
     expect(r).toEqual({
       status: 'warning',
       linkInvalid: false,
-      message: 'Strava could not clear its default bike. Reconnect Strava once, then try again.',
+      message: 'Strava could not clear its default bike. Disconnect Strava in Settings, then connect it again.',
     });
   });
 });

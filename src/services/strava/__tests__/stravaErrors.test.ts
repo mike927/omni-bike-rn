@@ -34,7 +34,7 @@ describe('describeStravaUploadFailure', () => {
     },
     {
       cause: 'a request without an answer',
-      error: new StravaUnreachableError('[stravaRequest] No answer from Strava.'),
+      error: new StravaUnreachableError(),
       text: 'Strava did not answer. Check your internet connection and try again.',
     },
     { cause: 'a file error', error: new Error('disk is full'), text: undefined },

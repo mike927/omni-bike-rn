@@ -31,7 +31,7 @@ export function classifyStravaGearFailure(args: { isClear: boolean; rawMessage: 
     return {
       linkInvalid: false,
       message: reconnect
-        ? 'Strava could not clear its default bike. Reconnect Strava once, then try again.'
+        ? 'Strava could not clear its default bike. Disconnect Strava in Settings, then connect it again.'
         : 'Strava may still apply its default bike. Check your Strava gear settings.',
     };
   }
@@ -39,7 +39,7 @@ export function classifyStravaGearFailure(args: { isClear: boolean; rawMessage: 
   return {
     linkInvalid: indicatesStaleGearLink(rawMessage),
     message: reconnect
-      ? 'Strava could not attach the linked bike. Reconnect Strava once, then try again.'
+      ? 'Strava could not attach the linked bike. Disconnect Strava in Settings, then connect it again.'
       : 'The linked bike could not be attached. Relink it in Settings.',
   };
 }
