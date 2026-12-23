@@ -27,7 +27,7 @@ describe('deriveTrainingView — phase labels & controls', () => {
     const vm = deriveTrainingView({ ...base, phase: TrainingPhase.Idle, bikeConnected: false });
     expect(vm.controls).toEqual({ kind: 'idle', startDisabled: true });
     expect(vm.showCallout).toBe(true);
-    expect(vm.calloutBody).toContain('start a workout');
+    expect(vm.calloutBody).toContain('start a ride');
   });
 
   it('active → pause/finish controls, never shows callout', () => {
