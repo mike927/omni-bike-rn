@@ -1,23 +1,15 @@
 import { StyleSheet, View } from 'react-native';
 import { Text } from '../../../ui/components/Text';
 
-import { noir, noirPillTones, noirSurface } from '../../../ui/theme';
-import type { AccuracyTone, ProfileViewModel } from '../screens/userProfileViewModel';
+import { noir, noirLayout, noirPillTones, noirSurface } from '../../../ui/theme';
+import type { ProfileViewModel } from '../screens/userProfileViewModel';
 
-interface AccuracyToneColors {
-  readonly dot: string;
-  readonly fg: string;
-  readonly bg: string;
-}
+export function AthleteHeroCard({ profileView }: Readonly<{ profileView: ProfileViewModel }>) {
+  const { accuracy, stats } = profileView;
+  const toneColors = noirPillTones[accuracy.tone];
+  // The card's working ink is the app's amber, a shade warmer than the pill's.
+  const labelColor = accuracy.tone === 'working' ? noir.amberSoft : toneColors.fg;
 
-const TONE_COLORS: Record<AccuracyTone, AccuracyToneColors> = {
-  good: { dot: noir.mint, fg: noir.mintSoft, bg: 'rgba(16,181,164,0.12)' },
-  working: { dot: noir.amber, fg: noir.amberSoft, bg: 'rgba(245,165,36,0.12)' },
-  inactive: noirPillTones.inactive,
-};
-
-export function AthleteHeroCard({ vm }: Readonly<{ vm: ProfileViewModel }>) {
-  const tone = TONE_COLORS[vm.accuracy.tone];
   return (
     <View style={styles.card}>
       <View style={styles.headerRow}>
@@ -26,16 +18,16 @@ export function AthleteHeroCard({ vm }: Readonly<{ vm: ProfileViewModel }>) {
           <Text style={styles.title}>Body Profile</Text>
         </View>
         <View
-          style={[styles.pill, { backgroundColor: tone.bg }]}
+          style={[styles.pill, { backgroundColor: toneColors.bg }]}
           accessibilityRole="text"
-          accessibilityLabel={`Calorie accuracy: ${vm.accuracy.label}`}>
-          <View style={[styles.pillDot, { backgroundColor: tone.dot }]} />
-          <Text style={[styles.pillText, { color: tone.fg }]}>{vm.accuracy.label}</Text>
+          accessibilityLabel={`Calorie accuracy: ${accuracy.label}`}>
+          <View style={[styles.pillDot, { backgroundColor: toneColors.dot }]} />
+          <Text style={[styles.pillText, { color: labelColor }]}>{accuracy.label}</Text>
         </View>
       </View>
 
       <View style={styles.grid}>
-        {vm.stats.map((stat) => (
+        {stats.map((stat) => (
           <View key={stat.key} style={styles.statCell}>
             <Text style={styles.statLabel}>{stat.label}</Text>
             <View style={styles.statValueRow}>
@@ -48,7 +40,7 @@ export function AthleteHeroCard({ vm }: Readonly<{ vm: ProfileViewModel }>) {
         ))}
       </View>
 
-      <Text style={styles.caption}>{vm.accuracy.caption}</Text>
+      <Text style={styles.caption}>{accuracy.caption}</Text>
     </View>
   );
 }
@@ -75,7 +67,7 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingVertical: 5,
     paddingHorizontal: 11,
-    borderRadius: 999,
+    borderRadius: noirLayout.pillRadius,
   },
   pillDot: { width: 7, height: 7, borderRadius: 3.5 },
   pillText: { fontSize: 12.5, fontWeight: '700' },
