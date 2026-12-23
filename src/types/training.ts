@@ -99,7 +99,7 @@ export interface TrainingTickInput {
   keytelInputs: KeytelInputs | null;
 }
 
-export type CalorieSourceMode = 'keytel' | 'app' | 'bike' | 'watch' | 'none';
+type CalorieSourceMode = 'keytel' | 'app' | 'bike' | 'watch' | 'none';
 
 /**
  * The running-total state the MetronomeEngine advances once per active second.
