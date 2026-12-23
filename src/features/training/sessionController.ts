@@ -586,6 +586,12 @@ function toRestoreInput(session: PersistedTrainingSession): TrainingSessionResto
 }
 
 /**
+ * `refused`: another ride is in memory, so trying again fails until that ride
+ * ends. `failed`: storage could not be read, so trying again can work.
+ */
+export type RestoreSessionOutcome = 'restored' | 'refused' | 'failed';
+
+/**
  * Restore a persisted, interrupted session as Paused.
  *
  * Like a manual pause, the restored ride waits for the user to deliberately
@@ -596,19 +602,18 @@ function toRestoreInput(session: PersistedTrainingSession): TrainingSessionResto
  * finished one still waiting to be saved) outranks a restore, and overwriting it
  * would discard ride data the user can never get back.
  *
- * Returns whether the restore happened. A refused restore does no database work
- * and leaves no trace of the ride it refused: handing the persistence hook that
- * ride's identity would point every later write at its row while a different ride
- * is in memory.
+ * A refused restore does no database work and leaves no trace of the ride it
+ * refused: handing the persistence hook that ride's identity would point every
+ * later write at its row while a different ride is in memory.
  *
  * The sample-sequence read is the only step that can fail, so it runs before
  * anything is restored: a ride in memory without its identity is never stored,
  * yet still finishes as `completed`.
  */
-export function restoreSession(session: PersistedTrainingSession): boolean {
+export function restoreSession(session: PersistedTrainingSession): RestoreSessionOutcome {
   if (useTrainingSessionStore.getState().phase !== TrainingPhase.Idle) {
     console.warn('[sessionController] Cannot restore session: a ride is already in memory');
-    return false;
+    return 'refused';
   }
 
   let lastSampleSequence: number;
@@ -616,7 +621,7 @@ export function restoreSession(session: PersistedTrainingSession): boolean {
     lastSampleSequence = getLastSampleSequence(session.id);
   } catch (error: unknown) {
     console.error('[sessionController] Cannot restore session: reading its samples failed:', error);
-    return false;
+    return 'failed';
   }
 
   const restoreInput = toRestoreInput(session);
@@ -625,7 +630,7 @@ export function restoreSession(session: PersistedTrainingSession): boolean {
   manualPauseActive = true;
   seedFromPersistedSession(session.id, lastSampleSequence);
 
-  return true;
+  return 'restored';
 }
 
 export function finishSession(): void {

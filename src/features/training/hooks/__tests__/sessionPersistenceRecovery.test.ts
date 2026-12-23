@@ -12,6 +12,7 @@ import {
   syncSessionFromBikeStatus,
   type DiscardSessionOutcome,
   type FinishSessionOutcome,
+  type RestoreSessionOutcome,
 } from '../../sessionController';
 import { BikeStatus } from '../../../../services/ble/BikeAdapter';
 import { useInterruptedSessionStore } from '../../../../store/interruptedSessionStore';
@@ -511,14 +512,14 @@ describe('training session persistence failure recovery (A02)', () => {
 
     const view = await renderHook(() => useInterruptedSession());
 
-    let resumed: boolean | undefined;
+    let resumed: RestoreSessionOutcome | undefined;
     await act(() => {
       resumed = view.result.current.resumeInterruptedSession();
     });
 
     // A refused restore must leave nothing of the ride it refused behind: the
     // writes that follow still belong to the unsaved ride, not to this one.
-    expect(resumed).toBe(false);
+    expect(resumed).toBe('refused');
     expect(useTrainingSessionStore.getState().phase).toBe(TrainingPhase.Finished);
     expect(useTrainingSessionStore.getState().elapsedSeconds).toBe(1);
     expect(getActiveSessionId()).toBe(sessionId);
@@ -550,14 +551,14 @@ describe('training session persistence failure recovery (A02)', () => {
 
     const view = await renderHook(() => useInterruptedSession());
 
-    let resumed: boolean | undefined;
+    let resumed: RestoreSessionOutcome | undefined;
     await act(() => {
       resumed = view.result.current.resumeInterruptedSession();
     });
 
     // A refused resume must not touch storage at all: the guard has to come
     // before any database work, not just before the write that matters.
-    expect(resumed).toBe(false);
+    expect(resumed).toBe('refused');
     expect(mockGetLastSampleSequence).not.toHaveBeenCalled();
 
     useInterruptedSessionStore.getState().clear();
@@ -589,10 +590,10 @@ describe('training session persistence failure recovery (A02)', () => {
 
     const view = await renderHook(() => useInterruptedSession());
 
-    // A resume that is refused must return `false` and never even reach the
+    // A resume that is refused must return `refused` and never even reach the
     // read that would throw: if it did, the throw would escape
     // `resumeInterruptedSession()` into the caller's press handler uncaught.
-    let resumed: boolean | undefined;
+    let resumed: RestoreSessionOutcome | undefined;
     let caught: unknown;
     try {
       await act(() => {
@@ -603,7 +604,7 @@ describe('training session persistence failure recovery (A02)', () => {
     }
 
     expect(caught).toBeUndefined();
-    expect(resumed).toBe(false);
+    expect(resumed).toBe('refused');
 
     useInterruptedSessionStore.getState().clear();
   });
@@ -618,7 +619,7 @@ describe('training session persistence failure recovery (A02)', () => {
     const view = await renderHook(() => useInterruptedSession());
 
     await act(() => {
-      expect(view.result.current.resumeInterruptedSession()).toBe(false);
+      expect(view.result.current.resumeInterruptedSession()).toBe('failed');
     });
 
     expect(useTrainingSessionStore.getState().phase).toBe(TrainingPhase.Idle);
@@ -627,7 +628,7 @@ describe('training session persistence failure recovery (A02)', () => {
     expect(useInterruptedSessionStore.getState().interruptedSession).toEqual(interruptedRide);
 
     await act(() => {
-      expect(view.result.current.resumeInterruptedSession()).toBe(true);
+      expect(view.result.current.resumeInterruptedSession()).toBe('restored');
     });
     await act(() => {
       resumeSession();
@@ -639,6 +640,27 @@ describe('training session persistence failure recovery (A02)', () => {
       expect.objectContaining({ sessionId: interruptedRide.id, sequence: 12 }),
     );
     expect(mockDiscardDraftSession).not.toHaveBeenCalled();
+  });
+
+  test('the interrupted ride can be discarded again when its row could not be deleted', async () => {
+    mockDiscardDraftSession.mockImplementationOnce(() => {
+      throw new Error('database is locked');
+    });
+    useInterruptedSessionStore.getState().setInterruptedSession(interruptedRide);
+    const view = await renderHook(() => useInterruptedSession());
+
+    await act(() => {
+      expect(view.result.current.discardInterruptedSession()).toBe(false);
+    });
+
+    expect(useInterruptedSessionStore.getState().interruptedSession).toEqual(interruptedRide);
+
+    await act(() => {
+      expect(view.result.current.discardInterruptedSession()).toBe(true);
+    });
+
+    expect(useInterruptedSessionStore.getState().interruptedSession).toBeNull();
+    expect(mockDiscardDraftSession).toHaveBeenLastCalledWith(interruptedRide.id);
   });
 
   it('says so when an explicit discard could not remove the ride from storage', async () => {

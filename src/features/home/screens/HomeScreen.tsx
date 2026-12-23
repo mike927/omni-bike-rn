@@ -29,6 +29,10 @@ import { deriveHeader, deriveHrChip, deriveRideHero } from './homeViewModel';
 
 const SETTINGS_ROUTE = '/(tabs)/settings';
 const ACTION_GAP = 10;
+const RESUME_ERROR_MESSAGES = {
+  refused: 'Another ride is still open. Finish or discard it in Training first.',
+  failed: 'Something went wrong loading this ride. Please try again.',
+};
 
 export function HomeScreen() {
   const tabBarClearance = useMainTabBottomPadding();
@@ -94,9 +98,12 @@ export function HomeScreen() {
   };
 
   const handleResumeInterruptedSession = () => {
-    if (resumeInterruptedSession()) {
+    const outcome = resumeInterruptedSession();
+    if (outcome === 'restored') {
       router.push('/training');
+      return;
     }
+    Alert.alert('Couldn’t Resume Ride', RESUME_ERROR_MESSAGES[outcome]);
   };
 
   const handleDiscardInterruptedSession = () => {
@@ -104,14 +111,18 @@ export function HomeScreen() {
       return;
     }
     Alert.alert(
-      'Discard Interrupted Session',
-      'This interrupted workout and its saved samples will be permanently deleted.',
+      'Discard Interrupted Ride',
+      'This interrupted ride and its saved samples will be permanently deleted.',
       [
         { text: 'Cancel', style: 'cancel' },
         {
           text: 'Discard',
           style: 'destructive',
-          onPress: () => discardInterruptedSession(),
+          onPress: () => {
+            if (!discardInterruptedSession()) {
+              Alert.alert('Couldn’t Discard Ride', 'Something went wrong deleting this ride. Please try again.');
+            }
+          },
         },
       ],
     );
