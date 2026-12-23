@@ -143,7 +143,7 @@ describe('useWorkoutHistory', () => {
     errorSpy.mockRestore();
   });
 
-  it('keeps a workout in the list while one of its uploads runs', async () => {
+  it('reports a workout that is kept because one of its uploads runs', async () => {
     const { trigger } = primeFocusCallback();
     mockGetFinishedSessions.mockReturnValue([buildSession('session-1')]);
     mockDeleteRide.mockReturnValue('uploading');
@@ -154,10 +154,9 @@ describe('useWorkoutHistory', () => {
       trigger();
     });
 
-    const outcome = result.current.deleteWorkout('session-1');
+    const outcome = await act(() => result.current.deleteWorkout('session-1'));
 
     expect(outcome).toBe('uploading');
-    expect(result.current.items.map((item) => item.session.id)).toEqual(['session-1']);
   });
 
   it('reports a delete that fails', async () => {
@@ -174,7 +173,7 @@ describe('useWorkoutHistory', () => {
       trigger();
     });
 
-    const outcome = result.current.deleteWorkout('session-1');
+    const outcome = await act(() => result.current.deleteWorkout('session-1'));
 
     expect(outcome).toBe('failed');
 

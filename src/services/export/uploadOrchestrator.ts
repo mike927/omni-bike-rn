@@ -60,11 +60,8 @@ const RESULT_NOT_STORED_MESSAGE =
  */
 const liveUploads = new Set<string>();
 
-/**
- * Failures the app was told about but could not store. Each left its row `uploading`
- * with no live owner, which on its own reads as an unknown outcome. Like the set
- * above, this fact ends with the process: after a restart the row becomes `interrupted`.
- */
+// Failures the app was told about but could not store. An entry speaks only for the
+// `uploading` row that attempt left behind: a row that has moved on wins, and a new attempt drops it.
 const unstoredFailureByKey = new Map<string, UpdateProviderUploadStateInput>();
 
 function uploadKey(sessionId: string, providerId: string): string {
@@ -264,7 +261,8 @@ function settleFailedUpload(failure: UpdateProviderUploadStateInput): UploadSess
     updateProviderUploadState(failure);
   } catch (error: unknown) {
     console.error(`[uploadOrchestrator] Failed to store the failed upload for session "${failure.sessionId}":`, error);
-    unstoredFailureByKey.set(uploadKey(failure.sessionId, failure.providerId), failure);
+    const key = uploadKey(failure.sessionId, failure.providerId);
+    unstoredFailureByKey.set(key, failure);
   }
 
   return { providerId: failure.providerId, success: false, errorMessage: failure.errorMessage ?? undefined };
@@ -283,6 +281,7 @@ async function runClaimedUpload(
 ): Promise<UploadSessionResult> {
   const key = uploadKey(sessionId, providerId);
   liveUploads.add(key);
+  unstoredFailureByKey.delete(key);
 
   try {
     const exportResult = await exportClaimedRide(context);
@@ -303,11 +302,15 @@ async function runClaimedUpload(
   }
 }
 
-/** The upload as the app knows it: a failure it could not store replaces the row's stale `uploading`. */
 export function loadProviderUpload(sessionId: string, providerId: string): PersistedProviderUpload | null {
   const upload = getProviderUpload(sessionId, providerId);
-  const unstoredFailure = unstoredFailureByKey.get(uploadKey(sessionId, providerId));
-  return upload && unstoredFailure ? { ...upload, ...unstoredFailure } : upload;
+  if (upload?.uploadState !== 'uploading') {
+    return upload;
+  }
+
+  const key = uploadKey(sessionId, providerId);
+  const unstoredFailure = unstoredFailureByKey.get(key);
+  return { ...upload, ...unstoredFailure };
 }
 
 // Settles an `uploading` row nothing in this process owns. Without a remembered failure the

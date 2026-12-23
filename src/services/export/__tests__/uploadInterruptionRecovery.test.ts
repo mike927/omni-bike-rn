@@ -546,6 +546,47 @@ describe('interrupted upload recovery', () => {
     expect(exportSession).toHaveBeenCalledTimes(2);
   });
 
+  // The error boundary mounts the app again in the same process, and the boot sweep with it.
+  async function sweepRowOfUnstoredFailure(): Promise<void> {
+    seedRow('ready');
+    const { restoreStorage } = failStateWrites();
+    await uploadSessionToProvider(SESSION_ID, PROVIDER_ID);
+    restoreStorage();
+    markProviderUploadInterrupted({ sessionId: SESSION_ID, providerId: PROVIDER_ID });
+  }
+
+  it('shows the stored state when the row has moved on from a failure that could not be stored', async () => {
+    const exportSession = jest.fn().mockResolvedValue({ success: false, errorMessage: 'Rate limited' });
+    useProvider(createProvider({ exportSession }));
+
+    await sweepRowOfUnstoredFailure();
+
+    expect(loadProviderUpload(SESSION_ID, PROVIDER_ID)).toMatchObject({
+      uploadState: 'interrupted',
+      errorMessage: null,
+    });
+  });
+
+  it('asks before sending again when an accepted resend follows a failure that could not be stored', async () => {
+    const exportSession = jest
+      .fn()
+      .mockResolvedValueOnce({ success: false, errorMessage: 'Rate limited' })
+      .mockResolvedValue({ success: true, externalId: 'ext-123' });
+    useProvider(createProvider({ exportSession }));
+    await sweepRowOfUnstoredFailure();
+    failUploadedWrite();
+    (markProviderUploadInterrupted as jest.Mock).mockImplementationOnce(() => {
+      throw new Error('database is locked');
+    });
+
+    const accepted = await resendInterruptedUpload(SESSION_ID, PROVIDER_ID);
+    const next = await uploadSessionToProvider(SESSION_ID, PROVIDER_ID);
+
+    expect(accepted).toMatchObject({ success: true, warningMessage: NOT_STORED_WARNING });
+    expect(next.needsInterruptionDecision).toBe(true);
+    expect(exportSession).toHaveBeenCalledTimes(2);
+  });
+
   it('treats a repeated "already there" answer as settled rather than an error', () => {
     seedRow('interrupted');
 
