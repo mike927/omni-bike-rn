@@ -719,6 +719,41 @@ describe('TrainingSummaryScreen', () => {
     alertSpy.mockRestore();
   });
 
+  it.each([
+    {
+      outcome: 'failed',
+      arrangeResend: () => mockResendInterruptedUpload.mockRejectedValue(new Error('database is locked')),
+      alert: ['Upload Failed', 'database is locked'],
+    },
+    {
+      outcome: 'complete',
+      arrangeResend: () => mockResendInterruptedUpload.mockResolvedValue({ providerId: 'strava', success: true }),
+      alert: ['Upload Complete', 'This workout was uploaded to Strava.'],
+    },
+  ])('reports the resend as $outcome when the stored upload cannot be read back', async ({ arrangeResend, alert }) => {
+    arrangeInterruptedStravaUpload();
+    arrangeResend();
+    const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(jest.fn());
+    const { getByLabelText } = await render(
+      <TrainingSummaryScreen
+        sessionId="session-1"
+        source={SAVED_SESSION_TRAINING_SUMMARY_SOURCE}
+        returnTo="/history"
+      />,
+    );
+
+    await fireEvent.press(getByLabelText('Check Strava'));
+    mockGetProviderUpload.mockImplementation(() => {
+      throw new Error('disk I/O error');
+    });
+    await pressUploadAgain(alertSpy);
+
+    expect(alertSpy).toHaveBeenLastCalledWith(...alert);
+    expect(getByLabelText('Check Strava')).toBeEnabled();
+
+    alertSpy.mockRestore();
+  });
+
   it('shows the upload as running until the resend settles', async () => {
     arrangeInterruptedStravaUpload();
     let finishResend!: (outcome: { providerId: string; success: boolean }) => void;

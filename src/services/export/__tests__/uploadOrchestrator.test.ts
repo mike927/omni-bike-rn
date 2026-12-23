@@ -105,6 +105,7 @@ describe('uploadOrchestrator', () => {
   beforeEach(() => {
     mockLoadProviderGearLink.mockResolvedValue(null);
     mockMarkProviderGearLinkStale.mockResolvedValue([]);
+    useProviderGearLinkStore.setState({ links: [], hydrated: false });
   });
 
   it('uploads successfully and transitions state through uploading to uploaded', async () => {

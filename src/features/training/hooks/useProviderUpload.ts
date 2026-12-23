@@ -90,13 +90,21 @@ export function useProviderUpload(sessionId: string, destination: UploadDestinat
     ]);
   };
 
+  // A failed read of the row must neither hide nor replace what the rider is told about the upload itself.
+  const refreshAfterUpload = () => {
+    try {
+      refresh();
+    } catch (error: unknown) {
+      console.error(`[useProviderUpload] Failed to read the ${providerName} upload back:`, error);
+    }
+  };
+
   const runUpload = async (startUpload: typeof uploadSessionToProvider) => {
     const failureMessage = `This workout could not be ${doneVerb} ${providerName}.`;
     setIsUploading(true);
 
     try {
       const outcome = await startUpload(sessionId, providerId);
-      refresh();
 
       if (outcome.needsInterruptionDecision) {
         promptInterruptionDecision(outcome.errorMessage ?? `The last ${providerName} upload was interrupted.`);
@@ -121,10 +129,10 @@ export function useProviderUpload(sessionId: string, destination: UploadDestinat
       Alert.alert(doneTitle, doneMessage);
     } catch (error: unknown) {
       console.error(`[useProviderUpload] Failed to send the ride to ${providerName}:`, error);
-      refresh();
       Alert.alert('Upload Failed', error instanceof Error ? error.message : failureMessage);
     } finally {
       setIsUploading(false);
+      refreshAfterUpload();
     }
   };
 
