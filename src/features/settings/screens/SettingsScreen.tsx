@@ -395,6 +395,14 @@ function StravaLinkedBike({ savedBike }: { readonly savedBike: SavedDevice | nul
     openProviderGearManagement,
   } = useProviderBikeLinking('strava', savedBike);
 
+  const handleOpenProviderGear = async () => {
+    const isOpened = await openProviderGearManagement();
+
+    if (!isOpened) {
+      Alert.alert('Open Failed', 'Could not open Strava Gear. Please try again.');
+    }
+  };
+
   return (
     <LinkedBikeBlock
       savedBikeName={savedBike?.name ?? null}
@@ -403,7 +411,7 @@ function StravaLinkedBike({ savedBike }: { readonly savedBike: SavedDevice | nul
       needsReconnect={providerBikeNeedsReconnect}
       errorMessage={providerBikeErrorMessage}
       onLink={() => router.push('/provider-gear-link?provider=strava')}
-      onOpenProviderGear={() => void openProviderGearManagement()}
+      onOpenProviderGear={() => void handleOpenProviderGear()}
     />
   );
 }

@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
-import { Linking } from 'react-native';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { AppState, Linking } from 'react-native';
 
 import { getExportProvider } from '../../../services/export/exportProviderRegistry';
 import { findProviderGearLink } from '../../../services/providerGear/providerGearLinkStorage';
@@ -8,6 +9,9 @@ import { STRAVA_GEAR_SETTINGS_URL, STRAVA_RECONNECT_ERROR_MARKER } from '../../.
 import { useProviderGearLinkStore } from '../../../store/providerGearLinkStore';
 import type { SavedDevice } from '../../../types/gear';
 import type { LinkedProviderGear, ProviderGearSummary } from '../../../types/providerGear';
+
+const LOAD_ERROR_COPY = 'Could not load your latest bikes. Open this screen again to retry.';
+const UNSUPPORTED_PROVIDER_COPY = 'This provider does not support bike linking.';
 
 type ProviderGearLinkStatus = 'not_linked' | 'linked' | 'stale' | 'no_provider_gear';
 
@@ -24,7 +28,7 @@ export interface UseProviderBikeLinkingResult {
   selectGear: (providerGearId: string) => void;
   confirmSelection: () => Promise<boolean>;
   clearLink: () => Promise<boolean>;
-  openProviderGearManagement: () => Promise<void>;
+  openProviderGearManagement: () => Promise<boolean>;
 }
 
 function getManageGearUrl(providerId: string): string | null {
@@ -46,103 +50,113 @@ export function useProviderBikeLinking(
   const removeLink = useProviderGearLinkStore((state) => state.removeLink);
   const markLinkStale = useProviderGearLinkStore((state) => state.markLinkStale);
 
-  // `null` while the provider's list is unknown: a list that failed to load does not mean the rider has no bikes.
+  // The last list the provider answered with, `null` before its first answer. A failed refresh keeps it and sets
+  // `errorMessage`, so an empty list means "no bikes" only without an error.
   const [availableGear, setAvailableGear] = useState<ProviderGearSummary[] | null>(null);
-  const [selectedGearId, setSelectedGearId] = useState<string | null>(null);
+  const [pickedGearId, setPickedGearId] = useState<string | null>(null);
   const [potentialMatches, setPotentialMatches] = useState<ProviderGearSummary[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [needsReconnect, setNeedsReconnect] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const currentLink = localBike === null ? null : findProviderGearLink(links, providerId, localBike.id, 'bike');
   const linkedProviderGearId = currentLink?.providerGearId ?? null;
+  const isLoading = availableGear === null && errorMessage === null;
+
+  const availableGearIds = availableGear?.map((providerGear) => providerGear.id);
+  const listedGearIds = new Set<string | null>(availableGearIds);
+  const linkedListedGearId = listedGearIds.has(linkedProviderGearId) ? linkedProviderGearId : null;
+  const selectedGearId = listedGearIds.has(pickedGearId) ? pickedGearId : linkedListedGearId;
 
   const status: ProviderGearLinkStatus = currentLink?.stale
     ? 'stale'
     : currentLink
       ? 'linked'
-      : !isLoading && availableGear?.length === 0 && localBike
+      : errorMessage === null && availableGear?.length === 0 && localBike
         ? 'no_provider_gear'
         : 'not_linked';
 
-  useEffect(() => {
-    let isSuperseded = false;
+  // Strava opens outside the app without a blur, so the return to the foreground loads the list again too.
+  useFocusEffect(
+    useCallback(() => {
+      let latestRequest = 0;
 
-    const loadAvailableGear = async () => {
-      if (!localBike || !hydrated) {
-        setAvailableGear(null);
-        setSelectedGearId(null);
-        setPotentialMatches([]);
-        setNeedsReconnect(false);
-        setErrorMessage(null);
-        return;
-      }
-
-      const provider = getExportProvider(providerId);
-
-      if (!provider?.listAvailableGear) {
-        setErrorMessage(`Provider "${providerId}" does not support gear linking.`);
-        return;
-      }
-
-      setIsLoading(true);
-      setNeedsReconnect(false);
-      setErrorMessage(null);
-
-      try {
-        const gear = await provider.listAvailableGear('bike');
-
-        if (isSuperseded) {
+      const loadAvailableGear = async () => {
+        if (!localBike || !hydrated) {
+          setAvailableGear(null);
+          setPickedGearId(null);
+          setPotentialMatches([]);
+          setNeedsReconnect(false);
+          setErrorMessage(null);
           return;
         }
 
-        const nextPotentialMatches = listPotentialProviderGearMatches(localBike.name, gear);
-        const linkedGearStillExists = gear.some((providerGear) => providerGear.id === linkedProviderGearId);
-        const nextSelectedGearId = linkedGearStillExists ? linkedProviderGearId : null;
+        const provider = getExportProvider(providerId);
 
-        setAvailableGear(gear);
-        setPotentialMatches(nextPotentialMatches);
-        setSelectedGearId(nextSelectedGearId);
+        if (!provider?.listAvailableGear) {
+          setErrorMessage(UNSUPPORTED_PROVIDER_COPY);
+          return;
+        }
 
-        // Read from the store: a dependency on the stale flag would fetch the list again after every mark.
-        // The store can already hold a newer link than this request was made for, before the cleanup runs.
-        const latestLinks = useProviderGearLinkStore.getState().links;
-        const latestLink = findProviderGearLink(latestLinks, providerId, localBike.id, 'bike');
-        const isRequestedLinkUnmarked =
-          latestLink !== null && !latestLink.stale && latestLink.providerGearId === linkedProviderGearId;
+        latestRequest += 1;
+        const request = latestRequest;
+        const isSuperseded = () => request !== latestRequest;
 
-        if (isRequestedLinkUnmarked && !linkedGearStillExists) {
-          try {
-            await markLinkStale(providerId, localBike.id, 'bike');
-          } catch (markError: unknown) {
-            console.error('[useProviderBikeLinking] Failed to mark provider bike link stale:', markError);
+        try {
+          const gear = await provider.listAvailableGear('bike');
+
+          if (isSuperseded()) {
+            return;
           }
-        }
-      } catch (error: unknown) {
-        if (isSuperseded) {
-          return;
-        }
 
-        const message = error instanceof Error ? error.message : 'Failed to load provider gear.';
-        setAvailableGear(null);
-        setPotentialMatches([]);
-        setSelectedGearId(null);
-        setErrorMessage(message);
-        setNeedsReconnect(message.includes(STRAVA_RECONNECT_ERROR_MARKER));
-      } finally {
-        if (!isSuperseded) {
-          setIsLoading(false);
+          const nextPotentialMatches = listPotentialProviderGearMatches(localBike.name, gear);
+
+          setAvailableGear(gear);
+          setPotentialMatches(nextPotentialMatches);
+          setNeedsReconnect(false);
+          setErrorMessage(null);
+
+          // Read from the store: a dependency on the stale flag would fetch the list again after every mark.
+          // The store can already hold a newer link than this request was made for, before the cleanup runs.
+          const latestLinks = useProviderGearLinkStore.getState().links;
+          const latestLink = findProviderGearLink(latestLinks, providerId, localBike.id, 'bike');
+          const isRequestedLinkUnmarked =
+            latestLink !== null && !latestLink.stale && latestLink.providerGearId === linkedProviderGearId;
+          const linkedGearStillExists = gear.some((providerGear) => providerGear.id === linkedProviderGearId);
+
+          if (isRequestedLinkUnmarked && !linkedGearStillExists) {
+            try {
+              await markLinkStale(providerId, localBike.id, 'bike', latestLink.providerGearId);
+            } catch (markError: unknown) {
+              console.error('[useProviderBikeLinking] Failed to mark provider bike link stale:', markError);
+            }
+          }
+        } catch (error: unknown) {
+          if (isSuperseded()) {
+            return;
+          }
+
+          console.error('[useProviderBikeLinking] Failed to load provider bikes:', error);
+          const isReconnectNeeded = error instanceof Error && error.message.includes(STRAVA_RECONNECT_ERROR_MARKER);
+          setErrorMessage(LOAD_ERROR_COPY);
+          // Only a loaded list proves the permission is back; another failure says nothing about it.
+          setNeedsReconnect((wasNeeded) => wasNeeded || isReconnectNeeded);
         }
-      }
-    };
+      };
 
-    void loadAvailableGear();
+      void loadAvailableGear();
+      const subscription = AppState.addEventListener('change', (state) => {
+        if (state === 'active') {
+          void loadAvailableGear();
+        }
+      });
 
-    return () => {
-      isSuperseded = true;
-    };
-  }, [hydrated, linkedProviderGearId, localBike, markLinkStale, providerId]);
+      return () => {
+        latestRequest += 1;
+        subscription.remove();
+      };
+    }, [hydrated, linkedProviderGearId, localBike, markLinkStale, providerId]),
+  );
 
   const confirmSelection = async () => {
     if (!localBike || !selectedGearId) {
@@ -186,7 +200,7 @@ export function useProviderBikeLinking(
 
     try {
       await removeLink(providerId, localBike.id, 'bike');
-      setSelectedGearId(null);
+      setPickedGearId(null);
       return true;
     } catch (error: unknown) {
       console.error('[useProviderBikeLinking] Failed to clear provider bike link:', error);
@@ -199,14 +213,15 @@ export function useProviderBikeLinking(
   const openProviderGearManagement = async () => {
     const url = getManageGearUrl(providerId);
     if (!url) {
-      return;
+      return false;
     }
 
     try {
       await Linking.openURL(url);
+      return true;
     } catch (error: unknown) {
       console.error('[useProviderBikeLinking] Failed to open provider gear settings:', error);
-      setErrorMessage(error instanceof Error ? error.message : 'Could not open provider gear settings.');
+      return false;
     }
   };
 
@@ -220,7 +235,7 @@ export function useProviderBikeLinking(
     isSaving,
     needsReconnect,
     errorMessage,
-    selectGear: setSelectedGearId,
+    selectGear: setPickedGearId,
     confirmSelection,
     clearLink,
     openProviderGearManagement,

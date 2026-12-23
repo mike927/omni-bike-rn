@@ -85,6 +85,14 @@ export function ProviderGearLinkScreen({ providerId }: Readonly<ProviderGearLink
     openSettings();
   };
 
+  const handleOpenProviderGear = async () => {
+    const isOpened = await openProviderGearManagement();
+
+    if (!isOpened) {
+      Alert.alert('Open Failed', 'Could not open Strava Gear. Please try again.');
+    }
+  };
+
   const header = <GlassScreenHeader title="Link Provider Bike" onBack={() => router.back()} />;
 
   if (!savedBike) {
@@ -106,7 +114,7 @@ export function ProviderGearLinkScreen({ providerId }: Readonly<ProviderGearLink
 
   const showList = !needsReconnect && availableGear.length > 0;
   const showLoading = isLoading && !needsReconnect && availableGear.length === 0;
-  const showNoGear = !needsReconnect && status === 'no_provider_gear' && !isLoading && !errorMessage;
+  const showNoGear = !needsReconnect && status === 'no_provider_gear' && !isLoading;
   const showError = Boolean(errorMessage) && !needsReconnect;
   const unlinkAction = currentLink ? (
     <View style={styles.actionBtn}>
@@ -182,7 +190,7 @@ export function ProviderGearLinkScreen({ providerId }: Readonly<ProviderGearLink
                   variant="secondary"
                   fullWidth
                   label="Open Strava Gear"
-                  onPress={() => void openProviderGearManagement()}
+                  onPress={() => void handleOpenProviderGear()}
                 />
               </View>
               <View style={styles.cardActionBtn}>
@@ -216,7 +224,7 @@ export function ProviderGearLinkScreen({ providerId }: Readonly<ProviderGearLink
             icon="open-outline"
             fullWidth
             label="Don't see your bike? Open Strava Gear"
-            onPress={openProviderGearManagement}
+            onPress={() => void handleOpenProviderGear()}
           />
         )}
       </ScrollView>
