@@ -238,7 +238,7 @@ describe('TrainingDashboardScreen', () => {
     });
   });
 
-  it('shows disconnected-bike recovery actions before a workout starts', async () => {
+  it('shows disconnected-bike recovery actions before a ride starts', async () => {
     const { getByText } = await render(<TrainingDashboardScreen />);
 
     expect(getByText('Smart Bike connection required')).toBeTruthy();
@@ -263,7 +263,7 @@ describe('TrainingDashboardScreen', () => {
     expect(queryByText('Last 60 sec')).toBeNull();
   });
 
-  it('starts the workout once the bike is connected', async () => {
+  it('starts the ride once the bike is connected', async () => {
     Object.assign(mockDeviceConnection, { bikeConnected: true });
 
     const { getByText } = await render(<TrainingDashboardScreen />);
@@ -423,7 +423,7 @@ describe('TrainingDashboardScreen', () => {
 
     expect(getByText('Smart Bike connection required')).toBeTruthy();
     expect(
-      getByText('Reconnect your saved Smart Bike or choose one in setup before you resume this interrupted ride.'),
+      getByText('Reconnect your saved Smart Bike or choose one in setup before you resume this ride.'),
     ).toBeTruthy();
   });
 

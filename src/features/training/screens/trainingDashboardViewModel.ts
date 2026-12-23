@@ -71,8 +71,7 @@ interface TrainingViewModel {
 
 const CONNECT_TO_START =
   'Connect your saved Smart Bike or choose one in setup before you start a ride from this screen.';
-const RECONNECT_TO_RESUME =
-  'Reconnect your saved Smart Bike or choose one in setup before you resume this interrupted ride.';
+const RECONNECT_TO_RESUME = 'Reconnect your saved Smart Bike or choose one in setup before you resume this ride.';
 
 function controlsFor(phase: TrainingPhase, bikeConnected: boolean): TrainingControls {
   if (phase === TrainingPhase.Active) {
