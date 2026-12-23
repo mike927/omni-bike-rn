@@ -1,5 +1,6 @@
 import Storage from 'expo-sqlite/kv-store';
 import { renderHook, act, waitFor } from '@testing-library/react-native';
+import { Linking } from 'react-native';
 
 import { useProviderBikeLinking } from '../useProviderBikeLinking';
 import { getExportProvider } from '../../../../services/export/exportProviderRegistry';
@@ -109,6 +110,30 @@ describe('useProviderBikeLinking', () => {
     expect(result.current.currentLink).toEqual(LINK);
     expect(result.current.errorMessage).toBeNull();
     expect(result.current.isSaving).toBe(false);
+  });
+
+  test('does not report a missing provider bike when the list cannot be loaded', async () => {
+    mockGetExportProvider.mockReturnValue({ listAvailableGear: () => Promise.reject(new Error('Strava is down')) });
+    storeWrittenLinks([]);
+    const { result } = await renderHook(() => useProviderBikeLinking('strava', BIKE));
+
+    await waitFor(() => expect(result.current.errorMessage).toBe('Strava is down'));
+
+    expect(result.current.isLoading).toBe(false);
+    expect(result.current.status).toBe('not_linked');
+  });
+
+  test('keeps reporting no provider bikes when the provider lists none and its site cannot be opened', async () => {
+    mockGetExportProvider.mockReturnValue({ listAvailableGear: () => Promise.resolve([]) });
+    jest.spyOn(Linking, 'openURL').mockRejectedValue(new Error('No browser'));
+    storeWrittenLinks([]);
+    const { result } = await renderHook(() => useProviderBikeLinking('strava', BIKE));
+    await waitFor(() => expect(result.current.status).toBe('no_provider_gear'));
+
+    await act(() => result.current.openProviderGearManagement());
+
+    expect(result.current.errorMessage).toBe('No browser');
+    expect(result.current.status).toBe('no_provider_gear');
   });
 
   test('preselects the linked bike when the provider still lists it', async () => {
