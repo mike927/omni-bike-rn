@@ -619,7 +619,8 @@ export function restoreSession(session: PersistedTrainingSession): boolean {
     return false;
   }
 
-  useTrainingSessionStore.getState().restore(toRestoreInput(session));
+  const restoreInput = toRestoreInput(session);
+  useTrainingSessionStore.getState().restore(restoreInput);
   useWatchStartStore.setState({ restoring: true });
   manualPauseActive = true;
   seedFromPersistedSession(session.id, lastSampleSequence);

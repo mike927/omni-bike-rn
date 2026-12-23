@@ -810,12 +810,19 @@ describe('useDeviceConnection', () => {
     const throwOnRemove = () => {
       throw new Error('subscription remove failed');
     };
-    jest.spyOn(console, 'error').mockImplementation(() => {});
+    const consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const reconnectStatesDuringCancel: string[] = [];
     mockBikeConnect.mockResolvedValue(undefined);
-    mockBikeDisconnect.mockResolvedValue(undefined);
+    mockBikeDisconnect.mockImplementationOnce(async () => {
+      emitNativeDisconnect('bike-1');
+      reconnectStatesDuringCancel.push(useSavedGearStore.getState().bikeReconnectState);
+    });
     mockBikeSubscribe.mockReturnValueOnce({ remove: throwOnRemove }).mockReturnValue({ remove: jest.fn() });
     mockHrConnect.mockResolvedValue(undefined);
-    mockHrDisconnect.mockResolvedValue(undefined);
+    mockHrDisconnect.mockImplementationOnce(async () => {
+      emitNativeDisconnect('hr-1');
+      reconnectStatesDuringCancel.push(useSavedGearStore.getState().hrReconnectState);
+    });
     mockHrSubscribe.mockReturnValueOnce({ remove: throwOnRemove }).mockReturnValue({ remove: jest.fn() });
     useSavedGearStore.setState({
       savedBike: { id: 'bike-1', name: 'Zipro Rave', type: 'bike' },
@@ -837,8 +844,9 @@ describe('useDeviceConnection', () => {
       await disconnectAllDeviceConnections({ updateReconnectState: true, suppressAutoReconnect: true });
     });
 
-    expect(mockBikeDisconnect).toHaveBeenCalled();
-    expect(mockHrDisconnect).toHaveBeenCalled();
+    // Our own cancellation reaches the observers that could not be removed; it is
+    // not a drop, so it must not reopen the reconnect cycle.
+    expect(reconnectStatesDuringCancel).toEqual(['connected', 'connected']);
     expect(useDeviceConnectionStore.getState().bikeAdapter).toBeNull();
     expect(useDeviceConnectionStore.getState().hrAdapter).toBeNull();
     expect(useSavedGearStore.getState()).toMatchObject({
@@ -855,6 +863,7 @@ describe('useDeviceConnection', () => {
 
     expect(result.current.bikeConnected).toBe(true);
     expect(result.current.hrConnected).toBe(true);
+    consoleErrorSpy.mockRestore();
   });
 
   it('registers a fresh native disconnect observer for each reconnect', async () => {

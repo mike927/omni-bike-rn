@@ -41,11 +41,9 @@ let hrSub: Subscription | null = null;
 let bikeDisconnectSub: Subscription | null = null;
 let hrDisconnectSub: Subscription | null = null;
 
-/**
- * Remove a native subscription without letting its failure stop the teardown it
- * belongs to: a throw here would leave the devices connected, and the kept
- * subscription would throw again on every later connect.
- */
+// A failing `remove()` must not stop the teardown it belongs to: the devices
+// would stay connected, and the kept subscription would throw again on every
+// later connect.
 function removeSubscription(subscription: Subscription | null): void {
   try {
     subscription?.remove();
@@ -91,27 +89,31 @@ export function releaseDeviceDisconnectObservers(): void {
  * The listener is identity-guarded against `adapter`, not against `deviceId`:
  * BLE events can arrive late, and a drop reported for an adapter that has since
  * been replaced (a reconnect to the same device included) must not tear down the
- * adapter that replaced it.
+ * adapter that replaced it. It is also guarded against its own subscription: a
+ * `remove()` that throws leaves the native listener live, and a released observer
+ * must stay disarmed when the teardown's own cancellation reaches it.
  */
 function observeBikeDisconnect(deviceId: string, adapter: BikeAdapter): void {
   releaseBikeDisconnectObserver();
-  bikeDisconnectSub = bleManager.onDeviceDisconnected(deviceId, () => {
-    if (useDeviceConnectionStore.getState().bikeAdapter !== adapter) {
+  const observer = bleManager.onDeviceDisconnected(deviceId, () => {
+    if (bikeDisconnectSub !== observer || useDeviceConnectionStore.getState().bikeAdapter !== adapter) {
       return;
     }
     void handleUnexpectedBikeDisconnect();
   });
+  bikeDisconnectSub = observer;
 }
 
-/** HR counterpart of {@link observeBikeDisconnect}, with the same identity guard. */
+/** HR counterpart of {@link observeBikeDisconnect}, with the same identity guards. */
 function observeHrDisconnect(deviceId: string, adapter: HrAdapter): void {
   releaseHrDisconnectObserver();
-  hrDisconnectSub = bleManager.onDeviceDisconnected(deviceId, () => {
-    if (useDeviceConnectionStore.getState().hrAdapter !== adapter) {
+  const observer = bleManager.onDeviceDisconnected(deviceId, () => {
+    if (hrDisconnectSub !== observer || useDeviceConnectionStore.getState().hrAdapter !== adapter) {
       return;
     }
     void handleUnexpectedHrDisconnect();
   });
+  hrDisconnectSub = observer;
 }
 
 function updateReconnectStateAfterBikeDisconnect(disconnectSucceeded: boolean, suppressAutoReconnect: boolean): void {
@@ -280,8 +282,9 @@ export async function disconnectAllDeviceConnections(options?: DisconnectDeviceC
   // reopen the reconnect cycle the teardown is closing.
   releaseDeviceDisconnectObservers();
   // The HR half always runs, even if the bike half throws: both observers were
-  // just disarmed above, so a throw between them must not leave the HR role live
-  // in the store with no way left to observe a real drop on it.
+  // just disarmed above, so a throw between them (e.g. from a store subscriber)
+  // must not leave the HR role live in the store with no way left to observe a
+  // real drop on it.
   try {
     await disconnectBikeConnectionInternal(options);
   } finally {
