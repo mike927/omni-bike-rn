@@ -144,7 +144,7 @@ describe('useProviderBikeLinking', () => {
     expect(mockSetItem).not.toHaveBeenCalled();
   });
 
-  test('keeps a new link unmarked when it is saved while the list for the old one is loading', async () => {
+  test('keeps a new link and its list when the request for the old link answers last', async () => {
     let resolveFirstList!: (gear: ProviderGearSummary[]) => void;
     const firstList = new Promise<ProviderGearSummary[]>((resolve) => {
       resolveFirstList = resolve;
@@ -159,5 +159,7 @@ describe('useProviderBikeLinking', () => {
     await act(async () => resolveFirstList([]));
 
     expect(result.current.currentLink).toEqual(newLink);
+    expect(result.current.availableGear).toEqual([OTHER_PROVIDER_BIKE]);
+    expect(result.current.selectedGearId).toBe(OTHER_PROVIDER_BIKE.id);
   });
 });
