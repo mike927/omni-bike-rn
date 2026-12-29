@@ -27,7 +27,7 @@ interface BusyDotsProps {
  * button's label. They stay lit and still when the rider asks iOS to reduce motion.
  */
 export function BusyDots({ color, testID }: BusyDotsProps) {
-  const reduceMotion = useReduceMotion();
+  const reduceMotion = useReduceMotion() ?? false;
   const progress = useSharedValue<number>(BEATS);
 
   useEffect(() => {

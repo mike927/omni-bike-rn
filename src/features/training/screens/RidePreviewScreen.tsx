@@ -9,7 +9,7 @@ import { DEFAULT_FEATURED_METRIC, type FeaturedMetric } from '../../../types/tra
 import { ActionButton } from '../../../ui/components/ActionButton';
 import { GlassScreenHeader } from '../../../ui/components/GlassScreenHeader';
 import { Text } from '../../../ui/components/Text';
-import { useReduceMotionSetting } from '../../../ui/hooks/useReduceMotion';
+import { useReduceMotion } from '../../../ui/hooks/useReduceMotion';
 import { noir, noirLayout } from '../../../ui/theme';
 import { FeaturedMetricPicker } from '../components/FeaturedMetricPicker';
 import { LiveMetricChart } from '../components/LiveMetricChart';
@@ -51,7 +51,7 @@ export function RidePreviewScreen() {
 }
 
 function PreviewPlayback({ onExit }: { readonly onExit: () => void }) {
-  const reduceMotion = useReduceMotionSetting();
+  const reduceMotion = useReduceMotion();
   if (reduceMotion === null) {
     return null;
   }
