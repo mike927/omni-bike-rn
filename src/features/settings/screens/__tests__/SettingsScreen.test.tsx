@@ -2,6 +2,7 @@ import { render, fireEvent, within, act } from '@testing-library/react-native';
 import { Alert } from 'react-native';
 
 import { SettingsScreen } from '../SettingsScreen';
+import { useTrainingSessionStore } from '../../../../store/trainingSessionStore';
 import { useDeviceConnectionStore } from '../../../../store/deviceConnectionStore';
 import { useAppleHealthConnectionStore } from '../../../../store/appleHealthConnectionStore';
 import { useAppleHealthWriteAccessStore } from '../../../../store/appleHealthWriteAccessStore';
@@ -155,6 +156,19 @@ describe('SettingsScreen', () => {
     useAppleHealthConnectionStore.setState({ connected: false });
     useAppleHealthWriteAccessStore.setState({ statuses: null });
     useDeviceConnectionStore.setState({ watchAvailability: 'unavailable' });
+  });
+
+  test('opens the demo when a returning rider wants to explore the dashboard', async () => {
+    const { getByText } = await render(<SettingsScreen />);
+    await fireEvent.press(getByText('Try the Zipro Rave demo'));
+    expect(mockPush).toHaveBeenCalledWith('/ride-preview');
+  });
+
+  test('hides the demo when a real ride is active', async () => {
+    const { queryByText } = await render(<SettingsScreen />);
+    await act(() => useTrainingSessionStore.getState().start());
+    expect(queryByText('Try the Zipro Rave demo')).toBeNull();
+    await act(() => useTrainingSessionStore.getState().reset());
   });
 
   it('renders without crashing', async () => {

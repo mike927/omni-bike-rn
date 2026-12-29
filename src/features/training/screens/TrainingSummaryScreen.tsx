@@ -1,3 +1,4 @@
+import { RideRecap } from '../components/RideRecap';
 import { GlassScreenHeader } from '../../../ui/components/GlassScreenHeader';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -19,13 +20,8 @@ import type {
 } from '../../../types/sessionPersistence';
 import { featureFlags } from '../../../config/featureFlags';
 import { ActionButton } from '../../../ui/components/ActionButton';
-import { MISSING_READING } from '../../../ui/formatters';
 import { noir, noirLayout, noirSurface } from '../../../ui/theme';
 import { FontAwesome5, Ionicons } from '@expo/vector-icons';
-import { deriveChartScale } from '../chartScale';
-import { MetricHeadline } from '../../../ui/components/MetricHeadline';
-import { MetricPlot } from '../components/MetricPlot';
-import { SecondaryMetricsGrid } from '../components/SecondaryMetricsGrid';
 import { ShareRows } from '../components/ShareRows';
 import type { ShareRowItem } from '../components/ShareRows.types';
 import { deriveShareRow, deriveSummaryView, deriveUploadNotice } from './trainingSummaryViewModel';
@@ -150,60 +146,17 @@ export function TrainingSummaryScreen({ sessionId, source, returnTo }: Readonly<
   }
 
   const summaryView = deriveSummaryView({ session, samples });
-  const powerAverageLabel = summaryView.effort.find((stat) => stat.key === 'power')?.value ?? MISSING_READING;
 
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={styles.safeArea}>
       {header}
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <View
-          accessible
-          accessibilityLabel={`Ride complete, ${summaryView.hero.distance} kilometres, ${summaryView.hero.dateLabel}`}>
-          <MetricHeadline
-            icon="checkmark-circle-outline"
-            label="Ride complete"
-            caption={summaryView.hero.dateLabel}
-            value={summaryView.hero.distance}
-            unit={summaryView.hero.distanceUnit}
-          />
-        </View>
-        <SecondaryMetricsGrid
-          metrics={[
-            { key: 'time', label: 'Time', value: summaryView.hero.elapsed, unit: '' },
-            { key: 'energy', label: 'Energy', value: summaryView.hero.energy, unit: 'kcal' },
-          ]}
+        <RideRecap
+          label="Ride complete"
+          caption={summaryView.hero.dateLabel}
+          hero={summaryView.hero}
+          analysis={summaryView}
         />
-
-        {summaryView.powerTrend.length > 0 ? (
-          <View style={styles.trend}>
-            <MetricHeadline
-              icon="flash-outline"
-              label="Power through the ride"
-              caption={`Avg ${powerAverageLabel} W`}
-            />
-            <MetricPlot
-              samples={summaryView.powerTrend}
-              scale={deriveChartScale(
-                'power',
-                summaryView.powerTrend.filter((watts) => watts !== null),
-              )}
-              timeLabels={['Start', summaryView.hero.movingLabel]}
-              reference={summaryView.powerAverage}
-            />
-          </View>
-        ) : null}
-
-        <Text style={styles.sectionLabel}>Your effort</Text>
-        <SecondaryMetricsGrid
-          metrics={summaryView.effort.map((stat) => ({
-            key: stat.key,
-            label: stat.label,
-            value: stat.value,
-            unit: stat.unit,
-            detail: stat.peakLabel ? `Max ${stat.peakLabel}` : undefined,
-          }))}
-        />
-
         <RideShareActions strava={strava} appleHealth={isAppleHealthSupported() ? appleHealth : null} />
         {summaryView.gearLabel ? <Text style={styles.gearCaption}>Recorded on {summaryView.gearLabel}</Text> : null}
       </ScrollView>
@@ -303,7 +256,6 @@ const styles = StyleSheet.create({
     marginTop: 10,
     marginLeft: 4,
   },
-  trend: { gap: 8, marginTop: 6 },
   failedCaption: { color: noir.dangerSoft, fontSize: 12.5, fontWeight: '600', marginLeft: 4 },
   gearCaption: { color: noir.ink3, fontSize: 12.5, fontWeight: '500', textAlign: 'center' },
   placeholderWrap: { flex: 1, paddingHorizontal: noirLayout.screenGutter, paddingTop: 6 },

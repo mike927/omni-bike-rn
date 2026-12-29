@@ -41,7 +41,7 @@ function tabIcon(active: TabIconName, inactive: TabIconName): NonNullable<Bottom
 }
 
 export default function TabLayout() {
-  const reduceMotion = useReduceMotion();
+  const reduceMotion = useReduceMotion() ?? false;
 
   return (
     <Tabs

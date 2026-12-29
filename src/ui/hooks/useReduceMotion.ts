@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { AccessibilityInfo } from 'react-native';
 
-export function useReduceMotion(): boolean {
-  const [reduceMotion, setReduceMotion] = useState(false);
+// A pending read is distinct from permission to autoplay a demo.
+export function useReduceMotion({ reduceOnError = false } = {}): boolean | null {
+  const [reduceMotion, setReduceMotion] = useState<boolean | null>(null);
 
   useEffect(() => {
     let needsInitialValue = true;
@@ -10,17 +11,19 @@ export function useReduceMotion(): boolean {
       needsInitialValue = false;
       setReduceMotion(enabled);
     });
-    void AccessibilityInfo.isReduceMotionEnabled().then((enabled) => {
-      if (needsInitialValue) {
-        setReduceMotion(enabled);
-      }
-    });
+    void AccessibilityInfo.isReduceMotionEnabled()
+      .catch(() => reduceOnError)
+      .then((enabled) => {
+        if (needsInitialValue) {
+          setReduceMotion(enabled);
+        }
+      });
 
     return () => {
       needsInitialValue = false;
       subscription.remove();
     };
-  }, []);
+  }, [reduceOnError]);
 
   return reduceMotion;
 }

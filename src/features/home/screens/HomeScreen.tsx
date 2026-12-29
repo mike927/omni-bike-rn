@@ -15,6 +15,7 @@ import { useSavedGear } from '../../gear/hooks/useSavedGear';
 import { useWatchHrControls } from '../../gear/hooks/useWatchHrControls';
 import { useDeviceConnection } from '../../training/hooks/useDeviceConnection';
 import { useInterruptedSession } from '../../training/hooks/useInterruptedSession';
+import { RidePreviewCard } from '../../training/components/RidePreviewCard';
 import { useLatestWorkout } from '../hooks/useLatestWorkout';
 import { useTrainingSession } from '../../training/hooks/useTrainingSession';
 import { buildTrainingSummaryRoute, SAVED_SESSION_TRAINING_SUMMARY_SOURCE } from '../../training/trainingSummaryRoute';
@@ -25,7 +26,7 @@ import { InterruptedSessionCard } from '../components/InterruptedSessionCard';
 import { LatestRideRow } from '../components/LatestRideRow';
 import { WeekHero } from '../components/WeekHero';
 import { useWeekSummary } from '../hooks/useWeekSummary';
-import { deriveHeader, deriveHrChip, deriveRideHero } from './homeViewModel';
+import { deriveHeader, deriveHrChip, deriveRideHero, deriveHomePanels } from './homeViewModel';
 
 const SETTINGS_ROUTE = '/(tabs)/settings';
 const ACTION_GAP = 10;
@@ -43,7 +44,7 @@ export function HomeScreen() {
   const { effectivePrimary } = useWatchHrControls();
   const watchHealthAccess = useWatchRideLinkStore((state) => state.access);
   const watchStart = useWatchStartStore((state) => state.start);
-  const { savedBike, savedHrSource } = useSavedGear();
+  const { isGearLoaded, hasGearReadFailed, savedBike, savedHrSource } = useSavedGear();
   const { bikeReconnectState, hrReconnectState } = useAutoReconnect();
   const latestWorkout = useLatestWorkout();
   const week = useWeekSummary();
@@ -52,6 +53,16 @@ export function HomeScreen() {
 
   const latestWorkoutTimestamp = latestWorkout?.endedAtMs ?? latestWorkout?.startedAtMs ?? null;
 
+  const { showPreview, showWeek, showLatest } = deriveHomePanels({
+    phase: session.phase,
+    hasSavedBike: savedBike !== null,
+    isGearLoaded,
+    hasGearReadFailed,
+    hasLatestRide: latestWorkout === undefined ? undefined : latestWorkout !== null,
+    weekRideCount: week.isLoaded ? week.rideCount : undefined,
+    hasInterruptedRide: interruptedSession !== null,
+    hasPendingStart: watchStart.kind !== 'idle',
+  });
   const hero = deriveRideHero({
     phase: session.phase,
     hasSavedBike: savedBike !== null,
@@ -143,7 +154,8 @@ export function HomeScreen() {
           />
         ) : null}
 
-        <WeekHero week={week} />
+        {showPreview ? <RidePreviewCard compact /> : null}
+        {showWeek ? <WeekHero week={week} /> : null}
 
         <View style={styles.sectionLabel}>
           <Text style={styles.sectionTitle}>Your gear</Text>
@@ -174,23 +186,27 @@ export function HomeScreen() {
           />
         </View>
 
-        <View style={styles.sectionLabel}>
-          <Text style={styles.sectionTitle}>Latest ride</Text>
-          {latestWorkout ? (
-            <ActionButton
-              variant="ghost"
-              size="sm"
-              label="History"
-              accessibilityLabel="View ride history"
-              onPress={() => router.push('/(tabs)/history')}
+        {showLatest ? (
+          <>
+            <View style={styles.sectionLabel}>
+              <Text style={styles.sectionTitle}>Latest ride</Text>
+              {latestWorkout ? (
+                <ActionButton
+                  variant="ghost"
+                  size="sm"
+                  label="History"
+                  accessibilityLabel="View ride history"
+                  onPress={() => router.push('/(tabs)/history')}
+                />
+              ) : null}
+            </View>
+            <LatestRideRow
+              workout={latestWorkout ?? null}
+              timestampMs={latestWorkoutTimestamp}
+              onViewSummary={viewLatestWorkoutSummary}
             />
-          ) : null}
-        </View>
-        <LatestRideRow
-          workout={latestWorkout}
-          timestampMs={latestWorkoutTimestamp}
-          onViewSummary={viewLatestWorkoutSummary}
-        />
+          </>
+        ) : null}
       </ScrollView>
 
       {/* Start floats in glass above the tab bar, as Pause and Finish sit under a ride. */}

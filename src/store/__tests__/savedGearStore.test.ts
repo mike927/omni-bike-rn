@@ -39,6 +39,14 @@ describe('hydrate', () => {
     expect(state.hydrated).toBe(true);
   });
 
+  it('finishes hydration without confirming a missing bike after a read failure', async () => {
+    mockLoadSavedGear.mockResolvedValue(null);
+    await useSavedGearStore.getState().hydrate();
+    expect(useSavedGearStore.getState()).toMatchObject({ hydrated: true, hasGearReadFailed: true, savedBike: null });
+    await useSavedGearStore.getState().persistBike(bike);
+    expect(useSavedGearStore.getState().hasGearReadFailed).toBe(false);
+  });
+
   it('does not reload if already hydrated', async () => {
     mockLoadSavedGear.mockResolvedValue({ savedBike: bike, savedHrSource: null });
     useSavedGearStore.setState({ hydrated: true });

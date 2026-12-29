@@ -3,6 +3,7 @@ const ONBOARDING_ROUTE_SEGMENTS: ReadonlySet<string> = new Set([
   'onboarding-gear-setup',
   'onboarding-hr',
   'onboarding-profile',
+  'ride-preview',
 ]);
 
 export function getOnboardingGateRedirect(segments: readonly string[], onboardingCompleted: boolean): string | null {

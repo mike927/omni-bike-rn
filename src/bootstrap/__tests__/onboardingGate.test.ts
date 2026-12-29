@@ -17,11 +17,14 @@ describe('getOnboardingGateRedirect', () => {
     expect(getOnboardingGateRedirect(['onboarding-gear-setup'], true)).toBeNull();
   });
 
-  it.each(['onboarding-hr', 'onboarding-profile'])('allows %s during onboarding', (segment) => {
+  it.each(['onboarding-hr', 'onboarding-profile', 'ride-preview'])('allows %s during onboarding', (segment) => {
     expect(getOnboardingGateRedirect([segment], false)).toBeNull();
   });
 
-  it.each(['onboarding-hr', 'onboarding-profile'])('does not bounce completed users from %s', (segment) => {
-    expect(getOnboardingGateRedirect([segment], true)).toBeNull();
-  });
+  it.each(['onboarding-hr', 'onboarding-profile', 'ride-preview'])(
+    'does not bounce completed users from %s',
+    (segment) => {
+      expect(getOnboardingGateRedirect([segment], true)).toBeNull();
+    },
+  );
 });

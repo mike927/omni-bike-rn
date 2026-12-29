@@ -124,7 +124,7 @@ export function TrainingDashboardScreen() {
   const featuredMetric = useAppPreferencesStore((state) => state.featuredMetric);
   const persistFeaturedMetric = useAppPreferencesStore((state) => state.persistFeaturedMetric);
   const { trends, latest } = useLatestReadings(session.currentMetrics);
-  const reduceMotion = useReduceMotion();
+  const reduceMotion = useReduceMotion() ?? false;
 
   const trainingView = deriveTrainingView({
     phase: session.phase,

@@ -59,6 +59,8 @@ const mockWatchHrControls = {
 };
 
 const mockSavedGear = {
+  isGearLoaded: true,
+  hasGearReadFailed: false,
   savedBike: null as null | { id: string; name: string; type: 'bike' },
   savedHrSource: null as null | { id: string; name: string; type: 'hr' },
   forgetBike: jest.fn(),
@@ -99,8 +101,10 @@ jest.mock('../../../training/hooks/useInterruptedSession', () => ({
   useInterruptedSession: () => mockInterruptedSessionHook(),
 }));
 
+const mockWeek = { isLoaded: true };
 jest.mock('../../hooks/useWeekSummary', () => ({
   useWeekSummary: () => ({
+    isLoaded: mockWeek.isLoaded,
     rangeLabel: 'Dec 14 - 20',
     rideCount: 0,
     totalDistanceMeters: 0,
@@ -147,6 +151,8 @@ describe('HomeScreen', () => {
       effectivePrimary: null,
     });
     Object.assign(mockSavedGear, {
+      isGearLoaded: true,
+      hasGearReadFailed: false,
       savedBike: null,
       savedHrSource: null,
     });
@@ -154,6 +160,7 @@ describe('HomeScreen', () => {
       bikeReconnectState: 'idle',
       hrReconnectState: 'idle',
     });
+    mockWeek.isLoaded = true;
     mockLatestWorkoutHook.mockReturnValue(null);
     mockInterruptedSessionHook.mockReturnValue({
       interruptedSession: null,
@@ -299,14 +306,57 @@ describe('HomeScreen', () => {
       updatedAtMs: 200,
     });
 
-    const { getByLabelText } = await render(<HomeScreen />);
+    const { getByLabelText, getByText } = await render(<HomeScreen />);
+    expect(getByText('This week')).toBeTruthy();
     await fireEvent.press(getByLabelText(/^View summary/));
     expect(mockPush).toHaveBeenCalledWith(buildTrainingSummaryRoute('s1', SAVED_SESSION_TRAINING_SUMMARY_SOURCE, '/'));
   });
 
-  it('shows empty latest ride state when no workout exists', async () => {
-    const { getByText } = await render(<HomeScreen />);
+  test('shows regular Home panels after a failed gear read', async () => {
+    mockSavedGear.hasGearReadFailed = true;
+    const { getByText, queryByText } = await render(<HomeScreen />);
+    expect(queryByText('Try the demo')).toBeNull();
+    expect(getByText('This week')).toBeTruthy();
+  });
+
+  test('keeps the demo hidden when gear is loading', async () => {
+    mockSavedGear.isGearLoaded = false;
+    const { queryByText } = await render(<HomeScreen />);
+    expect(queryByText('Try the demo')).toBeNull();
+    expect(queryByText('This week')).toBeNull();
+    expect(queryByText('No rides yet')).toBeNull();
+  });
+
+  test('keeps the demo hidden when the week is unknown', async () => {
+    mockWeek.isLoaded = false;
+    const { queryByText } = await render(<HomeScreen />);
+    expect(queryByText('Try the demo')).toBeNull();
+    expect(queryByText('This week')).toBeNull();
+    expect(queryByText('No rides yet')).toBeNull();
+  });
+
+  test('keeps the demo hidden when the latest ride is unknown', async () => {
+    mockLatestWorkoutHook.mockReturnValue(undefined);
+    const { queryByText } = await render(<HomeScreen />);
+    expect(queryByText('Try the demo')).toBeNull();
+    expect(queryByText('This week')).toBeNull();
+    expect(queryByText('No rides yet')).toBeNull();
+  });
+
+  test('shows the empty latest ride panel when a bike is saved without rides', async () => {
+    mockSavedGear.savedBike = { id: '980783e4-84bc-49bd-9592-8b5a992a80a8', type: 'bike', name: 'Rave' };
+    const { getByText, queryByText } = await render(<HomeScreen />);
     expect(getByText('No rides yet')).toBeTruthy();
+    expect(queryByText('Try the demo')).toBeNull();
+  });
+
+  test('offers the demo instead of empty stats when there are no rides', async () => {
+    const { getByText, queryByText } = await render(<HomeScreen />);
+    expect(getByText('Sample power · W')).toBeTruthy();
+    expect(queryByText('No rides yet')).toBeNull();
+    expect(queryByText('This week')).toBeNull();
+    await fireEvent.press(getByText('Try the demo'));
+    expect(mockPush).toHaveBeenCalledWith('/ride-preview');
   });
 
   it('renders and resumes an interrupted session from Home', async () => {
@@ -320,6 +370,7 @@ describe('HomeScreen', () => {
     const { getByText } = await render(<HomeScreen />);
 
     expect(getByText('Resume interrupted ride')).toBeTruthy();
+    expect(getByText('This week')).toBeTruthy();
 
     await fireEvent.press(getByText('Resume'));
     expect(resumeInterruptedSession).toHaveBeenCalledTimes(1);
@@ -386,7 +437,8 @@ describe('HomeScreen', () => {
     expect(mockPush).toHaveBeenCalledWith('/gear-setup');
   });
 
-  it('shows this week on Home', async () => {
+  test('keeps the week visible when a ride is underway', async () => {
+    mockSession.phase = TrainingPhase.Active;
     const { getByTestId } = await render(<HomeScreen />);
     expect(within(getByTestId('week-hero')).getByText('This week')).toBeTruthy();
   });

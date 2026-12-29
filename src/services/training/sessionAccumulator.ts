@@ -86,6 +86,20 @@ export function normalizeDistanceStep(
   };
 }
 
+export const INITIAL_ACCUMULATOR: SessionAccumulator = {
+  elapsedSeconds: 0,
+  totalDistance: 0,
+  totalCalories: 0,
+  currentMetrics: { speed: 0, cadence: 0, power: 0, heartRate: null, resistance: null, distance: null },
+  initialDistance: null,
+  bikeCaloriesOffset: null,
+  lastBikeTotalEnergyKcal: null,
+  lastBikeDistance: null,
+  watchCaloriesOffset: null,
+  lastWatchActiveKcal: null,
+  lastCalorieSourceMode: 'none',
+};
+
 /** Distance for one live 1 Hz tick. */
 function advanceDistance(state: SessionAccumulator, metrics: TrainingTickInput['metrics']): NormalizedDistanceState {
   return normalizeDistanceStep(state, metrics, 1);

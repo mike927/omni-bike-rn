@@ -67,7 +67,7 @@ export function OnboardingScreen() {
 
   return step === 'welcome' ? (
     <Animated.View key="welcome" entering={entering} style={styles.fill}>
-      <OnboardingWelcome onStart={() => setStep('checklist')} />
+      <OnboardingWelcome watchSupported={watchSupported} onStart={() => setStep('checklist')} />
     </Animated.View>
   ) : (
     <Animated.View key="checklist" entering={entering} style={styles.fill}>
