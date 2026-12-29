@@ -7,8 +7,10 @@ import { TrainingPhase } from '../../../../types/training';
 import { RidePreviewScreen } from '../RidePreviewScreen';
 
 const mockBack = jest.fn();
+const mockReplace = jest.fn();
+const mockCanGoBack = jest.fn(() => true);
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ canGoBack: () => true, back: mockBack }),
+  useRouter: () => ({ canGoBack: mockCanGoBack, back: mockBack, replace: mockReplace }),
 }));
 
 describe('RidePreviewScreen', () => {
@@ -102,8 +104,10 @@ describe('RidePreviewScreen', () => {
   test('announces the recap when playback finishes automatically', async () => {
     const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => {});
     await render(<RidePreviewScreen />);
+    const notice = screen.getByText('Simulated ride · 30 s left');
     await act(() => jest.advanceTimersByTime(30000));
     const message = 'Demo complete. Nothing saved or shared.';
+    expect(screen.getByText(message)).toBe(notice);
     expect(announce).toHaveBeenCalledWith(message);
     expect(screen.getByText(message).props.accessibilityLiveRegion).toBe('polite');
   });
@@ -123,14 +127,45 @@ describe('RidePreviewScreen', () => {
     await render(<RidePreviewScreen />);
     await act(() => useTrainingSessionStore.getState().start());
     expect(screen.queryByText('Pause')).toBeNull();
-    expect(screen.getByText('Open Training')).toBeTruthy();
+    await fireEvent.press(screen.getByText('Open Training'));
+    expect(mockReplace).toHaveBeenCalledWith('/training');
     expect(useTrainingSessionStore.getState().phase).toBe(TrainingPhase.Active);
+  });
+
+  test('keeps the selected metric and paused position after a trainer start is cancelled', async () => {
+    await render(<RidePreviewScreen />);
+    await act(() => jest.advanceTimersByTime(2000));
+    await fireEvent.press(screen.getByText('Pause'));
+    await fireEvent.press(screen.getByRole('tab', { name: 'Cadence' }));
+    await act(() => useWatchStartStore.setState({ start: { kind: 'trainer', origin: 'trainer' } }));
+    expect(screen.queryByText('Resume')).toBeNull();
+    await act(() => jest.advanceTimersByTime(30000));
+    await act(() => useWatchStartStore.setState({ start: { kind: 'idle' } }));
+    expect(screen.getByText('00:01:32')).toBeTruthy();
+    expect(screen.getByText('Resume')).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'Cadence', selected: true })).toBeTruthy();
   });
 
   test('withholds the demo when a trainer start needs attention', async () => {
     useWatchStartStore.setState({ start: { kind: 'trainer', origin: 'trainer' } });
     await render(<RidePreviewScreen />);
     expect(screen.getByText('Open Training')).toBeTruthy();
+  });
+
+  test('returns home when a direct preview link has no back stack', async () => {
+    mockCanGoBack.mockReturnValueOnce(false);
+    await render(<RidePreviewScreen />);
+    await fireEvent.press(screen.getByLabelText('Go back'));
+    expect(mockReplace).toHaveBeenCalledWith('/');
+  });
+
+  test('restores the recap when a trainer start is cancelled', async () => {
+    await render(<RidePreviewScreen />);
+    await fireEvent.press(screen.getByText('Summary'));
+    await act(() => useWatchStartStore.setState({ start: { kind: 'trainer', origin: 'trainer' } }));
+    expect(screen.queryByText('Sample ride')).toBeNull();
+    await act(() => useWatchStartStore.setState({ start: { kind: 'idle' } }));
+    expect(screen.getByText('Sample ride')).toBeTruthy();
   });
 
   test('returns to setup when a ride starts before onboarding finishes', async () => {

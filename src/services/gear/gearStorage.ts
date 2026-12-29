@@ -9,12 +9,12 @@ const DEFAULT_GEAR: SavedGear = {
   savedHrSource: null,
 };
 
-export async function loadSavedGear(): Promise<SavedGear> {
+export async function loadSavedGear(): Promise<SavedGear | null> {
   try {
     return parseSavedGear(await Storage.getItem(STORAGE_KEY));
   } catch (error: unknown) {
     console.error('[gearStorage] Failed to load saved gear:', error);
-    return { ...DEFAULT_GEAR };
+    return null;
   }
 }
 

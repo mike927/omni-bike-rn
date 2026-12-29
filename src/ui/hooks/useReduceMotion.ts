@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { AccessibilityInfo } from 'react-native';
 
 // A pending read is distinct from permission to autoplay a demo.
-export function useReduceMotion(): boolean | null {
+export function useReduceMotion({ reduceOnError = false } = {}): boolean | null {
   const [reduceMotion, setReduceMotion] = useState<boolean | null>(null);
 
   useEffect(() => {
@@ -12,7 +12,7 @@ export function useReduceMotion(): boolean | null {
       setReduceMotion(enabled);
     });
     void AccessibilityInfo.isReduceMotionEnabled()
-      .catch(() => true)
+      .catch(() => reduceOnError)
       .then((enabled) => {
         if (needsInitialValue) {
           setReduceMotion(enabled);
@@ -23,7 +23,7 @@ export function useReduceMotion(): boolean | null {
       needsInitialValue = false;
       subscription.remove();
     };
-  }, []);
+  }, [reduceOnError]);
 
   return reduceMotion;
 }

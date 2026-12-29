@@ -133,20 +133,31 @@ export function deriveHrChip({
   return { source: 'none', icon: 'heart-outline', name: 'No sensor yet', status: 'notSetUp', muted: true };
 }
 
-export function shouldShowRidePreview(input: {
+export function deriveHomePanels(input: {
   phase: TrainingPhase;
   hasSavedBike: boolean;
   isGearLoaded: boolean;
-  hasEmptyHistory: boolean;
+  hasGearReadFailed: boolean;
+  hasLatestRide: boolean | undefined;
+  weekRideCount: number | undefined;
   hasInterruptedRide: boolean;
   hasPendingStart: boolean;
-}): boolean {
-  return (
+}) {
+  const hasEmptyHistory = input.hasLatestRide === false && input.weekRideCount === 0;
+  const showPreview =
     input.phase === TrainingPhase.Idle &&
     !input.hasSavedBike &&
     input.isGearLoaded &&
-    input.hasEmptyHistory &&
+    !input.hasGearReadFailed &&
+    hasEmptyHistory &&
     !input.hasInterruptedRide &&
-    !input.hasPendingStart
-  );
+    !input.hasPendingStart;
+  const showEmptyPanels = input.isGearLoaded && hasEmptyHistory && !showPreview;
+  return {
+    showPreview,
+    showWeek:
+      showEmptyPanels ||
+      (input.weekRideCount !== undefined && (input.weekRideCount > 0 || input.hasLatestRide === true)),
+    showLatest: showEmptyPanels || input.hasLatestRide === true,
+  };
 }

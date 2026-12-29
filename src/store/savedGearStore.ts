@@ -13,6 +13,7 @@ interface SavedGearStore {
   savedBike: SavedDevice | null;
   savedHrSource: SavedDevice | null;
   hydrated: boolean;
+  hasGearReadFailed: boolean;
   bikeReconnectState: ReconnectState;
   hrReconnectState: ReconnectState;
   bikeAutoReconnectSuppressed: boolean;
@@ -33,6 +34,7 @@ export const useSavedGearStore = create<SavedGearStore>((set, get) => ({
   savedBike: null,
   savedHrSource: null,
   hydrated: false,
+  hasGearReadFailed: false,
   bikeReconnectState: 'idle',
   hrReconnectState: 'idle',
   bikeAutoReconnectSuppressed: false,
@@ -43,7 +45,12 @@ export const useSavedGearStore = create<SavedGearStore>((set, get) => ({
       return;
     }
     const gear = await loadSavedGear();
-    set({ savedBike: gear.savedBike, savedHrSource: gear.savedHrSource, hydrated: true });
+    set({
+      savedBike: gear?.savedBike ?? null,
+      savedHrSource: gear?.savedHrSource ?? null,
+      hydrated: true,
+      hasGearReadFailed: gear === null,
+    });
   },
 
   setBikeReconnectState: (state) => set({ bikeReconnectState: state }),
@@ -53,7 +60,12 @@ export const useSavedGearStore = create<SavedGearStore>((set, get) => ({
 
   persistBike: async (device) => {
     await saveBikeDevice(device);
-    set({ savedBike: device, bikeReconnectState: 'connected', bikeAutoReconnectSuppressed: false });
+    set({
+      savedBike: device,
+      hasGearReadFailed: false,
+      bikeReconnectState: 'connected',
+      bikeAutoReconnectSuppressed: false,
+    });
   },
 
   persistHr: async (device) => {
@@ -63,7 +75,7 @@ export const useSavedGearStore = create<SavedGearStore>((set, get) => ({
 
   removeBike: async () => {
     await removeBikeDevice();
-    set({ savedBike: null, bikeReconnectState: 'idle', bikeAutoReconnectSuppressed: false });
+    set({ savedBike: null, hasGearReadFailed: false, bikeReconnectState: 'idle', bikeAutoReconnectSuppressed: false });
   },
 
   removeHr: async () => {

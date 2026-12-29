@@ -26,10 +26,9 @@ describe('loadSavedGear', () => {
     expect(gear).toEqual({ savedBike: bike, savedHrSource: hr });
   });
 
-  it('returns defaults when storage throws', async () => {
+  it('distinguishes a failed read from an empty gear list', async () => {
     mockGetItem.mockRejectedValue(new Error('storage failure'));
-    const gear = await loadSavedGear();
-    expect(gear).toEqual({ savedBike: null, savedHrSource: null });
+    expect(await loadSavedGear()).toBeNull();
   });
 });
 

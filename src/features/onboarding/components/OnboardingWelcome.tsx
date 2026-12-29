@@ -5,6 +5,7 @@ import { ActionButton } from '../../../ui/components/ActionButton';
 import { BikeGlyph } from '../../../ui/components/BikeGlyph';
 import { Text } from '../../../ui/components/Text';
 import { noir, noirLayout, noirTypography } from '../../../ui/theme';
+import { useCanPreviewRide } from '../../training/hooks/useCanPreviewRide';
 import { RidePreviewCard } from '../../training/components/RidePreviewCard';
 
 interface OnboardingWelcomeProps {
@@ -13,6 +14,7 @@ interface OnboardingWelcomeProps {
 }
 
 export function OnboardingWelcome({ onStart, watchSupported }: OnboardingWelcomeProps) {
+  const canPreview = useCanPreviewRide();
   return (
     <SafeAreaView style={styles.safeArea}>
       <ScrollView contentContainerStyle={styles.content}>
@@ -31,7 +33,7 @@ export function OnboardingWelcome({ onStart, watchSupported }: OnboardingWelcome
               : 'Add heart rate from a Bluetooth sensor.'}
           </Text>
         </View>
-        <RidePreviewCard />
+        {canPreview ? <RidePreviewCard /> : null}
       </ScrollView>
       <View style={styles.footer}>
         <ActionButton label="Get started" fullWidth onPress={onStart} />

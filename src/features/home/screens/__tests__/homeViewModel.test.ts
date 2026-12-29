@@ -1,5 +1,5 @@
 import { TrainingPhase } from '../../../../types/training';
-import { deriveHeader, deriveHrChip, deriveRideHero, shouldShowRidePreview } from '../homeViewModel';
+import { deriveHeader, deriveHrChip, deriveRideHero, deriveHomePanels } from '../homeViewModel';
 
 const base = {
   phase: TrainingPhase.Idle,
@@ -97,24 +97,35 @@ describe('deriveHrChip', () => {
   });
 });
 
-describe('shouldShowRidePreview', () => {
+describe('deriveHomePanels', () => {
   const firstRide = {
     phase: TrainingPhase.Idle,
     isGearLoaded: true,
     hasSavedBike: false,
-    hasEmptyHistory: true,
+    hasGearReadFailed: false,
+    hasLatestRide: false,
+    weekRideCount: 0,
     hasInterruptedRide: false,
     hasPendingStart: false,
   };
 
+  test('keeps the latest ride visible when the week cannot be read', () => {
+    const input = { ...firstRide, hasLatestRide: true, weekRideCount: undefined };
+    expect(deriveHomePanels(input)).toEqual({ showPreview: false, showWeek: false, showLatest: true });
+  });
+
   test('shows the demo when a new rider has no bike or rides', () => {
-    expect(shouldShowRidePreview(firstRide)).toBe(true);
+    expect(deriveHomePanels(firstRide)).toEqual({ showPreview: true, showWeek: false, showLatest: false });
   });
 
   test.each([
     ['gear is loading', { isGearLoaded: false }],
     ['a bike is saved', { hasSavedBike: true }],
-    ['empty history is unconfirmed', { hasEmptyHistory: false }],
+    ['gear read failed', { hasGearReadFailed: true }],
+    ['latest ride is unknown', { hasLatestRide: undefined }],
+    ['week is unknown', { weekRideCount: undefined }],
+    ['latest ride exists', { hasLatestRide: true }],
+    ['week contains rides', { weekRideCount: 1 }],
     ['a ride can be recovered', { hasInterruptedRide: true }],
     ['a start is pending', { hasPendingStart: true }],
     ['a ride is active', { phase: TrainingPhase.Active }],
@@ -122,6 +133,6 @@ describe('shouldShowRidePreview', () => {
     ['a ride is finishing', { phase: TrainingPhase.Finished }],
   ] as const)('hides the demo when %s', (_condition, change) => {
     const input = { ...firstRide, ...change };
-    expect(shouldShowRidePreview(input)).toBe(false);
+    expect(deriveHomePanels(input).showPreview).toBe(false);
   });
 });

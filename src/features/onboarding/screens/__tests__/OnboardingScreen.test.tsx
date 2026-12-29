@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router';
 import type React from 'react';
 import { Alert, BackHandler } from 'react-native';
 
+import { useWatchStartStore } from '../../../../store/watchStartStore';
 import { useAppPreferencesStore } from '../../../../store/appPreferencesStore';
 import { useAppleHealthConnection } from '../../../integrations/hooks/useAppleHealthConnection';
 import { useOnboardingRows, type OnboardingRows } from '../../hooks/useOnboardingRows';
@@ -97,13 +98,23 @@ describe('OnboardingScreen', () => {
     alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
   });
 
-  afterEach(() => alertSpy.mockRestore());
+  afterEach(() => {
+    alertSpy.mockRestore();
+    useWatchStartStore.setState({ start: { kind: 'idle' } });
+  });
 
   async function openChecklist() {
     const view = await render(<OnboardingScreen />);
     await fireEvent.press(screen.getByText('Get started'));
     return view;
   }
+
+  test('keeps setup available without offering a demo during a trainer start', async () => {
+    await render(<OnboardingScreen />);
+    await act(() => useWatchStartStore.setState({ start: { kind: 'trainer', origin: 'trainer' } }));
+    expect(screen.queryByText('Try the demo')).toBeNull();
+    expect(screen.getByText('Get started')).toBeTruthy();
+  });
 
   test('opens the Zipro Rave demo without completing setup when the visitor tries a ride', async () => {
     await render(<OnboardingScreen />);

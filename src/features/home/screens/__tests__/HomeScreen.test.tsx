@@ -60,6 +60,7 @@ const mockWatchHrControls = {
 
 const mockSavedGear = {
   isGearLoaded: true,
+  hasGearReadFailed: false,
   savedBike: null as null | { id: string; name: string; type: 'bike' },
   savedHrSource: null as null | { id: string; name: string; type: 'hr' },
   forgetBike: jest.fn(),
@@ -151,6 +152,7 @@ describe('HomeScreen', () => {
     });
     Object.assign(mockSavedGear, {
       isGearLoaded: true,
+      hasGearReadFailed: false,
       savedBike: null,
       savedHrSource: null,
     });
@@ -310,22 +312,35 @@ describe('HomeScreen', () => {
     expect(mockPush).toHaveBeenCalledWith(buildTrainingSummaryRoute('s1', SAVED_SESSION_TRAINING_SUMMARY_SOURCE, '/'));
   });
 
+  test('shows regular Home panels after a failed gear read', async () => {
+    mockSavedGear.hasGearReadFailed = true;
+    const { getByText, queryByText } = await render(<HomeScreen />);
+    expect(queryByText('Try the demo')).toBeNull();
+    expect(getByText('This week')).toBeTruthy();
+  });
+
   test('keeps the demo hidden when gear is loading', async () => {
     mockSavedGear.isGearLoaded = false;
     const { queryByText } = await render(<HomeScreen />);
     expect(queryByText('Try the demo')).toBeNull();
+    expect(queryByText('This week')).toBeNull();
+    expect(queryByText('No rides yet')).toBeNull();
   });
 
   test('keeps the demo hidden when the week is unknown', async () => {
     mockWeek.isLoaded = false;
     const { queryByText } = await render(<HomeScreen />);
     expect(queryByText('Try the demo')).toBeNull();
+    expect(queryByText('This week')).toBeNull();
+    expect(queryByText('No rides yet')).toBeNull();
   });
 
   test('keeps the demo hidden when the latest ride is unknown', async () => {
     mockLatestWorkoutHook.mockReturnValue(undefined);
     const { queryByText } = await render(<HomeScreen />);
     expect(queryByText('Try the demo')).toBeNull();
+    expect(queryByText('This week')).toBeNull();
+    expect(queryByText('No rides yet')).toBeNull();
   });
 
   test('shows the empty latest ride panel when a bike is saved without rides', async () => {

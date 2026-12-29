@@ -26,7 +26,7 @@ import { InterruptedSessionCard } from '../components/InterruptedSessionCard';
 import { LatestRideRow } from '../components/LatestRideRow';
 import { WeekHero } from '../components/WeekHero';
 import { useWeekSummary } from '../hooks/useWeekSummary';
-import { deriveHeader, deriveHrChip, deriveRideHero, shouldShowRidePreview } from './homeViewModel';
+import { deriveHeader, deriveHrChip, deriveRideHero, deriveHomePanels } from './homeViewModel';
 
 const SETTINGS_ROUTE = '/(tabs)/settings';
 const ACTION_GAP = 10;
@@ -44,7 +44,7 @@ export function HomeScreen() {
   const { effectivePrimary } = useWatchHrControls();
   const watchHealthAccess = useWatchRideLinkStore((state) => state.access);
   const watchStart = useWatchStartStore((state) => state.start);
-  const { isGearLoaded, savedBike, savedHrSource } = useSavedGear();
+  const { isGearLoaded, hasGearReadFailed, savedBike, savedHrSource } = useSavedGear();
   const { bikeReconnectState, hrReconnectState } = useAutoReconnect();
   const latestWorkout = useLatestWorkout();
   const week = useWeekSummary();
@@ -53,11 +53,13 @@ export function HomeScreen() {
 
   const latestWorkoutTimestamp = latestWorkout?.endedAtMs ?? latestWorkout?.startedAtMs ?? null;
 
-  const showPreview = shouldShowRidePreview({
+  const { showPreview, showWeek, showLatest } = deriveHomePanels({
     phase: session.phase,
     hasSavedBike: savedBike !== null,
     isGearLoaded,
-    hasEmptyHistory: latestWorkout === null && week.isLoaded && week.rideCount === 0,
+    hasGearReadFailed,
+    hasLatestRide: latestWorkout === undefined ? undefined : latestWorkout !== null,
+    weekRideCount: week.isLoaded ? week.rideCount : undefined,
     hasInterruptedRide: interruptedSession !== null,
     hasPendingStart: watchStart.kind !== 'idle',
   });
@@ -152,7 +154,8 @@ export function HomeScreen() {
           />
         ) : null}
 
-        {showPreview ? <RidePreviewCard compact /> : <WeekHero week={week} />}
+        {showPreview ? <RidePreviewCard compact /> : null}
+        {showWeek ? <WeekHero week={week} /> : null}
 
         <View style={styles.sectionLabel}>
           <Text style={styles.sectionTitle}>Your gear</Text>
@@ -183,7 +186,7 @@ export function HomeScreen() {
           />
         </View>
 
-        {showPreview ? null : (
+        {showLatest ? (
           <>
             <View style={styles.sectionLabel}>
               <Text style={styles.sectionTitle}>Latest ride</Text>
@@ -203,7 +206,7 @@ export function HomeScreen() {
               onViewSummary={viewLatestWorkoutSummary}
             />
           </>
-        )}
+        ) : null}
       </ScrollView>
 
       {/* Start floats in glass above the tab bar, as Pause and Finish sit under a ride. */}
