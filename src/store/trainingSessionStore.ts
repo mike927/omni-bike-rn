@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 
-import { advanceSession } from '../services/training/sessionAccumulator';
+import { advanceSession, INITIAL_ACCUMULATOR } from '../services/training/sessionAccumulator';
 import {
   EMPTY_TRENDS,
   TREND_SECONDS,
@@ -48,19 +48,9 @@ interface TrainingSessionStore extends TrainingSessionState {
 const INITIAL_STATE: TrainingSessionState = {
   phase: TrainingPhase.Idle,
   withoutHeartRate: false,
-  elapsedSeconds: 0,
-  totalDistance: 0,
-  totalCalories: 0,
-  currentMetrics: { speed: 0, cadence: 0, power: 0, heartRate: null, resistance: null, distance: null },
+  ...INITIAL_ACCUMULATOR,
   hasBikePower: false,
   recentTrends: EMPTY_TRENDS,
-  initialDistance: null,
-  bikeCaloriesOffset: null,
-  lastBikeTotalEnergyKcal: null,
-  lastBikeDistance: null,
-  watchCaloriesOffset: null,
-  lastWatchActiveKcal: null,
-  lastCalorieSourceMode: 'none',
 };
 
 function appendReading(trend: MetricTrend, reading: number | null): MetricTrend {

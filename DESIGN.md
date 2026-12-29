@@ -269,6 +269,17 @@ History (`src/features/history/`, mockup `design-mockups/app/screen-06-history.h
   the app palette: **`noir.mintSoft` when synced, `noir.ink3` when not**. Brand colours (e.g. Strava
   orange `#FC4C02`) are never used — the colour means "synced / not synced", not the brand.
 
+## Ride preview
+
+- Welcome and an empty Home show the Zipro Rave sample with a full minute of power and
+  `Try the demo`. On Home it replaces the empty week and latest ride only before any bike or ride,
+  while idle with no interrupted ride or pending start. Settings offers the demo again while idle.
+- `/ride-preview` opens before or after onboarding. Its glass header always says `Zipro Rave · Demo`.
+  Play the last 30 seconds of a simulated two-minute ride with Training's picker, readings and chart.
+  Reduce Motion opens paused. Keep the metric choice and playback position local.
+- `Summary` skips to the full sample recap. The same recap opens at the end, with `Replay` and
+  `Done`. No gear status, save, delete or upload controls. Back and Done return to the caller.
+
 ## Training dashboard
 
 Training is a pushed screen with a dark safe area and a pinned bottom action bar. Before the ride it
@@ -464,9 +475,9 @@ First-launch flow (`src/features/onboarding/`), Calm Noir, two steps inside `Onb
 `Continue` marks onboarding complete and replaces to Home; nothing is mandatory, only the Smart
 Bike is needed to ride. Setup pushes (bike, profile, Heart rate) are allowed during onboarding.
 
-- **Welcome** (`OnboardingWelcome`) - hero card with a bike glyph, kicker `Omni Bike`, title
-  `Ride indoors. See every watt.`, and three **preview tiles** (Power, Cadence, HR; the HR value is
-  `mintSoft`). `Get started` advances to the checklist.
+- **Welcome** (`OnboardingWelcome`) shows the Omni Bike wordmark, `Ride indoors. See every watt.`,
+  bike readings and optional heart-rate sources. Only Watch-capable platforms mention Apple Watch.
+  The sample power chart opens the demo. `Get started` advances to the checklist.
 - **Checklist** (`OnboardingChecklist`) - back chevron to Welcome, kicker `n of N ready`, title
   `Set up your ride`, then sections: **Ride** (Smart Bike, Heart rate) and **Calories & history**
   (Apple Health, Body profile). Apple Health is iOS-only (`isAppleHealthSupported`), so Android shows
@@ -502,7 +513,7 @@ Bike is needed to ride. Setup pushes (bike, profile, Heart rate) are allowed dur
 
 Flat illustration with soft gradients in the brand palette. No photorealism. No text inside illustrations. Square aspect for hero illustrations. Consistent line weight and color treatment across all screens — illustrations in the same flow MUST share style.
 
-Exception: onboarding Welcome preview tiles may show illustrative metric values (186 W, 88 rpm, 142 bpm).
+The sample ride card displays simulated readings in the same chart style as Training.
 
 ## Screen headers
 

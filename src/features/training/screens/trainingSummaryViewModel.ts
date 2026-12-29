@@ -1,3 +1,4 @@
+import type { MetricSnapshot } from '../../../types/training';
 import { samplesWithMeasuredPower } from '../../../services/training/measuredPower';
 import type {
   PersistedProviderUpload,
@@ -31,8 +32,7 @@ export interface EffortStat {
   readonly peakLabel: string | null;
 }
 
-interface SummaryViewModel {
-  readonly hero: SummaryHero;
+export interface RideAnalysis {
   readonly effort: readonly EffortStat[];
   /**
    * The ride's power from start to finish in at most `POWER_TREND_BUCKETS` equal slices of
@@ -42,6 +42,10 @@ interface SummaryViewModel {
   readonly powerTrend: readonly (number | null)[];
   /** The mean the Avg power figure is rounded from, for the chart's reference line. */
   readonly powerAverage: number | null;
+}
+
+interface SummaryViewModel extends RideAnalysis {
+  readonly hero: SummaryHero;
   readonly gearLabel: string | null;
 }
 
@@ -149,11 +153,6 @@ export function deriveSummaryView({ session, samples }: SummaryViewInput): Summa
   // Max, a coast is a real 0 W. A ride with no measured second reads "--" and draws no
   // chart, not a flat 0 W line.
   const powerReadings = measuredPowerReadings(samples);
-  const powers = powerReadings.map((reading) => reading.power);
-  const speeds = metrics.map((reading) => reading.speed);
-  const cadences = metrics.map((reading) => reading.cadence);
-  const heartRates = metrics.map((reading) => reading.heartRate).filter((hr): hr is number => hr !== null);
-
   // The final-snapshot fallback only applies when no per-second samples were persisted
   // at all (e.g. a very short or legacy ride). When samples exist we trust them — so a
   // ride that recorded data but never had a heart-rate source shows "--", not a stale
@@ -169,15 +168,31 @@ export function deriveSummaryView({ session, samples }: SummaryViewInput): Summa
       movingLabel: formatCompactDuration(session.elapsedSeconds),
       energy: String(Math.round(session.totalCaloriesKcal)),
     },
+    ...deriveRideAnalysis(metrics, powerReadings, session.elapsedSeconds, final),
+    gearLabel: buildGearLabel(session),
+  };
+}
+
+export function deriveRideAnalysis(
+  metrics: readonly MetricSnapshot[],
+  powerReadings: readonly PowerReading[],
+  elapsedSeconds: number,
+  final: MetricSnapshot | null,
+): RideAnalysis {
+  const powers = powerReadings.map((reading) => reading.power);
+  const speeds = metrics.map((reading) => reading.speed);
+  const cadences = metrics.map((reading) => reading.cadence);
+  const heartRates = metrics.map((reading) => reading.heartRate).filter((hr): hr is number => hr !== null);
+
+  return {
     effort: [
       effortStat('power', 'Avg power', 'W', powers, round0, final?.power ?? null),
       effortStat('hr', 'Avg heart rate', 'bpm', heartRates, round0, final?.heartRate ?? null),
       effortStat('speed', 'Avg speed', 'km/h', speeds, round1, final?.speed ?? null),
       effortStat('cadence', 'Avg cadence', 'rpm', cadences, round0, final?.cadence ?? null),
     ],
-    powerTrend: downsamplePower(powerReadings, session.elapsedSeconds),
+    powerTrend: downsamplePower(powerReadings, elapsedSeconds),
     powerAverage: meanOf(powers),
-    gearLabel: buildGearLabel(session),
   };
 }
 

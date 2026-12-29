@@ -137,6 +137,8 @@ Bike-first product UX in this phase: support a single main bike for now, while k
 
 ## Phase 5 — First-Launch Onboarding
 
+- [x] Add a replayable Zipro Rave sample ride and recap on Welcome, empty Home and Settings, available without pairing.
+
 Lightweight onboarding shown only on first launch: a Welcome screen followed by a setup checklist (Smart Bike, heart rate, Apple Health on iOS, body profile). Only the Smart Bike is needed to ride; every row can be skipped and changed later in Settings. Continue lands on the Home screen.
 
 - [x] First-launch detection and persistence (show once, remember dismissal) — addressed in Screen Logic Revision

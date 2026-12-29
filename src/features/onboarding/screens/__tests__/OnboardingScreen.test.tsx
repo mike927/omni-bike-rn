@@ -105,6 +105,22 @@ describe('OnboardingScreen', () => {
     return view;
   }
 
+  test('opens the Zipro Rave demo without completing setup when the visitor tries a ride', async () => {
+    await render(<OnboardingScreen />);
+    expect(screen.getByText('Zipro Rave')).toBeTruthy();
+    expect(screen.getByText(/heart rate from Apple Watch or a Bluetooth sensor/i)).toBeTruthy();
+    await fireEvent.press(screen.getByText('Try the demo'));
+    expect(push).toHaveBeenCalledWith('/ride-preview');
+    expect(completeOnboarding).not.toHaveBeenCalled();
+  });
+
+  test('only advertises sensor heart rate when Apple Watch is unsupported', async () => {
+    (useOnboardingRows as jest.Mock).mockReturnValue(rows(BIKE_EMPTY, false));
+    await render(<OnboardingScreen />);
+    expect(screen.getByText(/heart rate from a Bluetooth sensor/i)).toBeTruthy();
+    expect(screen.queryByText(/Apple Watch/)).toBeNull();
+  });
+
   it('starts on Welcome and opens the checklist', async () => {
     await render(<OnboardingScreen />);
     expect(screen.getByText(/Ride indoors\./)).toBeTruthy();

@@ -157,6 +157,12 @@ describe('SettingsScreen', () => {
     useDeviceConnectionStore.setState({ watchAvailability: 'unavailable' });
   });
 
+  test('opens the demo when a returning rider wants to explore the dashboard', async () => {
+    const { getByText } = await render(<SettingsScreen />);
+    await fireEvent.press(getByText('Try the Zipro Rave demo'));
+    expect(mockPush).toHaveBeenCalledWith('/ride-preview');
+  });
+
   it('renders without crashing', async () => {
     await expect(render(<SettingsScreen />)).resolves.toBeDefined();
   });

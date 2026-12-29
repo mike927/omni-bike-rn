@@ -102,6 +102,7 @@ export default function RootLayout() {
         <Stack.Screen name="onboarding" options={{ headerShown: false }} />
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="training" options={{ headerShown: false }} />
+        <Stack.Screen name="ride-preview" options={{ headerShown: false }} />
         <Stack.Screen name="summary" options={{ headerShown: false }} />
         <Stack.Screen name="gear-setup" options={{ headerShown: false }} />
         <Stack.Screen name="onboarding-gear-setup" options={{ presentation: 'modal', headerShown: false }} />

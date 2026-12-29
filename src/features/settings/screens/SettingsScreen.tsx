@@ -12,6 +12,8 @@ import { alertAppleHealthConnection } from '../../integrations/appleHealthAlerts
 import { useAppleHealthConnection } from '../../integrations/hooks/useAppleHealthConnection';
 import { useStravaConnection } from '../../integrations/hooks/useStravaConnection';
 import { useWatchHrControls } from '../../gear/hooks/useWatchHrControls';
+import { useTrainingSessionStore } from '../../../store/trainingSessionStore';
+import { TrainingPhase } from '../../../types/training';
 import { useUserProfileStore } from '../../../store/userProfileStore';
 import { ActionButton } from '../../../ui/components/ActionButton';
 import { AddGearTile } from '../components/AddGearTile';
@@ -75,6 +77,7 @@ async function forgetDevice(forget: () => Promise<void>): Promise<void> {
 export function SettingsScreen() {
   const paddingBottom = useMainTabBottomPadding();
   const router = useRouter();
+  const idle = useTrainingSessionStore((state) => state.phase === TrainingPhase.Idle);
   const userProfile = useUserProfileStore((state) => state.profile);
   const { bikeConnected, hrConnected, watchAvailability } = useDeviceConnection();
   const watchHealthAccess = useWatchRideLinkStore((state) => state.access);
@@ -218,6 +221,15 @@ export function SettingsScreen() {
           onAppleHealthDisconnect={handleAppleHealthDisconnect}
           appleHealthSupported={appleHealthSupported}
         />
+        {idle ? (
+          <ActionButton
+            label="Try the Zipro Rave demo"
+            variant="ghost"
+            icon="play-outline"
+            fullWidth
+            onPress={() => router.push('/ride-preview')}
+          />
+        ) : null}
       </ScrollView>
     </SafeAreaView>
   );

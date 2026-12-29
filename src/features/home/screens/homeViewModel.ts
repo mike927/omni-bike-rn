@@ -1,5 +1,5 @@
 import type { DeviceStatus } from '../../../types/deviceStatus';
-import { type TrainingPhase, isRideInProgress } from '../../../types/training';
+import { TrainingPhase, isRideInProgress } from '../../../types/training';
 
 const TRAINING_ROUTE = '/training';
 const GEAR_SETUP_ROUTE = '/gear-setup';
@@ -131,4 +131,20 @@ export function deriveHrChip({
     return { source: 'bluetooth', icon: 'heart-outline', name: savedHrName, status: bluetoothStatus, muted: false };
   }
   return { source: 'none', icon: 'heart-outline', name: 'No sensor yet', status: 'notSetUp', muted: true };
+}
+
+export function shouldShowRidePreview(input: {
+  phase: TrainingPhase;
+  hasSavedBike: boolean;
+  hasHistory: boolean;
+  hasInterruptedRide: boolean;
+  hasPendingStart: boolean;
+}): boolean {
+  return (
+    input.phase === TrainingPhase.Idle &&
+    !input.hasSavedBike &&
+    !input.hasHistory &&
+    !input.hasInterruptedRide &&
+    !input.hasPendingStart
+  );
 }

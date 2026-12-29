@@ -15,6 +15,7 @@ import { useSavedGear } from '../../gear/hooks/useSavedGear';
 import { useWatchHrControls } from '../../gear/hooks/useWatchHrControls';
 import { useDeviceConnection } from '../../training/hooks/useDeviceConnection';
 import { useInterruptedSession } from '../../training/hooks/useInterruptedSession';
+import { RidePreviewCard } from '../../training/components/RidePreviewCard';
 import { useLatestWorkout } from '../hooks/useLatestWorkout';
 import { useTrainingSession } from '../../training/hooks/useTrainingSession';
 import { buildTrainingSummaryRoute, SAVED_SESSION_TRAINING_SUMMARY_SOURCE } from '../../training/trainingSummaryRoute';
@@ -25,7 +26,7 @@ import { InterruptedSessionCard } from '../components/InterruptedSessionCard';
 import { LatestRideRow } from '../components/LatestRideRow';
 import { WeekHero } from '../components/WeekHero';
 import { useWeekSummary } from '../hooks/useWeekSummary';
-import { deriveHeader, deriveHrChip, deriveRideHero } from './homeViewModel';
+import { deriveHeader, deriveHrChip, deriveRideHero, shouldShowRidePreview } from './homeViewModel';
 
 const SETTINGS_ROUTE = '/(tabs)/settings';
 const ACTION_GAP = 10;
@@ -52,6 +53,13 @@ export function HomeScreen() {
 
   const latestWorkoutTimestamp = latestWorkout?.endedAtMs ?? latestWorkout?.startedAtMs ?? null;
 
+  const showPreview = shouldShowRidePreview({
+    phase: session.phase,
+    hasSavedBike: savedBike !== null,
+    hasHistory: latestWorkout !== null || week.rideCount > 0,
+    hasInterruptedRide: interruptedSession !== null,
+    hasPendingStart: watchStart.kind !== 'idle',
+  });
   const hero = deriveRideHero({
     phase: session.phase,
     hasSavedBike: savedBike !== null,
@@ -143,7 +151,7 @@ export function HomeScreen() {
           />
         ) : null}
 
-        <WeekHero week={week} />
+        {showPreview ? <RidePreviewCard /> : <WeekHero week={week} />}
 
         <View style={styles.sectionLabel}>
           <Text style={styles.sectionTitle}>Your gear</Text>
@@ -174,23 +182,27 @@ export function HomeScreen() {
           />
         </View>
 
-        <View style={styles.sectionLabel}>
-          <Text style={styles.sectionTitle}>Latest ride</Text>
-          {latestWorkout ? (
-            <ActionButton
-              variant="ghost"
-              size="sm"
-              label="History"
-              accessibilityLabel="View ride history"
-              onPress={() => router.push('/(tabs)/history')}
+        {showPreview ? null : (
+          <>
+            <View style={styles.sectionLabel}>
+              <Text style={styles.sectionTitle}>Latest ride</Text>
+              {latestWorkout ? (
+                <ActionButton
+                  variant="ghost"
+                  size="sm"
+                  label="History"
+                  accessibilityLabel="View ride history"
+                  onPress={() => router.push('/(tabs)/history')}
+                />
+              ) : null}
+            </View>
+            <LatestRideRow
+              workout={latestWorkout}
+              timestampMs={latestWorkoutTimestamp}
+              onViewSummary={viewLatestWorkoutSummary}
             />
-          ) : null}
-        </View>
-        <LatestRideRow
-          workout={latestWorkout}
-          timestampMs={latestWorkoutTimestamp}
-          onViewSummary={viewLatestWorkoutSummary}
-        />
+          </>
+        )}
       </ScrollView>
 
       {/* Start floats in glass above the tab bar, as Pause and Finish sit under a ride. */}
