@@ -4,6 +4,6 @@ import { TrainingPhase } from '../../../types/training';
 
 export function useCanPreviewRide(): boolean {
   const phase = useTrainingSessionStore((state) => state.phase);
-  const pendingStart = useWatchStartStore((state) => state.start.kind !== 'idle');
-  return phase === TrainingPhase.Idle && !pendingStart;
+  const hasPendingStart = useWatchStartStore((state) => state.start.kind !== 'idle');
+  return phase === TrainingPhase.Idle && !hasPendingStart;
 }

@@ -41,6 +41,7 @@ describe('useLatestWorkout', () => {
 
     const { result } = await renderHook(() => useLatestWorkout());
 
+    expect(result.current).toBeUndefined();
     await act(() => {
       focusCallback?.();
     });
@@ -52,7 +53,7 @@ describe('useLatestWorkout', () => {
     expect(result.current?.id).toBe('session-2');
   });
 
-  it('returns null and does not throw when the read fails', async () => {
+  test('keeps history unknown when the read fails', async () => {
     const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
     let focusCallback: (() => void) | undefined;
 
@@ -70,8 +71,7 @@ describe('useLatestWorkout', () => {
         focusCallback?.();
       }),
     ).resolves.toBeUndefined();
-    expect(result.current).toBeNull();
-    expect(errorSpy).toHaveBeenCalled();
+    expect(result.current).toBeUndefined();
 
     errorSpy.mockRestore();
   });

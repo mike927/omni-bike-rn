@@ -1,7 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
-import { useReducedMotion } from 'react-native-reanimated';
+import { AccessibilityInfo, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useAppPreferencesStore } from '../../../store/appPreferencesStore';
@@ -10,6 +9,7 @@ import { DEFAULT_FEATURED_METRIC, type FeaturedMetric } from '../../../types/tra
 import { ActionButton } from '../../../ui/components/ActionButton';
 import { GlassScreenHeader } from '../../../ui/components/GlassScreenHeader';
 import { Text } from '../../../ui/components/Text';
+import { useReduceMotionSetting } from '../../../ui/hooks/useReduceMotion';
 import { noir, noirLayout } from '../../../ui/theme';
 import { FeaturedMetricPicker } from '../components/FeaturedMetricPicker';
 import { LiveMetricChart } from '../components/LiveMetricChart';
@@ -38,7 +38,7 @@ export function RidePreviewScreen() {
         <PreviewPlayback onExit={exitPreview} />
       ) : (
         <View style={styles.content}>
-          <Text style={styles.note}>The demo is unavailable while a ride is open.</Text>
+          <PreviewNotice message="The demo is unavailable while a ride is open." />
           {onboardingCompleted ? (
             <ActionButton label="Open Training" fullWidth onPress={() => router.replace('/training')} />
           ) : (
@@ -51,33 +51,46 @@ export function RidePreviewScreen() {
 }
 
 function PreviewPlayback({ onExit }: { readonly onExit: () => void }) {
-  const reduceMotion = useReducedMotion();
+  const reduceMotion = useReduceMotionSetting();
+  if (reduceMotion === null) {
+    return null;
+  }
+  return <SampleRide reduceMotion={reduceMotion} onExit={onExit} />;
+}
+
+function SampleRide({ reduceMotion, onExit }: { readonly reduceMotion: boolean; readonly onExit: () => void }) {
   const [metric, setMetric] = useState<FeaturedMetric>(DEFAULT_FEATURED_METRIC);
   const [seconds, setSeconds] = useState(0);
-  const [paused, setPaused] = useState(reduceMotion);
-  const finished = seconds === PREVIEW_SECONDS;
+  const [isPaused, setIsPaused] = useState(reduceMotion);
+  const isFinished = seconds === PREVIEW_SECONDS;
 
   useEffect(() => {
-    if (paused || finished) {
+    if (reduceMotion) {
+      setIsPaused(true);
+    }
+  }, [reduceMotion]);
+
+  useEffect(() => {
+    if (isPaused || isFinished) {
       return;
     }
     const timer = setInterval(() => setSeconds((value) => Math.min(value + 1, PREVIEW_SECONDS)), 1000);
     return () => clearInterval(timer);
-  }, [paused, finished]);
+  }, [isPaused, isFinished]);
 
-  if (finished) {
+  if (isFinished) {
     return (
       <PreviewRecap
         onExit={onExit}
         onReplay={() => {
           setSeconds(0);
-          setPaused(false);
+          setIsPaused(false);
         }}
       />
     );
   }
 
-  const { view, trend } = deriveRidePreview(seconds, metric, paused);
+  const { view, trend } = deriveRidePreview(seconds, metric, isPaused);
   return (
     <>
       <ScrollView contentContainerStyle={styles.content}>
@@ -85,7 +98,7 @@ function PreviewPlayback({ onExit }: { readonly onExit: () => void }) {
         <RideReadings
           elapsedLabel={view.timerLabel}
           elapsed={view.timerText}
-          rideState={paused ? 'paused' : 'active'}
+          rideState={isPaused ? 'paused' : 'active'}
           reading={view.reading}
         />
         <LiveMetricChart metric={view.featured} samples={trend} />
@@ -96,9 +109,9 @@ function PreviewPlayback({ onExit }: { readonly onExit: () => void }) {
         <View style={styles.actions}>
           <View style={styles.button}>
             <ActionButton
-              label={paused ? 'Resume' : 'Pause'}
-              icon={paused ? 'play-outline' : 'pause-outline'}
-              onPress={() => setPaused(!paused)}
+              label={isPaused ? 'Resume' : 'Pause'}
+              icon={isPaused ? 'play-outline' : 'pause-outline'}
+              onPress={() => setIsPaused(!isPaused)}
               fullWidth
             />
           </View>
@@ -119,7 +132,7 @@ function PreviewRecap({ onExit, onReplay }: { readonly onExit: () => void; reado
         <RideRecap label="Sample ride" caption="Zipro Rave" hero={summary} analysis={summary.analysis} />
       </ScrollView>
       <View style={styles.footer}>
-        <Text style={styles.note}>Nothing was saved or shared.</Text>
+        <PreviewNotice message="Demo complete. Nothing saved or shared." />
         <View style={styles.actions}>
           <View style={styles.button}>
             <ActionButton label="Replay" variant="secondary" icon="refresh-outline" fullWidth onPress={onReplay} />
@@ -130,6 +143,20 @@ function PreviewRecap({ onExit, onReplay }: { readonly onExit: () => void; reado
         </View>
       </View>
     </>
+  );
+}
+
+function PreviewNotice({ message }: { readonly message: string }) {
+  useEffect(() => {
+    if (Platform.OS === 'ios') {
+      AccessibilityInfo.announceForAccessibility(message);
+    }
+  }, [message]);
+
+  return (
+    <Text accessibilityLiveRegion="polite" style={styles.note}>
+      {message}
+    </Text>
   );
 }
 

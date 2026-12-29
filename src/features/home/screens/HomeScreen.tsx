@@ -44,7 +44,7 @@ export function HomeScreen() {
   const { effectivePrimary } = useWatchHrControls();
   const watchHealthAccess = useWatchRideLinkStore((state) => state.access);
   const watchStart = useWatchStartStore((state) => state.start);
-  const { savedBike, savedHrSource } = useSavedGear();
+  const { isGearLoaded, savedBike, savedHrSource } = useSavedGear();
   const { bikeReconnectState, hrReconnectState } = useAutoReconnect();
   const latestWorkout = useLatestWorkout();
   const week = useWeekSummary();
@@ -56,7 +56,8 @@ export function HomeScreen() {
   const showPreview = shouldShowRidePreview({
     phase: session.phase,
     hasSavedBike: savedBike !== null,
-    hasHistory: latestWorkout !== null || week.rideCount > 0,
+    isGearLoaded,
+    hasEmptyHistory: latestWorkout === null && week.isLoaded && week.rideCount === 0,
     hasInterruptedRide: interruptedSession !== null,
     hasPendingStart: watchStart.kind !== 'idle',
   });
@@ -197,7 +198,7 @@ export function HomeScreen() {
               ) : null}
             </View>
             <LatestRideRow
-              workout={latestWorkout}
+              workout={latestWorkout ?? null}
               timestampMs={latestWorkoutTimestamp}
               onViewSummary={viewLatestWorkoutSummary}
             />

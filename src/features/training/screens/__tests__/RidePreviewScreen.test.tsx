@@ -1,12 +1,10 @@
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { useReducedMotion } from 'react-native-reanimated';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react-native';
+import { AccessibilityInfo } from 'react-native';
 import { useAppPreferencesStore } from '../../../../store/appPreferencesStore';
 import { useTrainingSessionStore } from '../../../../store/trainingSessionStore';
 import { useWatchStartStore } from '../../../../store/watchStartStore';
 import { TrainingPhase } from '../../../../types/training';
 import { RidePreviewScreen } from '../RidePreviewScreen';
-
-jest.mock('react-native-reanimated', () => ({ useReducedMotion: jest.fn(() => false) }));
 
 const mockBack = jest.fn();
 jest.mock('expo-router', () => ({
@@ -16,10 +14,13 @@ jest.mock('expo-router', () => ({
 describe('RidePreviewScreen', () => {
   beforeEach(() => {
     useAppPreferencesStore.setState({ onboardingCompleted: true });
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
     mockBack.mockClear();
     jest.useFakeTimers();
   });
-  afterEach(() => {
+  afterEach(async () => {
+    await cleanup();
+    jest.restoreAllMocks();
     jest.useRealTimers();
     useAppPreferencesStore.setState({ onboardingCompleted: false });
     useTrainingSessionStore.getState().reset();
@@ -52,8 +53,42 @@ describe('RidePreviewScreen', () => {
     expect(screen.getByText('00:01:30')).toBeTruthy();
   });
 
+  test('waits for the system setting before autoplay when the read is slow', async () => {
+    const preference = Promise.withResolvers<boolean>();
+    jest.mocked(AccessibilityInfo.isReduceMotionEnabled).mockReturnValueOnce(preference.promise);
+    await render(<RidePreviewScreen />);
+    await act(() => jest.advanceTimersByTime(5000));
+    await act(() => preference.resolve(false));
+    expect(screen.getByText('00:01:30')).toBeTruthy();
+    await act(() => jest.advanceTimersByTime(1000));
+    expect(screen.getByText('00:01:31')).toBeTruthy();
+  });
+
+  test('pauses until the rider resumes when Reduce Motion turns on during playback', async () => {
+    const subscribe = jest.spyOn(AccessibilityInfo, 'addEventListener');
+    await render(<RidePreviewScreen />);
+    const listener = subscribe.mock.calls.find(([event]) => event === 'reduceMotionChanged')?.[1];
+    await act(() => listener?.(true));
+    await act(() => jest.advanceTimersByTime(3000));
+    expect(screen.getByText('00:01:30')).toBeTruthy();
+    await fireEvent.press(screen.getByText('Resume'));
+    await act(() => jest.advanceTimersByTime(1000));
+    expect(screen.getByText('00:01:31')).toBeTruthy();
+  });
+
+  test('offers manual playback when the system motion preference cannot be read', async () => {
+    const error = new Error('Unavailable');
+    jest.mocked(AccessibilityInfo.isReduceMotionEnabled).mockRejectedValueOnce(error);
+    await render(<RidePreviewScreen />);
+    await act(() => jest.advanceTimersByTime(3000));
+    expect(screen.getByText('00:01:30')).toBeTruthy();
+    await fireEvent.press(screen.getByText('Resume'));
+    await act(() => jest.advanceTimersByTime(1000));
+    expect(screen.getByText('00:01:31')).toBeTruthy();
+  });
+
   test('starts paused and can skip to the full ride when Reduce Motion is on', async () => {
-    jest.mocked(useReducedMotion).mockReturnValueOnce(true);
+    jest.mocked(AccessibilityInfo.isReduceMotionEnabled).mockResolvedValueOnce(true);
     await render(<RidePreviewScreen />);
     await act(() => jest.advanceTimersByTime(31000));
     expect(screen.getByText('00:01:30')).toBeTruthy();
@@ -62,6 +97,26 @@ describe('RidePreviewScreen', () => {
     expect(screen.getByText('00:02:00')).toBeTruthy();
     await fireEvent.press(screen.getByText('Done'));
     expect(mockBack).toHaveBeenCalled();
+  });
+
+  test('announces the recap when playback finishes automatically', async () => {
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => {});
+    await render(<RidePreviewScreen />);
+    await act(() => jest.advanceTimersByTime(30000));
+    const message = 'Demo complete. Nothing saved or shared.';
+    expect(announce).toHaveBeenCalledWith(message);
+    expect(screen.getByText(message).props.accessibilityLiveRegion).toBe('polite');
+  });
+
+  test('announces the interruption once when a pending start becomes a ride', async () => {
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => {});
+    await render(<RidePreviewScreen />);
+    await act(() => useWatchStartStore.setState({ start: { kind: 'trainer', origin: 'trainer' } }));
+    await act(() => useTrainingSessionStore.getState().start());
+    const message = 'The demo is unavailable while a ride is open.';
+    expect(announce).toHaveBeenCalledWith(message);
+    expect(announce).toHaveBeenCalledTimes(1);
+    expect(screen.getByText(message).props.accessibilityLiveRegion).toBe('polite');
   });
 
   test('removes simulated controls when the connected bike starts a ride', async () => {
@@ -77,6 +132,7 @@ describe('RidePreviewScreen', () => {
     await render(<RidePreviewScreen />);
     expect(screen.getByText('Open Training')).toBeTruthy();
   });
+
   test('returns to setup when a ride starts before onboarding finishes', async () => {
     useAppPreferencesStore.setState({ onboardingCompleted: false });
     useTrainingSessionStore.getState().start();

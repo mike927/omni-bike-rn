@@ -1,5 +1,5 @@
 import { TrainingPhase } from '../../../../types/training';
-import { deriveHeader, deriveHrChip, deriveRideHero } from '../homeViewModel';
+import { deriveHeader, deriveHrChip, deriveRideHero, shouldShowRidePreview } from '../homeViewModel';
 
 const base = {
   phase: TrainingPhase.Idle,
@@ -94,5 +94,34 @@ describe('deriveHrChip', () => {
         muted: true,
       });
     }
+  });
+});
+
+describe('shouldShowRidePreview', () => {
+  const firstRide = {
+    phase: TrainingPhase.Idle,
+    isGearLoaded: true,
+    hasSavedBike: false,
+    hasEmptyHistory: true,
+    hasInterruptedRide: false,
+    hasPendingStart: false,
+  };
+
+  test('shows the demo when a new rider has no bike or rides', () => {
+    expect(shouldShowRidePreview(firstRide)).toBe(true);
+  });
+
+  test.each([
+    ['gear is loading', { isGearLoaded: false }],
+    ['a bike is saved', { hasSavedBike: true }],
+    ['empty history is unconfirmed', { hasEmptyHistory: false }],
+    ['a ride can be recovered', { hasInterruptedRide: true }],
+    ['a start is pending', { hasPendingStart: true }],
+    ['a ride is active', { phase: TrainingPhase.Active }],
+    ['a ride is paused', { phase: TrainingPhase.Paused }],
+    ['a ride is finishing', { phase: TrainingPhase.Finished }],
+  ] as const)('hides the demo when %s', (_condition, change) => {
+    const input = { ...firstRide, ...change };
+    expect(shouldShowRidePreview(input)).toBe(false);
   });
 });

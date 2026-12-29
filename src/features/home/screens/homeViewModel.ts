@@ -136,14 +136,16 @@ export function deriveHrChip({
 export function shouldShowRidePreview(input: {
   phase: TrainingPhase;
   hasSavedBike: boolean;
-  hasHistory: boolean;
+  isGearLoaded: boolean;
+  hasEmptyHistory: boolean;
   hasInterruptedRide: boolean;
   hasPendingStart: boolean;
 }): boolean {
   return (
     input.phase === TrainingPhase.Idle &&
     !input.hasSavedBike &&
-    !input.hasHistory &&
+    input.isGearLoaded &&
+    input.hasEmptyHistory &&
     !input.hasInterruptedRide &&
     !input.hasPendingStart
   );
