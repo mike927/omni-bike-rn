@@ -1,5 +1,9 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { useReducedMotion } from 'react-native-reanimated';
+import { useAppPreferencesStore } from '../../../../store/appPreferencesStore';
+import { useTrainingSessionStore } from '../../../../store/trainingSessionStore';
+import { useWatchStartStore } from '../../../../store/watchStartStore';
+import { TrainingPhase } from '../../../../types/training';
 import { RidePreviewScreen } from '../RidePreviewScreen';
 
 jest.mock('react-native-reanimated', () => ({ useReducedMotion: jest.fn(() => false) }));
@@ -11,11 +15,15 @@ jest.mock('expo-router', () => ({
 
 describe('RidePreviewScreen', () => {
   beforeEach(() => {
+    useAppPreferencesStore.setState({ onboardingCompleted: true });
     mockBack.mockClear();
     jest.useFakeTimers();
   });
   afterEach(() => {
     jest.useRealTimers();
+    useAppPreferencesStore.setState({ onboardingCompleted: false });
+    useTrainingSessionStore.getState().reset();
+    useWatchStartStore.setState({ start: { kind: 'idle' } });
   });
 
   test('freezes the sample clock and lets the visitor explore metrics when paused', async () => {
@@ -53,6 +61,27 @@ describe('RidePreviewScreen', () => {
     await fireEvent.press(screen.getByText('Summary'));
     expect(screen.getByText('00:02:00')).toBeTruthy();
     await fireEvent.press(screen.getByText('Done'));
+    expect(mockBack).toHaveBeenCalled();
+  });
+
+  test('removes simulated controls when the connected bike starts a ride', async () => {
+    await render(<RidePreviewScreen />);
+    await act(() => useTrainingSessionStore.getState().start());
+    expect(screen.queryByText('Pause')).toBeNull();
+    expect(screen.getByText('Open Training')).toBeTruthy();
+    expect(useTrainingSessionStore.getState().phase).toBe(TrainingPhase.Active);
+  });
+
+  test('withholds the demo when a trainer start needs attention', async () => {
+    useWatchStartStore.setState({ start: { kind: 'trainer', origin: 'trainer' } });
+    await render(<RidePreviewScreen />);
+    expect(screen.getByText('Open Training')).toBeTruthy();
+  });
+  test('returns to setup when a ride starts before onboarding finishes', async () => {
+    useAppPreferencesStore.setState({ onboardingCompleted: false });
+    useTrainingSessionStore.getState().start();
+    await render(<RidePreviewScreen />);
+    await fireEvent.press(screen.getByText('Return to setup'));
     expect(mockBack).toHaveBeenCalled();
   });
 });

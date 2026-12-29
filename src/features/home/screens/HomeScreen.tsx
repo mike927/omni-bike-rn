@@ -151,7 +151,7 @@ export function HomeScreen() {
           />
         ) : null}
 
-        {showPreview ? <RidePreviewCard /> : <WeekHero week={week} />}
+        {showPreview ? <RidePreviewCard compact /> : <WeekHero week={week} />}
 
         <View style={styles.sectionLabel}>
           <Text style={styles.sectionTitle}>Your gear</Text>

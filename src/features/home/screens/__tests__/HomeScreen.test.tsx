@@ -307,6 +307,7 @@ describe('HomeScreen', () => {
 
   test('offers the demo instead of empty stats when there are no rides', async () => {
     const { getByText, queryByText } = await render(<HomeScreen />);
+    expect(getByText('Sample power · W')).toBeTruthy();
     expect(queryByText('No rides yet')).toBeNull();
     expect(queryByText('This week')).toBeNull();
     await fireEvent.press(getByText('Try the demo'));

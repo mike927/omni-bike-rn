@@ -273,7 +273,9 @@ History (`src/features/history/`, mockup `design-mockups/app/screen-06-history.h
 
 - Welcome and an empty Home show the Zipro Rave sample with a full minute of power and
   `Try the demo`. On Home it replaces the empty week and latest ride only before any bike or ride,
-  while idle with no interrupted ride or pending start. Settings offers the demo again while idle.
+  while idle with no interrupted ride or pending start. The compact card leaves room for gear.
+  Settings offers the demo again while idle. If a real ride starts or awaits a Watch decision, the
+  preview yields to a link to Training (or back to setup during onboarding).
 - `/ride-preview` opens before or after onboarding. Its glass header always says `Zipro Rave · Demo`.
   Play the last 30 seconds of a simulated two-minute ride with Training's picker, readings and chart.
   Reduce Motion opens paused. Keep the metric choice and playback position local.
