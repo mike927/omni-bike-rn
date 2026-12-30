@@ -313,7 +313,7 @@ describe('HomeScreen', () => {
     expect(mockPush).toHaveBeenCalledWith(buildTrainingSummaryRoute('s1', SAVED_SESSION_TRAINING_SUMMARY_SOURCE, '/'));
   });
 
-  test('opens the Polish demo from home', async () => {
+  test('opens the demo from home when the rider prefers Polish', async () => {
     const view = await render(
       <LocaleProvider preferences={['pl-PL']}>
         <HomeScreen />

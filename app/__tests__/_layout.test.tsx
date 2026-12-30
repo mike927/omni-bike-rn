@@ -174,7 +174,7 @@ describe('RootLayout onboarding gate', () => {
     );
   });
 
-  it('uses the Polish locale even before local storage opens', async () => {
+  test('uses Polish when local storage is still opening', async () => {
     jest.mocked(initializeDatabase).mockReturnValueOnce(new Promise(() => {}));
     const previous = process.env.EXPO_PUBLIC_DEMO_LANGUAGE;
     process.env.EXPO_PUBLIC_DEMO_LANGUAGE = 'pl';

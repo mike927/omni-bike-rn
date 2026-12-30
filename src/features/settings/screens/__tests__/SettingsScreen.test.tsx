@@ -159,7 +159,7 @@ describe('SettingsScreen', () => {
     useDeviceConnectionStore.setState({ watchAvailability: 'unavailable' });
   });
 
-  test('opens the Polish demo from settings', async () => {
+  test('opens the demo from settings when the rider prefers Polish', async () => {
     const view = await render(
       <LocaleProvider preferences={['pl-PL']}>
         <SettingsScreen />

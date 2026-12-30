@@ -2,7 +2,7 @@ import { createLocale, createTranslations, english } from '../../../../ui/locali
 import { deriveRidePreview, derivePreviewSummary } from '../ridePreviewViewModel';
 
 describe('deriveRidePreview', () => {
-  test('localizes speed and recap without changing sample values', () => {
+  test('preserves sample values when displaying speed and recap in Polish', () => {
     const pl = createLocale(createTranslations('pl-PL'));
     const { view, trend } = deriveRidePreview(pl, 0, 'speed', false);
     expect(view.featured).toMatchObject({ label: 'Prędkość', value: '29,7' });

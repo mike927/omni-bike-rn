@@ -110,7 +110,7 @@ describe('OnboardingScreen', () => {
     return view;
   }
 
-  test('opens the Polish demo from onboarding', async () => {
+  test('opens the demo from onboarding when the rider prefers Polish', async () => {
     const view = await render(
       <LocaleProvider preferences={['pl-PL']}>
         <OnboardingScreen />

@@ -47,8 +47,8 @@ export function formatRideLine(ride: {
 // A missing reading is never shown as 0 (docs/domain-model.md "Missing reading").
 export const MISSING_READING = '--';
 
-export function formatShortDate(timestampMs: number, language = 'en-US'): string {
-  return new Intl.DateTimeFormat(language, { weekday: 'short', month: 'short', day: 'numeric' }).format(
+export function formatShortDate(timestampMs: number): string {
+  return new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric' }).format(
     new Date(timestampMs),
   );
 }

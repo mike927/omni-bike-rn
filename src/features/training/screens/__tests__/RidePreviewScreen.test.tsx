@@ -30,7 +30,7 @@ describe('RidePreviewScreen', () => {
     useWatchStartStore.setState({ start: { kind: 'idle' } });
   });
 
-  test('carries Polish through all four metrics, announcements, replay and Done', async () => {
+  test('localizes metrics, announcements and replay when the rider prefers Polish', async () => {
     const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => {});
     await render(
       <LocaleProvider preferences={['pl-PL']}>
@@ -62,7 +62,7 @@ describe('RidePreviewScreen', () => {
     expect(mockBack).toHaveBeenCalled();
   });
 
-  test('keeps Polish playback paused across interruption and updates the same view in English', async () => {
+  test('keeps playback paused when an interruption ends and the language changes', async () => {
     jest.mocked(AccessibilityInfo.isReduceMotionEnabled).mockResolvedValueOnce(true);
     const view = await render(
       <LocaleProvider preferences={['pl']}>

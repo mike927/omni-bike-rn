@@ -22,12 +22,16 @@ function listCatalogTags(includeDrafts: boolean) {
 
 export function resolveLocale(preferences: readonly string[], includeDrafts: boolean): string {
   const available = listCatalogTags(includeDrafts).map((tag) => tag.toLowerCase());
-  for (const tag of preferences) {
+  for (const preference of preferences) {
+    // Match language, script and region. Hermes can crash on malformed tags before it throws a RangeError.
+    const tag = preference.replace(/-u-.*/i, '');
+    if (!/^[a-z]{2,3}(?:-[a-z]{4})?(?:-(?:[a-z]{2}|\d{3}))?$/i.test(tag)) {
+      continue;
+    }
     const normalized = tag.toLowerCase();
     const matchesLanguage = (language: string) => normalized === language || normalized.startsWith(language + '-');
     if (available.some(matchesLanguage)) {
       try {
-        // An invalid development override must not break the root error screen.
         const [supported] = Intl.NumberFormat.supportedLocalesOf(tag);
         if (supported) {
           return supported;
@@ -67,7 +71,11 @@ export function createLocale(instance: i18n) {
   return {
     language,
     t: instance.getFixedT(language),
-    integer: (value: number) => integer.format(value),
+    integer: (value: number) => {
+      // Hermes Intl can round half-rpm readings to even.
+      const rounded = Math.round(value);
+      return integer.format(rounded);
+    },
     decimal: (value: number) => {
       // Preserve toFixed rounding at boundaries such as 18.45 km before localizing the digits.
       const fixed = value.toFixed(1);

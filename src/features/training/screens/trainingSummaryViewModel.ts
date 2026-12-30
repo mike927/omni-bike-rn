@@ -145,7 +145,7 @@ function buildGearLabel(session: PersistedTrainingSession): string | null {
   return parts.length === 0 ? null : parts.join(' · ');
 }
 
-export function deriveSummaryView({ session, samples }: SummaryViewInput, locale = english): SummaryViewModel {
+export function deriveSummaryView({ session, samples }: SummaryViewInput): SummaryViewModel {
   const metrics = samples.map((sample) => sample.metrics);
   // Only measured seconds count: a dropout is a gap in the chart and stays out of Avg and
   // Max, a coast is a real 0 W. A ride with no measured second reads "--" and draws no
@@ -159,14 +159,14 @@ export function deriveSummaryView({ session, samples }: SummaryViewInput, locale
 
   return {
     hero: {
-      distance: formatKilometers(session.totalDistanceMeters, locale),
+      distance: formatKilometers(session.totalDistanceMeters),
       distanceUnit: 'km',
-      dateLabel: formatShortDate(session.startedAtMs, locale.language),
+      dateLabel: formatShortDate(session.startedAtMs),
       elapsed: formatDuration(session.elapsedSeconds),
-      movingLabel: formatCompactDuration(session.elapsedSeconds, locale),
-      energy: locale.integer(session.totalCaloriesKcal),
+      movingLabel: formatCompactDuration(session.elapsedSeconds),
+      energy: english.integer(session.totalCaloriesKcal),
     },
-    ...deriveRideAnalysis(locale, metrics, powerReadings, session.elapsedSeconds, final),
+    ...deriveRideAnalysis(english, metrics, powerReadings, session.elapsedSeconds, final),
     gearLabel: buildGearLabel(session),
   };
 }
@@ -183,12 +183,17 @@ export function deriveRideAnalysis(
   const cadences = metrics.map((reading) => reading.cadence);
   const heartRates = metrics.map((reading) => reading.heartRate).filter((hr): hr is number => hr !== null);
 
+  const avgPowerLabel = t('summary.avgPower');
+  const avgHeartRateLabel = t('summary.avgHeartRate');
+  const avgSpeedLabel = t('summary.avgSpeed');
+  const avgCadenceLabel = t('summary.avgCadence');
+
   return {
     effort: [
-      effortStat('power', t('summary.avgPower'), 'W', powers, integer, final?.power ?? null),
-      effortStat('hr', t('summary.avgHeartRate'), 'bpm', heartRates, integer, final?.heartRate ?? null),
-      effortStat('speed', t('summary.avgSpeed'), 'km/h', speeds, decimal, final?.speed ?? null),
-      effortStat('cadence', t('summary.avgCadence'), 'rpm', cadences, integer, final?.cadence ?? null),
+      effortStat('power', avgPowerLabel, 'W', powers, integer, final?.power ?? null),
+      effortStat('hr', avgHeartRateLabel, 'bpm', heartRates, integer, final?.heartRate ?? null),
+      effortStat('speed', avgSpeedLabel, 'km/h', speeds, decimal, final?.speed ?? null),
+      effortStat('cadence', avgCadenceLabel, 'rpm', cadences, integer, final?.cadence ?? null),
     ],
     powerTrend: downsamplePower(powerReadings, elapsedSeconds),
     powerAverage: meanOf(powers),

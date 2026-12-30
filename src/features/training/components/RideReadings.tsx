@@ -60,9 +60,8 @@ function useAnnouncePauseChange(rideState: RideState) {
       return;
     }
     if (Platform.OS === 'ios') {
-      AccessibilityInfo.announceForAccessibility(
-        rideState === 'paused' ? t('training.pauseAnnouncement') : t('training.resumeAnnouncement'),
-      );
+      const announcement = rideState === 'paused' ? t('training.pauseAnnouncement') : t('training.resumeAnnouncement');
+      AccessibilityInfo.announceForAccessibility(announcement);
     }
   }, [rideState, t]);
 }
