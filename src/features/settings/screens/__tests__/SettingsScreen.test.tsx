@@ -1,3 +1,4 @@
+import { useAppPreferencesStore } from '../../../../store/appPreferencesStore';
 import Storage from 'expo-sqlite/kv-store';
 import { LocaleProvider } from '../../components/LocaleProvider';
 import { render, fireEvent, within, act } from '@testing-library/react-native';
@@ -112,6 +113,7 @@ jest.mock('../../../gear/hooks/useAutoReconnect', () => ({
 
 describe('SettingsScreen', () => {
   beforeEach(() => {
+    useAppPreferencesStore.setState({ sessionLanguage: null });
     mockFeatureFlags.stravaIntegration = false;
     Object.assign(mockConnection, {
       bikeConnected: false,
@@ -214,6 +216,7 @@ describe('SettingsScreen', () => {
       expect(view.getByRole('radio', { name: 'Polish', checked: true })).toBeTruthy();
       await fireEvent.press(view.getByRole('radio', { name: 'English' }));
       await view.unmount();
+      useAppPreferencesStore.setState({ sessionLanguage: null });
       const { getByRole, getByText } = await render(
         <LocaleProvider preferences={['pl']}>
           <SettingsScreen />

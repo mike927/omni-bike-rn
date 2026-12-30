@@ -1,26 +1,18 @@
 import { createLocale, createTranslations, resolveLocale } from '../localization';
 
 describe('resolveLocale', () => {
-  test('skips native locale matching when the tag is malformed', () => {
-    const supported = jest.spyOn(Intl.NumberFormat, 'supportedLocalesOf');
-    try {
-      expect(resolveLocale(['pl-invalid!'], true)).toBe('en');
-      expect(supported).not.toHaveBeenCalled();
-    } finally {
-      supported.mockRestore();
-    }
-  });
-
   test.each([
     [['fr-CA', 'pl-PL', 'en'], true, 'en'],
-    [['en-GB', 'pl-PL'], true, 'en-GB'],
+    [['en-GB', 'pl-PL'], true, 'en'],
     [['pl-PL', 'en-GB'], false, 'en'],
     [['pl'], false, 'en'],
+    [['en-DE'], true, 'en'],
+    [['pl-PL-variant'], true, 'pl'],
     [['ja-JP'], true, 'en'],
     [['pl-invalid!', 'en-GB'], true, 'en'],
     [['pl--PL', 'en-GB'], true, 'en'],
-    [['pl-PL', 'en-US'], true, 'pl-PL'],
-    [['pl-PL-u-hc-h23'], true, 'pl-PL'],
+    [['pl-PL', 'en-US'], true, 'pl'],
+    [['pl-PL-u-hc-h23'], true, 'pl'],
     [[], true, 'en'],
   ] as const)(
     'uses the primary language or English when preferences are %j and drafts enabled is %s',
@@ -31,6 +23,11 @@ describe('resolveLocale', () => {
 });
 
 describe('createLocale', () => {
+  test('formats zero without a sign when a negative power average rounds to zero', () => {
+    const translations = createTranslations('en');
+    const locale = createLocale(translations);
+    expect(locale.integer(-0.2)).toBe('0');
+  });
   test.each(['pl-PL', 'en-US'])('rounds cadence up when the reading ends in half an rpm in %s', (tag) => {
     const translations = createTranslations(tag);
     const locale = createLocale(translations);

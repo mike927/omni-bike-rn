@@ -1,3 +1,5 @@
+import { Platform } from 'react-native';
+import { useAppPreferencesStore } from '../../../../store/appPreferencesStore';
 import Storage from 'expo-sqlite/kv-store';
 import { LanguageSelector } from '../LanguageSelector';
 import { fireEvent, render, screen } from '@testing-library/react-native';
@@ -13,6 +15,29 @@ function Counter() {
 }
 
 describe('LocaleProvider', () => {
+  beforeEach(() => {
+    useAppPreferencesStore.setState({ sessionLanguage: null });
+  });
+  test('opens and closes the language list when TalkBack sends its advertised actions', async () => {
+    const platform = jest.replaceProperty(Platform, 'OS', 'android');
+    try {
+      await render(
+        <LocaleProvider preferences={['pl']}>
+          <LanguageSelector />
+        </LocaleProvider>,
+      );
+      const trigger = screen.getByRole('button', { name: 'Język aplikacji' });
+      expect(trigger.props.accessibilityActions).toEqual([{ name: 'expand' }]);
+      await fireEvent(trigger, 'accessibilityAction', { nativeEvent: { actionName: 'expand' } });
+      expect(screen.getByRole('radio', { name: 'Polish', checked: true })).toBeTruthy();
+      expect(trigger.props.accessibilityActions).toEqual([{ name: 'collapse' }]);
+      await fireEvent(trigger, 'accessibilityAction', { nativeEvent: { actionName: 'collapse' } });
+      expect(screen.queryByRole('radio')).toBeNull();
+    } finally {
+      platform.restore();
+    }
+  });
+
   test('uses the system language when a saved language is no longer available', async () => {
     jest.mocked(Storage.getItemSync).mockReturnValueOnce('de');
     await render(
@@ -29,7 +54,7 @@ describe('LocaleProvider', () => {
       throw new Error('disk full');
     });
     try {
-      await render(
+      const view = await render(
         <LocaleProvider preferences={['en']}>
           <LanguageSelector />
           <Counter />
@@ -39,6 +64,13 @@ describe('LocaleProvider', () => {
       await fireEvent.press(screen.getByRole('button', { name: 'App language' }));
       await fireEvent.press(screen.getByRole('radio', { name: 'Polish' }));
       expect(screen.getByText('2 przejazdy')).toBeTruthy();
+      await view.unmount();
+      await render(
+        <LocaleProvider preferences={['en']}>
+          <Counter />
+        </LocaleProvider>,
+      );
+      expect(screen.getByText('1 przejazd')).toBeTruthy();
     } finally {
       error.mockRestore();
     }

@@ -279,7 +279,8 @@ Settings shows a collapsible App language row with the current flag and language
 Expand it to see one row per available language, with a checkmark by the active option.
 The demo offers **English** and **Polish**. Choosing an option collapses the list.
 Until the rider chooses a language, use the primary system language if supported and
-English otherwise. A selection takes effect immediately and persists across launches,
+English otherwise. Format demo numbers using the selected catalog so choosing the same
+language never changes the decimal separator. A selection takes effect immediately and persists across launches,
 including a tap on the currently selected language. Only released languages are available
 in production. Hide the selector when only one language is available.
 

@@ -1,21 +1,21 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useContext, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import languages from '../../../../locales/manifest.json';
 import { Text } from '../../../ui/components/Text';
 import { listCatalogTags } from '../../../ui/localization';
 import { noir, noirLayout, noirSurface, noirTypography } from '../../../ui/theme';
-import { LanguageChoiceContext } from './LocaleProvider';
+import { useAppPreferencesStore } from '../../../store/appPreferencesStore';
 
 const options = listCatalogTags(__DEV__);
 
 export function LanguageSelector() {
   const { t, i18n } = useTranslation();
-  const selectLanguage = useContext(LanguageChoiceContext);
+  const selectLanguage = useAppPreferencesStore((state) => state.persistLanguage);
   const [expanded, setExpanded] = useState(false);
-  if (!selectLanguage || options.length < 2) {
+  if (options.length < 2) {
     return null;
   }
 
@@ -30,6 +30,12 @@ export function LanguageSelector() {
         accessibilityLabel={label}
         accessibilityValue={{ text: language.name }}
         accessibilityState={{ expanded }}
+        accessibilityActions={Platform.OS === 'android' ? [{ name: expanded ? 'collapse' : 'expand' }] : undefined}
+        onAccessibilityAction={({ nativeEvent }) => {
+          if (nativeEvent.actionName === 'expand' || nativeEvent.actionName === 'collapse') {
+            setExpanded(nativeEvent.actionName === 'expand');
+          }
+        }}
         onPress={() => setExpanded(!expanded)}
         style={({ pressed }) => [styles.row, styles.trigger, pressed && styles.pressed]}>
         <Text style={styles.title}>{label}</Text>

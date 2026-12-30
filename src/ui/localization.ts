@@ -21,20 +21,24 @@ export function listCatalogTags(includeDrafts: boolean) {
 }
 
 export function resolveLocale(preferences: readonly string[], includeDrafts: boolean): string {
-  const available = listCatalogTags(includeDrafts).map((tag) => tag.toLowerCase());
+  const available = listCatalogTags(includeDrafts);
   const primary = preferences[0] ?? 'en';
-  // Match language, script and region. Hermes can crash on malformed tags before it throws a RangeError.
-  const tag = primary.replace(/-u-.*/i, '');
-  if (!/^[a-z]{2,3}(?:-[a-z]{4})?(?:-(?:[a-z]{2}|\d{3}))?$/i.test(tag)) {
+  const parts = primary.toLowerCase().split('-');
+  const isInvalid = (part: string) => !/^[a-z0-9]+$/.test(part);
+  if (parts.some(isInvalid)) {
     return 'en';
   }
-  const normalized = tag.toLowerCase();
-  const matchesLanguage = (language: string) => normalized === language || normalized.startsWith(language + '-');
-  if (!available.some(matchesLanguage)) {
-    return 'en';
+  // Pass only registered catalogs to Hermes Intl. Try an exact tag before its parent.
+  while (parts.length > 0) {
+    const candidate = parts.join('-');
+    const matchesCandidate = (tag: string) => tag.toLowerCase() === candidate;
+    const match = available.find(matchesCandidate);
+    if (match) {
+      return match;
+    }
+    parts.pop();
   }
-  const [supported] = Intl.NumberFormat.supportedLocalesOf(tag);
-  return supported ?? 'en';
+  return 'en';
 }
 
 export function createTranslations(locale: string, includeDrafts = __DEV__) {
@@ -65,7 +69,8 @@ export function createLocale(instance: i18n) {
     integer: (value: number) => {
       // Hermes Intl can round half-rpm readings to even.
       const rounded = Math.round(value);
-      return integer.format(rounded);
+      const reading = rounded === 0 ? 0 : rounded;
+      return integer.format(reading);
     },
     decimal: (value: number) => {
       // Preserve toFixed rounding at boundaries such as 18.45 km before localizing the digits.
