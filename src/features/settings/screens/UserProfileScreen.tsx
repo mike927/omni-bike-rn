@@ -17,9 +17,8 @@ import { AthleteHeroCard } from '../components/AthleteHeroCard';
 import { DraftField } from '../components/DraftField';
 import { ProfileFieldRow } from '../components/ProfileFieldRow';
 import { ProviderSyncFeedback } from '../components/ProviderSyncFeedback';
-import { SegmentedChoice } from '../components/SegmentedChoice';
+import { SexSegment } from '../components/SexSegment';
 import {
-  SEX_LABELS,
   deriveProfileView,
   deriveSyncSetupHelp,
   isProfileEmpty,
@@ -147,13 +146,7 @@ export function UserProfileScreen() {
               source={profile.sources.sex}
               canClear={profile.sex !== null}
               onClear={() => void persistManualValue('sex', null)}>
-              <SegmentedChoice
-                label="Sex"
-                options={['male', 'female'] as const}
-                getLabel={(sex) => SEX_LABELS[sex]}
-                value={profile.sex}
-                onChange={(value) => void persistManualValue('sex', value)}
-              />
+              <SexSegment value={profile.sex} onChange={(value) => void persistManualValue('sex', value)} />
             </ProfileFieldRow>
 
             <View style={styles.divider} />

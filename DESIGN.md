@@ -275,7 +275,9 @@ Startup and error recovery, tab titles, Welcome, demo entry points and the entir
 follow the app language. Live Training and saved summaries stay in US English alongside
 History until those screens are migrated together.
 
-Settings shows an App language control with **English** and **Polish** in the demo.
+Settings shows a collapsible App language row with the current flag and language name.
+Expand it to see one row per available language, with a checkmark by the active option.
+The demo offers **English** and **Polish**. Choosing an option collapses the list.
 Until the rider chooses a language, use the primary system language if supported and
 English otherwise. A selection takes effect immediately and persists across launches,
 including a tap on the currently selected language. Only released languages are available

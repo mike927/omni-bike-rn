@@ -36,6 +36,7 @@ describe('LocaleProvider', () => {
         </LocaleProvider>,
       );
       await fireEvent.press(screen.getByText('1 ride'));
+      await fireEvent.press(screen.getByRole('button', { name: 'App language' }));
       await fireEvent.press(screen.getByRole('radio', { name: 'Polish' }));
       expect(screen.getByText('2 przejazdy')).toBeTruthy();
     } finally {

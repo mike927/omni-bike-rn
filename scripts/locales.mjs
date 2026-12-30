@@ -59,10 +59,12 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (languages.en?.state !== 'released' || JSON.stringify(expectedFiles) !== JSON.stringify(actualFiles)) {
     throw new Error('Declare every catalog in locales/manifest.json and keep English released.');
   }
-  for (const [tag, { name, state }] of Object.entries(languages)) {
+  for (const [tag, { name, flag, state }] of Object.entries(languages)) {
     if (
       typeof name !== 'string' ||
       !name.trim() ||
+      typeof flag !== 'string' ||
+      !flag.trim() ||
       !states.has(state) ||
       !Intl.PluralRules.supportedLocalesOf(tag).length
     ) {

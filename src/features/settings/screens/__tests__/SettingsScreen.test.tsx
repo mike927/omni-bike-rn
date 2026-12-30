@@ -166,15 +166,36 @@ describe('SettingsScreen', () => {
         <SettingsScreen />
       </LocaleProvider>,
     );
+    const trigger = view.getByRole('button', { name: 'App language', expanded: false });
+    expect(trigger).toHaveAccessibilityValue({ text: 'English' });
+    expect(view.getByText('🇬🇧')).toBeTruthy();
+    expect(view.queryByRole('radio')).toBeNull();
+    await fireEvent.press(trigger);
     expect(view.getAllByRole('radio')).toHaveLength(2);
     expect(view.getByRole('radio', { name: 'English', checked: true })).toBeTruthy();
+    expect(view.getByText('🇵🇱')).toBeTruthy();
     await fireEvent.press(view.getByRole('radio', { name: 'Polish' }));
-    expect(view.getByRole('radio', { name: 'Polish', checked: true })).toBeTruthy();
-    expect(view.getByText('Język aplikacji')).toBeTruthy();
+    expect(view.queryByRole('radio')).toBeNull();
+    expect(view.getByText('🇵🇱')).toBeTruthy();
     expect(view.getByText('Wypróbuj demo Zipro Rave')).toBeTruthy();
+    const polish = view.getByRole('button', { name: 'Język aplikacji', expanded: false });
+    expect(polish).toHaveAccessibilityValue({ text: 'Polish' });
+    await fireEvent.press(polish);
+    expect(view.getByRole('radio', { name: 'Polish', checked: true })).toBeTruthy();
     await fireEvent.press(view.getByRole('radio', { name: 'English' }));
-    expect(view.getByText('App language')).toBeTruthy();
-    expect(view.getByRole('radio', { name: 'English', checked: true })).toBeTruthy();
+    expect(view.getByRole('button', { name: 'App language', expanded: false })).toBeTruthy();
+  });
+
+  test('keeps the language unchanged when the rider closes the list without choosing', async () => {
+    const view = await render(
+      <LocaleProvider preferences={['pl-PL']}>
+        <SettingsScreen />
+      </LocaleProvider>,
+    );
+    await fireEvent.press(view.getByRole('button', { name: 'Język aplikacji', expanded: false }));
+    await fireEvent.press(view.getByRole('button', { name: 'Język aplikacji', expanded: true }));
+    expect(view.queryByRole('radio')).toBeNull();
+    expect(view.getByText('Polish')).toBeTruthy();
   });
 
   test('restores a manual choice when the app reopens on a Polish phone', async () => {
@@ -189,6 +210,7 @@ describe('SettingsScreen', () => {
           <SettingsScreen />
         </LocaleProvider>,
       );
+      await fireEvent.press(view.getByRole('button', { name: 'Język aplikacji' }));
       expect(view.getByRole('radio', { name: 'Polish', checked: true })).toBeTruthy();
       await fireEvent.press(view.getByRole('radio', { name: 'English' }));
       await view.unmount();
@@ -197,7 +219,7 @@ describe('SettingsScreen', () => {
           <SettingsScreen />
         </LocaleProvider>,
       );
-      expect(getByRole('radio', { name: 'English', checked: true })).toBeTruthy();
+      expect(getByRole('button', { name: 'App language' })).toHaveAccessibilityValue({ text: 'English' });
       expect(getByText('App language')).toBeTruthy();
     } finally {
       read.mockReset();
