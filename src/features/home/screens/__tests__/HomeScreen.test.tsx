@@ -1,4 +1,4 @@
-import { LocaleProvider } from '../../../../ui/components/LocaleProvider';
+import { LocaleProvider } from '../../../settings/components/LocaleProvider';
 import { fireEvent, render, within } from '@testing-library/react-native';
 import { Alert } from 'react-native';
 

@@ -1,3 +1,4 @@
+import Storage from 'expo-sqlite/kv-store';
 import { Children, isValidElement, type ReactNode } from 'react';
 import { render, screen, waitFor } from '@testing-library/react-native';
 import type * as ReactNative from 'react-native';
@@ -176,18 +177,9 @@ describe('RootLayout onboarding gate', () => {
 
   test('uses Polish when local storage is still opening', async () => {
     jest.mocked(initializeDatabase).mockReturnValueOnce(new Promise(() => {}));
-    const previous = process.env.EXPO_PUBLIC_DEMO_LANGUAGE;
-    process.env.EXPO_PUBLIC_DEMO_LANGUAGE = 'pl';
-    try {
-      await render(<RootLayout />);
-      expect(screen.getByText('Uruchamianie Omni Bike')).toBeTruthy();
-    } finally {
-      if (previous === undefined) {
-        delete process.env.EXPO_PUBLIC_DEMO_LANGUAGE;
-      } else {
-        process.env.EXPO_PUBLIC_DEMO_LANGUAGE = previous;
-      }
-    }
+    jest.mocked(Storage.getItemSync).mockReturnValueOnce('pl');
+    await render(<RootLayout />);
+    expect(screen.getByText('Uruchamianie Omni Bike')).toBeTruthy();
   });
 
   it('starts from onboarding for first launch users', async () => {

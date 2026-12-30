@@ -1,4 +1,4 @@
 {
-  "en": "released",
-  "pl": "draft"
+  "en": { "name": "English", "state": "released" },
+  "pl": { "name": "Polish", "state": "draft" }
 }

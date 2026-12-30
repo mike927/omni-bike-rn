@@ -1,4 +1,4 @@
-import { LocaleProvider } from '../../../../ui/components/LocaleProvider';
+import { LocaleProvider } from '../../../settings/components/LocaleProvider';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react-native';
 import { AccessibilityInfo } from 'react-native';
 import { useAppPreferencesStore } from '../../../../store/appPreferencesStore';

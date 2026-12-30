@@ -274,9 +274,12 @@ History (`src/features/history/`, mockup `design-mockups/app/screen-06-history.h
 Startup and error recovery, tab titles, Welcome, demo entry points and the entire preview
 follow the app language. Live Training and saved summaries stay in US English alongside
 History until those screens are migrated together.
-Development builds include draft languages. For presentations, start Metro with
-`EXPO_PUBLIC_DEMO_LANGUAGE=pl npm start` or use `en` for English. Release builds ignore this
-override. Only released languages appear in the system language list.
+
+Settings shows an App language control with **English** and **Polish** in the demo.
+Until the rider chooses a language, use the primary system language if supported and
+English otherwise. A selection takes effect immediately and persists across launches,
+including a tap on the currently selected language. Only released languages are available
+in production. Hide the selector when only one language is available.
 
 Keep the same metric identifiers, units, clock and sample values across languages. Use
 localized decimal punctuation and compact durations. Translate whole announcements, chart

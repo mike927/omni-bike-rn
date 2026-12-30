@@ -24,6 +24,7 @@ import type { SavedDevice } from '../../../types/gear';
 import type { HrSource } from '../../../services/hr/hrSource';
 import { hrSourceName, hrSourceIdleReadiness } from '../../../services/hr/hrStatus';
 import { useWatchRideLinkStore } from '../../../store/watchRideLinkStore';
+import { LanguageSelector } from '../components/LanguageSelector';
 import { SettingsHeader } from '../components/SettingsHeader';
 import { Eyebrow } from '../components/Eyebrow';
 import { SectionLabel } from '../components/SectionLabel';
@@ -159,7 +160,9 @@ export function SettingsScreen() {
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={styles.safeArea}>
       <ScrollView contentContainerStyle={[styles.content, { paddingBottom }]} showsVerticalScrollIndicator={false}>
-        <SettingsHeader title="Settings" subtitle="Manage your saved gear and active connections." />
+        <SettingsHeader title={t('common.settings')} subtitle={t('settings.subtitle')} />
+
+        <LanguageSelector />
 
         <SectionLabel title="My Gear" />
 

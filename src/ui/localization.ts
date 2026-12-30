@@ -14,36 +14,27 @@ declare module 'i18next' {
 
 const catalogs = { en, pl } satisfies Record<keyof typeof languages, object>;
 
-function listCatalogTags(includeDrafts: boolean) {
+export function listCatalogTags(includeDrafts: boolean) {
   const tags = Object.keys(catalogs) as (keyof typeof catalogs)[];
-  const isAvailable = (tag: keyof typeof catalogs) => includeDrafts || languages[tag] === 'released';
+  const isAvailable = (tag: keyof typeof catalogs) => includeDrafts || languages[tag].state === 'released';
   return tags.filter(isAvailable);
 }
 
 export function resolveLocale(preferences: readonly string[], includeDrafts: boolean): string {
   const available = listCatalogTags(includeDrafts).map((tag) => tag.toLowerCase());
-  for (const preference of preferences) {
-    // Match language, script and region. Hermes can crash on malformed tags before it throws a RangeError.
-    const tag = preference.replace(/-u-.*/i, '');
-    if (!/^[a-z]{2,3}(?:-[a-z]{4})?(?:-(?:[a-z]{2}|\d{3}))?$/i.test(tag)) {
-      continue;
-    }
-    const normalized = tag.toLowerCase();
-    const matchesLanguage = (language: string) => normalized === language || normalized.startsWith(language + '-');
-    if (available.some(matchesLanguage)) {
-      try {
-        const [supported] = Intl.NumberFormat.supportedLocalesOf(tag);
-        if (supported) {
-          return supported;
-        }
-      } catch (error) {
-        if (!(error instanceof RangeError)) {
-          throw error;
-        }
-      }
-    }
+  const primary = preferences[0] ?? 'en';
+  // Match language, script and region. Hermes can crash on malformed tags before it throws a RangeError.
+  const tag = primary.replace(/-u-.*/i, '');
+  if (!/^[a-z]{2,3}(?:-[a-z]{4})?(?:-(?:[a-z]{2}|\d{3}))?$/i.test(tag)) {
+    return 'en';
   }
-  return 'en';
+  const normalized = tag.toLowerCase();
+  const matchesLanguage = (language: string) => normalized === language || normalized.startsWith(language + '-');
+  if (!available.some(matchesLanguage)) {
+    return 'en';
+  }
+  const [supported] = Intl.NumberFormat.supportedLocalesOf(tag);
+  return supported ?? 'en';
 }
 
 export function createTranslations(locale: string, includeDrafts = __DEV__) {

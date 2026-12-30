@@ -2,7 +2,7 @@ import languages from './locales/manifest.json';
 import type { ConfigContext, ExpoConfig } from 'expo/config';
 
 const supportedLocales = Object.entries(languages)
-  .filter(([, state]) => state === 'released')
+  .filter(([, language]) => language.state === 'released')
   .map(([tag]) => tag);
 
 const DEFAULT_STRAVA_CALLBACK_DOMAIN = 'localhost';

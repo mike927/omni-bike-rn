@@ -12,7 +12,7 @@ import { ActionButton } from '../src/ui/components/ActionButton';
 import { AppScreen } from '../src/ui/components/AppScreen';
 import { noir, noirFont } from '../src/ui/theme';
 import { AppErrorBoundary } from '../src/ui/components/AppErrorBoundary';
-import { LocaleProvider } from '../src/ui/components/LocaleProvider';
+import { LocaleProvider } from '../src/features/settings/components/LocaleProvider';
 
 // Expo Router renders the route module's `ErrorBoundary` export around the
 // whole app tree, so a screen-level render error shows a recoverable fallback

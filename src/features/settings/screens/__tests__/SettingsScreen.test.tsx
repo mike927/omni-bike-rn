@@ -1,4 +1,5 @@
-import { LocaleProvider } from '../../../../ui/components/LocaleProvider';
+import Storage from 'expo-sqlite/kv-store';
+import { LocaleProvider } from '../../components/LocaleProvider';
 import { render, fireEvent, within, act } from '@testing-library/react-native';
 import { Alert } from 'react-native';
 
@@ -157,6 +158,51 @@ describe('SettingsScreen', () => {
     useAppleHealthConnectionStore.setState({ connected: false });
     useAppleHealthWriteAccessStore.setState({ statuses: null });
     useDeviceConnectionStore.setState({ watchAvailability: 'unavailable' });
+  });
+
+  test('changes the demo language immediately when the rider selects English or Polish', async () => {
+    const view = await render(
+      <LocaleProvider preferences={['de-DE', 'pl-PL']}>
+        <SettingsScreen />
+      </LocaleProvider>,
+    );
+    expect(view.getAllByRole('radio')).toHaveLength(2);
+    expect(view.getByRole('radio', { name: 'English', checked: true })).toBeTruthy();
+    await fireEvent.press(view.getByRole('radio', { name: 'Polish' }));
+    expect(view.getByRole('radio', { name: 'Polish', checked: true })).toBeTruthy();
+    expect(view.getByText('Język aplikacji')).toBeTruthy();
+    expect(view.getByText('Wypróbuj demo Zipro Rave')).toBeTruthy();
+    await fireEvent.press(view.getByRole('radio', { name: 'English' }));
+    expect(view.getByText('App language')).toBeTruthy();
+    expect(view.getByRole('radio', { name: 'English', checked: true })).toBeTruthy();
+  });
+
+  test('restores a manual choice when the app reopens on a Polish phone', async () => {
+    const saved = new Map<string, string>();
+    const read = jest.mocked(Storage.getItemSync);
+    const write = jest.mocked(Storage.setItemSync);
+    read.mockImplementation((key) => saved.get(key) ?? null);
+    write.mockImplementation((key, value) => saved.set(key, String(value)));
+    try {
+      const view = await render(
+        <LocaleProvider preferences={['pl-PL']}>
+          <SettingsScreen />
+        </LocaleProvider>,
+      );
+      expect(view.getByRole('radio', { name: 'Polish', checked: true })).toBeTruthy();
+      await fireEvent.press(view.getByRole('radio', { name: 'English' }));
+      await view.unmount();
+      const { getByRole, getByText } = await render(
+        <LocaleProvider preferences={['pl']}>
+          <SettingsScreen />
+        </LocaleProvider>,
+      );
+      expect(getByRole('radio', { name: 'English', checked: true })).toBeTruthy();
+      expect(getByText('App language')).toBeTruthy();
+    } finally {
+      read.mockReset();
+      write.mockReset();
+    }
   });
 
   test('opens the demo from settings when the rider prefers Polish', async () => {

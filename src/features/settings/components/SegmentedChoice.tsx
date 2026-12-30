@@ -1,37 +1,41 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import type { BiologicalSex } from '../../../types/userProfile';
 import { Text } from '../../../ui/components/Text';
 import { noir, noirLayout, noirSurface } from '../../../ui/theme';
-import { SEX_LABELS } from '../screens/userProfileViewModel';
 
-interface SexSegmentProps {
-  readonly value: BiologicalSex | null;
-  readonly onChange: (value: BiologicalSex) => void;
+interface SegmentedChoiceProps<T extends string> {
+  readonly label: string;
+  readonly options: readonly T[];
+  readonly value: string | null;
+  readonly getLabel: (option: T) => string;
+  readonly onChange: (option: T) => void;
 }
 
-const SEX_OPTIONS = ['male', 'female'] as const;
-
-export function SexSegment({ value, onChange }: SexSegmentProps) {
+export function SegmentedChoice<T extends string>({
+  label,
+  options,
+  value,
+  getLabel,
+  onChange,
+}: SegmentedChoiceProps<T>) {
   return (
-    <View style={styles.segmentedControl} accessibilityRole="radiogroup">
-      {SEX_OPTIONS.map((sex) => {
-        const isSelected = value === sex;
+    <View style={styles.segmentedControl} accessibilityRole="radiogroup" accessibilityLabel={label}>
+      {options.map((option) => {
+        const isSelected = value === option;
+        const name = getLabel(option);
         return (
           <Pressable
-            key={sex}
+            key={option}
             accessibilityRole="radio"
-            accessibilityLabel={SEX_LABELS[sex]}
-            accessibilityState={{ selected: isSelected }}
-            onPress={() => onChange(sex)}
+            accessibilityLabel={name}
+            accessibilityState={{ selected: isSelected, checked: isSelected }}
+            onPress={() => onChange(option)}
             style={({ pressed }) => [
               styles.segment,
               isSelected ? styles.segmentSelected : null,
               pressed && !isSelected ? styles.segmentPressed : null,
             ]}>
-            <Text style={[styles.segmentLabel, isSelected ? styles.segmentLabelSelected : null]}>
-              {SEX_LABELS[sex]}
-            </Text>
+            <Text style={[styles.segmentLabel, isSelected ? styles.segmentLabelSelected : null]}>{name}</Text>
           </Pressable>
         );
       })}

@@ -12,6 +12,10 @@
     "history": "Historia",
     "settings": "Ustawienia"
   },
+  "settings": {
+    "language": "Język aplikacji",
+    "subtitle": "Zarządzaj zapisanym sprzętem i aktywnymi połączeniami."
+  },
   "onboarding": {
     "headline": "Trenuj w domu.\nŚledź swoją moc.",
     "introWatch": "Rower podaje moc, prędkość i kadencję. Aby mierzyć tętno, użyj zegarka Apple Watch lub czujnika Bluetooth.",

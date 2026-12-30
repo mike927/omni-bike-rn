@@ -1,4 +1,4 @@
-import { LocaleProvider } from '../../../../ui/components/LocaleProvider';
+import { LocaleProvider } from '../../../settings/components/LocaleProvider';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { useRouter } from 'expo-router';
 import type React from 'react';

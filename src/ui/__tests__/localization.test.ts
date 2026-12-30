@@ -12,17 +12,18 @@ describe('resolveLocale', () => {
   });
 
   test.each([
-    [['fr-CA', 'pl-PL', 'en'], true, 'pl-PL'],
+    [['fr-CA', 'pl-PL', 'en'], true, 'en'],
     [['en-GB', 'pl-PL'], true, 'en-GB'],
-    [['pl-PL', 'en-GB'], false, 'en-GB'],
+    [['pl-PL', 'en-GB'], false, 'en'],
     [['pl'], false, 'en'],
     [['ja-JP'], true, 'en'],
-    [['pl-invalid!', 'en-GB'], true, 'en-GB'],
-    [['pl--PL', 'en-GB'], true, 'en-GB'],
+    [['pl-invalid!', 'en-GB'], true, 'en'],
+    [['pl--PL', 'en-GB'], true, 'en'],
+    [['pl-PL', 'en-US'], true, 'pl-PL'],
     [['pl-PL-u-hc-h23'], true, 'pl-PL'],
     [[], true, 'en'],
   ] as const)(
-    'resolves the first available locale when preferences are %j and drafts enabled is %s',
+    'uses the primary language or English when preferences are %j and drafts enabled is %s',
     (languages, drafts, expected) => {
       expect(resolveLocale(languages, drafts)).toBe(expected);
     },

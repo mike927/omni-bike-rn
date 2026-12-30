@@ -10,6 +10,10 @@
     "history": "History",
     "settings": "Settings"
   },
+  "settings": {
+    "language": "App language",
+    "subtitle": "Manage your saved gear and active connections."
+  },
   "onboarding": {
     "headline": "Ride indoors.\nSee every watt.",
     "introWatch": "Track power, speed and cadence from your Smart Bike. Add heart rate from Apple Watch or a Bluetooth sensor.",

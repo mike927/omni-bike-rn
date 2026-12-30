@@ -56,11 +56,16 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const actualFiles = readdirSync(directory)
     .filter((name) => name.endsWith('.json'))
     .sort();
-  if (languages.en !== 'released' || JSON.stringify(expectedFiles) !== JSON.stringify(actualFiles)) {
+  if (languages.en?.state !== 'released' || JSON.stringify(expectedFiles) !== JSON.stringify(actualFiles)) {
     throw new Error('Declare every catalog in locales/manifest.json and keep English released.');
   }
-  for (const [tag, state] of Object.entries(languages)) {
-    if (!states.has(state) || !Intl.PluralRules.supportedLocalesOf(tag).length) {
+  for (const [tag, { name, state }] of Object.entries(languages)) {
+    if (
+      typeof name !== 'string' ||
+      !name.trim() ||
+      !states.has(state) ||
+      !Intl.PluralRules.supportedLocalesOf(tag).length
+    ) {
       throw new Error('Invalid locale entry ' + tag);
     }
     const target = readCatalog(tag);
