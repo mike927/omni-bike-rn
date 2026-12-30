@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import { noir } from '../../../ui/theme';
 import type { RideAnalysis } from '../screens/trainingSummaryViewModel';
@@ -22,10 +23,13 @@ interface RideRecapProps {
 }
 
 export function RideRecap({ label, caption, hero, analysis }: RideRecapProps) {
+  const { t } = useTranslation();
   const powerAverageLabel = analysis.effort.find((stat) => stat.key === 'power')?.value ?? MISSING_READING;
   return (
     <>
-      <View accessible accessibilityLabel={`${label}, ${hero.distance} kilometres, ${caption}`}>
+      <View
+        accessible
+        accessibilityLabel={t('summary.spokenDistance', { ride: label, distance: hero.distance, caption })}>
         <MetricHeadline
           icon="checkmark-circle-outline"
           label={label}
@@ -36,34 +40,38 @@ export function RideRecap({ label, caption, hero, analysis }: RideRecapProps) {
       </View>
       <SecondaryMetricsGrid
         metrics={[
-          { key: 'time', label: 'Time', value: hero.elapsed, unit: '' },
-          { key: 'energy', label: 'Energy', value: hero.energy, unit: 'kcal' },
+          { key: 'time', label: t('training.time'), value: hero.elapsed, unit: '' },
+          { key: 'energy', label: t('training.energy'), value: hero.energy, unit: 'kcal' },
         ]}
       />
 
       {analysis.powerTrend.length > 0 ? (
         <View style={styles.trend}>
-          <MetricHeadline icon="flash-outline" label="Power through the ride" caption={`Avg ${powerAverageLabel} W`} />
+          <MetricHeadline
+            icon="flash-outline"
+            label={t('summary.powerTrend')}
+            caption={t('summary.averageWatts', { power: powerAverageLabel })}
+          />
           <MetricPlot
             samples={analysis.powerTrend}
             scale={deriveChartScale(
               'power',
               analysis.powerTrend.filter((watts) => watts !== null),
             )}
-            timeLabels={['Start', hero.movingLabel]}
+            timeLabels={[t('summary.start'), hero.movingLabel]}
             reference={analysis.powerAverage}
           />
         </View>
       ) : null}
 
-      <Text style={styles.sectionLabel}>Your effort</Text>
+      <Text style={styles.sectionLabel}>{t('summary.effort')}</Text>
       <SecondaryMetricsGrid
         metrics={analysis.effort.map((stat) => ({
           key: stat.key,
           label: stat.label,
           value: stat.value,
           unit: stat.unit,
-          detail: stat.peakLabel ? `Max ${stat.peakLabel}` : undefined,
+          detail: stat.peakLabel ? t('summary.maximum', { measurement: stat.peakLabel }) : undefined,
         }))}
       />
     </>

@@ -16,6 +16,12 @@ Versions, verification evidence and remaining upstream diagnostics: [tech stack]
 
 Active development roadmap. Update states as work progresses.
 
+## Localization
+
+- [x] Bundle typed English and Polish catalogs, verify plural forms and placeholders in CI, and localize the Zipro demo for development. English remains the only released language.
+- [ ] Localize setup, Home, gear and profile, including decimal input.
+- [ ] Complete live Training, History, integrations, the Watch and native permissions before releasing Polish.
+
 ## Calm Noir navigation and training
 
 - [x] Apply the shared dark navigation theme and Liquid Glass controls across the phone app.

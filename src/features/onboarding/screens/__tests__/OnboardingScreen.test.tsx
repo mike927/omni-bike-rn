@@ -1,3 +1,4 @@
+import { LocaleProvider } from '../../../../ui/components/LocaleProvider';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { useRouter } from 'expo-router';
 import type React from 'react';
@@ -108,6 +109,17 @@ describe('OnboardingScreen', () => {
     await fireEvent.press(screen.getByText('Get started'));
     return view;
   }
+
+  test('opens the Polish demo from onboarding', async () => {
+    const view = await render(
+      <LocaleProvider preferences={['pl-PL']}>
+        <OnboardingScreen />
+      </LocaleProvider>,
+    );
+    expect(view.getByText('Trenuj w domu.', { exact: false })).toBeTruthy();
+    await fireEvent.press(view.getByText('Wypróbuj demo'));
+    expect(push).toHaveBeenCalledWith('/ride-preview');
+  });
 
   test('keeps setup available without offering a demo during a trainer start', async () => {
     await render(<OnboardingScreen />);

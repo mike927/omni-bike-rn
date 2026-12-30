@@ -1,3 +1,4 @@
+import { useLocale } from '../../../ui/hooks/useLocale';
 import { useRouter } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
@@ -10,37 +11,44 @@ import { deriveChartScale } from '../chartScale';
 import { deriveRidePreview, PREVIEW_SECONDS } from '../screens/ridePreviewViewModel';
 import { MetricPlot } from './MetricPlot';
 
-const { view, trend } = deriveRidePreview(0, 'power', false);
-const watts = trend.filter((value) => value !== null);
-const scale = deriveChartScale('power', watts);
-
 export function RidePreviewCard({ compact = false }: { readonly compact?: boolean }) {
   const router = useRouter();
+  const locale = useLocale();
+  const { t } = locale;
+  const { view, trend } = deriveRidePreview(locale, 0, 'power', false);
+  const watts = trend.filter((value) => value !== null);
+  const scale = deriveChartScale('power', watts);
+
   return (
     <View style={styles.card}>
       <View style={styles.row}>
         <BikeGlyph size={24} color={noir.chartInk} />
         <Text style={styles.model}>Zipro Rave</Text>
-        <Text style={styles.sample}>{compact ? 'Sample power · W' : 'Sample ride'}</Text>
+        <Text style={styles.sample}>{compact ? t('preview.samplePower') : t('preview.sampleRide')}</Text>
       </View>
       {compact ? null : (
         <View style={styles.reading}>
           <Text style={styles.value}>{view.featured.value}</Text>
           <Text style={styles.unit}>W</Text>
-          <Text style={styles.label}>Power</Text>
+          <Text style={styles.label}>{t('training.power')}</Text>
         </View>
       )}
-      <MetricPlot samples={trend} scale={scale} timeLabels={[`−${TREND_SECONDS} s`, 'Now']} markLatest />
+      <MetricPlot
+        samples={trend}
+        scale={scale}
+        timeLabels={[`−${TREND_SECONDS} s`, t('training.chartNow')]}
+        markLatest
+      />
       <ActionButton
         size={compact ? 'sm' : 'md'}
-        label="Try the demo"
+        label={t('preview.open')}
         icon="play"
         variant="secondary"
         fullWidth
-        accessibilityHint="Explore a simulated ride without connecting a bike"
+        accessibilityHint={t('preview.openHint')}
         onPress={() => router.push('/ride-preview')}
       />
-      {compact ? null : <Text style={styles.note}>{PREVIEW_SECONDS} seconds · No bike needed</Text>}
+      {compact ? null : <Text style={styles.note}>{t('preview.duration', { seconds: PREVIEW_SECONDS })}</Text>}
     </View>
   );
 }

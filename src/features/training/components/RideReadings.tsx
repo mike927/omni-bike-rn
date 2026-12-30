@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useEffect, useRef } from 'react';
 import { AccessibilityInfo, Platform, StyleSheet, View } from 'react-native';
 import { Text } from '../../../ui/components/Text';
@@ -47,6 +48,7 @@ export function RideReadings({ elapsedLabel, elapsed, rideState, reading }: Ride
  * one (a paused ride that ends did not resume).
  */
 function useAnnouncePauseChange(rideState: RideState) {
+  const { t } = useTranslation();
   const previous = useRef(rideState);
 
   useEffect(() => {
@@ -56,9 +58,11 @@ function useAnnouncePauseChange(rideState: RideState) {
       return;
     }
     if (Platform.OS === 'ios') {
-      AccessibilityInfo.announceForAccessibility(rideState === 'paused' ? 'Ride paused' : 'Ride resumed');
+      AccessibilityInfo.announceForAccessibility(
+        rideState === 'paused' ? t('training.pauseAnnouncement') : t('training.resumeAnnouncement'),
+      );
     }
-  }, [rideState]);
+  }, [rideState, t]);
 }
 
 const styles = StyleSheet.create({

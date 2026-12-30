@@ -1,3 +1,4 @@
+import { useLocale } from '../../../ui/hooks/useLocale';
 import { RideRecap } from '../components/RideRecap';
 import { GlassScreenHeader } from '../../../ui/components/GlassScreenHeader';
 import { useRouter } from 'expo-router';
@@ -44,6 +45,7 @@ interface TrainingSummaryScreenProps {
 
 export function TrainingSummaryScreen({ sessionId, source, returnTo }: Readonly<TrainingSummaryScreenProps>) {
   const router = useRouter();
+  const locale = useLocale();
   const insets = useSafeAreaInsets();
   const [session, setSession] = useState<PersistedTrainingSession | null>(null);
   const [samples, setSamples] = useState<readonly PersistedTrainingSample[]>([]);
@@ -145,7 +147,7 @@ export function TrainingSummaryScreen({ sessionId, source, returnTo }: Readonly<
     );
   }
 
-  const summaryView = deriveSummaryView({ session, samples });
+  const summaryView = deriveSummaryView({ session, samples }, locale);
 
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={styles.safeArea}>

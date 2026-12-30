@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { Ionicons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
 import type { BottomTabNavigationOptions } from 'expo-router/js-tabs';
@@ -41,6 +42,7 @@ function tabIcon(active: TabIconName, inactive: TabIconName): NonNullable<Bottom
 }
 
 export default function TabLayout() {
+  const { t } = useTranslation();
   const reduceMotion = useReduceMotion() ?? false;
 
   return (
@@ -62,21 +64,21 @@ export default function TabLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: 'Home',
+          title: t('common.home'),
           tabBarIcon: tabIcon('home', 'home-outline'),
         }}
       />
       <Tabs.Screen
         name="history"
         options={{
-          title: 'History',
+          title: t('common.history'),
           tabBarIcon: tabIcon('time', 'time-outline'),
         }}
       />
       <Tabs.Screen
         name="settings"
         options={{
-          title: 'Settings',
+          title: t('common.settings'),
           tabBarIcon: tabIcon('settings', 'settings-outline'),
         }}
       />

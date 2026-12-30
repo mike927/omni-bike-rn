@@ -1,3 +1,4 @@
+import type { AppLocale } from '../../../ui/localization';
 import { formatCompactDuration, formatDuration, formatKilometers } from '../../../ui/formatters';
 import { deriveRideAnalysis } from './trainingSummaryViewModel';
 import { advanceSession, INITIAL_ACCUMULATOR } from '../../../services/training/sessionAccumulator';
@@ -48,36 +49,39 @@ function buildRide() {
 const { frames: ride, last } = buildRide();
 const RIDE_SECONDS = ride.length - 1;
 
-export function deriveRidePreview(seconds: number, featuredMetric: FeaturedMetric, paused: boolean) {
+export function deriveRidePreview(locale: AppLocale, seconds: number, featuredMetric: FeaturedMetric, paused: boolean) {
   const elapsedSeconds = RIDE_SECONDS - PREVIEW_SECONDS + seconds;
   const frame = ride[elapsedSeconds];
   if (!frame) {
     throw new RangeError('Outside the sample ride');
   }
-  const view = deriveTrainingView({
-    ...frame.currentMetrics,
-    elapsedSeconds,
-    featuredMetric,
-    phase: paused ? TrainingPhase.Paused : TrainingPhase.Active,
-    bikeConnected: true,
-    hasHrSource: true,
-    withoutHeartRate: false,
-    totalDistanceMeters: frame.totalDistance,
-    totalCalories: frame.totalCalories,
-  });
+  const view = deriveTrainingView(
+    {
+      ...frame.currentMetrics,
+      elapsedSeconds,
+      featuredMetric,
+      phase: paused ? TrainingPhase.Paused : TrainingPhase.Active,
+      bikeConnected: true,
+      hasHrSource: true,
+      withoutHeartRate: false,
+      totalDistanceMeters: frame.totalDistance,
+      totalCalories: frame.totalCalories,
+    },
+    locale,
+  );
   const window = ride.slice(elapsedSeconds + 1 - TREND_SECONDS, elapsedSeconds + 1);
   return { view, trend: window.map((sample) => sample.currentMetrics[featuredMetric]) };
 }
 
-export function derivePreviewSummary() {
+export function derivePreviewSummary(locale: AppLocale) {
   const metrics = ride.slice(1).map((frame) => frame.currentMetrics);
   const powerReadings = metrics.map(({ power }, elapsedSeconds) => ({ power, elapsedSeconds }));
   return {
     distanceUnit: 'km',
     elapsed: formatDuration(last.elapsedSeconds),
-    movingLabel: formatCompactDuration(last.elapsedSeconds),
-    distance: formatKilometers(last.totalDistance),
-    energy: String(Math.round(last.totalCalories)),
-    analysis: deriveRideAnalysis(metrics, powerReadings, last.elapsedSeconds, null),
+    movingLabel: formatCompactDuration(last.elapsedSeconds, locale),
+    distance: formatKilometers(last.totalDistance, locale),
+    energy: locale.integer(last.totalCalories),
+    analysis: deriveRideAnalysis(locale, metrics, powerReadings, last.elapsedSeconds, null),
   };
 }

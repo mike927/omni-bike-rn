@@ -269,6 +269,18 @@ History (`src/features/history/`, mockup `design-mockups/app/screen-06-history.h
   the app palette: **`noir.mintSoft` when synced, `noir.ink3` when not**. Brand colours (e.g. Strava
   orange `#FC4C02`) are never used — the colour means "synced / not synced", not the brand.
 
+## Localization
+
+The Welcome screen, demo entry points and entire ride preview follow the app language.
+Development builds include draft languages. For presentations, start Metro with
+`EXPO_PUBLIC_DEMO_LANGUAGE=pl npm start` or use `en` for English. Release builds ignore this
+override. Only released languages appear in the system language list.
+
+Keep the same metric identifiers, units, clock and sample values across languages. Use
+localized decimal punctuation and compact durations. Translate whole announcements, chart
+captions and accessible labels. Leave product and device names intact. A language change
+preserves the current playback time, pause state and selected metric.
+
 ## Ride preview
 
 - Welcome and an empty Home show the Zipro Rave sample with a full minute of power and

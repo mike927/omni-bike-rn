@@ -1,3 +1,4 @@
+import { LocaleProvider } from '../../../../ui/components/LocaleProvider';
 import { fireEvent, render, within } from '@testing-library/react-native';
 import { Alert } from 'react-native';
 
@@ -310,6 +311,17 @@ describe('HomeScreen', () => {
     expect(getByText('This week')).toBeTruthy();
     await fireEvent.press(getByLabelText(/^View summary/));
     expect(mockPush).toHaveBeenCalledWith(buildTrainingSummaryRoute('s1', SAVED_SESSION_TRAINING_SUMMARY_SOURCE, '/'));
+  });
+
+  test('opens the Polish demo from home', async () => {
+    const view = await render(
+      <LocaleProvider preferences={['pl-PL']}>
+        <HomeScreen />
+      </LocaleProvider>,
+    );
+    expect(view.getByText('Przykładowa moc · W', { exact: false })).toBeTruthy();
+    await fireEvent.press(view.getByText('Wypróbuj demo'));
+    expect(mockPush).toHaveBeenCalledWith('/ride-preview');
   });
 
   test('shows regular Home panels after a failed gear read', async () => {

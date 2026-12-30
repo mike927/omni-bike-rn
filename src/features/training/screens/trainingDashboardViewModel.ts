@@ -1,3 +1,4 @@
+import { english, type AppLocale } from '../../../ui/localization';
 import { isRideInProgress, TrainingPhase, type FeaturedMetric } from '../../../types/training';
 import type { SessionPersistenceStatus } from '../../../store/sessionPersistenceStore';
 import { formatDuration, formatKilometers, MISSING_READING } from '../../../ui/formatters';
@@ -86,62 +87,82 @@ function controlsFor(phase: TrainingPhase, bikeConnected: boolean): TrainingCont
   return { kind: 'idle', startDisabled: !bikeConnected };
 }
 
-function formatReading(value: number | null, decimals: number): string {
-  return value === null ? MISSING_READING : value.toFixed(decimals);
-}
-
-function liveMetrics(input: TrainingViewInput): Record<FeaturedMetric, SecondaryMetric> {
+function liveMetrics(
+  input: TrainingViewInput,
+  { t, integer, decimal }: AppLocale,
+): Record<FeaturedMetric, SecondaryMetric> {
   return {
-    power: { key: 'power', label: 'Power', value: formatReading(input.power, 0), unit: 'W' },
-    heartRate: { key: 'heartRate', label: 'Heart rate', value: formatReading(input.heartRate, 0), unit: 'bpm' },
-    cadence: { key: 'cadence', label: 'Cadence', value: formatReading(input.cadence, 0), unit: 'rpm' },
-    speed: { key: 'speed', label: 'Speed', value: formatReading(input.speed, 1), unit: 'km/h' },
+    power: {
+      key: 'power',
+      label: t('training.power'),
+      value: input.power === null ? MISSING_READING : integer(input.power),
+      unit: 'W',
+    },
+    heartRate: {
+      key: 'heartRate',
+      label: t('training.heartRate'),
+      value: input.heartRate === null ? MISSING_READING : integer(input.heartRate),
+      unit: 'bpm',
+    },
+    cadence: {
+      key: 'cadence',
+      label: t('training.cadence'),
+      value: input.cadence === null ? MISSING_READING : integer(input.cadence),
+      unit: 'rpm',
+    },
+    speed: {
+      key: 'speed',
+      label: t('training.speed'),
+      value: input.speed === null ? MISSING_READING : decimal(input.speed),
+      unit: 'km/h',
+    },
   };
 }
 
-function emptyLabelFor(input: TrainingViewInput): string {
+function emptyLabelFor(input: TrainingViewInput, { t }: AppLocale): string {
   if (input.featuredMetric === 'heartRate') {
     if (input.withoutHeartRate) {
-      return 'Riding without heart rate';
+      return t('training.withoutHeartRate');
     }
     if (!input.hasHrSource) {
-      return 'Heart rate not set up';
+      return t('training.missingHeartRateSetup');
     }
-    return 'No heart rate signal';
+    return t('training.noHeartRate');
   }
-  return input.featuredMetric === 'power' ? 'No power reading' : 'No reading from the bike';
+  return input.featuredMetric === 'power' ? t('training.noPower') : t('training.noBikeReading');
 }
 
-export function deriveTrainingView(input: TrainingViewInput): TrainingViewModel {
+export function deriveTrainingView(input: TrainingViewInput, locale = english): TrainingViewModel {
   const { phase, bikeConnected, featuredMetric } = input;
   const isInterruptible = phase === TrainingPhase.Idle || phase === TrainingPhase.Paused;
   const showCallout = !bikeConnected && isInterruptible;
-  const live = liveMetrics(input);
+  const { t } = locale;
+  const live = liveMetrics(input, locale);
   // The base layout features Power. Featuring another metric puts Power into
   // that metric's own slot, so every live metric stays on screen exactly once.
   const inSlot = (metric: FeaturedMetric) => (metric === featuredMetric ? live.power : live[metric]);
 
   return {
-    timerLabel: phase === TrainingPhase.Paused ? 'Elapsed · Paused' : 'Elapsed',
+    timerLabel: phase === TrainingPhase.Paused ? t('training.elapsedPaused') : t('training.elapsed'),
     timerText: formatDuration(input.elapsedSeconds),
     controls: controlsFor(phase, bikeConnected),
     showCallout,
     calloutBody: phase === TrainingPhase.Paused ? RECONNECT_TO_RESUME : CONNECT_TO_START,
-    featured: { ...live[featuredMetric], metric: featuredMetric, emptyLabel: emptyLabelFor(input) },
+    featured: { ...live[featuredMetric], metric: featuredMetric, emptyLabel: emptyLabelFor(input, locale) },
     reading: inSlot('heartRate'),
     secondary: [
       inSlot('speed'),
       inSlot('cadence'),
       {
         key: 'distance',
-        label: 'Distance',
-        value: formatKilometers(input.totalDistanceMeters),
+        label: t('training.distance'),
+        value: formatKilometers(input.totalDistanceMeters, locale),
         unit: 'km',
       },
       {
         key: 'calories',
-        label: 'Energy',
-        value: String(Math.round(input.totalCalories)),
+        label: t('training.energy'),
+        value: locale.integer(input.totalCalories),
         unit: 'kcal',
       },
     ],

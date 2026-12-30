@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { MISSING_READING } from '../../../ui/formatters';
 import type { Ionicons } from '@expo/vector-icons';
 import type { ComponentProps } from 'react';
@@ -25,6 +26,7 @@ interface LiveMetricChartProps {
 
 /** The big card of the Training dashboard: the featured metric now, and over the last minute. */
 export function LiveMetricChart({ metric, samples }: LiveMetricChartProps) {
+  const { t } = useTranslation();
   const recordedValues = samples.filter((value) => value !== null);
   const currentValue = samples.at(-1) === null ? MISSING_READING : metric.value;
   const onlyGaps = samples.length > 0 && recordedValues.length === 0;
@@ -34,7 +36,7 @@ export function LiveMetricChart({ metric, samples }: LiveMetricChartProps) {
       <MetricHeadline
         icon={METRIC_ICONS[metric.metric]}
         label={metric.label}
-        caption={`Last ${TREND_SECONDS} sec`}
+        caption={t('training.chartWindow', { seconds: TREND_SECONDS })}
         value={currentValue}
         unit={metric.unit}
       />
@@ -43,7 +45,7 @@ export function LiveMetricChart({ metric, samples }: LiveMetricChartProps) {
           samples={samples}
           scale={deriveChartScale(metric.metric, recordedValues)}
           span={TREND_SECONDS}
-          timeLabels={[`−${TREND_SECONDS} s`, 'Now']}
+          timeLabels={[`−${TREND_SECONDS} s`, t('training.chartNow')]}
           markLatest
         />
         {/* Outside the hidden plot so a screen reader hears why it is empty. */}

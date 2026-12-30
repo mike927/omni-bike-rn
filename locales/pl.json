@@ -1,0 +1,88 @@
+{
+  "home": {
+    "rides_one": "{{count}} przejazd",
+    "rides_few": "{{count}} przejazdy",
+    "rides_many": "{{count}} przejazdów",
+    "rides_other": "{{count}} przejazdu"
+  },
+  "common": {
+    "goBack": "Wróć",
+    "done": "Gotowe",
+    "home": "Start",
+    "history": "Historia",
+    "settings": "Ustawienia"
+  },
+  "onboarding": {
+    "headline": "Trenuj w domu.\nŚledź swoją moc.",
+    "introWatch": "Rower podaje moc, prędkość i kadencję. Aby mierzyć tętno, użyj zegarka Apple Watch lub czujnika Bluetooth.",
+    "introBluetooth": "Rower podaje moc, prędkość i kadencję. Aby mierzyć tętno, użyj czujnika Bluetooth.",
+    "getStarted": "Zaczynamy"
+  },
+  "preview": {
+    "title": "{{model}} · Demo",
+    "sampleRide": "Przykładowy przejazd",
+    "samplePower": "Przykładowa moc · W",
+    "open": "Wypróbuj demo",
+    "settingsAction": "Wypróbuj demo {{model}}",
+    "openHint": "Zobacz symulację jazdy bez łączenia z rowerem",
+    "duration": "{{seconds}} s · Bez roweru",
+    "remaining": "Symulacja · Do końca {{seconds}} s",
+    "complete": "Koniec demo. Niczego nie zapisano ani nie udostępniono.",
+    "interrupted": "Demo jest niedostępne, gdy przejazd jest w toku.",
+    "openTraining": "Przejdź do treningu",
+    "returnToSetup": "Wróć do konfiguracji",
+    "replay": "Powtórz",
+    "summary": "Podsumowanie"
+  },
+  "training": {
+    "power": "Moc",
+    "heartRate": "Tętno",
+    "cadence": "Kadencja",
+    "speed": "Prędkość",
+    "energy": "Energia",
+    "distance": "Dystans",
+    "time": "Czas",
+    "featuredMetric": "Główny parametr",
+    "elapsed": "Czas jazdy",
+    "elapsedPaused": "Czas jazdy · Pauza",
+    "pause": "Wstrzymaj",
+    "resume": "Wznów",
+    "pauseAnnouncement": "Wstrzymano jazdę",
+    "resumeAnnouncement": "Wznowiono jazdę",
+    "chartWindow": "Ostatnie {{seconds}} s",
+    "chartNow": "Teraz",
+    "noPower": "Brak pomiaru mocy",
+    "noBikeReading": "Brak danych z roweru",
+    "withoutHeartRate": "Jazda bez pomiaru tętna",
+    "missingHeartRateSetup": "Nie skonfigurowano pomiaru tętna",
+    "noHeartRate": "Brak sygnału tętna",
+    "minutes": "{{minutes}} min",
+    "hours": "{{hours}} godz.",
+    "hoursMinutes": "{{hours}} godz. {{minutes}} min"
+  },
+  "summary": {
+    "spokenDistance": "{{ride}}, dystans {{distance}} km, {{caption}}",
+    "powerTrend": "Moc podczas jazdy",
+    "averageWatts": "Śr. {{power}} W",
+    "start": "Start",
+    "effort": "Twój wysiłek",
+    "avgPower": "Średnia moc",
+    "avgHeartRate": "Średnie tętno",
+    "avgSpeed": "Średnia prędkość",
+    "avgCadence": "Średnia kadencja",
+    "maximum": "Maks. {{measurement}}"
+  },
+  "app": {
+    "loadingTitle": "Uruchamianie Omni Bike",
+    "loadingSubtitle": "Przygotowujemy dane i zapisane ustawienia.",
+    "loadingBody": "Wczytywanie…",
+    "storageTitle": "Nie można otworzyć danych",
+    "storageSubtitle": "Nie udało się otworzyć bazy przejazdów.",
+    "storageBody": "Spróbuj ponownie. Jeśli problem się powtórzy, uruchom aplikację jeszcze raz.",
+    "retry": "Ponów",
+    "errorTitle": "Coś poszło nie tak",
+    "errorSubtitle": "Wystąpił nieoczekiwany błąd.",
+    "errorBody": "Spróbuj ponownie. Jeśli problem się powtórzy, uruchom aplikację jeszcze raz.",
+    "tryAgain": "Spróbuj ponownie"
+  }
+}

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useRouter } from 'expo-router';
 import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -76,6 +77,7 @@ async function forgetDevice(forget: () => Promise<void>): Promise<void> {
 export function SettingsScreen() {
   const paddingBottom = useMainTabBottomPadding();
   const router = useRouter();
+  const { t } = useTranslation();
   const canPreview = useCanPreviewRide();
   const userProfile = useUserProfileStore((state) => state.profile);
   const { bikeConnected, hrConnected, watchAvailability } = useDeviceConnection();
@@ -222,7 +224,7 @@ export function SettingsScreen() {
         />
         {canPreview ? (
           <ActionButton
-            label="Try the Zipro Rave demo"
+            label={t('preview.settingsAction', { model: 'Zipro Rave' })}
             variant="ghost"
             icon="play-outline"
             fullWidth

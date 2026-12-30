@@ -174,6 +174,22 @@ describe('RootLayout onboarding gate', () => {
     );
   });
 
+  it('uses the Polish locale even before local storage opens', async () => {
+    jest.mocked(initializeDatabase).mockReturnValueOnce(new Promise(() => {}));
+    const previous = process.env.EXPO_PUBLIC_DEMO_LANGUAGE;
+    process.env.EXPO_PUBLIC_DEMO_LANGUAGE = 'pl';
+    try {
+      await render(<RootLayout />);
+      expect(screen.getByText('Uruchamianie Omni Bike')).toBeTruthy();
+    } finally {
+      if (previous === undefined) {
+        delete process.env.EXPO_PUBLIC_DEMO_LANGUAGE;
+      } else {
+        process.env.EXPO_PUBLIC_DEMO_LANGUAGE = previous;
+      }
+    }
+  });
+
   it('starts from onboarding for first launch users', async () => {
     appPreferencesState.onboardingCompleted = false;
     mockUseSegments.mockReturnValue([]);

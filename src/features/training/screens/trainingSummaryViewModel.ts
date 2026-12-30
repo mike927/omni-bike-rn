@@ -1,3 +1,4 @@
+import { english, type AppLocale } from '../../../ui/localization';
 import type { MetricSnapshot } from '../../../types/training';
 import { samplesWithMeasuredPower } from '../../../services/training/measuredPower';
 import type {
@@ -115,9 +116,6 @@ export function downsamplePower(
   });
 }
 
-const round0 = (value: number): string => String(Math.round(value));
-const round1 = (value: number): string => value.toFixed(1);
-
 function effortStat(
   key: string,
   label: string,
@@ -147,7 +145,7 @@ function buildGearLabel(session: PersistedTrainingSession): string | null {
   return parts.length === 0 ? null : parts.join(' · ');
 }
 
-export function deriveSummaryView({ session, samples }: SummaryViewInput): SummaryViewModel {
+export function deriveSummaryView({ session, samples }: SummaryViewInput, locale = english): SummaryViewModel {
   const metrics = samples.map((sample) => sample.metrics);
   // Only measured seconds count: a dropout is a gap in the chart and stays out of Avg and
   // Max, a coast is a real 0 W. A ride with no measured second reads "--" and draws no
@@ -161,19 +159,20 @@ export function deriveSummaryView({ session, samples }: SummaryViewInput): Summa
 
   return {
     hero: {
-      distance: formatKilometers(session.totalDistanceMeters),
+      distance: formatKilometers(session.totalDistanceMeters, locale),
       distanceUnit: 'km',
-      dateLabel: formatShortDate(session.startedAtMs),
+      dateLabel: formatShortDate(session.startedAtMs, locale.language),
       elapsed: formatDuration(session.elapsedSeconds),
-      movingLabel: formatCompactDuration(session.elapsedSeconds),
-      energy: String(Math.round(session.totalCaloriesKcal)),
+      movingLabel: formatCompactDuration(session.elapsedSeconds, locale),
+      energy: locale.integer(session.totalCaloriesKcal),
     },
-    ...deriveRideAnalysis(metrics, powerReadings, session.elapsedSeconds, final),
+    ...deriveRideAnalysis(locale, metrics, powerReadings, session.elapsedSeconds, final),
     gearLabel: buildGearLabel(session),
   };
 }
 
 export function deriveRideAnalysis(
+  { t, integer, decimal }: AppLocale,
   metrics: readonly MetricSnapshot[],
   powerReadings: readonly PowerReading[],
   elapsedSeconds: number,
@@ -186,10 +185,10 @@ export function deriveRideAnalysis(
 
   return {
     effort: [
-      effortStat('power', 'Avg power', 'W', powers, round0, final?.power ?? null),
-      effortStat('hr', 'Avg heart rate', 'bpm', heartRates, round0, final?.heartRate ?? null),
-      effortStat('speed', 'Avg speed', 'km/h', speeds, round1, final?.speed ?? null),
-      effortStat('cadence', 'Avg cadence', 'rpm', cadences, round0, final?.cadence ?? null),
+      effortStat('power', t('summary.avgPower'), 'W', powers, integer, final?.power ?? null),
+      effortStat('hr', t('summary.avgHeartRate'), 'bpm', heartRates, integer, final?.heartRate ?? null),
+      effortStat('speed', t('summary.avgSpeed'), 'km/h', speeds, decimal, final?.speed ?? null),
+      effortStat('cadence', t('summary.avgCadence'), 'rpm', cadences, integer, final?.cadence ?? null),
     ],
     powerTrend: downsamplePower(powerReadings, elapsedSeconds),
     powerAverage: meanOf(powers),

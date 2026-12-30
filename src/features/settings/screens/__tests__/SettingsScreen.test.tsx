@@ -1,3 +1,4 @@
+import { LocaleProvider } from '../../../../ui/components/LocaleProvider';
 import { render, fireEvent, within, act } from '@testing-library/react-native';
 import { Alert } from 'react-native';
 
@@ -156,6 +157,16 @@ describe('SettingsScreen', () => {
     useAppleHealthConnectionStore.setState({ connected: false });
     useAppleHealthWriteAccessStore.setState({ statuses: null });
     useDeviceConnectionStore.setState({ watchAvailability: 'unavailable' });
+  });
+
+  test('opens the Polish demo from settings', async () => {
+    const view = await render(
+      <LocaleProvider preferences={['pl-PL']}>
+        <SettingsScreen />
+      </LocaleProvider>,
+    );
+    await fireEvent.press(view.getByText('Wypróbuj demo Zipro Rave'));
+    expect(mockPush).toHaveBeenCalledWith('/ride-preview');
   });
 
   test('opens the demo when a returning rider wants to explore the dashboard', async () => {

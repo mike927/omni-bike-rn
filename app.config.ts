@@ -1,4 +1,9 @@
+import languages from './locales/manifest.json';
 import type { ConfigContext, ExpoConfig } from 'expo/config';
+
+const supportedLocales = Object.entries(languages)
+  .filter(([, state]) => state === 'released')
+  .map(([tag]) => tag);
 
 const DEFAULT_STRAVA_CALLBACK_DOMAIN = 'localhost';
 
@@ -67,6 +72,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   },
   plugins: [
     'expo-router',
+    ['expo-localization', { supportedLocales }],
     [
       // Manrope, the app's typeface, embedded at build time. One family with a
       // face per weight, so `fontFamily: 'Manrope'` plus `fontWeight` picks the
