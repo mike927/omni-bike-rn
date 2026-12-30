@@ -39,6 +39,7 @@ describe('RidePreviewScreen', () => {
     );
     expect(screen.getByLabelText('Wróć')).toBeTruthy();
     expect(screen.getByLabelText('Główny parametr')).toBeTruthy();
+    expect(screen.getByText('00:01:30').props).toMatchObject({ numberOfLines: 1, adjustsFontSizeToFit: true });
     expect(screen.getByText('Symulacja · Do końca 30 s')).toBeTruthy();
     expect(screen.getByText('Ostatnie 60 s')).toBeTruthy();
     await fireEvent.press(screen.getByText('Wstrzymaj'));

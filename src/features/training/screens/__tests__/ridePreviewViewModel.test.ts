@@ -12,6 +12,12 @@ describe('deriveRidePreview', () => {
     expect(recap.movingLabel).toBe('2 min');
     expect(recap.analysis.effort[0]).toMatchObject({ label: 'Średnia moc', peakLabel: '272 W' });
   });
+  test('preserves the displayed speed when localizing a decimal rounding boundary', () => {
+    const translations = createTranslations('pl-PL');
+    const polish = createLocale(translations);
+    expect(deriveRidePreview(english, 8, 'speed', false).view.featured.value).toBe('35.0');
+    expect(deriveRidePreview(polish, 8, 'speed', false).view.featured.value).toBe('35,0');
+  });
   test('opens on a full minute of power when the last 30 seconds start', () => {
     const { view, trend } = deriveRidePreview(english, 0, 'power', false);
     expect(view.timerText).toBe('00:01:30');

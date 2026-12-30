@@ -1,4 +1,5 @@
-import { useLocale } from '../../../ui/hooks/useLocale';
+import { I18nextProvider } from 'react-i18next';
+import { englishTranslations } from '../../../ui/localization';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -45,6 +46,14 @@ const HOME_ROUTE = POST_FINISH_HOME_ROUTE;
 const BIKE_SETUP_ROUTE = '/gear-setup?target=bike';
 
 export function TrainingDashboardScreen() {
+  return (
+    <I18nextProvider i18n={englishTranslations}>
+      <TrainingDashboard />
+    </I18nextProvider>
+  );
+}
+
+function TrainingDashboard() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const session = useTrainingSession();
@@ -127,24 +136,20 @@ export function TrainingDashboardScreen() {
   const { trends, latest } = useLatestReadings(session.currentMetrics);
   const reduceMotion = useReduceMotion() ?? false;
 
-  const locale = useLocale();
-  const trainingView = deriveTrainingView(
-    {
-      phase: session.phase,
-      bikeConnected,
-      elapsedSeconds: session.elapsedSeconds,
-      power: latest.power,
-      heartRate: latest.heartRate,
-      speed: latest.speed,
-      cadence: latest.cadence,
-      totalDistanceMeters: session.totalDistance,
-      totalCalories: session.totalCalories,
-      featuredMetric,
-      withoutHeartRate,
-      hasHrSource: effectiveHrSource !== null,
-    },
-    locale,
-  );
+  const trainingView = deriveTrainingView({
+    phase: session.phase,
+    bikeConnected,
+    elapsedSeconds: session.elapsedSeconds,
+    power: latest.power,
+    heartRate: latest.heartRate,
+    speed: latest.speed,
+    cadence: latest.cadence,
+    totalDistanceMeters: session.totalDistance,
+    totalCalories: session.totalCalories,
+    featuredMetric,
+    withoutHeartRate,
+    hasHrSource: effectiveHrSource !== null,
+  });
 
   const storageNotice = deriveStorageNotice({
     phase: session.phase,

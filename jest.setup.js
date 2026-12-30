@@ -3,8 +3,8 @@ jest.mock('react-native-worklets', () => require('react-native-worklets/lib/modu
 require('react-native-reanimated').setUpTests();
 
 // Standalone screen tests render outside the app's LocaleProvider.
-const { createTranslations } = require('./src/ui/localization');
-require('react-i18next').setI18n(createTranslations('en'));
+const { englishTranslations } = require('./src/ui/localization');
+require('react-i18next').setI18n(englishTranslations);
 
 // Mock console.error to keep test output clean, unless we explicitly want to see it
 const originalConsoleError = console.error;

@@ -271,7 +271,9 @@ History (`src/features/history/`, mockup `design-mockups/app/screen-06-history.h
 
 ## Localization
 
-The Welcome screen, demo entry points and entire ride preview follow the app language.
+Startup and error recovery, tab titles, Welcome, demo entry points and the entire preview
+follow the app language. Live Training and saved summaries stay in US English alongside
+History until those screens are migrated together.
 Development builds include draft languages. For presentations, start Metro with
 `EXPO_PUBLIC_DEMO_LANGUAGE=pl npm start` or use `en` for English. Release builds ignore this
 override. Only released languages appear in the system language list.

@@ -27,7 +27,9 @@ export function RideReadings({ elapsedLabel, elapsed, rideState, reading }: Ride
         <Text accessibilityLiveRegion="polite" style={[styles.label, paused && styles.paused]}>
           {elapsedLabel}
         </Text>
-        <Text style={styles.value}>{elapsed}</Text>
+        <Text style={styles.value} numberOfLines={1} adjustsFontSizeToFit>
+          {elapsed}
+        </Text>
       </View>
       <View style={[styles.cell, styles.divider]}>
         <Text style={styles.label}>{reading.label}</Text>

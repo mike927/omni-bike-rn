@@ -9,13 +9,21 @@ describe('resolveLocale', () => {
     [['ja-JP'], true, 'en'],
     [['pl-invalid!', 'en-GB'], true, 'en-GB'],
     [[], true, 'en'],
-  ] as const)('matches %j with drafts enabled %s', (languages, drafts, expected) => {
-    expect(resolveLocale(languages, drafts)).toBe(expected);
-  });
+  ] as const)(
+    'resolves the first available locale when preferences are %j and drafts enabled is %s',
+    (languages, drafts, expected) => {
+      expect(resolveLocale(languages, drafts)).toBe(expected);
+    },
+  );
 });
 
 describe('createTranslations', () => {
-  test('provides the right Polish plural forms before first paint', () => {
+  test('falls back to English when a draft catalog is requested in a release build', () => {
+    const translations = createTranslations('pl-PL', false);
+    expect(translations.t('preview.open')).toBe('Try the demo');
+  });
+
+  test('provides Polish plural forms synchronously when the locale is pl-PL', () => {
     const { t } = createTranslations('pl-PL');
     const counts = [0, 1, 2, 5, 12, 22];
     const labels = counts.map((count) => t('home.rides', { count }));

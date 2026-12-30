@@ -14,13 +14,18 @@ declare module 'i18next' {
 
 const catalogs = { en, pl } satisfies Record<keyof typeof languages, object>;
 
+function listCatalogTags(includeDrafts: boolean) {
+  const tags = Object.keys(catalogs) as (keyof typeof catalogs)[];
+  const isAvailable = (tag: keyof typeof catalogs) => includeDrafts || languages[tag] === 'released';
+  return tags.filter(isAvailable);
+}
+
 export function resolveLocale(preferences: readonly string[], includeDrafts: boolean): string {
-  const available = Object.entries(languages)
-    .filter(([, state]) => includeDrafts || state === 'released')
-    .map(([tag]) => tag.toLowerCase());
+  const available = listCatalogTags(includeDrafts).map((tag) => tag.toLowerCase());
   for (const tag of preferences) {
     const normalized = tag.toLowerCase();
-    if (available.some((language) => normalized === language || normalized.startsWith(language + '-'))) {
+    const matchesLanguage = (language: string) => normalized === language || normalized.startsWith(language + '-');
+    if (available.some(matchesLanguage)) {
       try {
         // An invalid development override must not break the root error screen.
         const [supported] = Intl.NumberFormat.supportedLocalesOf(tag);
@@ -37,9 +42,10 @@ export function resolveLocale(preferences: readonly string[], includeDrafts: boo
   return 'en';
 }
 
-export function createTranslations(locale: string) {
+export function createTranslations(locale: string, includeDrafts = __DEV__) {
   const instance = createInstance();
-  const resources = Object.fromEntries(Object.entries(catalogs).map(([tag, translation]) => [tag, { translation }]));
+  const entries = listCatalogTags(includeDrafts).map((tag) => [tag, { translation: catalogs[tag] }]);
+  const resources = Object.fromEntries(entries);
   void instance.init({
     resources,
     lng: locale,
@@ -62,9 +68,16 @@ export function createLocale(instance: i18n) {
     language,
     t: instance.getFixedT(language),
     integer: (value: number) => integer.format(value),
-    decimal: (value: number) => decimal.format(value),
+    decimal: (value: number) => {
+      // Preserve toFixed rounding at boundaries such as 18.45 km before localizing the digits.
+      const fixed = value.toFixed(1);
+      const rounded = Number(fixed);
+      return decimal.format(rounded);
+    },
   };
 }
 
 export type AppLocale = ReturnType<typeof createLocale>;
-export const english = createLocale(createTranslations('en'));
+// Live training and saved summaries stay in the same locale as History until their migration.
+export const englishTranslations = createTranslations('en-US');
+export const english = createLocale(englishTranslations);

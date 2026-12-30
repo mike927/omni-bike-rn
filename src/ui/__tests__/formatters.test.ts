@@ -47,6 +47,10 @@ describe('formatCompactDuration', () => {
 });
 
 describe('formatDistanceKmShort', () => {
+  test('keeps the existing History distance when a reading is near a rounding boundary', () => {
+    expect(formatDistanceKmShort(18450)).toBe('18.4 km');
+  });
+
   it('formats meters as one-decimal kilometers', () => {
     expect(formatDistanceKmShort(18400)).toBe('18.4 km');
   });

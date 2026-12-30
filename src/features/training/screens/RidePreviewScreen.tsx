@@ -187,7 +187,7 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: noirLayout.screenGutter, paddingTop: 6, paddingBottom: 18, gap: 12 },
   recap: { gap: 8, paddingTop: 0 },
   footer: { paddingHorizontal: noirLayout.screenGutter, paddingVertical: 8, gap: 10 },
-  actions: { flexDirection: 'row', gap: 10 },
-  button: { flex: 1 },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  button: { flexGrow: 1, minWidth: '48%' },
   note: { color: noir.ink2, fontSize: 13, fontWeight: '600', textAlign: 'center', fontVariant: ['tabular-nums'] },
 });

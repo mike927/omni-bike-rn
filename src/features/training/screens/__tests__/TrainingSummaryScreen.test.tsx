@@ -1,3 +1,4 @@
+import { LocaleProvider } from '../../../../ui/components/LocaleProvider';
 import { Alert, type AlertButton } from 'react-native';
 import { act, fireEvent, render, waitFor, within } from '@testing-library/react-native';
 
@@ -103,6 +104,24 @@ describe('TrainingSummaryScreen', () => {
     expect(getByText('Ride Not Found')).toBeTruthy();
     expect(getByText('Back Home')).toBeTruthy();
   });
+
+  test.each(['pl-PL', 'en-GB'])(
+    'keeps a saved ride consistent with History when the device prefers %s',
+    async (language) => {
+      const startedAtMs = new Date(2021, 0, 1).getTime();
+      mockGetSessionById.mockReturnValue({ ...session, startedAtMs });
+      const { getByLabelText } = await render(
+        <LocaleProvider preferences={[language]}>
+          <TrainingSummaryScreen
+            sessionId="session-1"
+            source={SAVED_SESSION_TRAINING_SUMMARY_SOURCE}
+            returnTo="/history"
+          />
+        </LocaleProvider>,
+      );
+      expect(getByLabelText('Ride complete, 1.0 kilometres, Fri, Jan 1')).toBeTruthy();
+    },
+  );
 
   it('renders the ride-complete hero, effort averages and share row', async () => {
     const { getByText } = await render(
