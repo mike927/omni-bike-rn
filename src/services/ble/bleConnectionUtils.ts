@@ -4,7 +4,7 @@ import { bleManager } from './bleClient';
 import { isExpectedBleConnectTimeoutError, isExpectedBleDisconnectError } from './bleErrors';
 import type { BleConnectionOptions } from './BleConnectionOptions';
 
-const BLE_CONNECT_TIMEOUT_MS = 10000;
+export const BLE_CONNECT_TIMEOUT_MS = 10000;
 const BLE_DISCONNECT_TIMEOUT_MS = 5000;
 const BLE_DISCONNECT_POLL_INTERVAL_MS = 100;
 const BLE_RECONNECT_RETRY_DELAY_MS = 500;

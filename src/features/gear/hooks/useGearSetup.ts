@@ -6,7 +6,7 @@ import { useBlePermission, type BlePermissionStatus } from './useBlePermission';
 import { useDeviceConnection } from '../../training/hooks/useDeviceConnection';
 import { useDeviceConnectionStore } from '../../../store/deviceConnectionStore';
 import { useSavedGearStore } from '../../../store/savedGearStore';
-import { validateBikeDevice, validateHrDevice } from '../../../services/ble/bleDeviceValidator';
+import { cancelDeviceValidation, validateBikeDevice, validateHrDevice } from '../../../services/ble/bleDeviceValidator';
 import { BIKE_SCAN_SERVICE_UUIDS } from '../../../services/ble/bleUuids';
 import { isLikelyHrCandidate } from '../../../services/ble/scanFilters';
 import type { GearType, ValidationFailureReason } from '../../../types/gear';
@@ -77,11 +77,15 @@ export function useGearSetup(target: GearType): UseGearSetupReturn {
   const [signalConfirmed, setSignalConfirmed] = useState(false);
   const signalTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const signalConfirmedRef = useRef(false);
+  const isMountedRef = useRef(true);
+  const validatingDeviceIdRef = useRef<string | null>(null);
   const connectedDuringSetupRef = useRef(false);
   const savedRef = useRef(false);
 
   const fallbackValidationError: ValidationFailureReason =
     target === 'bike' ? 'missing_ftms_service' : 'missing_hr_service';
+
+  const hasLeftScreen = useCallback(() => !isMountedRef.current, []);
 
   const clearSignalTimeout = useCallback(() => {
     if (signalTimeoutRef.current !== null) {
@@ -123,7 +127,13 @@ export function useGearSetup(target: GearType): UseGearSetupReturn {
       savedRef.current = false;
       setStep('validating');
 
+      validatingDeviceIdRef.current = device.id;
       const validation = target === 'bike' ? await validateBikeDevice(device.id) : await validateHrDevice(device.id);
+      validatingDeviceIdRef.current = null;
+
+      if (hasLeftScreen()) {
+        return;
+      }
 
       if (!validation.valid) {
         setValidationError(validation.reason ?? fallbackValidationError);
@@ -139,7 +149,6 @@ export function useGearSetup(target: GearType): UseGearSetupReturn {
         } else {
           await connectHr(device.id, { reuseExistingConnection: true });
         }
-        connectedDuringSetupRef.current = true;
       } catch {
         await disconnectSelectedTarget().catch(() => undefined);
         setValidationError('connection_failed');
@@ -147,6 +156,13 @@ export function useGearSetup(target: GearType): UseGearSetupReturn {
         return;
       }
 
+      // The rider left while it was connecting, after the unmount cleanup had nothing to disconnect yet.
+      if (hasLeftScreen()) {
+        await disconnectSelectedTarget();
+        return;
+      }
+
+      connectedDuringSetupRef.current = true;
       setStep('awaiting_signal');
 
       signalTimeoutRef.current = setTimeout(() => {
@@ -165,6 +181,7 @@ export function useGearSetup(target: GearType): UseGearSetupReturn {
       connectBike,
       connectHr,
       clearSignalTimeout,
+      hasLeftScreen,
       disconnectSelectedTarget,
       fallbackValidationError,
     ],
@@ -204,8 +221,15 @@ export function useGearSetup(target: GearType): UseGearSetupReturn {
   }, [step, target, clearSignalTimeout]);
 
   useEffect(() => {
+    isMountedRef.current = true;
+
     return () => {
+      isMountedRef.current = false;
       clearSignalTimeout();
+
+      if (validatingDeviceIdRef.current !== null) {
+        void cancelDeviceValidation(validatingDeviceIdRef.current);
+      }
 
       if (connectedDuringSetupRef.current && !savedRef.current) {
         void disconnectSelectedTarget();

@@ -1,4 +1,6 @@
 import { bleManager } from './bleClient';
+import { BLE_CONNECT_TIMEOUT_MS } from './bleConnectionUtils';
+import { isExpectedBleConnectTimeoutError, isExpectedBleDisconnectError } from './bleErrors';
 import type { GearValidationResult, ValidationFailureReason } from '../../types/gear';
 import {
   FTMS_INDOOR_BIKE_DATA_UUID,
@@ -7,18 +9,19 @@ import {
   HR_SERVICE_UUID,
 } from './bleUuids';
 
-async function connectAndDiscover(deviceId: string) {
-  const device = await bleManager.connectToDevice(deviceId);
-  await device.discoverAllServicesAndCharacteristics();
-  return device;
-}
-
 async function disconnect(deviceId: string): Promise<void> {
   try {
     await bleManager.cancelDeviceConnection(deviceId);
   } catch (error: unknown) {
-    console.error('[bleDeviceValidator] Disconnect error:', error);
+    if (!isExpectedBleDisconnectError(error)) {
+      console.error('[bleDeviceValidator] Disconnect error:', error);
+    }
   }
+}
+
+// Reaches a connect that is still waiting for the device too: it rejects, so the validation settles at once.
+export function cancelDeviceValidation(deviceId: string): Promise<void> {
+  return disconnect(deviceId);
 }
 
 interface RequiredGatt {
@@ -33,8 +36,9 @@ interface RequiredGatt {
 async function validateDevice(deviceId: string, required: RequiredGatt): Promise<GearValidationResult> {
   let connected = false;
   try {
-    const device = await connectAndDiscover(deviceId);
+    const device = await bleManager.connectToDevice(deviceId, { timeout: BLE_CONNECT_TIMEOUT_MS });
     connected = true;
+    await device.discoverAllServicesAndCharacteristics();
 
     const services = await device.services();
     const serviceUuids = services.map((service) => service.uuid.toLowerCase());
@@ -54,7 +58,9 @@ async function validateDevice(deviceId: string, required: RequiredGatt): Promise
 
     return { valid: true };
   } catch (error: unknown) {
-    console.error(`[bleDeviceValidator] ${required.logName} validation error:`, error);
+    if (!isExpectedBleDisconnectError(error) && !isExpectedBleConnectTimeoutError(error)) {
+      console.error(`[bleDeviceValidator] ${required.logName} validation error:`, error);
+    }
     if (connected) {
       await disconnect(deviceId);
     }

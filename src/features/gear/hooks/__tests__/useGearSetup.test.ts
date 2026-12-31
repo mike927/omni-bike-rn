@@ -6,6 +6,7 @@ import { useDeviceConnectionStore } from '../../../../store/deviceConnectionStor
 import { useSavedGearStore } from '../../../../store/savedGearStore';
 import { BIKE_SCAN_SERVICE_UUIDS } from '../../../../services/ble/bleUuids';
 import { isLikelyHrCandidate } from '../../../../services/ble/scanFilters';
+import type { GearValidationResult } from '../../../../types/gear';
 
 jest.mock('../../../../services/ble/bleDeviceValidator');
 jest.mock('../../../../services/gear/gearStorage');
@@ -40,6 +41,7 @@ const mockConnectBike = jest.fn();
 const mockConnectHr = jest.fn();
 const mockValidateBike = bleDeviceValidator.validateBikeDevice as jest.Mock;
 const mockValidateHr = bleDeviceValidator.validateHrDevice as jest.Mock;
+const mockCancelValidation = bleDeviceValidator.cancelDeviceValidation as jest.Mock;
 
 const bikeDevice = { id: 'bike-id', name: 'Zipro Rave' };
 const hrDevice = { id: 'hr-id', name: 'Garmin HRM' };
@@ -66,6 +68,7 @@ beforeEach(() => {
   mockConnectHr.mockResolvedValue(undefined);
   mockDisconnectBike.mockResolvedValue(undefined);
   mockDisconnectHr.mockResolvedValue(undefined);
+  mockCancelValidation.mockResolvedValue(undefined);
   mockRequestBlePermission.mockResolvedValue('granted');
   mockScanForDevices.mockResolvedValue(undefined);
 });
@@ -240,6 +243,45 @@ describe('cleanup', () => {
     });
 
     expect(mockDisconnectBike).toHaveBeenCalledTimes(1);
+  });
+
+  it('cancels the validation and never connects the bike when the rider leaves while it is validating', async () => {
+    const validation = Promise.withResolvers<GearValidationResult>();
+    mockValidateBike.mockReturnValue(validation.promise);
+    const { result, unmount } = await renderHook(() => useGearSetup('bike'));
+
+    await act(() => {
+      void result.current.selectDevice(bikeDevice as never);
+    });
+    await unmount();
+
+    expect(mockCancelValidation).toHaveBeenCalledWith('bike-id');
+
+    await act(async () => {
+      validation.resolve({ valid: true });
+    });
+
+    expect(mockConnectBike).not.toHaveBeenCalled();
+  });
+
+  it('disconnects the bike when the rider leaves while it is connecting', async () => {
+    const connection = Promise.withResolvers<undefined>();
+    mockValidateBike.mockResolvedValue({ valid: true });
+    mockConnectBike.mockReturnValue(connection.promise);
+    const { result, unmount } = await renderHook(() => useGearSetup('bike'));
+
+    await act(async () => {
+      void result.current.selectDevice(bikeDevice as never);
+    });
+    expect(result.current.step).toBe('connecting');
+    await unmount();
+
+    await act(async () => {
+      connection.resolve(undefined);
+    });
+
+    expect(mockDisconnectBike).toHaveBeenCalledTimes(1);
+    expect(mockCancelValidation).not.toHaveBeenCalled();
   });
 });
 

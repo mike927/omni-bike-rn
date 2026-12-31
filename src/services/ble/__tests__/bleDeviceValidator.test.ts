@@ -1,5 +1,5 @@
 import { bleManager } from '../bleClient';
-import { validateBikeDevice, validateHrDevice } from '../bleDeviceValidator';
+import { cancelDeviceValidation, validateBikeDevice, validateHrDevice } from '../bleDeviceValidator';
 import {
   FTMS_INDOOR_BIKE_DATA_UUID,
   FTMS_MACHINE_STATUS_UUID,
@@ -61,7 +61,25 @@ describe('validateBikeDevice', () => {
     expect(mockCancel).toHaveBeenCalledWith('device-1');
   });
 
-  it('returns connection_failed when validation cannot connect or discover services', async () => {
+  it('gives up after 10 seconds when the device never answers', async () => {
+    mockServices.mockResolvedValue([{ uuid: FTMS_SERVICE_UUID }]);
+    mockCharacteristicsForService.mockResolvedValue([{ uuid: FTMS_INDOOR_BIKE_DATA_UUID }]);
+
+    await validateBikeDevice('device-1');
+
+    expect(mockConnectToDevice).toHaveBeenCalledWith('device-1', { timeout: 10_000 });
+  });
+
+  it('closes the connection when service discovery fails', async () => {
+    mockDiscoverAllServicesAndCharacteristics.mockRejectedValue(new Error('discovery failed'));
+
+    const result = await validateBikeDevice('device-1');
+
+    expect(result).toEqual({ valid: false, reason: 'connection_failed' });
+    expect(mockCancel).toHaveBeenCalledWith('device-1');
+  });
+
+  it('returns connection_failed when the device cannot be connected', async () => {
     mockConnectToDevice.mockRejectedValue(new Error('connection failed'));
 
     const result = await validateBikeDevice('device-1');
@@ -102,12 +120,26 @@ describe('validateHrDevice', () => {
     expect(mockCancel).toHaveBeenCalledWith('device-2');
   });
 
-  it('returns connection_failed when validation cannot connect or discover services', async () => {
+  it('returns connection_failed when the device cannot be connected', async () => {
     mockConnectToDevice.mockRejectedValue(new Error('connection failed'));
 
     const result = await validateHrDevice('device-2');
 
     expect(result).toEqual({ valid: false, reason: 'connection_failed' });
     expect(mockCancel).not.toHaveBeenCalled();
+  });
+});
+
+describe('cancelDeviceValidation', () => {
+  it('cancels the pending connection', async () => {
+    await cancelDeviceValidation('device-1');
+
+    expect(mockCancel).toHaveBeenCalledWith('device-1');
+  });
+
+  it('settles when the cancelled attempt had no connection yet', async () => {
+    mockCancel.mockRejectedValue(new Error('Operation was cancelled'));
+
+    await expect(cancelDeviceValidation('device-1')).resolves.toBeUndefined();
   });
 });
