@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from './Text';
@@ -11,13 +12,14 @@ interface GlassScreenHeaderProps {
 }
 
 export function GlassScreenHeader({ title, onBack }: GlassScreenHeaderProps) {
+  const { t } = useTranslation();
   return (
     <View style={styles.header}>
       <View style={styles.side}>
         {onBack ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Go back"
+            accessibilityLabel={t('common.goBack')}
             onPress={onBack}
             style={({ pressed }) => [styles.back, pressed && styles.pressed]}>
             <GlassBackground />

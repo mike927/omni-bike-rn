@@ -1,4 +1,5 @@
-import { DarkTheme, Redirect, Stack, ThemeProvider, useSegments } from 'expo-router';
+import { useTranslation } from 'react-i18next';
+import { type ErrorBoundaryProps, DarkTheme, Redirect, Stack, ThemeProvider, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '../src/ui/components/Text';
@@ -10,10 +11,19 @@ import { useAppInitialization } from '../src/bootstrap/useAppInitialization';
 import { ActionButton } from '../src/ui/components/ActionButton';
 import { AppScreen } from '../src/ui/components/AppScreen';
 import { noir, noirFont } from '../src/ui/theme';
+import { AppErrorBoundary } from '../src/ui/components/AppErrorBoundary';
+import { LocaleProvider } from '../src/features/settings/components/LocaleProvider';
+
 // Expo Router renders the route module's `ErrorBoundary` export around the
 // whole app tree, so a screen-level render error shows a recoverable fallback
 // instead of white-screening the app.
-export { AppErrorBoundary as ErrorBoundary } from '../src/ui/components/AppErrorBoundary';
+export function ErrorBoundary(props: Readonly<ErrorBoundaryProps>) {
+  return (
+    <LocaleProvider>
+      <AppErrorBoundary {...props} />
+    </LocaleProvider>
+  );
+}
 
 const navigationTheme: typeof DarkTheme = {
   ...DarkTheme,
@@ -36,6 +46,15 @@ const navigationTheme: typeof DarkTheme = {
 };
 
 export default function RootLayout() {
+  return (
+    <LocaleProvider>
+      <AppNavigation />
+    </LocaleProvider>
+  );
+}
+
+function AppNavigation() {
+  const { t } = useTranslation();
   const segments = useSegments();
 
   if (__DEV__) {
@@ -49,12 +68,10 @@ export default function RootLayout() {
     return (
       <>
         <StatusBar style="light" />
-        <AppScreen title="Unable to open local data" subtitle="Ride storage could not be initialized.">
+        <AppScreen title={t('app.storageTitle')} subtitle={t('app.storageSubtitle')}>
           <View style={styles.errorState}>
-            <Text style={styles.errorBody}>
-              Retry to initialize local storage again. If this keeps failing, restart the app and try once more.
-            </Text>
-            <ActionButton label="Retry" onPress={init.retry} />
+            <Text style={styles.errorBody}>{t('app.storageBody')}</Text>
+            <ActionButton label={t('app.retry')} onPress={init.retry} />
           </View>
         </AppScreen>
       </>
@@ -65,9 +82,9 @@ export default function RootLayout() {
     return (
       <>
         <StatusBar style="light" />
-        <AppScreen title="Opening Omni Bike" subtitle="Preparing your local data and saved preferences.">
+        <AppScreen title={t('app.loadingTitle')} subtitle={t('app.loadingSubtitle')}>
           <View style={styles.loadingState}>
-            <Text style={styles.loadingBody}>Loading app state...</Text>
+            <Text style={styles.loadingBody}>{t('app.loadingBody')}</Text>
           </View>
         </AppScreen>
       </>

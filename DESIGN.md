@@ -269,6 +269,26 @@ History (`src/features/history/`, mockup `design-mockups/app/screen-06-history.h
   the app palette: **`noir.mintSoft` when synced, `noir.ink3` when not**. Brand colours (e.g. Strava
   orange `#FC4C02`) are never used — the colour means "synced / not synced", not the brand.
 
+## Localization
+
+Startup and error recovery, tab titles, Welcome, demo entry points and the entire preview
+follow the app language. Live Training and saved summaries stay in US English alongside
+History until those screens are migrated together.
+
+Settings shows a collapsible App language row with the current flag and language name.
+Expand it to see one row per available language, with a checkmark by the active option.
+The demo offers **English** and **Polish**. Choosing an option collapses the list.
+Until the rider chooses a language, use the primary system language if supported and
+English otherwise. Format demo numbers using the selected catalog so choosing the same
+language never changes the decimal separator. A selection takes effect immediately and persists across launches,
+including a tap on the currently selected language. Only released languages are available
+in production. Hide the selector when only one language is available.
+
+Keep the same metric identifiers, units, clock and sample values across languages. Use
+localized decimal punctuation and compact durations. Translate whole announcements, chart
+captions and accessible labels. Leave product and device names intact. A language change
+preserves the current playback time, pause state and selected metric.
+
 ## Ride preview
 
 - Welcome and an empty Home show the Zipro Rave sample with a full minute of power and

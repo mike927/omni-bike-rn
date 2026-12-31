@@ -1,3 +1,4 @@
+import { english, type AppLocale } from '../../../ui/localization';
 import type { MetricSnapshot } from '../../../types/training';
 import { samplesWithMeasuredPower } from '../../../services/training/measuredPower';
 import type {
@@ -115,9 +116,6 @@ export function downsamplePower(
   });
 }
 
-const round0 = (value: number): string => String(Math.round(value));
-const round1 = (value: number): string => value.toFixed(1);
-
 function effortStat(
   key: string,
   label: string,
@@ -166,14 +164,15 @@ export function deriveSummaryView({ session, samples }: SummaryViewInput): Summa
       dateLabel: formatShortDate(session.startedAtMs),
       elapsed: formatDuration(session.elapsedSeconds),
       movingLabel: formatCompactDuration(session.elapsedSeconds),
-      energy: String(Math.round(session.totalCaloriesKcal)),
+      energy: english.integer(session.totalCaloriesKcal),
     },
-    ...deriveRideAnalysis(metrics, powerReadings, session.elapsedSeconds, final),
+    ...deriveRideAnalysis(english, metrics, powerReadings, session.elapsedSeconds, final),
     gearLabel: buildGearLabel(session),
   };
 }
 
 export function deriveRideAnalysis(
+  { t, integer, decimal }: AppLocale,
   metrics: readonly MetricSnapshot[],
   powerReadings: readonly PowerReading[],
   elapsedSeconds: number,
@@ -184,12 +183,17 @@ export function deriveRideAnalysis(
   const cadences = metrics.map((reading) => reading.cadence);
   const heartRates = metrics.map((reading) => reading.heartRate).filter((hr): hr is number => hr !== null);
 
+  const avgPowerLabel = t('summary.avgPower');
+  const avgHeartRateLabel = t('summary.avgHeartRate');
+  const avgSpeedLabel = t('summary.avgSpeed');
+  const avgCadenceLabel = t('summary.avgCadence');
+
   return {
     effort: [
-      effortStat('power', 'Avg power', 'W', powers, round0, final?.power ?? null),
-      effortStat('hr', 'Avg heart rate', 'bpm', heartRates, round0, final?.heartRate ?? null),
-      effortStat('speed', 'Avg speed', 'km/h', speeds, round1, final?.speed ?? null),
-      effortStat('cadence', 'Avg cadence', 'rpm', cadences, round0, final?.cadence ?? null),
+      effortStat('power', avgPowerLabel, 'W', powers, integer, final?.power ?? null),
+      effortStat('hr', avgHeartRateLabel, 'bpm', heartRates, integer, final?.heartRate ?? null),
+      effortStat('speed', avgSpeedLabel, 'km/h', speeds, decimal, final?.speed ?? null),
+      effortStat('cadence', avgCadenceLabel, 'rpm', cadences, integer, final?.cadence ?? null),
     ],
     powerTrend: downsamplePower(powerReadings, elapsedSeconds),
     powerAverage: meanOf(powers),

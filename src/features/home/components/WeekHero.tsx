@@ -1,3 +1,4 @@
+import { english } from '../../../ui/localization';
 import { StyleSheet, View } from 'react-native';
 
 import { Text } from '../../../ui/components/Text';
@@ -13,7 +14,8 @@ function ridesLine({ rideCount, totalDurationSeconds }: WeekSummary): string {
   if (rideCount === 0) {
     return 'Your rides add up here.';
   }
-  return `${rideCount} ${rideCount === 1 ? 'ride' : 'rides'} · ${formatCompactDuration(totalDurationSeconds)}`;
+  const rides = english.t('home.rides', { count: rideCount });
+  return `${rides} · ${formatCompactDuration(totalDurationSeconds)}`;
 }
 
 /** Home's headline: this week's distance at 64 pt, with one bar per day, on the background. */

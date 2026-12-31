@@ -1,3 +1,4 @@
+import { LocaleProvider } from '../../../settings/components/LocaleProvider';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react-native';
 import { AccessibilityInfo } from 'react-native';
 import { useAppPreferencesStore } from '../../../../store/appPreferencesStore';
@@ -27,6 +28,69 @@ describe('RidePreviewScreen', () => {
     useAppPreferencesStore.setState({ onboardingCompleted: false });
     useTrainingSessionStore.getState().reset();
     useWatchStartStore.setState({ start: { kind: 'idle' } });
+  });
+
+  test('localizes metrics, announcements and replay when the rider prefers Polish', async () => {
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => {});
+    await render(
+      <LocaleProvider preferences={['pl-PL']}>
+        <RidePreviewScreen />
+      </LocaleProvider>,
+    );
+    expect(screen.getByLabelText('Wróć')).toBeTruthy();
+    expect(screen.getByLabelText('Główny parametr')).toBeTruthy();
+    expect(screen.getByText('00:01:30').props).toMatchObject({ numberOfLines: 1, adjustsFontSizeToFit: true });
+    expect(screen.getByText('Symulacja · Do końca 30 s')).toBeTruthy();
+    expect(screen.getByText('Ostatnie 60 s')).toBeTruthy();
+    await fireEvent.press(screen.getByText('Wstrzymaj'));
+    expect(announce).toHaveBeenCalledWith('Wstrzymano jazdę');
+    for (const name of ['Tętno', 'Moc', 'Kadencja', 'Prędkość']) {
+      await fireEvent.press(screen.getByRole('tab', { name }));
+      expect(screen.getByRole('tab', { name, selected: true })).toBeTruthy();
+    }
+    expect(screen.getByText('29,7')).toBeTruthy();
+    await fireEvent.press(screen.getByText('Wznów'));
+    expect(announce).toHaveBeenCalledWith('Wznowiono jazdę');
+    await act(() => jest.advanceTimersByTime(30000));
+    expect(screen.getByLabelText('Przykładowy przejazd, dystans 0,9 km, Zipro Rave')).toBeTruthy();
+    expect(screen.getByText('Twój wysiłek')).toBeTruthy();
+    expect(screen.getByText('Maks. 272 W')).toBeTruthy();
+    expect(announce).toHaveBeenCalledWith('Koniec demo. Niczego nie zapisano ani nie udostępniono.');
+    await fireEvent.press(screen.getByText('Powtórz'));
+    await fireEvent.press(screen.getByText('Podsumowanie'));
+    await fireEvent.press(screen.getByText('Gotowe'));
+    expect(mockBack).toHaveBeenCalled();
+  });
+
+  test('keeps playback paused when an interruption ends and the language changes', async () => {
+    jest.mocked(AccessibilityInfo.isReduceMotionEnabled).mockResolvedValueOnce(true);
+    const view = await render(
+      <LocaleProvider preferences={['pl']}>
+        <RidePreviewScreen />
+      </LocaleProvider>,
+    );
+    await act(() => jest.advanceTimersByTime(1000));
+    expect(screen.getByText('00:01:30')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('tab', { name: 'Prędkość' }));
+    await fireEvent.press(screen.getByText('Wznów'));
+    await act(() => jest.advanceTimersByTime(2000));
+    await act(() => useWatchStartStore.setState({ start: { kind: 'trainer', origin: 'trainer' } }));
+    expect(screen.getByText('Przejdź do treningu')).toBeTruthy();
+    expect(screen.getByText('Demo jest niedostępne, gdy przejazd jest w toku.')).toBeTruthy();
+    await act(() => useAppPreferencesStore.setState({ onboardingCompleted: false }));
+    expect(screen.getByText('Wróć do konfiguracji')).toBeTruthy();
+    await act(() => useWatchStartStore.setState({ start: { kind: 'idle' } }));
+    expect(screen.getByText('Wznów')).toBeTruthy();
+    await view.rerender(
+      <LocaleProvider preferences={['en']}>
+        <RidePreviewScreen />
+      </LocaleProvider>,
+    );
+    expect(screen.getByRole('tab', { name: 'Speed', selected: true })).toBeTruthy();
+    expect(screen.getByText('00:01:32')).toBeTruthy();
+    expect(screen.getByText('Resume')).toBeTruthy();
+    await fireEvent.press(screen.getByText('Summary'));
+    expect(screen.getByText('0.9')).toBeTruthy();
   });
 
   test('freezes the sample clock and lets the visitor explore metrics when paused', async () => {

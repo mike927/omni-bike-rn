@@ -1,3 +1,5 @@
+import { I18nextProvider } from 'react-i18next';
+import { englishTranslations } from '../../../ui/localization';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -44,6 +46,14 @@ const HOME_ROUTE = POST_FINISH_HOME_ROUTE;
 const BIKE_SETUP_ROUTE = '/gear-setup?target=bike';
 
 export function TrainingDashboardScreen() {
+  return (
+    <I18nextProvider i18n={englishTranslations}>
+      <TrainingDashboard />
+    </I18nextProvider>
+  );
+}
+
+function TrainingDashboard() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const session = useTrainingSession();

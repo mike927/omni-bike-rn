@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useRouter } from 'expo-router';
 import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -23,6 +24,7 @@ import type { SavedDevice } from '../../../types/gear';
 import type { HrSource } from '../../../services/hr/hrSource';
 import { hrSourceName, hrSourceIdleReadiness } from '../../../services/hr/hrStatus';
 import { useWatchRideLinkStore } from '../../../store/watchRideLinkStore';
+import { LanguageSelector } from '../components/LanguageSelector';
 import { SettingsHeader } from '../components/SettingsHeader';
 import { Eyebrow } from '../components/Eyebrow';
 import { SectionLabel } from '../components/SectionLabel';
@@ -76,6 +78,7 @@ async function forgetDevice(forget: () => Promise<void>): Promise<void> {
 export function SettingsScreen() {
   const paddingBottom = useMainTabBottomPadding();
   const router = useRouter();
+  const { t } = useTranslation();
   const canPreview = useCanPreviewRide();
   const userProfile = useUserProfileStore((state) => state.profile);
   const { bikeConnected, hrConnected, watchAvailability } = useDeviceConnection();
@@ -157,7 +160,9 @@ export function SettingsScreen() {
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={styles.safeArea}>
       <ScrollView contentContainerStyle={[styles.content, { paddingBottom }]} showsVerticalScrollIndicator={false}>
-        <SettingsHeader title="Settings" subtitle="Manage your saved gear and active connections." />
+        <SettingsHeader title={t('common.settings')} subtitle={t('settings.subtitle')} />
+
+        <LanguageSelector />
 
         <SectionLabel title="My Gear" />
 
@@ -222,7 +227,7 @@ export function SettingsScreen() {
         />
         {canPreview ? (
           <ActionButton
-            label="Try the Zipro Rave demo"
+            label={t('preview.settingsAction', { model: 'Zipro Rave' })}
             variant="ghost"
             icon="play-outline"
             fullWidth

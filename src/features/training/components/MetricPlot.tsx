@@ -1,3 +1,4 @@
+import { useLocale } from '../../../ui/hooks/useLocale';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Circle, Defs, Line, LinearGradient, Path, Stop } from 'react-native-svg';
 
@@ -27,10 +28,6 @@ interface MetricPlotProps {
   readonly markLatest?: boolean;
 }
 
-function formatTick(value: number): string {
-  return Number.isInteger(value) ? String(value) : value.toFixed(1);
-}
-
 /**
  * The line-and-area plot of the Training chart, with its value axis and time labels.
  * Hidden from screen readers: the reading next to it says what the plot shows.
@@ -43,6 +40,8 @@ export function MetricPlot({
   reference = null,
   markLatest = false,
 }: MetricPlotProps) {
+  const { integer, decimal } = useLocale();
+  const formatTick = (value: number) => (Number.isInteger(value) ? integer(value) : decimal(value));
   const range = scale.max - scale.min;
   const plotBottom = PLOT_HEIGHT - PLOT_INSET;
   const plotRight = PLOT_WIDTH - PLOT_INSET;

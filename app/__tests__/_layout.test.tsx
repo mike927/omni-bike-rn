@@ -1,3 +1,4 @@
+import Storage from 'expo-sqlite/kv-store';
 import { Children, isValidElement, type ReactNode } from 'react';
 import { render, screen, waitFor } from '@testing-library/react-native';
 import type * as ReactNative from 'react-native';
@@ -172,6 +173,13 @@ describe('RootLayout onboarding gate', () => {
     (useUserProfileStore as unknown as jest.Mock).mockImplementation((selector: (state: object) => unknown) =>
       selector(userProfileState),
     );
+  });
+
+  test('uses Polish when local storage is still opening', async () => {
+    jest.mocked(initializeDatabase).mockReturnValueOnce(new Promise(() => {}));
+    jest.mocked(Storage.getItemSync).mockReturnValueOnce('pl');
+    await render(<RootLayout />);
+    expect(screen.getByText('Uruchamianie Omni Bike')).toBeTruthy();
   });
 
   it('starts from onboarding for first launch users', async () => {

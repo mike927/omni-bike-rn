@@ -1,0 +1,90 @@
+{
+  "home": {
+    "rides_one": "{{count}} ride",
+    "rides_other": "{{count}} rides"
+  },
+  "common": {
+    "goBack": "Go back",
+    "done": "Done",
+    "home": "Home",
+    "history": "History",
+    "settings": "Settings"
+  },
+  "settings": {
+    "language": "App language",
+    "subtitle": "Manage your saved gear and active connections."
+  },
+  "onboarding": {
+    "headline": "Ride indoors.\nSee every watt.",
+    "introWatch": "Track power, speed and cadence from your Smart Bike. Add heart rate from Apple Watch or a Bluetooth sensor.",
+    "introBluetooth": "Track power, speed and cadence from your Smart Bike. Add heart rate from a Bluetooth sensor.",
+    "getStarted": "Get started"
+  },
+  "preview": {
+    "title": "{{model}} · Demo",
+    "sampleRide": "Sample ride",
+    "samplePower": "Sample power · W",
+    "open": "Try the demo",
+    "settingsAction": "Try the {{model}} demo",
+    "openHint": "Explore a simulated ride without connecting a bike",
+    "duration": "{{seconds}} seconds · No bike needed",
+    "remaining": "Simulated ride · {{seconds}} s left",
+    "complete": "Demo complete. Nothing saved or shared.",
+    "interrupted": "The demo is unavailable while a ride is open.",
+    "openTraining": "Open Training",
+    "returnToSetup": "Return to setup",
+    "replay": "Replay",
+    "summary": "Summary"
+  },
+  "training": {
+    "power": "Power",
+    "heartRate": "Heart rate",
+    "cadence": "Cadence",
+    "speed": "Speed",
+    "energy": "Energy",
+    "distance": "Distance",
+    "time": "Time",
+    "featuredMetric": "Featured metric",
+    "elapsed": "Elapsed",
+    "elapsedPaused": "Elapsed · Paused",
+    "pause": "Pause",
+    "resume": "Resume",
+    "pauseAnnouncement": "Ride paused",
+    "resumeAnnouncement": "Ride resumed",
+    "chartWindow": "Last {{seconds}} sec",
+    "chartNow": "Now",
+    "noPower": "No power reading",
+    "noBikeReading": "No reading from the bike",
+    "withoutHeartRate": "Riding without heart rate",
+    "missingHeartRateSetup": "Heart rate not set up",
+    "noHeartRate": "No heart rate signal",
+    "minutes": "{{minutes}}m",
+    "hours": "{{hours}}h",
+    "hoursMinutes": "{{hours}}h {{minutes}}m"
+  },
+  "summary": {
+    "spokenDistance": "{{ride}}, {{distance}} kilometres, {{caption}}",
+    "powerTrend": "Power through the ride",
+    "averageWatts": "Avg {{power}} W",
+    "start": "Start",
+    "effort": "Your effort",
+    "avgPower": "Avg power",
+    "avgHeartRate": "Avg heart rate",
+    "avgSpeed": "Avg speed",
+    "avgCadence": "Avg cadence",
+    "maximum": "Max {{measurement}}"
+  },
+  "app": {
+    "loadingTitle": "Opening Omni Bike",
+    "loadingSubtitle": "Preparing your local data and saved preferences.",
+    "loadingBody": "Loading app state...",
+    "storageTitle": "Unable to open local data",
+    "storageSubtitle": "Ride storage could not be initialized.",
+    "storageBody": "Retry to initialize local storage again. If this keeps failing, restart the app and try once more.",
+    "retry": "Retry",
+    "errorTitle": "Something went wrong",
+    "errorSubtitle": "The app ran into an unexpected error.",
+    "errorBody": "You can try again. If this keeps happening, restart the app.",
+    "tryAgain": "Try again"
+  }
+}

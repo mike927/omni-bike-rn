@@ -1,3 +1,6 @@
+import { useAppPreferencesStore } from '../../../../store/appPreferencesStore';
+import Storage from 'expo-sqlite/kv-store';
+import { LocaleProvider } from '../../components/LocaleProvider';
 import { render, fireEvent, within, act } from '@testing-library/react-native';
 import { Alert } from 'react-native';
 
@@ -110,6 +113,7 @@ jest.mock('../../../gear/hooks/useAutoReconnect', () => ({
 
 describe('SettingsScreen', () => {
   beforeEach(() => {
+    useAppPreferencesStore.setState({ sessionLanguage: null });
     mockFeatureFlags.stravaIntegration = false;
     Object.assign(mockConnection, {
       bikeConnected: false,
@@ -156,6 +160,84 @@ describe('SettingsScreen', () => {
     useAppleHealthConnectionStore.setState({ connected: false });
     useAppleHealthWriteAccessStore.setState({ statuses: null });
     useDeviceConnectionStore.setState({ watchAvailability: 'unavailable' });
+  });
+
+  test('changes the demo language immediately when the rider selects English or Polish', async () => {
+    const view = await render(
+      <LocaleProvider preferences={['de-DE', 'pl-PL']}>
+        <SettingsScreen />
+      </LocaleProvider>,
+    );
+    const trigger = view.getByRole('button', { name: 'App language', expanded: false });
+    expect(trigger).toHaveAccessibilityValue({ text: 'English' });
+    expect(view.getByText('🇬🇧')).toBeTruthy();
+    expect(view.queryByRole('radio')).toBeNull();
+    await fireEvent.press(trigger);
+    expect(view.getAllByRole('radio')).toHaveLength(2);
+    expect(view.getByRole('radio', { name: 'English', checked: true })).toBeTruthy();
+    expect(view.getByText('🇵🇱')).toBeTruthy();
+    await fireEvent.press(view.getByRole('radio', { name: 'Polish' }));
+    expect(view.queryByRole('radio')).toBeNull();
+    expect(view.getByText('🇵🇱')).toBeTruthy();
+    expect(view.getByText('Wypróbuj demo Zipro Rave')).toBeTruthy();
+    const polish = view.getByRole('button', { name: 'Język aplikacji', expanded: false });
+    expect(polish).toHaveAccessibilityValue({ text: 'Polish' });
+    await fireEvent.press(polish);
+    expect(view.getByRole('radio', { name: 'Polish', checked: true })).toBeTruthy();
+    await fireEvent.press(view.getByRole('radio', { name: 'English' }));
+    expect(view.getByRole('button', { name: 'App language', expanded: false })).toBeTruthy();
+  });
+
+  test('keeps the language unchanged when the rider closes the list without choosing', async () => {
+    const view = await render(
+      <LocaleProvider preferences={['pl-PL']}>
+        <SettingsScreen />
+      </LocaleProvider>,
+    );
+    await fireEvent.press(view.getByRole('button', { name: 'Język aplikacji', expanded: false }));
+    await fireEvent.press(view.getByRole('button', { name: 'Język aplikacji', expanded: true }));
+    expect(view.queryByRole('radio')).toBeNull();
+    expect(view.getByText('Polish')).toBeTruthy();
+  });
+
+  test('restores a manual choice when the app reopens on a Polish phone', async () => {
+    const saved = new Map<string, string>();
+    const read = jest.mocked(Storage.getItemSync);
+    const write = jest.mocked(Storage.setItemSync);
+    read.mockImplementation((key) => saved.get(key) ?? null);
+    write.mockImplementation((key, value) => saved.set(key, String(value)));
+    try {
+      const view = await render(
+        <LocaleProvider preferences={['pl-PL']}>
+          <SettingsScreen />
+        </LocaleProvider>,
+      );
+      await fireEvent.press(view.getByRole('button', { name: 'Język aplikacji' }));
+      expect(view.getByRole('radio', { name: 'Polish', checked: true })).toBeTruthy();
+      await fireEvent.press(view.getByRole('radio', { name: 'English' }));
+      await view.unmount();
+      useAppPreferencesStore.setState({ sessionLanguage: null });
+      const { getByRole, getByText } = await render(
+        <LocaleProvider preferences={['pl']}>
+          <SettingsScreen />
+        </LocaleProvider>,
+      );
+      expect(getByRole('button', { name: 'App language' })).toHaveAccessibilityValue({ text: 'English' });
+      expect(getByText('App language')).toBeTruthy();
+    } finally {
+      read.mockReset();
+      write.mockReset();
+    }
+  });
+
+  test('opens the demo from settings when the rider prefers Polish', async () => {
+    const view = await render(
+      <LocaleProvider preferences={['pl-PL']}>
+        <SettingsScreen />
+      </LocaleProvider>,
+    );
+    await fireEvent.press(view.getByText('Wypróbuj demo Zipro Rave'));
+    expect(mockPush).toHaveBeenCalledWith('/ride-preview');
   });
 
   test('opens the demo when a returning rider wants to explore the dashboard', async () => {

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -14,6 +15,7 @@ interface OnboardingWelcomeProps {
 }
 
 export function OnboardingWelcome({ onStart, watchSupported }: OnboardingWelcomeProps) {
+  const { t } = useTranslation();
   const canPreview = useCanPreviewRide();
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -24,19 +26,16 @@ export function OnboardingWelcome({ onStart, watchSupported }: OnboardingWelcome
             <Text style={styles.kicker}>Omni Bike</Text>
           </View>
           <Text style={styles.title} accessibilityRole="header">
-            {'Ride indoors.\nSee every watt.'}
+            {t('onboarding.headline')}
           </Text>
           <Text style={noirTypography.subtitle}>
-            Track power, speed and cadence from your Smart Bike.{' '}
-            {watchSupported
-              ? 'Add heart rate from Apple Watch or a Bluetooth sensor.'
-              : 'Add heart rate from a Bluetooth sensor.'}
+            {watchSupported ? t('onboarding.introWatch') : t('onboarding.introBluetooth')}
           </Text>
         </View>
         {canPreview ? <RidePreviewCard /> : null}
       </ScrollView>
       <View style={styles.footer}>
-        <ActionButton label="Get started" fullWidth onPress={onStart} />
+        <ActionButton label={t('onboarding.getStarted')} fullWidth onPress={onStart} />
       </View>
     </SafeAreaView>
   );

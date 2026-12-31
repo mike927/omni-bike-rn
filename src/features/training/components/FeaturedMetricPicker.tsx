@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated,
@@ -23,13 +24,6 @@ const HOLD_TO_LIFT_MS = 180;
 const SCRUB_SLOP = 6;
 const LIFTED_SCALE_X = 1.12;
 const LIFTED_SCALE_Y = 1.22;
-
-const LABELS: Record<FeaturedMetric, string> = {
-  power: 'Power',
-  heartRate: 'Heart rate',
-  cadence: 'Cadence',
-  speed: 'Speed',
-};
 
 const useNativeDriver = Platform.OS !== 'web';
 
@@ -80,6 +74,7 @@ export function FeaturedMetricPicker({ value, onSelect, reduceMotion }: Featured
   const lensOffset = useRef(new Animated.Value(0)).current;
   const lift = useRef(new Animated.Value(0)).current;
   const track = useRef<HostInstance>(null);
+  const { t } = useTranslation();
   const direction = I18nManager.isRTL ? -1 : 1;
 
   // Read inside the PanResponder, which is created once. `trackPageX` is the
@@ -202,7 +197,11 @@ export function FeaturedMetricPicker({ value, onSelect, reduceMotion }: Featured
   const scaleY = lift.interpolate({ inputRange: [0, 1], outputRange: [1, LIFTED_SCALE_Y] });
 
   return (
-    <View role="tablist" accessibilityLabel="Featured metric" style={styles.bar} {...controller.responder.panHandlers}>
+    <View
+      role="tablist"
+      accessibilityLabel={t('training.featuredMetric')}
+      style={styles.bar}
+      {...controller.responder.panHandlers}>
       <GlassBackground />
       <View
         ref={track}
@@ -225,6 +224,7 @@ export function FeaturedMetricPicker({ value, onSelect, reduceMotion }: Featured
           />
         )}
         {FEATURED_METRICS.map((metric, index) => {
+          const label = t(`training.${metric}`);
           const selected = index === selectedIndex;
           const magnified = lifted && index === underIndex;
           let color: string = noir.ink2;
@@ -238,7 +238,7 @@ export function FeaturedMetricPicker({ value, onSelect, reduceMotion }: Featured
             <Pressable
               key={metric}
               accessibilityRole="tab"
-              accessibilityLabel={LABELS[metric]}
+              accessibilityLabel={label}
               accessibilityState={{ selected }}
               delayLongPress={HOLD_TO_LIFT_MS}
               // Re-measured on every press: the window position is what the touch is compared with.
@@ -260,7 +260,7 @@ export function FeaturedMetricPicker({ value, onSelect, reduceMotion }: Featured
                 numberOfLines={1}
                 adjustsFontSizeToFit
                 style={[styles.label, { color }, magnified && !reduceMotion && styles.labelMagnified]}>
-                {LABELS[metric]}
+                {label}
               </Text>
             </Pressable>
           );

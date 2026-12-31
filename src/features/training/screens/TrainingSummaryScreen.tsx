@@ -1,3 +1,5 @@
+import { I18nextProvider } from 'react-i18next';
+import { englishTranslations } from '../../../ui/localization';
 import { RideRecap } from '../components/RideRecap';
 import { GlassScreenHeader } from '../../../ui/components/GlassScreenHeader';
 import { useRouter } from 'expo-router';
@@ -42,7 +44,15 @@ interface TrainingSummaryScreenProps {
   returnTo: string | null;
 }
 
-export function TrainingSummaryScreen({ sessionId, source, returnTo }: Readonly<TrainingSummaryScreenProps>) {
+export function TrainingSummaryScreen(props: Readonly<TrainingSummaryScreenProps>) {
+  return (
+    <I18nextProvider i18n={englishTranslations}>
+      <TrainingSummary {...props} />
+    </I18nextProvider>
+  );
+}
+
+function TrainingSummary({ sessionId, source, returnTo }: Readonly<TrainingSummaryScreenProps>) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const [session, setSession] = useState<PersistedTrainingSession | null>(null);

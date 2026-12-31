@@ -1,3 +1,4 @@
+import { saveLanguage } from '../services/preferences/languageStorage';
 import { create } from 'zustand';
 
 import {
@@ -12,9 +13,11 @@ interface AppPreferencesStore {
   onboardingCompleted: boolean;
   /** The metric on the Training dashboard's big chart card; remembered between rides. */
   featuredMetric: FeaturedMetric;
+  sessionLanguage: string | null;
   hydrated: boolean;
 
   hydrate: () => Promise<void>;
+  persistLanguage: (language: string) => void;
   completeOnboarding: () => Promise<void>;
   persistFeaturedMetric: (metric: FeaturedMetric) => Promise<void>;
 }
@@ -22,7 +25,18 @@ interface AppPreferencesStore {
 export const useAppPreferencesStore = create<AppPreferencesStore>((set, get) => ({
   onboardingCompleted: false,
   featuredMetric: DEFAULT_FEATURED_METRIC,
+  sessionLanguage: null,
   hydrated: false,
+
+  // The router replaces the provider during error recovery. Keep even a failed write for this session.
+  persistLanguage: (language) => {
+    set({ sessionLanguage: language });
+    try {
+      saveLanguage(language);
+    } catch (error: unknown) {
+      console.error('[appPreferencesStore] Failed to save language:', error);
+    }
+  },
 
   hydrate: async () => {
     if (get().hydrated) {

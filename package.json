@@ -25,7 +25,7 @@
     "test": "jest --passWithNoTests",
     "test:changed": "jest --changedSince=origin/main",
     "test:watch-lifecycle": "d=$(mktemp -d /tmp/omni-watch-lifecycle.XXXXXX) && swiftc -swift-version 5 -default-isolation MainActor -o \"$d/tests\" 'ios/OmniBikeWatch Watch App/WatchLifecycle.swift' native-tests/WatchLifecycleTests.swift && \"$d/tests\"; status=$?; rm -rf \"$d\"; exit $status",
-    "ci:gate": "npm run check:dependencies && npm run check:native-config && npm run format:check && npm run lint && npm run typecheck && npm run test:tooling && npm test -- --ci --runInBand",
+    "ci:gate": "npm run check:dependencies && npm run check:native-config && npm run check:locales && npm run format:check && npm run lint && npm run typecheck && npm run test:tooling && npm test -- --ci --runInBand",
     "build:smoke": "expo export -p ios -p android",
     "eas:build:android": "npx eas-cli build --platform android --profile preview",
     "eas:build:android:dev": "npx eas-cli build --platform android --profile development",
@@ -43,7 +43,8 @@
     "check:native-config": "node scripts/check-native-config.mjs",
     "audit:report": "node scripts/dependency-audit.mjs",
     "test:tooling": "node --test scripts/__tests__/*.test.mjs",
-    "ios:release:evidence": "node scripts/check-release-evidence.mjs"
+    "ios:release:evidence": "node scripts/check-release-evidence.mjs",
+    "check:locales": "node scripts/locales.mjs"
   },
   "lint-staged": {
     "*.{ts,tsx,js,jsx,mjs}": [
@@ -68,6 +69,7 @@
     "expo-glass-effect": "~58.0.5",
     "expo-keep-awake": "~58.0.3",
     "expo-linking": "~58.0.16",
+    "expo-localization": "~58.0.5",
     "expo-router": "~58.0.30",
     "expo-secure-store": "~58.0.2",
     "expo-splash-screen": "~58.0.13",
@@ -75,8 +77,11 @@
     "expo-status-bar": "~58.0.4",
     "expo-system-ui": "~58.0.7",
     "expo-web-browser": "~58.0.7",
+    "i18next": "^27.2.17",
+    "intl-pluralrules": "^2.0.1",
     "react": "19.3.0",
     "react-dom": "19.3.0",
+    "react-i18next": "^18.0.5",
     "react-native": "0.88.1",
     "react-native-ble-plx": "^3.5.1",
     "react-native-gesture-handler": "~3.3.0",

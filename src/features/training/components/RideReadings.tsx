@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useEffect, useRef } from 'react';
 import { AccessibilityInfo, Platform, StyleSheet, View } from 'react-native';
 import { Text } from '../../../ui/components/Text';
@@ -26,7 +27,9 @@ export function RideReadings({ elapsedLabel, elapsed, rideState, reading }: Ride
         <Text accessibilityLiveRegion="polite" style={[styles.label, paused && styles.paused]}>
           {elapsedLabel}
         </Text>
-        <Text style={styles.value}>{elapsed}</Text>
+        <Text style={styles.value} numberOfLines={1} adjustsFontSizeToFit>
+          {elapsed}
+        </Text>
       </View>
       <View style={[styles.cell, styles.divider]}>
         <Text style={styles.label}>{reading.label}</Text>
@@ -47,6 +50,7 @@ export function RideReadings({ elapsedLabel, elapsed, rideState, reading }: Ride
  * one (a paused ride that ends did not resume).
  */
 function useAnnouncePauseChange(rideState: RideState) {
+  const { t } = useTranslation();
   const previous = useRef(rideState);
 
   useEffect(() => {
@@ -56,9 +60,10 @@ function useAnnouncePauseChange(rideState: RideState) {
       return;
     }
     if (Platform.OS === 'ios') {
-      AccessibilityInfo.announceForAccessibility(rideState === 'paused' ? 'Ride paused' : 'Ride resumed');
+      const announcement = rideState === 'paused' ? t('training.pauseAnnouncement') : t('training.resumeAnnouncement');
+      AccessibilityInfo.announceForAccessibility(announcement);
     }
-  }, [rideState]);
+  }, [rideState, t]);
 }
 
 const styles = StyleSheet.create({
