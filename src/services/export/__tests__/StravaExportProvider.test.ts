@@ -6,7 +6,7 @@ import {
   listStravaGear,
 } from '../../strava/stravaGearService';
 import { useStravaConnectionStore } from '../../../store/stravaConnectionStore';
-import { StravaConnectionLostError, StravaResponseError } from '../../strava/stravaErrors';
+import { StravaConnectionLostError, StravaResponseError, StravaUnreachableError } from '../../strava/stravaErrors';
 import { StravaExportProvider } from '../StravaExportProvider';
 import type { PersistedTrainingSession, PersistedTrainingSample } from '../../../types/sessionPersistence';
 
@@ -137,6 +137,19 @@ describe('exportSession', () => {
 
     expect(result.success).toBe(false);
     expect(result.errorMessage).toBeUndefined();
+  });
+
+  it('sends the rider to check Strava when the upload gets no answer', async () => {
+    mockGetValidAccessToken.mockResolvedValue('access-token');
+    mockUploadActivity.mockRejectedValue(new StravaUnreachableError());
+
+    const result = await provider.exportSession(BASE_SESSION, SAMPLES);
+
+    expect(result).toEqual({
+      success: false,
+      errorMessage:
+        'Strava did not answer, so this ride may already be there. Check your internet connection and Strava before you try again.',
+    });
   });
 
   it('does not claim that a ride Strava already received was not uploaded', async () => {

@@ -785,6 +785,25 @@ describe('TrainingSummaryScreen', () => {
   const INTERRUPTION_NOTICE =
     'The last upload to Strava was interrupted before it finished, so the app cannot tell whether Strava already has this ride.';
 
+  it('does not blame the read when a send behind Check fails without a reason', async () => {
+    arrangeInterruptedStravaUpload();
+    mockUploadSessionToProvider.mockResolvedValue({ providerId: 'strava', success: false });
+    const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(jest.fn());
+    const { getByLabelText } = await render(
+      <TrainingSummaryScreen
+        sessionId="session-1"
+        source={SAVED_SESSION_TRAINING_SUMMARY_SOURCE}
+        returnTo="/history"
+      />,
+    );
+
+    await fireEvent.press(getByLabelText('Check Strava'));
+
+    expect(alertSpy).toHaveBeenLastCalledWith('Upload Not Checked', 'This ride could not be uploaded to Strava.');
+
+    alertSpy.mockRestore();
+  });
+
   function arrangeInterruptedStravaUpload(): void {
     mockLoadProviderUpload.mockImplementation((_sessionId: string, providerId: string) =>
       providerId === 'strava' ? INTERRUPTED_STRAVA_UPLOAD : null,

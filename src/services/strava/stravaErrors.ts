@@ -4,6 +4,8 @@ const RATE_LIMITED_MESSAGE = 'Strava is limiting uploads right now. Try again la
 
 // Once Strava has the file, no text may say that the ride is or is not there: the app does not know.
 export const STRAVA_UNCONFIRMED_MESSAGE = 'Strava did not confirm this ride, so it may already be there.';
+export const STRAVA_UNANSWERED_UPLOAD_MESSAGE =
+  'Strava did not answer, so this ride may already be there. Check your internet connection and Strava before you try again.';
 
 export class StravaResponseError extends Error {
   constructor(

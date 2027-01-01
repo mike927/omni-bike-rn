@@ -139,7 +139,7 @@ export function useProviderUpload(sessionId: string, destination: UploadDestinat
       }
 
       if (!outcome.success) {
-        Alert.alert(failure.title, outcome.errorMessage ?? failure.message);
+        Alert.alert(failure.title, outcome.errorMessage ?? sendFailure.message);
         return;
       }
 

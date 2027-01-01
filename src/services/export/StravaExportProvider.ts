@@ -2,7 +2,12 @@ import type { ExportProvider, ExportResult, GearReconcileOutcome } from './Expor
 import { serializeSessionToTcx } from './formats/tcxSerializer';
 import { getValidAccessToken } from '../strava/stravaAuthService';
 import { attachStravaGearToActivity, clearStravaGearFromActivity, listStravaGear } from '../strava/stravaGearService';
-import { describeStravaUploadFailure, STRAVA_UNCONFIRMED_MESSAGE } from '../strava/stravaErrors';
+import {
+  describeStravaUploadFailure,
+  STRAVA_UNANSWERED_UPLOAD_MESSAGE,
+  STRAVA_UNCONFIRMED_MESSAGE,
+  StravaUnreachableError,
+} from '../strava/stravaErrors';
 import { classifyStravaGearFailure } from '../strava/stravaGearReconcile';
 import { uploadActivity, waitForProcessing } from '../strava/stravaApiClient';
 import { STRAVA_CLIENT_ID } from '../strava/stravaConstants';
@@ -49,7 +54,10 @@ export class StravaExportProvider implements ExportProvider {
       uploadResponse = await uploadActivity(accessToken, tcxData, activityName, externalId);
     } catch (error: unknown) {
       console.error('[StravaExportProvider] Upload request failed:', error);
-      return { success: false, errorMessage: describeStravaUploadFailure(error) };
+      // The file may have reached Strava before the connection dropped.
+      const isUnanswered = error instanceof StravaUnreachableError;
+      const errorMessage = isUnanswered ? STRAVA_UNANSWERED_UPLOAD_MESSAGE : describeStravaUploadFailure(error);
+      return { success: false, errorMessage };
     }
 
     let processedUpload;
