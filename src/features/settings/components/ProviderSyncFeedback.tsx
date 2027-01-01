@@ -1,6 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 
 import { Text } from '../../../ui/components/Text';
+import { useIosAnnouncement } from '../../../ui/hooks/useIosAnnouncement';
 import { noir } from '../../../ui/theme';
 import { deriveSyncFeedback, type ProfileSyncStatus } from '../screens/userProfileViewModel';
 
@@ -11,6 +12,8 @@ interface ProviderSyncFeedbackProps {
 
 export function ProviderSyncFeedback({ status, reserveSpace }: ProviderSyncFeedbackProps) {
   const feedback = deriveSyncFeedback(status);
+  useIosAnnouncement(feedback?.message ?? null);
+
   if (feedback === null) {
     return reserveSpace ? <View style={styles.reservedSpace} /> : null;
   }

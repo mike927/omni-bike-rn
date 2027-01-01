@@ -4,7 +4,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../../../ui/components/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { hrSourceIdleReadiness, WATCH_HR_UNAVAILABLE_HINT } from '../../../services/hr/hrStatus';
+import { WATCH_HR_UNAVAILABLE_HINT, watchIdleReadiness } from '../../../services/hr/hrStatus';
 import { useWatchRideLinkStore } from '../../../store/watchRideLinkStore';
 import { bleDeviceStatus } from '../../../types/deviceStatus';
 import { ActionButton } from '../../../ui/components/ActionButton';
@@ -37,12 +37,7 @@ export function OnboardingHrScreen() {
     }, [hasStrap, persistPrimary]),
   );
 
-  const watchStatus = hrSourceIdleReadiness({
-    source: 'watch',
-    watchAvailability,
-    watchHealthAccess,
-    hrConnected,
-  });
+  const watchStatus = watchIdleReadiness({ watchAvailability, watchHealthAccess });
   const strapStatus = bleDeviceStatus({
     hasSavedDevice: hasStrap,
     connected: hrConnected,

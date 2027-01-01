@@ -53,13 +53,13 @@ const DASH = '—';
 const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 export function parsePositiveNumber(draft: string): number | null {
-  const parsed = Number(draft.trim());
+  const parsed = Number(draft.trim().replace(',', '.'));
   return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
 }
 
-export function parseIsoDate(draft: string): string | null {
+export function parseBirthDate(draft: string, nowMs: number = Date.now()): string | null {
   const trimmed = draft.trim();
-  return ISO_DATE_PATTERN.test(trimmed) && Number.isFinite(Date.parse(trimmed)) ? trimmed : null;
+  return ISO_DATE_PATTERN.test(trimmed) && deriveAgeYears(trimmed, nowMs) !== null ? trimmed : null;
 }
 
 export function isProfileEmpty(profile: UserProfile): boolean {

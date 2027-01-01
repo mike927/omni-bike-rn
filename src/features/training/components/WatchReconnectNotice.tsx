@@ -5,6 +5,7 @@ import { useWatchRideLinkStore } from '../../../store/watchRideLinkStore';
 import { useWatchStartStore } from '../../../store/watchStartStore';
 import { ActionButton } from '../../../ui/components/ActionButton';
 import { Text } from '../../../ui/components/Text';
+import { useIosAnnouncement } from '../../../ui/hooks/useIosAnnouncement';
 import { noirTypography } from '../../../ui/theme';
 import { cancelWatchStart, reconnectWatchDuringRide } from '../sessionController';
 
@@ -42,10 +43,15 @@ export function WatchReconnectNotice() {
       ? 'Watch connection unconfirmed.'
       : 'Watch connection lost.';
   const detail = start.kind === 'failed' ? (ACCESS_MESSAGES[start.status] ?? fallback) : fallback;
+  const checkingNote =
+    start.kind === 'checking' && start.status === 'waiting-for-watch' ? WAITING_FOR_WATCH : 'Checking heart rate…';
+  const note = checking ? checkingNote : detail;
+  useIosAnnouncement(note);
+
   return (
     <View style={styles.group}>
       <Text accessibilityLiveRegion="polite" style={styles.note}>
-        {checking ? (start.status === 'waiting-for-watch' ? WAITING_FOR_WATCH : 'Checking heart rate…') : detail}
+        {note}
       </Text>
       <ActionButton
         label={checking ? 'Cancel check' : 'Reconnect Apple Watch'}

@@ -5,6 +5,12 @@
     "rides_many": "{{count}} przejazdów",
     "rides_other": "{{count}} przejazdu"
   },
+  "history": {
+    "rideUnit_one": "przejazd",
+    "rideUnit_few": "przejazdy",
+    "rideUnit_many": "przejazdów",
+    "rideUnit_other": "przejazdu"
+  },
   "common": {
     "goBack": "Wróć",
     "done": "Gotowe",

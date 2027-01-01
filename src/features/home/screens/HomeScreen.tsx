@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { hrSourceIdleReadiness } from '../../../services/hr/hrStatus';
+import { watchIdleReadiness } from '../../../services/hr/hrStatus';
 import { useWatchRideLinkStore } from '../../../store/watchRideLinkStore';
 import { bleDeviceStatus } from '../../../types/deviceStatus';
 import { ActionButton } from '../../../ui/components/ActionButton';
@@ -87,12 +87,7 @@ export function HomeScreen() {
     bluetoothStatus: savedHrSource
       ? bleDeviceStatus({ hasSavedDevice: true, connected: hrConnected, reconnect: hrReconnectState })
       : 'notSetUp',
-    watchStatus: hrSourceIdleReadiness({
-      source: 'watch',
-      watchAvailability,
-      watchHealthAccess,
-      hrConnected,
-    }),
+    watchStatus: watchIdleReadiness({ watchAvailability, watchHealthAccess }),
   });
 
   const handleHeroPress = () => {

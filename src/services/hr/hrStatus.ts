@@ -1,6 +1,7 @@
 import type { HrSource, HrReading } from './hrSource';
 import type { WatchAvailability } from '../../types/watch';
-import type { DeviceStatus } from '../../types/deviceStatus';
+import { bleDeviceStatus, type DeviceStatus } from '../../types/deviceStatus';
+import type { ReconnectState } from '../../types/gear';
 import { TrainingPhase } from '../../types/training';
 import type { WatchRideStatus } from 'watch-connectivity';
 
@@ -35,6 +36,7 @@ interface HrSourceSummaryInput {
   readonly savedHrName: string | null;
   /** Whether a Bluetooth HR strap is currently connected. Used for idle BLE readiness. */
   readonly hrConnected: boolean;
+  readonly hrReconnect: ReconnectState;
   /** Current training phase. Drives the in-workout state machine (paused / ready / connecting / noSignal). */
   readonly phase: TrainingPhase;
   /** Elapsed seconds in the current session. Used for the connecting-grace window. */
@@ -56,46 +58,35 @@ export function hrSourceName(source: HrSource, savedHrName: string | null): stri
   }
 }
 
-interface HrSourceIdleReadinessInput {
-  readonly source: HrSource;
+interface WatchIdleReadinessInput {
   readonly watchAvailability: WatchAvailability;
   readonly watchHealthAccess?: WatchRideStatus | null;
-  readonly hrConnected: boolean;
 }
 
 /**
- * Readiness status for a source when no workout is active (idle). Shared by
- * Home, Settings and the idle Training summary, independently of selection.
+ * Readiness of the Watch when no workout is active (idle). Shared by Home,
+ * Settings and the idle Training summary, independently of selection. A strap's
+ * counterpart is `bleDeviceStatus`.
  */
-export function hrSourceIdleReadiness({
-  source,
-  watchAvailability,
-  watchHealthAccess,
-  hrConnected,
-}: HrSourceIdleReadinessInput): DeviceStatus {
-  switch (source) {
-    case 'watch':
-      if (watchHealthAccess !== undefined) {
-        if (watchHealthAccess === 'unavailable' || watchAvailability !== 'connected') {
-          return 'unavailable';
-        }
-        if (watchHealthAccess === 'ready') {
-          return 'watchAvailable';
-        }
-        if (
-          watchHealthAccess === 'permissions' ||
-          watchHealthAccess === 'workout-denied' ||
-          watchHealthAccess === 'setting-up' ||
-          watchHealthAccess === 'setup-pending'
-        ) {
-          return 'watchSetup';
-        }
-        return 'openWatch';
-      }
-      return watchAvailability === 'connected' ? 'ready' : 'unavailable';
-    case 'bluetooth':
-      return hrConnected ? 'ready' : 'unavailable';
+export function watchIdleReadiness({ watchAvailability, watchHealthAccess }: WatchIdleReadinessInput): DeviceStatus {
+  if (watchHealthAccess === undefined) {
+    return watchAvailability === 'connected' ? 'ready' : 'unavailable';
   }
+  if (watchHealthAccess === 'unavailable' || watchAvailability !== 'connected') {
+    return 'unavailable';
+  }
+  if (watchHealthAccess === 'ready') {
+    return 'watchAvailable';
+  }
+  if (
+    watchHealthAccess === 'permissions' ||
+    watchHealthAccess === 'workout-denied' ||
+    watchHealthAccess === 'setting-up' ||
+    watchHealthAccess === 'setup-pending'
+  ) {
+    return 'watchSetup';
+  }
+  return 'openWatch';
 }
 
 /**
@@ -121,6 +112,7 @@ export function resolveHrSourceSummary({
   withoutHeartRate,
   savedHrName,
   hrConnected,
+  hrReconnect,
   phase,
   elapsedSeconds,
 }: HrSourceSummaryInput): HrSourceSummary {
@@ -150,6 +142,9 @@ export function resolveHrSourceSummary({
   // ── Idle: show primary source's readiness ────────────────────────────────
   return {
     name: hrSourceName(primaryHrSource, savedHrName),
-    status: hrSourceIdleReadiness({ source: primaryHrSource, watchAvailability, watchHealthAccess, hrConnected }),
+    status:
+      primaryHrSource === 'watch'
+        ? watchIdleReadiness({ watchAvailability, watchHealthAccess })
+        : bleDeviceStatus({ hasSavedDevice: true, connected: hrConnected, reconnect: hrReconnect }),
   };
 }

@@ -66,7 +66,7 @@ function TrainingDashboard() {
     watchAvailability,
   } = useDeviceConnection();
   const { savedBike, savedHrSource } = useSavedGear();
-  const { bikeReconnectState } = useAutoReconnect();
+  const { bikeReconnectState, hrReconnectState } = useAutoReconnect();
   const [isFinishing, setIsFinishing] = useState(false);
 
   const activeHrSource = useDeviceConnectionStore((state) => state.activeHrSource);
@@ -112,6 +112,7 @@ function TrainingDashboard() {
     withoutHeartRate,
     savedHrName,
     hrConnected,
+    hrReconnect: hrReconnectState,
     phase: session.phase,
     elapsedSeconds: session.elapsedSeconds,
   });

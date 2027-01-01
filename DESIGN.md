@@ -515,7 +515,7 @@ Bike is needed to ride. Setup pushes (bike, profile, Heart rate) are allowed dur
   - Smart Bike: saved bike name (else `Smart Bike`), `StatusPill` from `bleDeviceStatus`
     (saved, connected, reconnect state). Ready once a bike is saved.
   - Heart rate: effective primary source. Strap: its saved name + `bleDeviceStatus`. Apple Watch:
-    `hrSourceIdleReadiness`. Otherwise `Heart rate` / `Not set up`. Ready when the effective source is a saved strap or an Apple Watch that is not `Unavailable`.
+    `watchIdleReadiness`. Otherwise `Heart rate` / `Not set up`. Ready when the effective source is a saved strap or an Apple Watch that is not `Unavailable`.
   - Apple Health: `TonePill` `Connected` (good) / `Not connected` (inactive). Ready when
     connected; the row is then disabled (also while connecting). Press runs the connect flow, failure shows an alert.
   - Body profile: `TonePill` from `deriveProfileView().accuracy` (`Best` / `Good` / `Set up`).

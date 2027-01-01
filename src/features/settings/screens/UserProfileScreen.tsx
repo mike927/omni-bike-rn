@@ -22,7 +22,7 @@ import {
   deriveProfileView,
   deriveSyncSetupHelp,
   isProfileEmpty,
-  parseIsoDate,
+  parseBirthDate,
   parsePositiveNumber,
   PROFILE_SOURCE_LABELS,
   type ProfileSyncSource,
@@ -159,8 +159,8 @@ export function UserProfileScreen() {
               <DraftField
                 label="Date of Birth"
                 value={profile.dateOfBirth}
-                parse={parseIsoDate}
-                invalidMessage="Use the date format yyyy-mm-dd."
+                parse={parseBirthDate}
+                invalidMessage="Enter a past date as yyyy-mm-dd."
                 inputProps={DATE_INPUT_PROPS}
                 onCommit={(value) => void persistManualValue('dateOfBirth', value)}
               />

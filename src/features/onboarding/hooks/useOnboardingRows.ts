@@ -1,5 +1,5 @@
 import { useAppleHealthConnection } from '../../integrations/hooks/useAppleHealthConnection';
-import { hrSourceIdleReadiness } from '../../../services/hr/hrStatus';
+import { watchIdleReadiness } from '../../../services/hr/hrStatus';
 import { isAppleHealthSupported } from '../../../services/health/isAppleHealthSupported';
 import { useWatchRideLinkStore } from '../../../store/watchRideLinkStore';
 import { isAppleWatchAvailable } from '../../../services/watch/isAppleWatchAvailable';
@@ -49,12 +49,7 @@ export function useOnboardingRows(): OnboardingRows {
       reconnect: bikeReconnectState,
     }),
     effectiveHrSource: effectivePrimary,
-    watchStatus: hrSourceIdleReadiness({
-      source: 'watch',
-      watchAvailability,
-      watchHealthAccess,
-      hrConnected,
-    }),
+    watchStatus: watchIdleReadiness({ watchAvailability, watchHealthAccess }),
     savedStrapName: savedHrSource?.name ?? null,
     strapStatus: bleDeviceStatus({
       hasSavedDevice: savedHrSource !== null,

@@ -3,6 +3,10 @@
     "rides_one": "{{count}} ride",
     "rides_other": "{{count}} rides"
   },
+  "history": {
+    "rideUnit_one": "ride",
+    "rideUnit_other": "rides"
+  },
   "common": {
     "goBack": "Go back",
     "done": "Done",

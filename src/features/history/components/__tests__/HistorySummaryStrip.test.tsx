@@ -20,6 +20,15 @@ describe('HistorySummaryStrip', () => {
     expect(getByText('9h 40m')).toBeTruthy();
   });
 
+  it('says ride when the month has exactly one', async () => {
+    const { getByText, queryByText } = await render(
+      <HistorySummaryStrip summary={{ rideCount: 1, totalDistanceMeters: 9000, totalDurationSeconds: 1200 }} />,
+    );
+
+    expect(getByText('ride')).toBeTruthy();
+    expect(queryByText('rides')).toBeNull();
+  });
+
   it('renders zeros without crashing for an empty month', async () => {
     const { getByText } = await render(
       <HistorySummaryStrip summary={{ rideCount: 0, totalDistanceMeters: 0, totalDurationSeconds: 0 }} />,

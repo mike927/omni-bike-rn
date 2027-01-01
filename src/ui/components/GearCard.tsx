@@ -21,7 +21,12 @@ export function GearCard({ icon, name, kind, status, selected, onSelectPress, te
     <View style={[styles.card, selected && styles.cardSelected]}>
       {selected ? <View style={styles.accentBar} /> : null}
       <View style={styles.row}>
-        <TouchableOpacity style={styles.body} onPress={onSelectPress} testID={testID} accessibilityState={{ selected }}>
+        <TouchableOpacity
+          style={styles.body}
+          onPress={onSelectPress}
+          testID={testID}
+          accessibilityRole="button"
+          accessibilityState={{ selected }}>
           <GearIdentity icon={icon} name={name} kind={kind} selected={selected} />
         </TouchableOpacity>
         {/* StatusPill aligns itself to the start, so the slot centers it in the row. */}

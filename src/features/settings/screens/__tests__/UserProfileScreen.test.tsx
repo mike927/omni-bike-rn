@@ -232,7 +232,7 @@ describe('UserProfileScreen', () => {
     const dobInput = getByDisplayValue('1990-05-12');
     await fireEvent.changeText(dobInput, '12/05/1990');
     await fireEvent(dobInput, 'blur');
-    expect(getByText('Use the date format yyyy-mm-dd.')).toBeTruthy();
+    expect(getByText('Enter a past date as yyyy-mm-dd.')).toBeTruthy();
   });
 
   it('does not show an error when a field is simply cleared by blurring an empty draft', async () => {
@@ -308,9 +308,9 @@ describe('UserProfileScreen', () => {
     const dobInput = getByDisplayValue('1990-05-12');
     await fireEvent.changeText(dobInput, '12/05/1990');
     await fireEvent(dobInput, 'blur');
-    expect(getByText('Use the date format yyyy-mm-dd.')).toBeTruthy();
+    expect(getByText('Enter a past date as yyyy-mm-dd.')).toBeTruthy();
     await fireEvent.press(getByLabelText('Clear Date of Birth'));
-    await waitFor(() => expect(queryByText('Use the date format yyyy-mm-dd.')).toBeNull());
+    await waitFor(() => expect(queryByText('Enter a past date as yyyy-mm-dd.')).toBeNull());
   });
 
   it('does not load from a provider when its sync button is disabled (provider not connected)', async () => {

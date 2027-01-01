@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, View, type TextInputProps } from 'react-native';
 
 import { Text, TextInput } from '../../../ui/components/Text';
+import { useIosAnnouncement } from '../../../ui/hooks/useIosAnnouncement';
 import { noir, noirSurface } from '../../../ui/theme';
 
 interface DraftFieldProps<Value extends string | number> {
@@ -29,6 +30,7 @@ export function DraftField<Value extends string | number>({
 }: DraftFieldProps<Value>) {
   const [draft, setDraft] = useState(toDraft(value));
   const [error, setError] = useState<string | null>(null);
+  useIosAnnouncement(error);
 
   useEffect(() => {
     setDraft(toDraft(value));

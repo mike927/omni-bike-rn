@@ -27,7 +27,7 @@ export interface OnboardingRowInputs {
   readonly savedBikeName: string | null;
   readonly bikeStatus: DeviceStatus; // bleDeviceStatus for the bike
   readonly effectiveHrSource: HrSource | null; // useWatchHrControls().effectivePrimary
-  readonly watchStatus: DeviceStatus; // hrSourceIdleReadiness({ source: 'watch', ... })
+  readonly watchStatus: DeviceStatus; // watchIdleReadiness
   readonly savedStrapName: string | null;
   readonly strapStatus: DeviceStatus; // bleDeviceStatus for the strap
   readonly appleHealth: AppleHealthIntegration;

@@ -2,7 +2,7 @@ import {
   deriveProfileView,
   deriveSyncFeedback,
   deriveSyncSetupHelp,
-  parseIsoDate,
+  parseBirthDate,
   parsePositiveNumber,
 } from '../userProfileViewModel';
 import { EMPTY_USER_PROFILE, type UserProfile } from '../../../../types/userProfile';
@@ -40,18 +40,26 @@ describe('parsePositiveNumber', () => {
     expect(parsePositiveNumber(' 75.5 ')).toBe(75.5);
   });
 
-  test.each(['', '  ', '0', '-3', 'abc'])('returns null when the draft is "%s"', (draft) => {
+  test('returns the number when the decimal separator is a comma', () => {
+    expect(parsePositiveNumber('75,5')).toBe(75.5);
+  });
+
+  test.each(['', '  ', '0', '-3', 'abc', '1,234,5'])('returns null when the draft is "%s"', (draft) => {
     expect(parsePositiveNumber(draft)).toBeNull();
   });
 });
 
-describe('parseIsoDate', () => {
+describe('parseBirthDate', () => {
   test('returns the trimmed date when the draft is a yyyy-mm-dd date', () => {
-    expect(parseIsoDate(' 1990-05-12 ')).toBe('1990-05-12');
+    expect(parseBirthDate(' 1990-05-12 ', NOW)).toBe('1990-05-12');
+  });
+
+  test('returns null when the date is in the future', () => {
+    expect(parseBirthDate('2026-06-06', NOW)).toBeNull();
   });
 
   test.each(['', '1990', '12-05-1990', '1990-13-40'])('returns null when the draft is "%s"', (draft) => {
-    expect(parseIsoDate(draft)).toBeNull();
+    expect(parseBirthDate(draft, NOW)).toBeNull();
   });
 });
 
