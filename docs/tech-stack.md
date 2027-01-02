@@ -4,10 +4,10 @@ Version audit: 2026-09-03. The target is the latest mutually compatible stable v
 
 | Layer | Version / tools |
 | --- | --- |
-| Mobile runtime | Expo SDK 58.0.23, React Native 0.88.1, React 19.3.0, Hermes V1 |
-| Navigation | Expo Router 58.0.30; screen-focus hooks imported from `expo-router` |
-| State and data | Zustand 5.0.15, Drizzle ORM 0.45.2 / Kit 0.31.10, Expo SQLite 58.0.15 |
-| Animation | Reanimated 4.7.1, Worklets 0.13.0 |
+| Mobile runtime | Expo SDK 58.1.5, React Native 0.88.2, React 19.3.0, Hermes V1 |
+| Navigation | Expo Router 58.1.2; screen-focus hooks imported from `expo-router` |
+| State and data | Zustand 5.0.15, Drizzle ORM 0.45.2 / Kit 0.31.10, Expo SQLite 58.0.20 |
+| Animation | Reanimated 4.7.1, Worklets 0.13.3 |
 | Hardware | BLE PLX 3.5.1, local Swift Expo modules for HealthKit and WatchConnectivity |
 | Language / formatting | TypeScript 6.0.3, Babel 7.29.7, Prettier 3.9.6 |
 | Quality | ESLint 9.39.5, Jest 30.5.1, React Native Testing Library 14.0.1, test-renderer 1.2.0 |
@@ -20,8 +20,8 @@ Version audit: 2026-09-03. The target is the latest mutually compatible stable v
 SDK 58 security migration is under review; see [dependency review](audits/2026-11-03-dependencies.md) for current validation and blockers. Earlier SDK 57 device evidence below does not validate this runtime.
 
 - Keep React and React Native on the [Expo SDK 58 matrix](https://expo.dev/changelog/sdk-58). Do not separately upgrade React, Reanimated, Worklets or the native navigation packages beyond that matrix.
-- The Expo 58.0.23 update includes the companion-package patch versions recommended by its bundled matrix. `EXPO_OFFLINE=1 npm exec -- expo install --check` reports that dependencies are up to date; the configured Jest exclusions remain intentional.
-- React DOM 19.2.3 and Gesture Handler 2.32 satisfy Expo Router's transitive peer dependencies; `@react-native/metro-config` 0.86.3 satisfies Worklets. The old `legacy-peer-deps` setting is removed. Both clean `npm ci` and `npm ls --all` succeed without bypasses.
+- The Expo 58.1.5 update (2027-01-02) includes the companion-package patch versions recommended by its bundled matrix. `EXPO_OFFLINE=1 npm exec -- expo install --check` reports that dependencies are up to date; the configured Jest exclusions remain intentional.
+- React DOM and Gesture Handler satisfy Expo Router's transitive peer dependencies; `@react-native/metro-config` satisfies Worklets and moves with React Native. The old `legacy-peer-deps` setting is removed. Both clean `npm ci` and `npm ls --all` succeed without bypasses.
 - TypeScript 7 is outside the installed `@typescript-eslint/typescript-estree` peer range (`<6.1`). TypeScript 6 is the latest compatible major.
 - ESLint 10 is outside the peer ranges of `eslint-plugin-react` 7.37.5 and `eslint-plugin-import` 2.32.0, both pulled in by `eslint-config-expo` 58 and both their latest releases (checked 2026-12-20). ESLint 9.39.5 and Unicorn 65.0.1 are the latest compatible versions (Unicorn 66+ requires ESLint 10).
 - Babel 8 is outside Expo's Babel 7 toolchain requirements.
@@ -91,3 +91,5 @@ On the previous SDK 57 runtime, Expo Doctor reported two known issues:
 Neither warning is hidden; Expo Doctor reports 19/21 checks passing.
 
 Online lockfile audits on 2026-11-03 report 72 findings on `main` (1 low, 60 moderate, 10 high, 1 critical) and 69 after this Expo patch (1 low, 60 moderate, 7 high, 1 critical). No new vulnerable package names or advisory IDs were detected; the patch removes the `compression`, `node-forge`, and `source-map-js` findings. Both lockfiles retain the critical [shell-quote command-injection advisory](https://github.com/advisories/GHSA-pqg4-j6r4-53mv). This is not a clean security audit. Remaining dependency remediation is tracked in the roadmap; no forced major override or audit-suggested SDK upgrade was applied.
+
+Online audits on 2027-01-02 report 35 vulnerable packages on `main` (23 moderate, 11 high, 1 critical) and 31 with Expo 58.1.5 (20 moderate, 10 high, 1 critical). The update removes all 26 `node-forge` advisories and adds none. The critical advisory left is `cross-spawn` on Windows, in tooling only.
