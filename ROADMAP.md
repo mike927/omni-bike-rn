@@ -39,7 +39,7 @@ Active development roadmap. Update states as work progresses.
 
 - [~] Upgrade to the supported Expo SDK 58 matrix and remove high/critical dependency findings. [Review and remaining blockers](docs/audits/2026-11-03-dependencies.md).
 - [x] Replace the legacy HealthKit bridge with profile reads and write-authorization diagnostics in the existing local Expo module; the signed iPhone Release build passes on SDK 58.
-- [~] Verify SDK 58 phone/Watch behavior on physical devices: standalone Release builds, installation and startup pass on both; ride, BLE and HealthKit functional checks remain pending.
+- [~] Verify SDK 58 phone/Watch behavior on physical devices: standalone Release builds, installation and startup pass on both with Expo 58.0.23, not yet with 58.1.5; ride, BLE and HealthKit functional checks remain pending.
 - [x] Check permissions for the data in each Apple Health export and name any blocked write categories.
 
 ## Codebase Audit Remediation — September 2026
