@@ -47,7 +47,7 @@ interface UploadSessionResult {
 
 const UPLOAD_NOT_STARTED_MESSAGE = 'Upload could not be started.';
 const GEAR_LINK_UNREADABLE_MESSAGE =
-  'Ride uploaded, but the bike link could not be read, so the app did not set the bike. Check the bike on the activity.';
+  'The bike link could not be read, so the app did not set the bike. Check the bike on the activity.';
 const RESULT_NOT_STORED_MESSAGE =
   'The app could not store this result, so it will ask about this ride again. The ride itself does not need to be sent again.';
 
@@ -119,32 +119,28 @@ interface UploadContext {
 
 type UploadContextResult = { ok: true; context: UploadContext } | { ok: false; failure: UploadSessionResult };
 
+function refuseUpload(providerId: string, cause: string, errorMessage: string): UploadContextResult {
+  console.error(`[uploadOrchestrator] Upload to "${providerId}" refused: ${cause}`);
+  return { ok: false, failure: { providerId, success: false, errorMessage } };
+}
+
 function resolveUploadContext(sessionId: string, providerId: string): UploadContextResult {
   const provider = getExportProvider(providerId);
   if (!provider) {
-    return {
-      ok: false,
-      failure: { providerId, success: false, errorMessage: `Provider "${providerId}" is not registered.` },
-    };
+    return refuseUpload(providerId, 'the provider is not registered.', UPLOAD_NOT_STARTED_MESSAGE);
   }
 
   if (!provider.isConfigured()) {
-    return {
-      ok: false,
-      failure: { providerId, success: false, errorMessage: `Provider "${providerId}" is not configured.` },
-    };
+    return refuseUpload(providerId, 'the provider is not configured.', UPLOAD_NOT_STARTED_MESSAGE);
   }
 
   const session = getSessionById(sessionId);
   if (!session) {
-    return { ok: false, failure: { providerId, success: false, errorMessage: `Ride "${sessionId}" not found.` } };
+    return refuseUpload(providerId, `session "${sessionId}" not found.`, 'This ride could not be found.');
   }
 
   if (session.status !== 'finished') {
-    return {
-      ok: false,
-      failure: { providerId, success: false, errorMessage: `Ride "${sessionId}" is not finished.` },
-    };
+    return refuseUpload(providerId, `session "${sessionId}" is not finished.`, 'This ride is not finished.');
   }
 
   return { ok: true, context: { provider, session } };
@@ -251,8 +247,7 @@ async function exportClaimedRide({ provider, session }: UploadContext): Promise<
     return await provider.exportSession(session, samples);
   } catch (error: unknown) {
     console.error(`[uploadOrchestrator] Upload to "${provider.id}" failed for session "${session.id}":`, error);
-    const errorMessage = error instanceof Error ? error.message : 'Unknown upload error';
-    return { success: false, errorMessage };
+    return { success: false };
   }
 }
 

@@ -278,6 +278,11 @@ export function deriveShareRow({ providerLabel, upload, isUploading, available }
   }
 }
 
+function endSentence(text: string): string {
+  const trimmed = text.trimEnd();
+  return /[.!?]$/.test(trimmed) ? trimmed : `${trimmed}.`;
+}
+
 type UploadNoticeInput = Omit<ShareRowInput, 'available'>;
 
 export function deriveUploadNotice({ providerLabel, upload, isUploading }: UploadNoticeInput): string | null {
@@ -290,13 +295,13 @@ export function deriveUploadNotice({ providerLabel, upload, isUploading }: Uploa
     // reason on this same row: the remote outcome is still unknown, only the retry's own
     // failure is a known fact. Naming that reason still beats a caption that just repeats
     // "interrupted" with no clue why the retry did not get through.
-    const retryFailure = upload.errorMessage ? ` The retry failed: ${upload.errorMessage}.` : '';
+    const retryFailure = upload.errorMessage ? ` The retry failed: ${endSentence(upload.errorMessage)}` : '';
     return `${providerLabel} upload was interrupted.${retryFailure} Check ${providerLabel} before uploading this ride again.`;
   }
   if (upload?.uploadState !== 'failed') {
     return null;
   }
   return upload.errorMessage
-    ? `${providerLabel} upload failed: ${upload.errorMessage}`
+    ? `${providerLabel} upload failed: ${endSentence(upload.errorMessage)}`
     : `${providerLabel} upload failed.`;
 }

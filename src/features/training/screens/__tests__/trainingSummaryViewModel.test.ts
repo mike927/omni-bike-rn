@@ -301,11 +301,33 @@ describe('deriveUploadNotice', () => {
 
   it('explains a failed and an interrupted upload while nothing is running', () => {
     expect(deriveUploadNotice({ providerLabel: 'Strava', upload: failedUpload, isUploading: false })).toBe(
-      'Strava upload failed: Rate limited',
+      'Strava upload failed: Rate limited.',
     );
     expect(
       deriveUploadNotice({ providerLabel: 'Strava', upload: providerUpload('interrupted'), isUploading: false }),
     ).toBe('Strava upload was interrupted. Check Strava before uploading this ride again.');
+  });
+
+  it.each([
+    { reason: 'Rate limited', sentence: 'Rate limited.' },
+    {
+      reason: 'There was an error processing your activity.',
+      sentence: 'There was an error processing your activity.',
+    },
+    {
+      reason: 'There was an error processing your activity.\n',
+      sentence: 'There was an error processing your activity.',
+    },
+  ])('ends the reason of a failure with one period: $reason', ({ reason, sentence }) => {
+    const failed = { ...providerUpload('failed'), errorMessage: reason };
+    const interrupted = { ...providerUpload('interrupted'), errorMessage: reason };
+
+    expect(deriveUploadNotice({ providerLabel: 'Strava', upload: failed, isUploading: false })).toBe(
+      `Strava upload failed: ${sentence}`,
+    );
+    expect(deriveUploadNotice({ providerLabel: 'Strava', upload: interrupted, isUploading: false })).toBe(
+      `Strava upload was interrupted. The retry failed: ${sentence} Check Strava before uploading this ride again.`,
+    );
   });
 
   it.each([failedUpload, providerUpload('interrupted')])(

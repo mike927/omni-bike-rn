@@ -382,7 +382,7 @@ describe('TrainingSummaryScreen', () => {
       providerId: 'strava',
       success: true,
       externalId: 'strava-activity-1',
-      warningMessage: 'Ride uploaded, but the app did not set the bike.',
+      warningMessage: 'The linked bike could not be attached. Relink it in Settings.',
     });
     const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(jest.fn());
 
@@ -399,7 +399,7 @@ describe('TrainingSummaryScreen', () => {
     await waitFor(() => {
       expect(alertSpy).toHaveBeenCalledWith(
         'Upload Complete',
-        'This ride was uploaded to Strava. Ride uploaded, but the app did not set the bike.',
+        'This ride was uploaded to Strava. The linked bike could not be attached. Relink it in Settings.',
       );
     });
 
@@ -577,7 +577,7 @@ describe('TrainingSummaryScreen', () => {
     );
 
     expect(getByLabelText('Retry Strava')).toBeTruthy();
-    expect(getByText('Strava upload failed: Rate limited')).toBeTruthy();
+    expect(getByText('Strava upload failed: Rate limited.')).toBeTruthy();
   });
 
   it('shows a retry state when the latest Apple Health upload failed', async () => {
@@ -605,7 +605,7 @@ describe('TrainingSummaryScreen', () => {
     );
 
     expect(getByLabelText('Retry Apple Health')).toBeTruthy();
-    expect(getByText('Apple Health upload failed: HealthKit denied')).toBeTruthy();
+    expect(getByText('Apple Health upload failed: HealthKit denied.')).toBeTruthy();
   });
 
   it('drops the failure caption while a retry runs and shows it again when the retry fails', async () => {
@@ -641,11 +641,11 @@ describe('TrainingSummaryScreen', () => {
     await fireEvent.press(getByLabelText('Retry Strava'));
 
     expect(getByLabelText('Uploading to Strava')).toBeDisabled();
-    expect(queryByText('Strava upload failed: Rate limited')).toBeNull();
+    expect(queryByText('Strava upload failed: Rate limited.')).toBeNull();
 
     await act(async () => finishRetry({ providerId: 'strava', success: false, errorMessage: 'Rate limited' }));
 
-    expect(getByText('Strava upload failed: Rate limited')).toBeTruthy();
+    expect(getByText('Strava upload failed: Rate limited.')).toBeTruthy();
 
     alertSpy.mockRestore();
   });
@@ -682,7 +682,7 @@ describe('TrainingSummaryScreen', () => {
     expect(getByLabelText('Retry Strava')).toBeTruthy();
   });
 
-  it('says why a stored uploading row could not be checked when storage fails, and sends nothing', async () => {
+  it('says that a stored uploading row could not be checked when storage fails, and sends nothing', async () => {
     const stored = {
       id: 'upload-1',
       sessionId: 'session-1',
@@ -710,7 +710,7 @@ describe('TrainingSummaryScreen', () => {
     });
     await fireEvent.press(getByLabelText('Check Strava'));
 
-    expect(alertSpy).toHaveBeenLastCalledWith('Upload Not Checked', 'database is locked');
+    expect(alertSpy).toHaveBeenLastCalledWith('Upload Not Checked', 'The state of this upload could not be read.');
     expect(mockUploadSessionToProvider).not.toHaveBeenCalled();
     expect(getByLabelText('Check Strava')).toBeEnabled();
 
@@ -718,12 +718,27 @@ describe('TrainingSummaryScreen', () => {
   });
 
   it.each([
-    { button: 'Check Strava', uploadState: 'uploading' as const, title: 'Upload Not Checked' },
-    { button: 'Check Strava', uploadState: 'interrupted' as const, title: 'Upload Not Checked' },
-    { button: 'Retry Strava', uploadState: 'failed' as const, title: 'Upload Failed' },
+    {
+      button: 'Check Strava',
+      uploadState: 'uploading' as const,
+      title: 'Upload Not Checked',
+      message: 'The state of this upload could not be read.',
+    },
+    {
+      button: 'Check Strava',
+      uploadState: 'interrupted' as const,
+      title: 'Upload Not Checked',
+      message: 'The state of this upload could not be read.',
+    },
+    {
+      button: 'Retry Strava',
+      uploadState: 'failed' as const,
+      title: 'Upload Failed',
+      message: 'This ride could not be uploaded to Strava.',
+    },
   ])(
     'shows $title when storage fails behind $button on a stored $uploadState row',
-    async ({ button, uploadState, title }) => {
+    async ({ button, uploadState, title, message }) => {
       mockLoadProviderUpload.mockImplementation((_sessionId: string, providerId: string) =>
         providerId === 'strava'
           ? {
@@ -750,7 +765,7 @@ describe('TrainingSummaryScreen', () => {
 
       await fireEvent.press(getByLabelText(button));
 
-      expect(alertSpy).toHaveBeenLastCalledWith(title, 'database is locked');
+      expect(alertSpy).toHaveBeenLastCalledWith(title, message);
 
       alertSpy.mockRestore();
     },
@@ -769,6 +784,25 @@ describe('TrainingSummaryScreen', () => {
 
   const INTERRUPTION_NOTICE =
     'The last upload to Strava was interrupted before it finished, so the app cannot tell whether Strava already has this ride.';
+
+  it('does not blame the read when a send behind Check fails without a reason', async () => {
+    arrangeInterruptedStravaUpload();
+    mockUploadSessionToProvider.mockResolvedValue({ providerId: 'strava', success: false });
+    const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(jest.fn());
+    const { getByLabelText } = await render(
+      <TrainingSummaryScreen
+        sessionId="session-1"
+        source={SAVED_SESSION_TRAINING_SUMMARY_SOURCE}
+        returnTo="/history"
+      />,
+    );
+
+    await fireEvent.press(getByLabelText('Check Strava'));
+
+    expect(alertSpy).toHaveBeenLastCalledWith('Upload Not Checked', 'This ride could not be uploaded to Strava.');
+
+    alertSpy.mockRestore();
+  });
 
   function arrangeInterruptedStravaUpload(): void {
     mockLoadProviderUpload.mockImplementation((_sessionId: string, providerId: string) =>
@@ -909,7 +943,7 @@ describe('TrainingSummaryScreen', () => {
       providerId: 'strava',
       success: true,
       externalId: 'strava-activity-1',
-      warningMessage: 'Ride uploaded, but the app did not set the bike.',
+      warningMessage: 'The linked bike could not be attached. Relink it in Settings.',
     });
     const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation((title, _, buttons) => {
       if (title === 'Upload Interrupted') {
@@ -930,7 +964,7 @@ describe('TrainingSummaryScreen', () => {
     await waitFor(() => {
       expect(alertSpy).toHaveBeenCalledWith(
         'Upload Complete',
-        'This ride was uploaded to Strava. Ride uploaded, but the app did not set the bike.',
+        'This ride was uploaded to Strava. The linked bike could not be attached. Relink it in Settings.',
       );
     });
 
@@ -963,7 +997,7 @@ describe('TrainingSummaryScreen', () => {
     await fireEvent.press(getByLabelText('Check Strava'));
     await answerInterruptionPrompt(alertSpy, 'Upload Again');
 
-    expect(alertSpy).toHaveBeenLastCalledWith('Upload Failed', 'database is locked');
+    expect(alertSpy).toHaveBeenLastCalledWith('Upload Failed', 'This ride could not be uploaded to Strava.');
     expect(getByLabelText('Check Strava')).toBeEnabled();
 
     alertSpy.mockRestore();
@@ -973,7 +1007,7 @@ describe('TrainingSummaryScreen', () => {
     {
       outcome: 'failed',
       arrangeResend: () => mockResendInterruptedUpload.mockRejectedValue(new Error('database is locked')),
-      alert: ['Upload Failed', 'database is locked'],
+      alert: ['Upload Failed', 'This ride could not be uploaded to Strava.'],
     },
     {
       outcome: 'complete',
@@ -1188,7 +1222,7 @@ describe('TrainingSummaryScreen', () => {
     alertSpy.mockRestore();
   });
 
-  it('says why an already-there answer was not recorded when storage fails', async () => {
+  it('says that an already-there answer was not recorded when storage fails', async () => {
     arrangeInterruptedStravaUpload();
     mockAcknowledgeInterruptedUpload.mockImplementation(() => {
       throw new Error('database is locked');
@@ -1205,7 +1239,7 @@ describe('TrainingSummaryScreen', () => {
     await fireEvent.press(getByLabelText('Check Strava'));
     await answerInterruptionPrompt(alertSpy, 'Already There');
 
-    expect(alertSpy).toHaveBeenLastCalledWith('Upload Not Updated', 'database is locked');
+    expect(alertSpy).toHaveBeenLastCalledWith('Upload Not Updated', 'This answer could not be recorded.');
     expect(getByLabelText('Check Strava')).toBeEnabled();
 
     alertSpy.mockRestore();
