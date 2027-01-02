@@ -80,7 +80,6 @@ export function useGearSetup(target: GearType): UseGearSetupReturn {
   const isMountedRef = useRef(true);
   const validatingDeviceIdRef = useRef<string | null>(null);
   const connectedDuringSetupRef = useRef(false);
-  const savedRef = useRef(false);
 
   const fallbackValidationError: ValidationFailureReason =
     target === 'bike' ? 'missing_ftms_service' : 'missing_hr_service';
@@ -115,6 +114,21 @@ export function useGearSetup(target: GearType): UseGearSetupReturn {
     await disconnectHr();
   }, [target, disconnectBike, disconnectHr]);
 
+  const releaseValidatedDevice = useCallback(
+    async (deviceId: string) => {
+      const { bikeAdapter, hrAdapter } = useDeviceConnectionStore.getState();
+      const { savedBike, savedHrSource } = useSavedGearStore.getState();
+      const adapter = target === 'bike' ? bikeAdapter : hrAdapter;
+      const savedDevice = target === 'bike' ? savedBike : savedHrSource;
+      // Saved gear can be connected already; that connection is not setup's to close.
+      const isConnectedSavedGear = adapter !== null && savedDevice?.id === deviceId;
+      if (!isConnectedSavedGear) {
+        await cancelDeviceValidation(deviceId);
+      }
+    },
+    [target],
+  );
+
   const selectDevice = useCallback(
     async (device: Device) => {
       clearSignalTimeout();
@@ -123,8 +137,6 @@ export function useGearSetup(target: GearType): UseGearSetupReturn {
       setValidationError(null);
       setSignalConfirmed(false);
       signalConfirmedRef.current = false;
-      connectedDuringSetupRef.current = false;
-      savedRef.current = false;
       setStep('validating');
 
       validatingDeviceIdRef.current = device.id;
@@ -132,6 +144,10 @@ export function useGearSetup(target: GearType): UseGearSetupReturn {
       validatingDeviceIdRef.current = null;
 
       if (hasLeftScreen()) {
+        // The connect can win the race against the cancellation sent on unmount.
+        if (validation.valid) {
+          await releaseValidatedDevice(device.id);
+        }
         return;
       }
 
@@ -151,6 +167,9 @@ export function useGearSetup(target: GearType): UseGearSetupReturn {
         }
       } catch {
         await disconnectSelectedTarget().catch(() => undefined);
+        // A connect refused before it dialled never took over the validated connection.
+        await releaseValidatedDevice(device.id);
+        connectedDuringSetupRef.current = false;
         setValidationError('connection_failed');
         setStep('error');
         return;
@@ -183,6 +202,7 @@ export function useGearSetup(target: GearType): UseGearSetupReturn {
       clearSignalTimeout,
       hasLeftScreen,
       disconnectSelectedTarget,
+      releaseValidatedDevice,
       fallbackValidationError,
     ],
   );
@@ -228,14 +248,14 @@ export function useGearSetup(target: GearType): UseGearSetupReturn {
       clearSignalTimeout();
 
       if (validatingDeviceIdRef.current !== null) {
-        void cancelDeviceValidation(validatingDeviceIdRef.current);
+        void releaseValidatedDevice(validatingDeviceIdRef.current);
       }
 
-      if (connectedDuringSetupRef.current && !savedRef.current) {
+      if (connectedDuringSetupRef.current) {
         void disconnectSelectedTarget();
       }
     };
-  }, [clearSignalTimeout, disconnectSelectedTarget]);
+  }, [clearSignalTimeout, disconnectSelectedTarget, releaseValidatedDevice]);
 
   const save = useCallback(async () => {
     if (!selectedDevice || !signalConfirmed) {
@@ -251,7 +271,7 @@ export function useGearSetup(target: GearType): UseGearSetupReturn {
       await persistHr(device);
     }
 
-    savedRef.current = true;
+    connectedDuringSetupRef.current = false;
   }, [selectedDevice, signalConfirmed, target, persistBike, persistHr]);
 
   return {

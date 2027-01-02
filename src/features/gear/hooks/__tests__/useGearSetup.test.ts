@@ -5,6 +5,7 @@ import * as bleDeviceValidator from '../../../../services/ble/bleDeviceValidator
 import { useDeviceConnectionStore } from '../../../../store/deviceConnectionStore';
 import { useSavedGearStore } from '../../../../store/savedGearStore';
 import { BIKE_SCAN_SERVICE_UUIDS } from '../../../../services/ble/bleUuids';
+import { ConnectInProgressError } from '../../../../services/ble/bleErrors';
 import { isLikelyHrCandidate } from '../../../../services/ble/scanFilters';
 import type { GearValidationResult } from '../../../../types/gear';
 
@@ -227,6 +228,55 @@ describe('connection failures', () => {
 });
 
 describe('cleanup', () => {
+  it('releases the validated bike when another connect is already in progress', async () => {
+    mockValidateBike.mockResolvedValue({ valid: true });
+    mockConnectBike.mockRejectedValue(new ConnectInProgressError('bike'));
+    const { result } = await renderHook(() => useGearSetup('bike'));
+
+    await act(async () => {
+      await result.current.selectDevice(bikeDevice as never);
+    });
+
+    expect(result.current.validationError).toBe('connection_failed');
+    expect(mockCancelValidation).toHaveBeenCalledWith('bike-id');
+  });
+
+  it('disconnects the first bike when the rider leaves after a second one was refused', async () => {
+    mockValidateBike.mockResolvedValueOnce({ valid: true });
+    mockValidateBike.mockResolvedValueOnce({ valid: false, reason: 'missing_ftms_service' });
+    const { result, unmount } = await renderHook(() => useGearSetup('bike'));
+    await act(async () => {
+      await result.current.selectDevice(bikeDevice as never);
+    });
+    await act(async () => {
+      await result.current.selectDevice({ id: 'other-bike-id', name: 'Other bike' } as never);
+    });
+    expect(mockDisconnectBike).not.toHaveBeenCalled();
+
+    await unmount();
+
+    expect(mockDisconnectBike).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves the connection of a saved bike alone when the rider leaves while it is validating', async () => {
+    useSavedGearStore.setState({ savedBike: { id: 'bike-id', name: 'Zipro Rave', type: 'bike' } });
+    useDeviceConnectionStore.getState().setBikeAdapter(mockBikeAdapter);
+    const validation = Promise.withResolvers<GearValidationResult>();
+    mockValidateBike.mockReturnValue(validation.promise);
+    const { result, unmount } = await renderHook(() => useGearSetup('bike'));
+
+    await act(() => {
+      void result.current.selectDevice(bikeDevice as never);
+    });
+    await unmount();
+    await act(async () => {
+      validation.resolve({ valid: true });
+    });
+
+    expect(mockCancelValidation).not.toHaveBeenCalled();
+    expect(mockDisconnectBike).not.toHaveBeenCalled();
+  });
+
   it('disconnects an unsaved setup connection when the hook unmounts', async () => {
     mockValidateBike.mockResolvedValue({ valid: true });
 
@@ -256,12 +306,15 @@ describe('cleanup', () => {
     await unmount();
 
     expect(mockCancelValidation).toHaveBeenCalledWith('bike-id');
+    mockCancelValidation.mockClear();
 
     await act(async () => {
       validation.resolve({ valid: true });
     });
 
     expect(mockConnectBike).not.toHaveBeenCalled();
+    // A connect that beat the cancellation left the bike connected.
+    expect(mockCancelValidation).toHaveBeenCalledWith('bike-id');
   });
 
   it('disconnects the bike when the rider leaves while it is connecting', async () => {
@@ -286,12 +339,12 @@ describe('cleanup', () => {
 });
 
 describe('save', () => {
-  it('persists bike device and name to store after signal confirmed', async () => {
+  it('persists the bike after the signal is confirmed and keeps it connected', async () => {
     mockValidateBike.mockResolvedValue({ valid: true });
     const persistBike = jest.fn().mockResolvedValue(undefined);
     useSavedGearStore.setState({ persistBike } as never);
 
-    const { result } = await renderHook(() => useGearSetup('bike'));
+    const { result, unmount } = await renderHook(() => useGearSetup('bike'));
 
     await act(async () => {
       await result.current.selectDevice(bikeDevice as never);
@@ -306,6 +359,10 @@ describe('save', () => {
     });
 
     expect(persistBike).toHaveBeenCalledWith({ id: 'bike-id', name: 'Zipro Rave', type: 'bike' });
+
+    await unmount();
+
+    expect(mockDisconnectBike).not.toHaveBeenCalled();
   });
 
   it('does not save when signal not confirmed', async () => {

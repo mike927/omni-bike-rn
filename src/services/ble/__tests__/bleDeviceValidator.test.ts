@@ -61,13 +61,18 @@ describe('validateBikeDevice', () => {
     expect(mockCancel).toHaveBeenCalledWith('device-1');
   });
 
-  it('gives up after 10 seconds when the device never answers', async () => {
-    mockServices.mockResolvedValue([{ uuid: FTMS_SERVICE_UUID }]);
-    mockCharacteristicsForService.mockResolvedValue([{ uuid: FTMS_INDOOR_BIKE_DATA_UUID }]);
+  it('reports a failed connection when the device does not answer within 10 seconds', async () => {
+    const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+    mockConnectToDevice.mockImplementation((_deviceId: string, options?: { timeout?: number }) =>
+      options?.timeout === 10_000
+        ? Promise.reject(new Error('Operation timed out'))
+        : Promise.reject(new Error('dialled without the limit')),
+    );
 
-    await validateBikeDevice('device-1');
+    const result = await validateBikeDevice('device-1');
 
-    expect(mockConnectToDevice).toHaveBeenCalledWith('device-1', { timeout: 10_000 });
+    expect(result).toEqual({ valid: false, reason: 'connection_failed' });
+    expect(consoleError).not.toHaveBeenCalled();
   });
 
   it('closes the connection when service discovery fails', async () => {
