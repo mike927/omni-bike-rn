@@ -48,6 +48,7 @@ describe('validateBikeDevice', () => {
     const result = await validateBikeDevice('device-1');
 
     expect(result).toEqual({ valid: false, reason: 'missing_ftms_service' });
+    expect(mockCancel).not.toHaveBeenCalled();
   });
 
   it('returns missing_indoor_bike_characteristic when FTMS present but char missing', async () => {
@@ -57,6 +58,7 @@ describe('validateBikeDevice', () => {
     const result = await validateBikeDevice('device-1');
 
     expect(result).toEqual({ valid: false, reason: 'missing_indoor_bike_characteristic' });
+    expect(mockCancel).not.toHaveBeenCalled();
   });
 
   it('dials once and gives the device 10 seconds to answer', async () => {
@@ -75,6 +77,8 @@ describe('validateBikeDevice', () => {
     const result = await validateBikeDevice('device-1');
 
     expect(result).toEqual({ valid: false, reason: 'connection_failed' });
+    // The app may have held this connection before the check.
+    expect(mockCancel).not.toHaveBeenCalled();
   });
 
   it('returns connection_failed when the device cannot be connected', async () => {
@@ -105,6 +109,7 @@ describe('validateHrDevice', () => {
     const result = await validateHrDevice('device-2');
 
     expect(result).toEqual({ valid: false, reason: 'missing_hr_service' });
+    expect(mockCancel).not.toHaveBeenCalled();
   });
 
   it('returns missing_hr_characteristic when HR service present but char missing', async () => {
@@ -114,6 +119,7 @@ describe('validateHrDevice', () => {
     const result = await validateHrDevice('device-2');
 
     expect(result).toEqual({ valid: false, reason: 'missing_hr_characteristic' });
+    expect(mockCancel).not.toHaveBeenCalled();
   });
 
   it('returns connection_failed when the device cannot be connected', async () => {
