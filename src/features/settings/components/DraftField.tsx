@@ -51,9 +51,8 @@ export function DraftField<Value extends string | number>({
     // wipe a saved one; a non-empty *invalid* entry also surfaces a hint so the user
     // knows their input was rejected rather than silently dropped.
     if (parsed === null) {
-      if (draft.trim().length > 0) {
-        setError(invalidMessage);
-      }
+      const isRejected = draft.trim().length > 0;
+      setError(isRejected ? invalidMessage : null);
       setDraft(toDraft(value));
       return;
     }

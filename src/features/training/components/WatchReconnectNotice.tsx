@@ -46,7 +46,11 @@ export function WatchReconnectNotice() {
   const checkingNote =
     start.kind === 'checking' && start.status === 'waiting-for-watch' ? WAITING_FOR_WATCH : 'Checking heart rate…';
   const note = checking ? checkingNote : detail;
-  useIosAnnouncement(note);
+  // Heart rate also takes a moment to return after a pause, so silence alone is not announced as a loss.
+  const isLinkTrouble = linkStatus === 'lost' || linkStatus === 'unconfirmed';
+  const isSilenceOnly = start.kind === 'idle' && !isLinkTrouble;
+  const announcement = isSilenceOnly ? null : note;
+  useIosAnnouncement(announcement);
 
   return (
     <View style={styles.group}>

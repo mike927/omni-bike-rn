@@ -31,7 +31,10 @@ describe('RidePreviewScreen', () => {
   });
 
   test('localizes metrics, announcements and replay when the rider prefers Polish', async () => {
-    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => {});
+    const announcePauseChange = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => {});
+    const announceNotice = jest
+      .spyOn(AccessibilityInfo, 'announceForAccessibilityWithOptions')
+      .mockImplementation(() => {});
     await render(
       <LocaleProvider preferences={['pl-PL']}>
         <RidePreviewScreen />
@@ -43,19 +46,21 @@ describe('RidePreviewScreen', () => {
     expect(screen.getByText('Symulacja · Do końca 30 s')).toBeTruthy();
     expect(screen.getByText('Ostatnie 60 s')).toBeTruthy();
     await fireEvent.press(screen.getByText('Wstrzymaj'));
-    expect(announce).toHaveBeenCalledWith('Wstrzymano jazdę');
+    expect(announcePauseChange).toHaveBeenCalledWith('Wstrzymano jazdę');
     for (const name of ['Tętno', 'Moc', 'Kadencja', 'Prędkość']) {
       await fireEvent.press(screen.getByRole('tab', { name }));
       expect(screen.getByRole('tab', { name, selected: true })).toBeTruthy();
     }
     expect(screen.getByText('29,7')).toBeTruthy();
     await fireEvent.press(screen.getByText('Wznów'));
-    expect(announce).toHaveBeenCalledWith('Wznowiono jazdę');
+    expect(announcePauseChange).toHaveBeenCalledWith('Wznowiono jazdę');
     await act(() => jest.advanceTimersByTime(30000));
     expect(screen.getByLabelText('Przykładowy przejazd, dystans 0,9 km, Zipro Rave')).toBeTruthy();
     expect(screen.getByText('Twój wysiłek')).toBeTruthy();
     expect(screen.getByText('Maks. 272 W')).toBeTruthy();
-    expect(announce).toHaveBeenCalledWith('Koniec demo. Niczego nie zapisano ani nie udostępniono.');
+    expect(announceNotice).toHaveBeenCalledWith('Koniec demo. Niczego nie zapisano ani nie udostępniono.', {
+      queue: true,
+    });
     await fireEvent.press(screen.getByText('Powtórz'));
     await fireEvent.press(screen.getByText('Podsumowanie'));
     await fireEvent.press(screen.getByText('Gotowe'));
@@ -166,23 +171,23 @@ describe('RidePreviewScreen', () => {
   });
 
   test('announces the recap when playback finishes automatically', async () => {
-    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => {});
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibilityWithOptions').mockImplementation(() => {});
     await render(<RidePreviewScreen />);
     const notice = screen.getByText('Simulated ride · 30 s left');
     await act(() => jest.advanceTimersByTime(30000));
     const message = 'Demo complete. Nothing saved or shared.';
     expect(screen.getByText(message)).toBe(notice);
-    expect(announce).toHaveBeenCalledWith(message);
+    expect(announce).toHaveBeenCalledWith(message, { queue: true });
     expect(screen.getByText(message).props.accessibilityLiveRegion).toBe('polite');
   });
 
   test('announces the interruption once when a pending start becomes a ride', async () => {
-    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => {});
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibilityWithOptions').mockImplementation(() => {});
     await render(<RidePreviewScreen />);
     await act(() => useWatchStartStore.setState({ start: { kind: 'trainer', origin: 'trainer' } }));
     await act(() => useTrainingSessionStore.getState().start());
     const message = 'The demo is unavailable while a ride is open.';
-    expect(announce).toHaveBeenCalledWith(message);
+    expect(announce).toHaveBeenCalledWith(message, { queue: true });
     expect(announce).toHaveBeenCalledTimes(1);
     expect(screen.getByText(message).props.accessibilityLiveRegion).toBe('polite');
   });

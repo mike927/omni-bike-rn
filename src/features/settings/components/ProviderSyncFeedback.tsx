@@ -12,7 +12,8 @@ interface ProviderSyncFeedbackProps {
 
 export function ProviderSyncFeedback({ status, reserveSpace }: ProviderSyncFeedbackProps) {
   const feedback = deriveSyncFeedback(status);
-  useIosAnnouncement(feedback?.message ?? null);
+  const announcement = feedback?.message ?? null;
+  useIosAnnouncement(announcement);
 
   if (feedback === null) {
     return reserveSpace ? <View style={styles.reservedSpace} /> : null;

@@ -23,7 +23,8 @@ import {
   deriveSyncSetupHelp,
   isProfileEmpty,
   parseBirthDate,
-  parsePositiveNumber,
+  parseHeightCm,
+  parseWeightKg,
   PROFILE_SOURCE_LABELS,
   type ProfileSyncSource,
   type ProfileSyncStatus,
@@ -177,7 +178,7 @@ export function UserProfileScreen() {
                 label="Weight"
                 value={profile.weightKg}
                 suffix="kg"
-                parse={parsePositiveNumber}
+                parse={parseWeightKg}
                 invalidMessage="Enter a valid weight in kg."
                 inputProps={{ keyboardType: 'decimal-pad', placeholder: 'e.g. 75' }}
                 onCommit={(value) => void persistManualValue('weightKg', value)}
@@ -195,7 +196,7 @@ export function UserProfileScreen() {
                 label="Height"
                 value={profile.heightCm}
                 suffix="cm"
-                parse={parsePositiveNumber}
+                parse={parseHeightCm}
                 invalidMessage="Enter a valid height in cm."
                 inputProps={{ keyboardType: 'decimal-pad', placeholder: 'e.g. 178' }}
                 onCommit={(value) => void persistManualValue('heightCm', value)}
