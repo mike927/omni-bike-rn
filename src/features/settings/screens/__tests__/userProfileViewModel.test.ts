@@ -2,8 +2,9 @@ import {
   deriveProfileView,
   deriveSyncFeedback,
   deriveSyncSetupHelp,
-  parseIsoDate,
-  parsePositiveNumber,
+  parseBirthDate,
+  parseHeightCm,
+  parseWeightKg,
 } from '../userProfileViewModel';
 import { EMPTY_USER_PROFILE, type UserProfile } from '../../../../types/userProfile';
 
@@ -35,23 +36,46 @@ describe('deriveProfileView', () => {
   });
 });
 
-describe('parsePositiveNumber', () => {
-  test('returns the number when the draft holds one with spaces around it', () => {
-    expect(parsePositiveNumber(' 75.5 ')).toBe(75.5);
+describe('parseWeightKg', () => {
+  test.each([' 75.5 ', '75,5'])('returns the number when the draft is "%s"', (draft) => {
+    expect(parseWeightKg(draft)).toBe(75.5);
   });
 
-  test.each(['', '  ', '0', '-3', 'abc'])('returns null when the draft is "%s"', (draft) => {
-    expect(parsePositiveNumber(draft)).toBeNull();
+  test.each(['', '  ', '0', '-3', 'abc', '1,234,5', '1,234', '755'])('returns null when the draft is "%s"', (draft) => {
+    expect(parseWeightKg(draft)).toBeNull();
   });
 });
 
-describe('parseIsoDate', () => {
+describe('parseHeightCm', () => {
+  test('returns the number when the draft is in centimeters', () => {
+    expect(parseHeightCm('180,5')).toBe(180.5);
+  });
+
+  test.each(['1,80', '1.80', '1800'])('returns null when the draft "%s" is in another unit', (draft) => {
+    expect(parseHeightCm(draft)).toBeNull();
+  });
+});
+
+describe('parseBirthDate', () => {
   test('returns the trimmed date when the draft is a yyyy-mm-dd date', () => {
-    expect(parseIsoDate(' 1990-05-12 ')).toBe('1990-05-12');
+    expect(parseBirthDate(' 1990-05-12 ', NOW)).toBe('1990-05-12');
+  });
+
+  test('returns null when the date is in the future', () => {
+    expect(parseBirthDate('2026-06-06', NOW)).toBeNull();
+  });
+
+  test.each([
+    { time: 'just after midnight', nowMs: new Date(2026, 5, 5, 0, 30).getTime() },
+    { time: 'in the evening', nowMs: new Date(2026, 5, 5, 20, 0).getTime() },
+  ])('counts days on the calendar of the rider $time', ({ nowMs }) => {
+    expect(parseBirthDate('2026-06-04', nowMs)).toBe('2026-06-04');
+    expect(parseBirthDate('2026-06-05', nowMs)).toBeNull();
+    expect(parseBirthDate('2026-06-06', nowMs)).toBeNull();
   });
 
   test.each(['', '1990', '12-05-1990', '1990-13-40'])('returns null when the draft is "%s"', (draft) => {
-    expect(parseIsoDate(draft)).toBeNull();
+    expect(parseBirthDate(draft, NOW)).toBeNull();
   });
 });
 

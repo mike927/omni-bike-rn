@@ -1,8 +1,8 @@
 import {
   HR_CONNECTING_GRACE_SECONDS,
   WATCH_HR_UNAVAILABLE_HINT,
-  hrSourceIdleReadiness,
   resolveHrSourceSummary,
+  watchIdleReadiness,
 } from '../hrStatus';
 import { TrainingPhase } from '../../../types/training';
 
@@ -20,45 +20,13 @@ describe('HR_CONNECTING_GRACE_SECONDS', () => {
   });
 });
 
-describe('hrSourceIdleReadiness', () => {
+describe('watchIdleReadiness', () => {
   it('watch connected → ready', () => {
-    expect(
-      hrSourceIdleReadiness({
-        source: 'watch',
-        watchAvailability: 'connected',
-        hrConnected: false,
-      }),
-    ).toBe('ready');
+    expect(watchIdleReadiness({ watchAvailability: 'connected' })).toBe('ready');
   });
 
   it('watch unavailable → unavailable', () => {
-    expect(
-      hrSourceIdleReadiness({
-        source: 'watch',
-        watchAvailability: 'unavailable',
-        hrConnected: false,
-      }),
-    ).toBe('unavailable');
-  });
-
-  it('bluetooth connected → ready', () => {
-    expect(
-      hrSourceIdleReadiness({
-        source: 'bluetooth',
-        watchAvailability: 'unavailable',
-        hrConnected: true,
-      }),
-    ).toBe('ready');
-  });
-
-  it('bluetooth disconnected → unavailable', () => {
-    expect(
-      hrSourceIdleReadiness({
-        source: 'bluetooth',
-        watchAvailability: 'unavailable',
-        hrConnected: false,
-      }),
-    ).toBe('unavailable');
+    expect(watchIdleReadiness({ watchAvailability: 'unavailable' })).toBe('unavailable');
   });
 });
 
@@ -107,6 +75,7 @@ describe('resolveHrSourceSummary', () => {
     watchAvailability: 'unavailable' as const,
     savedHrName: null,
     hrConnected: false,
+    hrReconnect: 'idle' as const,
     phase: TrainingPhase.Idle,
     elapsedSeconds: 0,
   };
@@ -117,6 +86,7 @@ describe('resolveHrSourceSummary', () => {
     watchAvailability: 'connected' as const,
     savedHrName: null,
     hrConnected: false,
+    hrReconnect: 'idle' as const,
     phase: TrainingPhase.Active,
     elapsedSeconds: 60,
   };
@@ -316,6 +286,19 @@ describe('resolveHrSourceSummary', () => {
           hrConnected: false,
         }),
       ).toEqual({ name: 'Polar H10', status: 'unavailable' });
+    });
+
+    it('primary bluetooth + connection attempt in flight → saved name · connecting', () => {
+      expect(
+        resolveHrSourceSummary({
+          activeHrSource: null,
+          reading: noSourceReading,
+          ...idleBase,
+          primaryHrSource: 'bluetooth',
+          savedHrName: 'Garmin HRM',
+          hrReconnect: 'connecting',
+        }),
+      ).toEqual({ name: 'Garmin HRM', status: 'connecting' });
     });
 
     it('primary bluetooth + null name + disconnected → Bluetooth HR · unavailable', () => {

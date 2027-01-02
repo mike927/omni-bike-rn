@@ -213,7 +213,7 @@ describe('UserProfileScreen', () => {
     const weightInput = getByDisplayValue('75');
     await fireEvent.changeText(weightInput, 'abc');
     await fireEvent(weightInput, 'blur');
-    expect(getByText('Enter a valid weight in kg.')).toBeTruthy();
+    expect(getByText('Enter a weight from 20 to 400 kg.')).toBeTruthy();
     expect(useUserProfileStore.getState().profile.weightKg).toBe(75);
   });
 
@@ -232,7 +232,7 @@ describe('UserProfileScreen', () => {
     const dobInput = getByDisplayValue('1990-05-12');
     await fireEvent.changeText(dobInput, '12/05/1990');
     await fireEvent(dobInput, 'blur');
-    expect(getByText('Use the date format yyyy-mm-dd.')).toBeTruthy();
+    expect(getByText('Enter a past date as yyyy-mm-dd.')).toBeTruthy();
   });
 
   it('does not show an error when a field is simply cleared by blurring an empty draft', async () => {
@@ -250,7 +250,7 @@ describe('UserProfileScreen', () => {
     const weightInput = getByDisplayValue('75');
     await fireEvent.changeText(weightInput, '');
     await fireEvent(weightInput, 'blur');
-    expect(queryByText('Enter a valid weight in kg.')).toBeNull();
+    expect(queryByText('Enter a weight from 20 to 400 kg.')).toBeNull();
   });
 
   it('clears the inline error once the user edits the field again', async () => {
@@ -268,9 +268,9 @@ describe('UserProfileScreen', () => {
     const weightInput = getByDisplayValue('75');
     await fireEvent.changeText(weightInput, 'abc');
     await fireEvent(weightInput, 'blur');
-    expect(getByText('Enter a valid weight in kg.')).toBeTruthy();
+    expect(getByText('Enter a weight from 20 to 400 kg.')).toBeTruthy();
     await fireEvent.changeText(getByDisplayValue('75'), '8');
-    expect(queryByText('Enter a valid weight in kg.')).toBeNull();
+    expect(queryByText('Enter a weight from 20 to 400 kg.')).toBeNull();
   });
 
   it('clears a pending weight error when the field value changes (e.g. Clear)', async () => {
@@ -288,9 +288,9 @@ describe('UserProfileScreen', () => {
     const weightInput = getByDisplayValue('75');
     await fireEvent.changeText(weightInput, 'abc');
     await fireEvent(weightInput, 'blur');
-    expect(getByText('Enter a valid weight in kg.')).toBeTruthy();
+    expect(getByText('Enter a weight from 20 to 400 kg.')).toBeTruthy();
     await fireEvent.press(getByLabelText('Clear Weight'));
-    await waitFor(() => expect(queryByText('Enter a valid weight in kg.')).toBeNull());
+    await waitFor(() => expect(queryByText('Enter a weight from 20 to 400 kg.')).toBeNull());
   });
 
   it('clears a pending DOB error when the field value changes (e.g. Clear)', async () => {
@@ -308,9 +308,9 @@ describe('UserProfileScreen', () => {
     const dobInput = getByDisplayValue('1990-05-12');
     await fireEvent.changeText(dobInput, '12/05/1990');
     await fireEvent(dobInput, 'blur');
-    expect(getByText('Use the date format yyyy-mm-dd.')).toBeTruthy();
+    expect(getByText('Enter a past date as yyyy-mm-dd.')).toBeTruthy();
     await fireEvent.press(getByLabelText('Clear Date of Birth'));
-    await waitFor(() => expect(queryByText('Use the date format yyyy-mm-dd.')).toBeNull());
+    await waitFor(() => expect(queryByText('Enter a past date as yyyy-mm-dd.')).toBeNull());
   });
 
   it('does not load from a provider when its sync button is disabled (provider not connected)', async () => {

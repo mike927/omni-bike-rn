@@ -22,7 +22,7 @@ import { useMainTabBottomPadding } from '../../../ui/hooks/useMainTabBottomPaddi
 import { noir, noirLayout } from '../../../ui/theme';
 import type { SavedDevice } from '../../../types/gear';
 import type { HrSource } from '../../../services/hr/hrSource';
-import { hrSourceName, hrSourceIdleReadiness } from '../../../services/hr/hrStatus';
+import { hrSourceName, watchIdleReadiness } from '../../../services/hr/hrStatus';
 import { useWatchRideLinkStore } from '../../../store/watchRideLinkStore';
 import { LanguageSelector } from '../components/LanguageSelector';
 import { SettingsHeader } from '../components/SettingsHeader';
@@ -112,12 +112,13 @@ export function SettingsScreen() {
     return availableSources.map((source: HrSource) => {
       const isStrap = source === 'bluetooth';
       const name = hrSourceName(source, savedHrSource?.name ?? null);
-      const status = hrSourceIdleReadiness({
-        source,
-        watchAvailability,
-        watchHealthAccess,
-        hrConnected,
-      });
+      const status = isStrap
+        ? bleDeviceStatus({
+            hasSavedDevice: savedHrSource !== null,
+            connected: hrConnected,
+            reconnect: hrReconnectState,
+          })
+        : watchIdleReadiness({ watchAvailability, watchHealthAccess });
       const tile = {
         icon: HR_ICON[source],
         name,

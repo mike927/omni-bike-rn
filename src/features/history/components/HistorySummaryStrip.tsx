@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { Text } from '../../../ui/components/Text';
 
 import { formatCompactDuration } from '../../../ui/formatters';
+import { english } from '../../../ui/localization';
 import { noir, noirSurface } from '../../../ui/theme';
 
 interface HistorySummaryStripProps {
@@ -18,7 +19,11 @@ interface SummaryCell {
 /** Monthly snapshot strip (mockup `screen-06-history`): rides · distance · time, divided into cells. */
 export function HistorySummaryStrip({ summary }: Readonly<HistorySummaryStripProps>) {
   const cells: readonly SummaryCell[] = [
-    { label: 'This Month', value: String(summary.rideCount), unit: 'rides' },
+    {
+      label: 'This Month',
+      value: String(summary.rideCount),
+      unit: english.t('history.rideUnit', { count: summary.rideCount }),
+    },
     { label: 'Distance', value: String(Math.round(summary.totalDistanceMeters / 1000)), unit: 'km' },
     { label: 'Time', value: formatCompactDuration(summary.totalDurationSeconds) },
   ];

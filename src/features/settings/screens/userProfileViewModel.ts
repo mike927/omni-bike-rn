@@ -52,14 +52,30 @@ export const PROFILE_SOURCE_LABELS: Readonly<Record<ProfileFieldSource, string>>
 const DASH = '—';
 const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
-export function parsePositiveNumber(draft: string): number | null {
-  const parsed = Number(draft.trim());
-  return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+// Wide on purpose: they only catch a wrong unit or separator, such as "1,80" m or "1,234" kg.
+const WEIGHT_RANGE_KG = { min: 20, max: 400 };
+const HEIGHT_RANGE_CM = { min: 50, max: 260 };
+
+export function parseWeightKg(draft: string): number | null {
+  return parseNumberWithin(draft, WEIGHT_RANGE_KG);
 }
 
-export function parseIsoDate(draft: string): string | null {
+export function parseHeightCm(draft: string): number | null {
+  return parseNumberWithin(draft, HEIGHT_RANGE_CM);
+}
+
+function parseNumberWithin(draft: string, range: { readonly min: number; readonly max: number }): number | null {
+  const normalizedDraft = draft.trim().replace(',', '.');
+  const parsed = Number(normalizedDraft);
+  return parsed >= range.min && parsed <= range.max ? parsed : null;
+}
+
+export function parseBirthDate(draft: string, nowMs: number = Date.now()): string | null {
   const trimmed = draft.trim();
-  return ISO_DATE_PATTERN.test(trimmed) && Number.isFinite(Date.parse(trimmed)) ? trimmed : null;
+  const startOfToday = new Date(nowMs).setHours(0, 0, 0, 0);
+  // Without an offset the time is local, so the day is compared on the rider's own calendar.
+  const birthDayMs = Date.parse(`${trimmed}T00:00:00`);
+  return ISO_DATE_PATTERN.test(trimmed) && birthDayMs < startOfToday ? trimmed : null;
 }
 
 export function isProfileEmpty(profile: UserProfile): boolean {

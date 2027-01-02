@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { useLocale } from '../../../ui/hooks/useLocale';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { AccessibilityInfo, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useAppPreferencesStore } from '../../../store/appPreferencesStore';
@@ -11,6 +11,7 @@ import { DEFAULT_FEATURED_METRIC, type FeaturedMetric } from '../../../types/tra
 import { ActionButton } from '../../../ui/components/ActionButton';
 import { GlassScreenHeader } from '../../../ui/components/GlassScreenHeader';
 import { Text } from '../../../ui/components/Text';
+import { useIosAnnouncement } from '../../../ui/hooks/useIosAnnouncement';
 import { useReduceMotion } from '../../../ui/hooks/useReduceMotion';
 import { noir, noirLayout } from '../../../ui/theme';
 import { FeaturedMetricPicker } from '../components/FeaturedMetricPicker';
@@ -74,11 +75,7 @@ function SampleRide({ reduceMotion, onExit }: { readonly reduceMotion: boolean; 
   const isInterrupted = !canPreview;
   const notice = isInterrupted ? t('preview.interrupted') : isFinished ? t('preview.complete') : null;
 
-  useEffect(() => {
-    if (notice && Platform.OS === 'ios') {
-      AccessibilityInfo.announceForAccessibility(notice);
-    }
-  }, [notice]);
+  useIosAnnouncement(notice);
 
   return (
     <>

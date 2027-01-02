@@ -17,6 +17,7 @@ describe('GearCard', () => {
       />,
     );
     const body = getByTestId('hr-tile-bluetooth');
+    expect(body.props.accessibilityRole).toBe('button');
     expect(body.props.accessibilityState).toMatchObject({ selected: true });
     await fireEvent.press(body);
     expect(onSelect).toHaveBeenCalled();

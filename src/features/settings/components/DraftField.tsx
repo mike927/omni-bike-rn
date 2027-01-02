@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, View, type TextInputProps } from 'react-native';
 
 import { Text, TextInput } from '../../../ui/components/Text';
+import { useIosAnnouncement } from '../../../ui/hooks/useIosAnnouncement';
 import { noir, noirSurface } from '../../../ui/theme';
 
 interface DraftFieldProps<Value extends string | number> {
@@ -29,6 +30,7 @@ export function DraftField<Value extends string | number>({
 }: DraftFieldProps<Value>) {
   const [draft, setDraft] = useState(toDraft(value));
   const [error, setError] = useState<string | null>(null);
+  useIosAnnouncement(error);
 
   useEffect(() => {
     setDraft(toDraft(value));
@@ -43,6 +45,11 @@ export function DraftField<Value extends string | number>({
   };
 
   const handleBlur = () => {
+    const committedDraft = toDraft(value);
+    if (draft === committedDraft) {
+      setError(null);
+      return;
+    }
     const parsed = parse(draft);
     // Blur never clears the field, only the explicit Clear button does. Empty or
     // invalid drafts revert to the last committed value so a stray tap mid-edit can't
@@ -52,7 +59,7 @@ export function DraftField<Value extends string | number>({
       if (draft.trim().length > 0) {
         setError(invalidMessage);
       }
-      setDraft(toDraft(value));
+      setDraft(committedDraft);
       return;
     }
     setError(null);

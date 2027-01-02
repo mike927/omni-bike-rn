@@ -5,7 +5,7 @@ import { useDeviceConnectionStore } from '../../../../store/deviceConnectionStor
 import { useSavedGearStore } from '../../../../store/savedGearStore';
 import { ConnectInProgressError } from '../../../../services/ble/bleErrors';
 import { bleManager } from '../../../../services/ble/bleClient';
-import { hrSourceIdleReadiness } from '../../../../services/hr/hrStatus';
+import { bleDeviceStatus } from '../../../../types/deviceStatus';
 
 jest.mock('../../../../services/ble/bleClient', () => ({
   bleManager: { onDeviceDisconnected: jest.fn() },
@@ -502,10 +502,10 @@ describe('useDeviceConnection', () => {
     });
 
     expect(
-      hrSourceIdleReadiness({
-        source: 'bluetooth',
-        watchAvailability: 'unavailable',
-        hrConnected: useDeviceConnectionStore.getState().hrAdapter !== null,
+      bleDeviceStatus({
+        hasSavedDevice: true,
+        connected: useDeviceConnectionStore.getState().hrAdapter !== null,
+        reconnect: useSavedGearStore.getState().hrReconnectState,
       }),
     ).toBe('ready');
 
@@ -525,10 +525,10 @@ describe('useDeviceConnection', () => {
     // And the dropped strap's connection is actually handed back to the stack.
     expect(mockHrDisconnect).toHaveBeenCalledTimes(1);
     expect(
-      hrSourceIdleReadiness({
-        source: 'bluetooth',
-        watchAvailability: 'unavailable',
-        hrConnected: useDeviceConnectionStore.getState().hrAdapter !== null,
+      bleDeviceStatus({
+        hasSavedDevice: true,
+        connected: useDeviceConnectionStore.getState().hrAdapter !== null,
+        reconnect: useSavedGearStore.getState().hrReconnectState,
       }),
     ).toBe('unavailable');
     expect(useSavedGearStore.getState().hrReconnectState).toBe('disconnected');

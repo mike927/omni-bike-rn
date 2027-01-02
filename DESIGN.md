@@ -221,7 +221,7 @@ label, the Training connection footer). Two distinct interactions, two distinct 
   `GearCard` (Apple Watch) this shows as a **4px leading accent bar** (`indigo`) + `noirSurface.selected`
   tint + `indigoText` name; on a swipeable row (the strap) the leading bar is dropped — a left-swipe
   would clip it — so selection reads via the tint + `indigoText` name. **No radio.**
-  Exactly one HR source selected at a time. a11y: `accessibilityState={{ selected }}`. When at least
+  Exactly one HR source selected at a time. a11y: role `button` and `accessibilityState={{ selected }}`. When at least
   one source is available and the user hasn't picked one, the selected tile is the **effective
   default** — the priority-ranked fallback `watch → bluetooth` (`resolveEffectivePrimary`). Watch
   candidacy is **platform-based**, so a watch-capable iPhone defaults to **Apple Watch** (rendered
@@ -439,6 +439,8 @@ data, not a profile identity.
   line beneath.
 - **Personal fields** — Sex (segmented Male/Female), Date of Birth, Weight (kg), Height (cm); each
   row keeps its **source badge** (`Apple Health` / `Strava` / `Manual`) and a per-field Clear action.
+  A new entry must be a past date, 20-400 kg or 50-260 cm, with a comma or a dot; otherwise the field
+  shows the expected range and keeps the saved value. An unchanged field is never checked.
   The blur-preserve editing rules and the explicit-sync-wins-per-field contract are unchanged.
 - **How this is used** + **Clear All Fields** (danger) explain the Keytel / Mifflin–St Jeor usage.
 
@@ -518,7 +520,7 @@ Bike is needed to ride. Setup pushes (bike, profile, Heart rate) are allowed dur
   - Smart Bike: saved bike name (else `Smart Bike`), `StatusPill` from `bleDeviceStatus`
     (saved, connected, reconnect state). Ready once a bike is saved.
   - Heart rate: effective primary source. Strap: its saved name + `bleDeviceStatus`. Apple Watch:
-    `hrSourceIdleReadiness`. Otherwise `Heart rate` / `Not set up`. Ready when the effective source is a saved strap or an Apple Watch that is not `Unavailable`.
+    `watchIdleReadiness`. Otherwise `Heart rate` / `Not set up`. Ready when the effective source is a saved strap or an Apple Watch that is not `Unavailable`.
   - Apple Health: `TonePill` `Connected` (good) / `Not connected` (inactive). Ready when
     connected; the row is then disabled (also while connecting). Press runs the connect flow, failure shows an alert.
   - Body profile: `TonePill` from `deriveProfileView().accuracy` (`Best` / `Good` / `Set up`).

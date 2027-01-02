@@ -22,8 +22,9 @@ import {
   deriveProfileView,
   deriveSyncSetupHelp,
   isProfileEmpty,
-  parseIsoDate,
-  parsePositiveNumber,
+  parseBirthDate,
+  parseHeightCm,
+  parseWeightKg,
   PROFILE_SOURCE_LABELS,
   type ProfileSyncSource,
   type ProfileSyncStatus,
@@ -159,8 +160,8 @@ export function UserProfileScreen() {
               <DraftField
                 label="Date of Birth"
                 value={profile.dateOfBirth}
-                parse={parseIsoDate}
-                invalidMessage="Use the date format yyyy-mm-dd."
+                parse={parseBirthDate}
+                invalidMessage="Enter a past date as yyyy-mm-dd."
                 inputProps={DATE_INPUT_PROPS}
                 onCommit={(value) => void persistManualValue('dateOfBirth', value)}
               />
@@ -177,8 +178,8 @@ export function UserProfileScreen() {
                 label="Weight"
                 value={profile.weightKg}
                 suffix="kg"
-                parse={parsePositiveNumber}
-                invalidMessage="Enter a valid weight in kg."
+                parse={parseWeightKg}
+                invalidMessage="Enter a weight from 20 to 400 kg."
                 inputProps={{ keyboardType: 'decimal-pad', placeholder: 'e.g. 75' }}
                 onCommit={(value) => void persistManualValue('weightKg', value)}
               />
@@ -195,8 +196,8 @@ export function UserProfileScreen() {
                 label="Height"
                 value={profile.heightCm}
                 suffix="cm"
-                parse={parsePositiveNumber}
-                invalidMessage="Enter a valid height in cm."
+                parse={parseHeightCm}
+                invalidMessage="Enter a height from 50 to 260 cm."
                 inputProps={{ keyboardType: 'decimal-pad', placeholder: 'e.g. 178' }}
                 onCommit={(value) => void persistManualValue('heightCm', value)}
               />
