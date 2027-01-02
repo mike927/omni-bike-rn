@@ -116,6 +116,21 @@ describe('valid device flow (bike)', () => {
   });
 });
 
+describe('selecting while a validation is running', () => {
+  it('validates only the first device', async () => {
+    mockValidateBike.mockReturnValue(Promise.withResolvers<GearValidationResult>().promise);
+    const { result } = await renderHook(() => useGearSetup('bike'));
+
+    await act(() => {
+      void result.current.selectDevice(bikeDevice as never);
+      void result.current.selectDevice({ id: 'other-bike-id', name: 'Other bike' } as never);
+    });
+
+    expect(mockValidateBike).toHaveBeenCalledTimes(1);
+    expect(result.current.selectedDevice).toBe(bikeDevice);
+  });
+});
+
 describe('invalid device sets error', () => {
   it('sets validationError and step to error when bike validation fails', async () => {
     mockValidateBike.mockResolvedValue({ valid: false, reason: 'missing_ftms_service' });
@@ -256,6 +271,107 @@ describe('cleanup', () => {
     await unmount();
 
     expect(mockDisconnectBike).toHaveBeenCalledTimes(1);
+  });
+
+  it('closes the connection of a bike that failed the validation', async () => {
+    mockValidateBike.mockResolvedValue({ valid: false, reason: 'missing_ftms_service' });
+    const { result } = await renderHook(() => useGearSetup('bike'));
+
+    await act(async () => {
+      await result.current.selectDevice(bikeDevice as never);
+    });
+
+    expect(mockCancelValidation).toHaveBeenCalledWith('bike-id');
+  });
+
+  it('keeps the connection of a saved bike that failed the validation', async () => {
+    useSavedGearStore.setState({ savedBike: { id: 'bike-id', name: 'Zipro Rave', type: 'bike' } });
+    useDeviceConnectionStore.getState().setBikeAdapter(mockBikeAdapter);
+    mockValidateBike.mockResolvedValue({ valid: false, reason: 'connection_failed' });
+    const { result } = await renderHook(() => useGearSetup('bike'));
+
+    await act(async () => {
+      await result.current.selectDevice(bikeDevice as never);
+    });
+
+    expect(result.current.validationError).toBe('connection_failed');
+    expect(mockCancelValidation).not.toHaveBeenCalled();
+  });
+
+  it('leaves a reconnect of the saved bike alone when setup cannot connect it at the same time', async () => {
+    useSavedGearStore.setState({ savedBike: { id: 'bike-id', name: 'Zipro Rave', type: 'bike' } });
+    useDeviceConnectionStore.getState().setBikeConnectionInProgress(true);
+    mockValidateBike.mockResolvedValue({ valid: true });
+    mockConnectBike.mockRejectedValue(new ConnectInProgressError('bike'));
+    const { result } = await renderHook(() => useGearSetup('bike'));
+
+    await act(async () => {
+      await result.current.selectDevice(bikeDevice as never);
+    });
+
+    expect(result.current.validationError).toBe('connection_failed');
+    expect(mockCancelValidation).not.toHaveBeenCalled();
+  });
+
+  it('cancels the validation of a saved bike while the connected bike is the one setup opened', async () => {
+    useSavedGearStore.setState({ savedBike: { id: 'saved-bike-id', name: 'Old bike', type: 'bike' } });
+    mockValidateBike.mockResolvedValueOnce({ valid: true });
+    mockValidateBike.mockReturnValueOnce(Promise.withResolvers<GearValidationResult>().promise);
+    const { result, unmount } = await renderHook(() => useGearSetup('bike'));
+    await act(async () => {
+      await result.current.selectDevice(bikeDevice as never);
+    });
+    await act(() => {
+      void result.current.selectDevice({ id: 'saved-bike-id', name: 'Old bike' } as never);
+    });
+
+    await unmount();
+
+    expect(mockCancelValidation).toHaveBeenCalledWith('saved-bike-id');
+    expect(mockDisconnectBike).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps a saved bike that reconnected after the setup connection dropped', async () => {
+    mockValidateBike.mockResolvedValue({ valid: true });
+    const { result, unmount } = await renderHook(() => useGearSetup('bike'));
+    await act(async () => {
+      await result.current.selectDevice(bikeDevice as never);
+    });
+    await act(() => {
+      useDeviceConnectionStore.setState({ latestBikeMetrics: { speed: 10, cadence: 80, power: 150 } });
+    });
+    expect(result.current.step).toBe('ready');
+
+    await act(() => {
+      useDeviceConnectionStore.getState().setBikeAdapter({ ...mockBikeAdapter });
+    });
+    await unmount();
+
+    expect(mockDisconnectBike).not.toHaveBeenCalled();
+  });
+
+  it('never confirms a strap by the heart rate of another one', async () => {
+    const strapAdapter = { connect: jest.fn(), disconnect: jest.fn(), subscribeToHeartRate: jest.fn() };
+    mockValidateHr.mockResolvedValue({ valid: true });
+    mockConnectHr.mockImplementation(async () => {
+      useDeviceConnectionStore.getState().setHrAdapter(strapAdapter);
+    });
+    const { result } = await renderHook(() => useGearSetup('hr'));
+    await act(async () => {
+      await result.current.selectDevice(hrDevice as never);
+    });
+
+    await act(() => {
+      useDeviceConnectionStore.getState().setHrAdapter({ ...strapAdapter });
+      useDeviceConnectionStore.getState().updateBluetoothHr(120);
+    });
+    expect(result.current.step).toBe('awaiting_signal');
+
+    await act(() => {
+      jest.advanceTimersByTime(8000);
+    });
+    expect(result.current.validationError).toBe('no_live_signal');
+    expect(mockDisconnectHr).not.toHaveBeenCalled();
   });
 
   it('leaves the connection of a saved bike alone when the rider leaves while it is validating', async () => {

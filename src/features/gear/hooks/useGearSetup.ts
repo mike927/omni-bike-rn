@@ -6,6 +6,8 @@ import { useBlePermission, type BlePermissionStatus } from './useBlePermission';
 import { useDeviceConnection } from '../../training/hooks/useDeviceConnection';
 import { useDeviceConnectionStore } from '../../../store/deviceConnectionStore';
 import { useSavedGearStore } from '../../../store/savedGearStore';
+import type { BikeAdapter } from '../../../services/ble/BikeAdapter';
+import type { HrAdapter } from '../../../services/ble/HrAdapter';
 import { cancelDeviceValidation, validateBikeDevice, validateHrDevice } from '../../../services/ble/bleDeviceValidator';
 import { BIKE_SCAN_SERVICE_UUIDS } from '../../../services/ble/bleUuids';
 import { isLikelyHrCandidate } from '../../../services/ble/scanFilters';
@@ -55,6 +57,22 @@ interface UseGearSetupReturn {
   save: () => Promise<void>;
 }
 
+function readConnection(target: GearType) {
+  const connection = useDeviceConnectionStore.getState();
+  const gear = useSavedGearStore.getState();
+  return target === 'bike'
+    ? {
+        adapter: connection.bikeAdapter,
+        isConnecting: connection.bikeConnectionInProgress,
+        savedDeviceId: gear.savedBike?.id,
+      }
+    : {
+        adapter: connection.hrAdapter,
+        isConnecting: connection.hrConnectionInProgress,
+        savedDeviceId: gear.savedHrSource?.id,
+      };
+}
+
 export function useGearSetup(target: GearType): UseGearSetupReturn {
   const { requestBlePermission } = useBlePermission();
   const {
@@ -79,7 +97,8 @@ export function useGearSetup(target: GearType): UseGearSetupReturn {
   const signalConfirmedRef = useRef(false);
   const isMountedRef = useRef(true);
   const validatingDeviceIdRef = useRef<string | null>(null);
-  const connectedDuringSetupRef = useRef(false);
+  // The connection setup opened and nobody saved yet. Another adapter in the store belongs to the app.
+  const setupAdapterRef = useRef<BikeAdapter | HrAdapter | null>(null);
 
   const fallbackValidationError: ValidationFailureReason =
     target === 'bike' ? 'missing_ftms_service' : 'missing_hr_service';
@@ -114,23 +133,31 @@ export function useGearSetup(target: GearType): UseGearSetupReturn {
     await disconnectHr();
   }, [target, disconnectBike, disconnectHr]);
 
+  const disconnectSetupAdapter = useCallback(async () => {
+    const { adapter } = readConnection(target);
+    if (adapter !== null && adapter === setupAdapterRef.current) {
+      await disconnectSelectedTarget();
+    }
+  }, [target, disconnectSelectedTarget]);
+
   const releaseValidatedDevice = useCallback(
     async (deviceId: string) => {
-      const { bikeAdapter, hrAdapter } = useDeviceConnectionStore.getState();
-      const { savedBike, savedHrSource } = useSavedGearStore.getState();
-      const adapter = target === 'bike' ? bikeAdapter : hrAdapter;
-      const savedDevice = target === 'bike' ? savedBike : savedHrSource;
-      // Saved gear can be connected already; that connection is not setup's to close.
-      const isConnectedSavedGear = adapter !== null && savedDevice?.id === deviceId;
-      if (!isConnectedSavedGear) {
-        await cancelDeviceValidation(deviceId);
+      const { adapter, isConnecting, savedDeviceId } = readConnection(target);
+      const isAppConnected = adapter !== null && adapter !== setupAdapterRef.current;
+      // The app connects saved gear on its own; that connection is not setup's to close.
+      if (deviceId === savedDeviceId && (isConnecting || isAppConnected)) {
+        return;
       }
+      await cancelDeviceValidation(deviceId);
     },
     [target],
   );
 
   const selectDevice = useCallback(
     async (device: Device) => {
+      if (validatingDeviceIdRef.current !== null) {
+        return;
+      }
       clearSignalTimeout();
       stopScanning();
       setSelectedDevice(device);
@@ -143,11 +170,12 @@ export function useGearSetup(target: GearType): UseGearSetupReturn {
       const validation = target === 'bike' ? await validateBikeDevice(device.id) : await validateHrDevice(device.id);
       validatingDeviceIdRef.current = null;
 
+      // After leaving too: the connect can win the race against the cancellation sent on unmount.
+      if (hasLeftScreen() || !validation.valid) {
+        await releaseValidatedDevice(device.id);
+      }
+
       if (hasLeftScreen()) {
-        // The connect can win the race against the cancellation sent on unmount.
-        if (validation.valid) {
-          await releaseValidatedDevice(device.id);
-        }
         return;
       }
 
@@ -169,7 +197,6 @@ export function useGearSetup(target: GearType): UseGearSetupReturn {
         await disconnectSelectedTarget().catch(() => undefined);
         // A connect refused before it dialled never took over the validated connection.
         await releaseValidatedDevice(device.id);
-        connectedDuringSetupRef.current = false;
         setValidationError('connection_failed');
         setStep('error');
         return;
@@ -181,16 +208,15 @@ export function useGearSetup(target: GearType): UseGearSetupReturn {
         return;
       }
 
-      connectedDuringSetupRef.current = true;
+      setupAdapterRef.current = readConnection(target).adapter;
       setStep('awaiting_signal');
 
       signalTimeoutRef.current = setTimeout(() => {
         if (!signalConfirmedRef.current) {
           clearSignalTimeout();
-          connectedDuringSetupRef.current = false;
           setValidationError('no_live_signal');
           setStep('error');
-          void disconnectSelectedTarget();
+          void disconnectSetupAdapter();
         }
       }, SIGNAL_TIMEOUT_MS);
     },
@@ -202,6 +228,7 @@ export function useGearSetup(target: GearType): UseGearSetupReturn {
       clearSignalTimeout,
       hasLeftScreen,
       disconnectSelectedTarget,
+      disconnectSetupAdapter,
       releaseValidatedDevice,
       fallbackValidationError,
     ],
@@ -214,15 +241,21 @@ export function useGearSetup(target: GearType): UseGearSetupReturn {
     }
 
     function checkForSignal(state: ReturnType<typeof useDeviceConnectionStore.getState>) {
-      if (!connectedDuringSetupRef.current || signalConfirmedRef.current) {
+      // The armed timeout is what says setup still waits for a signal.
+      if (signalTimeoutRef.current === null || signalConfirmedRef.current) {
         return;
       }
 
-      if (target === 'bike' && state.bikeAdapter === null) {
+      const { adapter } = readConnection(target);
+      if (target === 'bike' && (adapter === null || adapter !== setupAdapterRef.current)) {
         clearSignalTimeout();
-        connectedDuringSetupRef.current = false;
         setValidationError('connection_lost');
         setStep('error');
+        return;
+      }
+
+      // A saved strap can reconnect after the new one dropped; its heart rate proves nothing about the new one.
+      if (adapter !== setupAdapterRef.current) {
         return;
       }
 
@@ -251,11 +284,9 @@ export function useGearSetup(target: GearType): UseGearSetupReturn {
         void releaseValidatedDevice(validatingDeviceIdRef.current);
       }
 
-      if (connectedDuringSetupRef.current) {
-        void disconnectSelectedTarget();
-      }
+      void disconnectSetupAdapter();
     };
-  }, [clearSignalTimeout, disconnectSelectedTarget, releaseValidatedDevice]);
+  }, [clearSignalTimeout, disconnectSetupAdapter, releaseValidatedDevice]);
 
   const save = useCallback(async () => {
     if (!selectedDevice || !signalConfirmed) {
@@ -271,7 +302,7 @@ export function useGearSetup(target: GearType): UseGearSetupReturn {
       await persistHr(device);
     }
 
-    connectedDuringSetupRef.current = false;
+    setupAdapterRef.current = null;
   }, [selectedDevice, signalConfirmed, target, persistBike, persistHr]);
 
   return {

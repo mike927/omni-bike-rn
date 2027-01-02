@@ -9,7 +9,8 @@ import {
   HR_SERVICE_UUID,
 } from './bleUuids';
 
-async function disconnect(deviceId: string): Promise<void> {
+// Reaches a connect that is still waiting for the device too: it rejects, so the validation settles at once.
+export async function cancelDeviceValidation(deviceId: string): Promise<void> {
   try {
     await bleManager.cancelDeviceConnection(deviceId);
   } catch (error: unknown) {
@@ -17,11 +18,6 @@ async function disconnect(deviceId: string): Promise<void> {
       console.error('[bleDeviceValidator] Disconnect error:', error);
     }
   }
-}
-
-// Reaches a connect that is still waiting for the device too: it rejects, so the validation settles at once.
-export function cancelDeviceValidation(deviceId: string): Promise<void> {
-  return disconnect(deviceId);
 }
 
 interface RequiredGatt {
@@ -32,19 +28,16 @@ interface RequiredGatt {
   readonly missingCharacteristic: ValidationFailureReason;
 }
 
-// A valid device stays connected: the adapter reuses that connection.
+// Never closes the connection: an adapter reuses it, and only the caller knows whether the app held it before.
 async function validateDevice(deviceId: string, required: RequiredGatt): Promise<GearValidationResult> {
-  let connected = false;
   try {
     const device = await bleManager.connectToDevice(deviceId, { timeout: BLE_CONNECT_TIMEOUT_MS });
-    connected = true;
     await device.discoverAllServicesAndCharacteristics();
 
     const services = await device.services();
     const serviceUuids = services.map((service) => service.uuid.toLowerCase());
 
     if (!serviceUuids.includes(required.serviceUuid)) {
-      await disconnect(deviceId);
       return { valid: false, reason: required.missingService };
     }
 
@@ -52,7 +45,6 @@ async function validateDevice(deviceId: string, required: RequiredGatt): Promise
     const characteristicUuids = characteristics.map((characteristic) => characteristic.uuid.toLowerCase());
 
     if (!characteristicUuids.includes(required.characteristicUuid)) {
-      await disconnect(deviceId);
       return { valid: false, reason: required.missingCharacteristic };
     }
 
@@ -60,9 +52,6 @@ async function validateDevice(deviceId: string, required: RequiredGatt): Promise
   } catch (error: unknown) {
     if (!isExpectedBleDisconnectError(error) && !isExpectedBleConnectTimeoutError(error)) {
       console.error(`[bleDeviceValidator] ${required.logName} validation error:`, error);
-    }
-    if (connected) {
-      await disconnect(deviceId);
     }
     return { valid: false, reason: 'connection_failed' };
   }

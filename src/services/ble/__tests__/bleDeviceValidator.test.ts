@@ -48,7 +48,6 @@ describe('validateBikeDevice', () => {
     const result = await validateBikeDevice('device-1');
 
     expect(result).toEqual({ valid: false, reason: 'missing_ftms_service' });
-    expect(mockCancel).toHaveBeenCalledWith('device-1');
   });
 
   it('returns missing_indoor_bike_characteristic when FTMS present but char missing', async () => {
@@ -58,30 +57,24 @@ describe('validateBikeDevice', () => {
     const result = await validateBikeDevice('device-1');
 
     expect(result).toEqual({ valid: false, reason: 'missing_indoor_bike_characteristic' });
-    expect(mockCancel).toHaveBeenCalledWith('device-1');
   });
 
-  it('reports a failed connection when the device does not answer within 10 seconds', async () => {
-    const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
-    mockConnectToDevice.mockImplementation((_deviceId: string, options?: { timeout?: number }) =>
-      options?.timeout === 10_000
-        ? Promise.reject(new Error('Operation timed out'))
-        : Promise.reject(new Error('dialled without the limit')),
-    );
+  it('dials once and gives the device 10 seconds to answer', async () => {
+    mockConnectToDevice.mockRejectedValue(new Error('Operation timed out'));
 
     const result = await validateBikeDevice('device-1');
 
     expect(result).toEqual({ valid: false, reason: 'connection_failed' });
-    expect(consoleError).not.toHaveBeenCalled();
+    expect(mockConnectToDevice).toHaveBeenCalledTimes(1);
+    expect(mockConnectToDevice).toHaveBeenCalledWith('device-1', { timeout: 10_000 });
   });
 
-  it('closes the connection when service discovery fails', async () => {
+  it('returns connection_failed when service discovery fails', async () => {
     mockDiscoverAllServicesAndCharacteristics.mockRejectedValue(new Error('discovery failed'));
 
     const result = await validateBikeDevice('device-1');
 
     expect(result).toEqual({ valid: false, reason: 'connection_failed' });
-    expect(mockCancel).toHaveBeenCalledWith('device-1');
   });
 
   it('returns connection_failed when the device cannot be connected', async () => {
@@ -112,7 +105,6 @@ describe('validateHrDevice', () => {
     const result = await validateHrDevice('device-2');
 
     expect(result).toEqual({ valid: false, reason: 'missing_hr_service' });
-    expect(mockCancel).toHaveBeenCalledWith('device-2');
   });
 
   it('returns missing_hr_characteristic when HR service present but char missing', async () => {
@@ -122,7 +114,6 @@ describe('validateHrDevice', () => {
     const result = await validateHrDevice('device-2');
 
     expect(result).toEqual({ valid: false, reason: 'missing_hr_characteristic' });
-    expect(mockCancel).toHaveBeenCalledWith('device-2');
   });
 
   it('returns connection_failed when the device cannot be connected', async () => {
