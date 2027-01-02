@@ -34,14 +34,16 @@ describe('WatchReconnectNotice', () => {
     expect(announce).toHaveBeenLastCalledWith('Checking heart rate…', { queue: true });
   });
 
-  test('does not tell VoiceOver about a loss while the Watch is only silent after a pause', async () => {
+  test('tells a silent Watch apart from a lost connection', async () => {
     const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibilityWithOptions').mockImplementation(() => {});
     useWatchRideLinkStore.setState({ link: ACTIVE_LINK });
 
-    await render(<WatchReconnectNotice />);
-    expect(announce).not.toHaveBeenCalled();
+    const { getByText } = await render(<WatchReconnectNotice />);
+    expect(getByText('No heart rate signal from Apple Watch.')).toBeVisible();
+    expect(announce).toHaveBeenLastCalledWith('No heart rate signal from Apple Watch.', { queue: true });
 
     await act(() => useWatchRideLinkStore.setState({ link: { ...ACTIVE_LINK, status: 'lost' } }));
+    expect(getByText('Watch connection lost.')).toBeVisible();
     expect(announce).toHaveBeenLastCalledWith('Watch connection lost.', { queue: true });
   });
 });

@@ -27,6 +27,23 @@ describe('DraftField', () => {
     expect(announce).toHaveBeenCalledTimes(2);
   });
 
+  test('accepts a saved value the rider did not change, even one the field would refuse now', async () => {
+    const { getByLabelText, queryByText } = await render(
+      <DraftField
+        label="Height"
+        value={1.8}
+        invalidMessage="Enter a height from 50 to 260 cm."
+        parse={() => null}
+        onCommit={() => {}}
+        inputProps={{ keyboardType: 'decimal-pad' }}
+      />,
+    );
+
+    await fireEvent(getByLabelText('Height'), 'blur');
+
+    expect(queryByText('Enter a height from 50 to 260 cm.')).toBeNull();
+  });
+
   test('drops the error when the rider leaves an empty field again', async () => {
     const { getByLabelText, queryByText } = await render(
       <DraftField

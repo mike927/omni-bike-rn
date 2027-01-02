@@ -179,7 +179,7 @@ export function UserProfileScreen() {
                 value={profile.weightKg}
                 suffix="kg"
                 parse={parseWeightKg}
-                invalidMessage="Enter a valid weight in kg."
+                invalidMessage="Enter a weight from 20 to 400 kg."
                 inputProps={{ keyboardType: 'decimal-pad', placeholder: 'e.g. 75' }}
                 onCommit={(value) => void persistManualValue('weightKg', value)}
               />
@@ -197,7 +197,7 @@ export function UserProfileScreen() {
                 value={profile.heightCm}
                 suffix="cm"
                 parse={parseHeightCm}
-                invalidMessage="Enter a valid height in cm."
+                invalidMessage="Enter a height from 50 to 260 cm."
                 inputProps={{ keyboardType: 'decimal-pad', placeholder: 'e.g. 178' }}
                 onCommit={(value) => void persistManualValue('heightCm', value)}
               />

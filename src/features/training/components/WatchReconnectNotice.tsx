@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 
 import type { WatchRideFailure } from '../../../services/watch/watchRideStart';
-import { useWatchRideLinkStore } from '../../../store/watchRideLinkStore';
+import { useWatchRideLinkStore, type WatchRideLink } from '../../../store/watchRideLinkStore';
 import { useWatchStartStore } from '../../../store/watchStartStore';
 import { ActionButton } from '../../../ui/components/ActionButton';
 import { Text } from '../../../ui/components/Text';
@@ -32,25 +32,25 @@ const ACCESS_MESSAGES: Readonly<Partial<Record<WatchRideFailure, string>>> = {
   'workout-interrupted': 'Another workout stopped heart-rate measurement on Apple Watch.',
 };
 
+const LINK_MESSAGES: Readonly<Partial<Record<WatchRideLink['status'], string>>> = {
+  unconfirmed: 'Watch connection unconfirmed.',
+  lost: 'Watch connection lost.',
+};
+// A working link can still be silent, for example right after a pause.
+const SILENT_WATCH = 'No heart rate signal from Apple Watch.';
+
 export function WatchReconnectNotice() {
   const start = useWatchStartStore((state) => state.start);
   const linkStatus = useWatchRideLinkStore((state) => state.link?.status);
   const reason = useWatchRideLinkStore((state) => state.link?.reason);
   const checking = start.kind === 'checking';
-  const fallback = reason
-    ? (ACCESS_MESSAGES[reason] ?? 'Watch connection lost.')
-    : linkStatus === 'unconfirmed'
-      ? 'Watch connection unconfirmed.'
-      : 'Watch connection lost.';
+  const linkMessage = (linkStatus && LINK_MESSAGES[linkStatus]) ?? SILENT_WATCH;
+  const fallback = (reason && ACCESS_MESSAGES[reason]) ?? linkMessage;
   const detail = start.kind === 'failed' ? (ACCESS_MESSAGES[start.status] ?? fallback) : fallback;
   const checkingNote =
     start.kind === 'checking' && start.status === 'waiting-for-watch' ? WAITING_FOR_WATCH : 'Checking heart rate…';
   const note = checking ? checkingNote : detail;
-  // Heart rate also takes a moment to return after a pause, so silence alone is not announced as a loss.
-  const isLinkTrouble = linkStatus === 'lost' || linkStatus === 'unconfirmed';
-  const isSilenceOnly = start.kind === 'idle' && !isLinkTrouble;
-  const announcement = isSilenceOnly ? null : note;
-  useIosAnnouncement(announcement);
+  useIosAnnouncement(note);
 
   return (
     <View style={styles.group}>

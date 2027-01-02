@@ -45,15 +45,21 @@ export function DraftField<Value extends string | number>({
   };
 
   const handleBlur = () => {
+    const committedDraft = toDraft(value);
+    if (draft === committedDraft) {
+      setError(null);
+      return;
+    }
     const parsed = parse(draft);
     // Blur never clears the field, only the explicit Clear button does. Empty or
     // invalid drafts revert to the last committed value so a stray tap mid-edit can't
     // wipe a saved one; a non-empty *invalid* entry also surfaces a hint so the user
     // knows their input was rejected rather than silently dropped.
     if (parsed === null) {
-      const isRejected = draft.trim().length > 0;
-      setError(isRejected ? invalidMessage : null);
-      setDraft(toDraft(value));
+      if (draft.trim().length > 0) {
+        setError(invalidMessage);
+      }
+      setDraft(committedDraft);
       return;
     }
     setError(null);
